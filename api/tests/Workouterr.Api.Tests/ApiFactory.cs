@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Net.Http.Headers;
 using Testcontainers.PostgreSql;
-using Workouterr.Api.Persistence;
+using Workouterr.Api.Infrastructure.Persistence;
 
 [assembly: AssemblyFixture(typeof(Workouterr.Api.Tests.ApiFactory))]
 

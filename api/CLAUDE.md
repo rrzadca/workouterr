@@ -2,16 +2,20 @@
 
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
-- `src/Workouterr.Api`: endpoints, configuration, persistence, CLI commands.
+- `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature
+  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Settings`, `Users`.
+  `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations), `Diagnostics`,
+  `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json` (`WireNames`) and
+  `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references.
 - `tests/`: xUnit v3 on Microsoft.Testing.Platform (opted into in `global.json`). API tests share one `ApiFactory`
   (assembly fixture): the API in memory against a Testcontainers PostgreSQL with the migrations applied.
 - Shared build settings (target framework, nullable, warnings as errors) live in `Directory.Build.props`; project
   files only add what is specific to them.
 - Errors are Problem Details (`application/problem+json`), never ad-hoc error bodies.
-- Logging (`Diagnostics/`): `ILogger` with `[LoggerMessage]` methods. Outside Development the console writes one
-  JSON object per line (`appsettings.json`; Development keeps the readable `simple` format). `UserLogScope` adds the
-  logged-in user's `UserId` to every line of a request; never log an email, a note or a workout value.
+- Logging (`Infrastructure/Diagnostics/`): `ILogger` with `[LoggerMessage]` methods. Outside Development the console
+  writes one JSON object per line (`appsettings.json`; Development keeps the readable `simple` format). `UserLogScope`
+  adds the logged-in user's `UserId` to every line of a request; never log an email, a note or a workout value.
   `UnhandledExceptionLogger` logs each unhandled exception once, at Error, with the user's ID, and answers 500 Problem
   Details; `BadRequestExceptionHandler`, registered before it, answers `BadHttpRequestException` 400 without
   logging. `POST /api/client-errors` logs the Angular app's uncaught errors the same way, at most 30 a minute for all
@@ -25,14 +29,15 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   body. Optional request fields get a default (`= null`).
 - Request validation: data annotations on the request record (published in the document, so the browser's zod schema
   has them); rules across fields in `IValidatableObject.Validate`. An annotation the generator doesn't publish gets a
-  schema transformer (`Validation/`: `DecimalPlacesAttribute` → `multipleOf`). Limits that only the request checks are
-  constants on the request type; the entity keeps only what its columns need. A body or parameter that can't be bound
-  is a 400 Problem Details in every environment (`BadRequestExceptionHandler` answers Development's
+  schema transformer (`Infrastructure/Validation/`: `DecimalPlacesAttribute` → `multipleOf`). Limits that only the
+  request checks are constants on the request type; the entity keeps only what its columns need. A body or parameter
+  that can't be bound is a 400 Problem Details in every environment (`BadRequestExceptionHandler` answers Development's
   `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
   `WireNames.TryParse`; an operation transformer on the endpoint shows the enum in the document.
 - Every account is created by `UserCreationService` (CLI now, registration later): the user and a copy of the
-  starter exercises (`Exercises/starter-exercises.json`, embedded; English and Polish texts) in one transaction.
+  starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
+  transaction.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
@@ -40,7 +45,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   version header parameter and 426 on every operation, the CSRF guard's 403 and 415 on state-changing ones.
 - Every route sits under `/api`, so the dev proxy and Caddy forward it to the API.
 - Database names are snake_case (`EFCore.NamingConventions`); tables EF or Identity name explicitly get a snake_case
-  name in `AppDbContext`. Migrations live in `Persistence/Migrations`, are generated and never edited by hand.
+  name in `AppDbContext`. Migrations live in `Infrastructure/Persistence/Migrations`, are generated and never edited
+  by hand.
 
 ## Commands
 
@@ -57,7 +63,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   down.
 - `http://localhost:5080/api/doc`: Swagger UI over the live OpenAPI document (`/api/openapi/v1.json`), Development
   only.
-- `dotnet ef migrations add <Name> --project src/Workouterr.Api --output-dir Persistence/Migrations`: add a migration.
+- `dotnet ef migrations add <Name> --project src/Workouterr.Api --output-dir Infrastructure/Persistence/Migrations`:
+  add a migration.
 - `dotnet ef database update --project src/Workouterr.Api`: apply migrations to the dev database.
 - `scripts/check-openapi.sh`: rebuild the API (`--no-incremental`) and fail if `contracts/openapi/workouterr.json`
   differs from the committed or staged one (run by the deploy script). A `dotnet build` that recompiles the API regenerates
