@@ -8,7 +8,7 @@
 
   <!-- Inside the assembly, so the file travels with the API wherever it runs (container included). -->
   <ItemGroup>
-    <EmbeddedResource Include="Exercises/starter-exercises.json" LogicalName="starter-exercises.json" />
+    <EmbeddedResource Include="Features/Exercises/starter-exercises.json" LogicalName="starter-exercises.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,15 +1,16 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Workouterr.Api;
-using Workouterr.Api.Auth;
-using Workouterr.Api.Compatibility;
-using Workouterr.Api.Diagnostics;
-using Workouterr.Api.Exercises;
-using Workouterr.Api.Health;
-using Workouterr.Api.Persistence;
-using Workouterr.Api.Settings;
-using Workouterr.Api.Users;
-using Workouterr.Api.Validation;
+using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Health;
+using Workouterr.Api.Features.Settings;
+using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Cli;
+using Workouterr.Api.Infrastructure.Compatibility;
+using Workouterr.Api.Infrastructure.Diagnostics;
+using Workouterr.Api.Infrastructure.OpenApi;
+using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Api.Infrastructure.Validation;
 
 var builder = WebApplication.CreateBuilder(args);
 

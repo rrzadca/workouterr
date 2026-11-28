@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Workouterr.Api.Auth;
-using Workouterr.Api.Persistence;
-using Workouterr.Api.Users;
+using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Tests;
 

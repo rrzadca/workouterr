@@ -17,9 +17,11 @@ api/                          .NET, self-contained
   Directory.Build.props       nullable, warnings as errors
   Workouterr.slnx
   src/Workouterr.Api/         Minimal API, EF Core, Identity, CLI commands (`dotnet run -- <command>`)
+    Features/                 one folder per feature: endpoints, requests, entities, services
+    Infrastructure/           what every feature shares: persistence, diagnostics, OpenAPI, JSON, CLI
   src/Workouterr.Domain/      pure domain rules (progression, prefill, pre-select, rotation, records, charts)
   tests/Workouterr.Domain.Tests/
-  tests/Workouterr.Api.Tests/ WebApplicationFactory + Testcontainers PostgreSQL
+  tests/Workouterr.Api.Tests/ WebApplicationFactory + Testcontainers PostgreSQL (Features/, Infrastructure/)
 web/                          Angular workspace, self-contained
   CLAUDE.md                   Angular conventions and commands
   angular.json, package.json, .nvmrc
