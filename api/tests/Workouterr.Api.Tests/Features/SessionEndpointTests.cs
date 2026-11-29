@@ -585,6 +585,29 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Start_AfterAnOldSaveWithoutATarget_FollowsTheTimeBefore()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-no-target@example.com");
+        var (firstId, _) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+        var (lastId, _) = await FinishSessionAsync(gym, daysLater: 2, session => session);
+        // Saved before a done exercise needed a target: the save now rejects it, so the row is changed directly.
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().SessionExercises
+                .Where(exercise => exercise.SessionId == lastId && exercise.ExerciseId == gym.Exercises.Squat)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(exercise => exercise.TargetWeight, (decimal?)null)
+                    .SetProperty(exercise => exercise.TargetReps, (int?)null),
+                    TestContext.Current.CancellationToken);
+        }
+
+        var squat = (await GetStartAsync(gym)).Entries[0];
+
+        Assert.Equal((40m, 10), (squat.TargetWeight, squat.TargetReps));
+        Assert.Equal(firstId, squat.Previous!.SessionId);
+    }
+
+    [Fact]
     public async Task Start_ANewEntry_FollowsTheExercisesLastTime_AndEachEntryItsOwn()
     {
         var gym = await LoggedInWithRoutineAsync("session-start-new-entry@example.com");

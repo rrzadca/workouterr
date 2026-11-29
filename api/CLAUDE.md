@@ -82,8 +82,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   routine's entries (removed ones left out) with the target from `PrefillRules.Find` and the previous numbers of the
   session exercise it came from (logged sets, note, start time and time zone, routine name, and `isFromThisEntry`:
   false when the target came from the exercise's last time elsewhere). Worked out on every call from the finished
-  sessions' exercises of the routine's exercises that have a logged set; a mark is applied with the strategy its entry
-  (in whichever routine) has now. Nothing is saved: the session starts with its first `PUT`.
+  sessions' exercises of the routine's exercises that have a logged set and a target (older saves could lack one); a
+  mark is applied with the strategy its entry (in whichever routine) has now. Nothing is saved: the session starts
+  with its first `PUT`.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

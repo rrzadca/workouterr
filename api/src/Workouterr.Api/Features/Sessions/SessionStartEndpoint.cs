@@ -79,6 +79,10 @@ public static class SessionStartEndpoint
                 where session.UserId == userId && session.FinishedAt != null
                     && exerciseIds.Contains(exercise.ExerciseId)
                     && exercise.Sets.Any(set => set.LoggedAt != null)
+                    // Saves before the rule that a done exercise has a target could leave it out: such an exercise
+                    // can't be a prefill, so the one before it is.
+                    && (exercise.TargetWeight != null || exercise.TargetReps != null
+                        || exercise.TargetTimeSeconds != null)
                 select new
                 {
                     exercise.Id,
@@ -113,9 +117,7 @@ public static class SessionStartEndpoint
                         ? new ProgressionStrategy(exercise.Metrics, ladders[row.RoutineEntryId!.Value],
                             exercise.WeightStep, exercise.TimeStepSeconds)
                         : null;
-                    var target = row.TargetWeight is null && row.TargetReps is null && row.TargetTimeSeconds is null
-                        ? null
-                        : new Target(row.TargetWeight, row.TargetReps, row.TargetTimeSeconds);
+                    var target = new Target(row.TargetWeight, row.TargetReps, row.TargetTimeSeconds);
                     return new PastSessionExercise(row.Id, row.ExerciseId, row.Kind, target, row.LoggedSets,
                         row.RoutineEntryId, strategy, row.Mark);
                 })
