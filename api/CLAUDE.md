@@ -9,7 +9,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
   folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
-  `ProgressionRules.Apply` (target + mark + strategy → next target).
+  `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
+  routine entry if any, finished sessions → target and the session exercise it comes from, or null) and
+  `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). The TypeScript `domain`
+  library repeats the rules the browser needs offline, so a rule changes in both.
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.

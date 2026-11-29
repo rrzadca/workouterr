@@ -1,0 +1,959 @@
+{
+  "description": "Prefill: the target an exercise starts from in a new session, and the past session exercise it comes from (also the 'previous numbers'), over the user's finished sessions (project-scope.md, Session tracking → Prefill; Swapped and extra exercises). A routine entry follows its own last session where it was done, else the exercise's last session; a swapped or extra exercise (no routineEntryId) uses the exercise's last session. Done means at least one logged set. The source's target is adjusted by its mark with its entry's strategy. IDs: exercises end in e1…e5 (bench, squat, incline, pull-up, plank), routine entries in a1…a7, and a session exercise is 0000-0000-<session>-<position>.",
+  "cases": [
+    {
+      "description": "No history: nothing to prefill",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": []
+      },
+      "expected": null
+    },
+    {
+      "description": "Same routine entry, kept: its target carries over",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, marked increase: the target moves up one rung",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, marked increase at the top rung: one weight step up, bottom rung",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 12
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 42.5,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, marked decrease: the target moves down one rung",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "DECREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, REPS marked increase: one rep more",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a5",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a5",
+                "strategy": {
+                  "metrics": "REPS"
+                },
+                "target": {
+                  "reps": 8
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "reps": 9
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, TIME marked increase: one time step more",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e5",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a6",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e5",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a6",
+                "strategy": {
+                  "metrics": "TIME",
+                  "timeStepSeconds": 15
+                },
+                "target": {
+                  "timeSeconds": 60
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "timeSeconds": 75
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "The most recent session of the entry wins, whatever the order of the history",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-13T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 37.5,
+                  "reps": 12
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0003-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 8
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0003-000000000001"
+      }
+    },
+    {
+      "description": "The entry's own history wins over a more recent session of the same exercise in another routine",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a4",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [5, 6, 7],
+                  "weightStep": 5
+                },
+                "target": {
+                  "weight": 50,
+                  "reps": 6
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "The same exercise twice in a routine: each entry follows its own history",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a3",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a2",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [5, 6, 7],
+                  "weightStep": 5
+                },
+                "target": {
+                  "weight": 100,
+                  "reps": 5
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              },
+              {
+                "id": "00000000-0000-0000-0001-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a3",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 70,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 70,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000002"
+      }
+    },
+    {
+      "description": "Skipped in the last session: the entry's last session where it was done",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 12
+                },
+                "mark": "KEEP",
+                "loggedSets": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Swapped out in the last session: the entry's last session where it was done",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "SWAPPED",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "target": {
+                  "weight": 30,
+                  "reps": 10
+                },
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "New entry: the exercise's last session in another routine, adjusted by that entry's strategy",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a4",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [5, 6, 7],
+                  "weightStep": 5
+                },
+                "target": {
+                  "weight": 50,
+                  "reps": 7
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 55,
+          "reps": 5
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Entry never done (only skipped): the exercise's last session where it was done",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a4",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [5, 6, 7],
+                  "weightStep": 5
+                },
+                "target": {
+                  "weight": 50,
+                  "reps": 6
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 50,
+          "reps": 6
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Swapped in: the exercise's last session, adjusted by its mark there",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a7",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 30,
+                  "reps": 12
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 32.5,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Swapped in: its last session as a swap carries the target over unchanged",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a7",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 30,
+                  "reps": 12
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "SWAPPED",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "target": {
+                  "weight": 32.5,
+                  "reps": 10
+                },
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 32.5,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0002-000000000001"
+      }
+    },
+    {
+      "description": "Extra: its last session as an extra carries the target over unchanged",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+                "kind": "EXTRA",
+                "target": {
+                  "reps": 8
+                },
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000002"
+      }
+    },
+    {
+      "description": "Extra: the routine entry's history counts as the exercise's history too",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a5",
+                "strategy": {
+                  "metrics": "REPS"
+                },
+                "target": {
+                  "reps": 8
+                },
+                "mark": "DECREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "reps": 7
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Extra with no history: nothing to prefill",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e5",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 40,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "description": "Skipped sessions are not the exercise's history: its last session with a logged set",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "EXTRA",
+                "target": {
+                  "weight": 30,
+                  "reps": 10
+                },
+                "loggedSets": 3
+              }
+            ]
+          },
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0002-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "EXTRA",
+                "target": {
+                  "weight": 32.5,
+                  "reps": 10
+                },
+                "loggedSets": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 30,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000002"
+      }
+    },
+    {
+      "description": "Only ever skipped: nothing to prefill",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e3",
+                "kind": "EXTRA",
+                "target": {
+                  "weight": 30,
+                  "reps": 10
+                },
+                "loggedSets": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "description": "The exercise twice in its last session: the first one done in that session",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+        "history": [
+          {
+            "startedAt": "2026-11-27T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a2",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [5, 6, 7],
+                  "weightStep": 5
+                },
+                "target": {
+                  "weight": 100,
+                  "reps": 5
+                },
+                "mark": "KEEP",
+                "loggedSets": 0
+              },
+              {
+                "id": "00000000-0000-0000-0001-000000000002",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a3",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 70,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "loggedSets": 3
+              },
+              {
+                "id": "00000000-0000-0000-0001-000000000003",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e2",
+                "kind": "EXTRA",
+                "target": {
+                  "weight": 60,
+                  "reps": 12
+                },
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 70,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000002"
+      }
+    }
+  ]
+}
