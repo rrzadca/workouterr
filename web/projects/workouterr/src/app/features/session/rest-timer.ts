@@ -5,9 +5,6 @@ import { RestSound } from './rest-sound';
 
 // What +15 s / −15 s add to or take from the rest in progress.
 export const restAdjustSeconds = 15;
-// The rest of an exercise with no routine entry to take it from (its entry removed from the routine since): the routine
-// editor's default.
-export const defaultRestSeconds = 90;
 // How often the countdown on screen is brought up to date. Under a second, so the seconds change on time.
 export const restTickMs = 250;
 
@@ -138,8 +135,8 @@ export class RestTimer {
     }
   }
 
-  // A rest still running when the page was reloaded carries on; one that ended meanwhile is dropped without a cue,
-  // since nobody knows how long ago it ended.
+  // A rest still running when the page was reloaded carries on; one that ended meanwhile ends now, with the cue, as on
+  // return to a hidden tab (no tap has unlocked the sound since the reload, so it stays silent).
   private restore() {
     let stored: Rest | null = null;
     try {
@@ -147,7 +144,7 @@ export class RestTimer {
     } catch {
       // Nothing stored, or something that isn't a rest.
     }
-    if (stored && stored.endsAt > Date.now()) {
+    if (stored) {
       this.current.set(stored);
       this.update();
     } else {

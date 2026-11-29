@@ -145,7 +145,7 @@ describe('RestTimer', () => {
     expect(timer().cueShown()).toBe(false);
   });
 
-  it('carries on after a reload, and drops a rest that ended meanwhile', () => {
+  it('carries on after a reload', () => {
     timer().start(sessionId, 90);
     vi.advanceTimersByTime(30_000);
 
@@ -153,11 +153,16 @@ describe('RestTimer', () => {
     expect(timer().remainingSeconds()).toBe(60);
     vi.advanceTimersByTime(20_000);
     expect(timer().remainingSeconds()).toBe(40);
+  });
 
+  it('ends a rest that ended during a reload with the cue', () => {
+    timer().start(sessionId, 90);
+
+    // The page is gone while the rest ends: the next load reads it.
     reload();
-    vi.setSystemTime(Date.now() + 60_000);
+    vi.setSystemTime(Date.now() + 120_000);
     expect(timer().rest()).toBeNull();
-    expect(timer().cueShown()).toBe(false);
+    expect(timer().cueShown()).toBe(true);
     expect(localStorage.length).toBe(0);
   });
 

@@ -1,15 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import type {
-  ExerciseResponse,
-  ExerciseSetResponse,
-  SessionExerciseResponse,
-  SessionStartEntryResponse,
+import {
+  routineEntryRequestRestSecondsDefault,
+  type ExerciseResponse,
+  type ExerciseSetResponse,
+  type SessionExerciseResponse,
+  type SessionStartEntryResponse,
 } from '@workouterr/api-client';
 import { formatDaysAgo } from '../../shared/utils/format';
 import { LiveSession } from './live-session';
-import { defaultRestSeconds, RestTimer } from './rest-timer';
+import { RestTimer } from './rest-timer';
 import { changeSet, changeTarget, hasValues, logSet, targetOf, unlogSet, type SetValues } from './session-changes';
 import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './session-format';
 import { MetricSteppers } from './metric-steppers';
@@ -82,7 +83,7 @@ export class SessionExercise {
     this.liveSession.change((session) => logSet(session, this.exercise().id, setId, new Date().toISOString()));
     const session = this.liveSession.session();
     if (session) {
-      this.restTimer.start(session.id, this.entry()?.restSeconds ?? defaultRestSeconds);
+      this.restTimer.start(session.id, this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault);
     }
   }
 
