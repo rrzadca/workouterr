@@ -2,8 +2,8 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { effect, inject, Injectable } from '@angular/core';
 import { GetSettingsResponse, type UpdateSettingsRequest, UpdateSettingsResponse } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
-import { AuthService } from '../auth/auth';
-import { type Theme, ThemeService } from '../theme';
+import { AuthService } from '../../core/auth/auth';
+import { type Theme, ThemeService } from '../../core/theme/theme';
 
 // The logged-in account's settings (display name, theme, rest-timer sound), the same on every device. Loaded when
 // someone logs in, and again when someone else does; every change goes to the API and comes back as the new settings.

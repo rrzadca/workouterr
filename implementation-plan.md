@@ -25,7 +25,11 @@ api/                          .NET, self-contained
 web/                          Angular workspace, self-contained
   CLAUDE.md                   Angular conventions and commands
   angular.json, package.json, .nvmrc
-  projects/workouterr/        the app
+  projects/workouterr/        the app; src/app/ holds:
+    features/                 one folder per page or area
+    core/                     app-wide services: api, auth, diagnostics, i18n, theme
+    layout/                   shell and app-level dialogs
+    shared/                   icons and plain helpers
   projects/domain/            TypeScript domain rules for offline sessions
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)

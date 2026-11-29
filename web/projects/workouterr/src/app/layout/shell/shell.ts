@@ -3,10 +3,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import { AuthService } from '../auth/auth';
-import type { AppIconName } from '../shared/icons';
-import { AccountSettingsService } from '../settings/account-settings';
-import { type Theme, ThemeService } from '../theme';
+import { AuthService } from '../../core/auth/auth';
+import type { AppIconName } from '../../shared/icons';
+import { AccountSettingsService } from '../../features/settings/account-settings';
+import { type Theme, ThemeService } from '../../core/theme/theme';
 
 // A sidebar link, 44 px tall for touch. RouterLinkActive marks the current page with aria-current="page", which both
 // tells screen readers and switches on the `aria-current` styles. Full class names, so Tailwind finds them here.

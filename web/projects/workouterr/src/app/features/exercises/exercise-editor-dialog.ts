@@ -25,8 +25,8 @@ import {
   TrackedMetrics,
 } from '@workouterr/api-client';
 import * as zod from 'zod';
-import { requestErrorKind } from '../api/request-error';
-import { formatDecimal, parseDecimal, parseWholeNumber } from '../shared/utils/format';
+import { requestErrorKind } from '../../core/api/request-error';
+import { formatDecimal, parseDecimal, parseWholeNumber } from '../../shared/utils/format';
 import { ExerciseApi } from './exercise-api';
 import {
   ExerciseInRoutinesDialog,

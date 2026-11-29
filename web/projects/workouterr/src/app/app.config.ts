@@ -11,13 +11,13 @@ import { provideRouter } from '@angular/router';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { clientVersionInterceptor } from './api/client-version';
+import { clientVersionInterceptor } from './core/api/client-version';
 import { routes } from './app.routes';
-import { loginEndedInterceptor } from './auth/login-ended-interceptor';
-import { ClientErrorHandler } from './diagnostics/client-error-handler';
+import { loginEndedInterceptor } from './core/auth/login-ended-interceptor';
+import { ClientErrorHandler } from './core/diagnostics/client-error-handler';
 import { appIcons } from './shared/icons';
-import { ThemeService } from './theme';
-import { TranslocoHttpLoader } from './transloco-loader';
+import { ThemeService } from './core/theme/theme';
+import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
 
 export const appConfig: ApplicationConfig = {
   providers: [

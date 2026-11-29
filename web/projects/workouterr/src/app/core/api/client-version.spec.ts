@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import packageJson from '../../../../../package.json';
+import packageJson from '../../../../../../package.json';
 import { ClientVersionService, clientVersionInterceptor } from './client-version';
 
 describe('clientVersionInterceptor', () => {

@@ -9,7 +9,7 @@ import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/fo
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@workouterr/api-client';
-import { formatDecimal, formatSeconds } from '../shared/utils/format';
+import { formatDecimal, formatSeconds } from '../../shared/utils/format';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
 
 type ExerciseView = 'active' | 'archived';

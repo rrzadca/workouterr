@@ -6,10 +6,10 @@ import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import english from '../../public/i18n/en.json';
-import { ClientVersionService } from './api/client-version';
+import { ClientVersionService } from './core/api/client-version';
 import { App } from './app';
 import { appIcons } from './shared/icons';
-import { reloadPage } from './new-version-dialog/new-version-dialog';
+import { reloadPage } from './layout/new-version-dialog/new-version-dialog';
 
 describe('App', () => {
   let reloadPageSpy: ReturnType<typeof vi.fn<() => void>>;

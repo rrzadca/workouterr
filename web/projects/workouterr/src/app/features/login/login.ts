@@ -8,7 +8,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import { AuthService } from '../auth/auth';
+import { AuthService } from '../../core/auth/auth';
 
 @Component({
   imports: [FormField, FormRoot, RadButton, RadFormField, RadFormInputText, RadIcon, TranslocoDirective],
