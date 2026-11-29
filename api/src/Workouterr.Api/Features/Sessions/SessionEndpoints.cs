@@ -312,6 +312,18 @@ public static class SessionEndpoints
             {
                 errors[$"{key}.{targetError.Field}"] = [targetError.Message];
             }
+            // The next session's prefill is this target: an exercise that was done has one.
+            else if (requested.TargetWeight is null && requested.TargetReps is null
+                && requested.TargetTimeSeconds is null && requested.Sets.Any(set => set.LoggedAt is not null))
+            {
+                var firstTargetField = exercise.Metrics switch
+                {
+                    TrackedMetrics.WeightReps => nameof(SessionExerciseRequest.TargetWeight),
+                    TrackedMetrics.Reps => nameof(SessionExerciseRequest.TargetReps),
+                    _ => nameof(SessionExerciseRequest.TargetTimeSeconds),
+                };
+                errors[$"{key}.{firstTargetField}"] = ["An exercise with a logged set has a target."];
+            }
             for (var setIndex = 0; setIndex < requested.Sets.Count; setIndex++)
             {
                 var set = requested.Sets[setIndex];

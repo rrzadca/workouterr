@@ -91,6 +91,7 @@ application.MapSettingsEndpoints();
 application.MapExerciseEndpoints();
 application.MapRoutineEndpoints();
 application.MapSessionEndpoints();
+application.MapSessionStartEndpoint();
 application.MapClientErrorEndpoints();
 
 application.Run();

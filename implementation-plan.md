@@ -252,7 +252,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   once used.
   Scope: Session tracking; Non-functional requirements → Sync, Conflicts.
   Done when: API tests cover retries without duplicates, both 409 cases, finishing and discarding.
-- [ ] **31. Session start data.** Endpoint returning, for a routine, each entry's prefilled target and previous numbers
+- [x] **31. Session start data.** Endpoint returning, for a routine, each entry's prefilled target and previous numbers
   (sets, note, date) using the domain rules.
   Scope: Session tracking → Prefill, previous numbers.
   Done when: API tests show the target follows the last mark of the same routine entry.
