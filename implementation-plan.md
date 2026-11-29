@@ -200,7 +200,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   `user create <email> --language pl`); the language setting itself comes in task 43.
   Scope: Exercises (starter set); Accounts → Language setting.
   Done when: a new user has the starter set in their language, and a broken JSON entry fails the test.
-- [ ] **23. Exercise screens.** List with muscle-group filter, create / edit form (generated zod schema), archive and
+- [x] **23. Exercise screens.** List with muscle-group filter, create / edit form (generated zod schema), archive and
   restore, the "used in routines" message. UI components from radinf-ui, missing features raised there.
   Scope: Exercises.
   Design: `docs/design/screens/ExercisesScreen.jsx`, `ExercisePicker.jsx`.
@@ -208,7 +208,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
 
 ### Routines
 
-- [ ] **24. Routine model.** Routine and routine entries (stable IDs, soft-deleted when removed, order, sets, rest
+- [x] **24. Routine model.** Routine and routine entries (stable IDs, soft-deleted when removed, order, sets, rest
   time, progression: rep ladder or step); migration.
   Scope: Routines.
   Done when: the migration applies and the schema covers every field the scope lists.
