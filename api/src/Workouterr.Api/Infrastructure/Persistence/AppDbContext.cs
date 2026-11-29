@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
 
 namespace Workouterr.Api.Infrastructure.Persistence;
@@ -18,6 +19,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Routine> Routines => Set<Routine>();
 
     public DbSet<RoutineEntry> RoutineEntries => Set<RoutineEntry>();
+
+    public DbSet<Session> Sessions => Set<Session>();
+
+    public DbSet<SessionExercise> SessionExercises => Set<SessionExercise>();
+
+    public DbSet<ExerciseSet> ExerciseSets => Set<ExerciseSet>();
 
     // Enums are stored by name; the longest name today is "WeightReps" (10).
     private const int EnumNameMaxLength = 16;
@@ -100,6 +107,70 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .WithMany()
                 .HasForeignKey(entry => entry.ExerciseId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Session>(sessionEntity =>
+        {
+            // The client makes the IDs (here and below), so EF never asks the database for one and treats a new ID
+            // as a row to insert.
+            sessionEntity.Property(session => session.Id).ValueGeneratedNever();
+            sessionEntity.Property(session => session.Version).IsConcurrencyToken();
+            sessionEntity.Property(session => session.TimeZone).HasMaxLength(Session.TimeZoneMaxLength);
+            sessionEntity.Property(session => session.RoutineName).HasMaxLength(Routine.NameMaxLength);
+            sessionEntity.Property(session => session.PlanName).HasMaxLength(Session.PlanNameMaxLength);
+            // At most one session in progress per user, even when two saves race.
+            sessionEntity.HasIndex(session => session.UserId)
+                .IsUnique()
+                .HasFilter("finished_at IS NULL")
+                .HasDatabaseName("ix_sessions_user_id_in_progress");
+            // A user's sessions by date: history, and the most recent one for prefill. It also serves the foreign key.
+            sessionEntity.HasIndex(session => new { session.UserId, session.StartedAt });
+            // Deleting a user deletes their sessions, and with them the exercises and sets.
+            sessionEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(session => session.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // Cascade for the same reason as a routine entry's exercise: routines are only archived, so this runs only
+            // when the user goes, and NO ACTION would refuse that delete.
+            sessionEntity.HasOne<Routine>()
+                .WithMany()
+                .HasForeignKey(session => session.RoutineId)
+                .OnDelete(DeleteBehavior.Cascade);
+            sessionEntity.HasMany(session => session.Exercises)
+                .WithOne()
+                .HasForeignKey(exercise => exercise.SessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SessionExercise>(exerciseEntity =>
+        {
+            exerciseEntity.Property(exercise => exercise.Id).ValueGeneratedNever();
+            exerciseEntity.Property(exercise => exercise.ExerciseName).HasMaxLength(SessionExercise.ExerciseNameMaxLength);
+            exerciseEntity.Property(exercise => exercise.Kind).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            exerciseEntity.Property(exercise => exercise.Mark).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            exerciseEntity.Property(exercise => exercise.TargetWeight)
+                .HasPrecision(ExerciseSet.WeightPrecision, ExerciseSet.WeightScale);
+            exerciseEntity.Property(exercise => exercise.Note).HasMaxLength(SessionExercise.NoteMaxLength);
+            // Cascade, like the session's routine. The indexes serve prefill and previous numbers ("the last time
+            // this entry / this exercise was done") and, later, charts and records per exercise.
+            exerciseEntity.HasOne<Exercise>()
+                .WithMany()
+                .HasForeignKey(exercise => exercise.ExerciseId)
+                .OnDelete(DeleteBehavior.Cascade);
+            exerciseEntity.HasOne<RoutineEntry>()
+                .WithMany()
+                .HasForeignKey(exercise => exercise.RoutineEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+            exerciseEntity.HasMany(exercise => exercise.Sets)
+                .WithOne()
+                .HasForeignKey(set => set.SessionExerciseId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ExerciseSet>(setEntity =>
+        {
+            setEntity.Property(set => set.Id).ValueGeneratedNever();
+            setEntity.Property(set => set.Weight).HasPrecision(ExerciseSet.WeightPrecision, ExerciseSet.WeightScale);
         });
     }
 }

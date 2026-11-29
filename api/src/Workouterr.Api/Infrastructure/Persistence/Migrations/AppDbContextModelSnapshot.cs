@@ -363,6 +363,179 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("routine_entries", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.ExerciseSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("LoggedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("logged_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<int?>("Reps")
+                        .HasColumnType("integer")
+                        .HasColumnName("reps");
+
+                    b.Property<Guid>("SessionExerciseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_exercise_id");
+
+                    b.Property<int?>("TimeSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("time_seconds");
+
+                    b.Property<decimal?>("Weight")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("weight");
+
+                    b.HasKey("Id")
+                        .HasName("pk_exercise_sets");
+
+                    b.HasIndex("SessionExerciseId")
+                        .HasDatabaseName("ix_exercise_sets_session_exercise_id");
+
+                    b.ToTable("exercise_sets", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("PlanName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<Guid>("RoutineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("routine_id");
+
+                    b.Property<string>("RoutineName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("routine_name");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sessions");
+
+                    b.HasIndex("RoutineId")
+                        .HasDatabaseName("ix_sessions_routine_id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sessions_user_id_in_progress")
+                        .HasFilter("finished_at IS NULL");
+
+                    b.HasIndex("UserId", "StartedAt")
+                        .HasDatabaseName("ix_sessions_user_id_started_at");
+
+                    b.ToTable("sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.SessionExercise", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exercise_id");
+
+                    b.Property<string>("ExerciseName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("exercise_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Mark")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("mark");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid?>("RoutineEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("routine_entry_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<int?>("TargetReps")
+                        .HasColumnType("integer")
+                        .HasColumnName("target_reps");
+
+                    b.Property<int?>("TargetTimeSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("target_time_seconds");
+
+                    b.Property<decimal?>("TargetWeight")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("target_weight");
+
+                    b.HasKey("Id")
+                        .HasName("pk_session_exercises");
+
+                    b.HasIndex("ExerciseId")
+                        .HasDatabaseName("ix_session_exercises_exercise_id");
+
+                    b.HasIndex("RoutineEntryId")
+                        .HasDatabaseName("ix_session_exercises_routine_entry_id");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_session_exercises_session_id");
+
+                    b.ToTable("session_exercises", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -572,9 +745,69 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_routine_entries_routines_routine_id");
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.ExerciseSet", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Sessions.SessionExercise", null)
+                        .WithMany("Sets")
+                        .HasForeignKey("SessionExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_exercise_sets_session_exercises_session_exercise_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.Session", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Routines.Routine", null)
+                        .WithMany()
+                        .HasForeignKey("RoutineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessions_routines_routine_id");
+
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessions_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.SessionExercise", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Exercises.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_exercises_exercises_exercise_id");
+
+                    b.HasOne("Workouterr.Api.Features.Routines.RoutineEntry", null)
+                        .WithMany()
+                        .HasForeignKey("RoutineEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_session_exercises_routine_entries_routine_entry_id");
+
+                    b.HasOne("Workouterr.Api.Features.Sessions.Session", null)
+                        .WithMany("Exercises")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_exercises_sessions_session_id");
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Routines.Routine", b =>
                 {
                     b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.Session", b =>
+                {
+                    b.Navigation("Exercises");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Sessions.SessionExercise", b =>
+                {
+                    b.Navigation("Sets");
                 });
 #pragma warning restore 612, 618
         }
