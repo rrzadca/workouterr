@@ -278,7 +278,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Design: `docs/design/screens/SessionScreen.jsx` (finish and discard dialogs, save-to-routine rows),
   `SessionExercise.jsx` (marks, skip, swap).
   Done when: each change behaves as the scope describes in a manual run, and the logic-heavy parts have tests.
-- [ ] **35. End-to-end test.** Playwright on WebKit with an iPad viewport: log in, start a routine, log sets, finish;
+- [x] **35. End-to-end test.** Playwright on WebKit with an iPad viewport: log in, start a routine, log sets, finish;
   the next session shows the progressed target.
   Scope: Tech stack and hosting → Tests (end to end).
   Done when: the test passes locally and the deploy script runs it.
