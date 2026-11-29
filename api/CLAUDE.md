@@ -66,11 +66,14 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   deletes stored rows the request leaves out. A save that changes nothing (`ChangeTracker.HasChanges()` after applying
   it) answers with the stored session whatever its version, so a retry is never a conflict. A changing save on an old
   version, or one leaving a second session in progress, is 409 `SessionConflictProblem` (`reason`, and the stored
-  session to offer instead); the concurrency token and the unique index catch the races the checks miss. Two first saves
-  of a new session at once collide on `pk_sessions`, and the loser is saved again over the stored row (once: colliding
-  again means another user's session has the ID, so it is 404). A save based on a version above 0 with no row stored is
-  404: a late save never brings a discarded session back. Times are stored in UTC to the microsecond (`ToStored`), so a
-  retry compares equal. A finished session stays finished and keeps its rows (history edits change values only).
+  session to offer instead). The version decides before the rules that depend on what is stored: a save on an old
+  version that breaks one (such as reopening a session another device finished) is the 409, not a 400. The concurrency
+  token and the unique index catch the races the checks miss. Two first saves of a new session at once collide on
+  `pk_sessions` (or the in-progress index), and the loser is saved again over the stored row (once: colliding again on
+  the key means another user's session has the ID, so it is 404); the check that a new row's ID is unused skips this
+  session's own rows for that reason. A save based on a version above 0 with no row stored is 404: a late save never
+  brings a discarded session back (a first save, version 0, can: nothing records discarded IDs). Times are stored in
+  UTC to the microsecond (`ToStored`), so a retry compares equal. A finished session stays finished and keeps its rows (history edits change values only).
   `GET /api/sessions/in-progress` is 204 when there is none; `DELETE ?version=` discards with the same version check
   (one `ExecuteDelete` with the version in its condition; 409 `STALE_VERSION` otherwise) and is idempotent (204 when
   the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400 on `Metrics`.

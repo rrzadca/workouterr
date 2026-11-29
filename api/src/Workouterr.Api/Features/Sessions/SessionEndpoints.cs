@@ -79,7 +79,12 @@ public static class SessionEndpoints
         }
         if (await ValidateAndApplyAsync(database, session, isNew: stored is null, request) is { } errors)
         {
-            return TypedResults.ValidationProblem(errors);
+            // A save that changes nothing is valid (the stored session is), so one based on an old version that breaks
+            // a rule changes something: the version decides first, and the client sees what is stored now (such as a
+            // session another device finished) rather than a rule it couldn't know about.
+            return stored is not null && request.Version != stored.Version
+                ? Conflict(SessionConflictReason.StaleVersion, stored)
+                : TypedResults.ValidationProblem(errors);
         }
 
         if (stored is not null && !database.ChangeTracker.HasChanges())
@@ -126,14 +131,19 @@ public static class SessionEndpoints
             SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: InProgressIndex,
         })
         {
-            // Another session started between the check above and this save: the index has the last word.
+            // A session in progress was stored between the check above and this save: the index has the last word.
             database.ChangeTracker.Clear();
-            if (await FindInProgressAsync(database, userId, except: id) is not { } current)
+            if (await FindInProgressAsync(database, userId, except: id) is { } current)
             {
-                // The other one finished in the meantime: let the client's retry save it.
+                return Conflict(SessionConflictReason.AnotherInProgress, SessionResponse.From(current));
+            }
+            // None other is in progress now: the one stored was this same session, saved at the same time (a retry
+            // sent before the first answer came), or another one that has finished since. Saving again finds out.
+            if (isRetry)
+            {
                 throw;
             }
-            return Conflict(SessionConflictReason.AnotherInProgress, SessionResponse.From(current));
+            return await SaveAsync(id, request, userId, database, isRetry: true);
         }
         return TypedResults.Ok(SessionResponse.From(session));
     }
@@ -245,15 +255,18 @@ public static class SessionEndpoints
             .ToDictionaryAsync(exercise => exercise.Id);
 
         // A new row's ID must be new everywhere: the client makes them, and one already used would collide with
-        // another session's row.
+        // another session's row. This session's own rows don't count: stored by a save at the same time (a retry sent
+        // before the first answer came), they are this save's rows too, and saving finds that out (the primary key or
+        // the version catches it).
+        var otherSessionsExercises = database.SessionExercises.Where(exercise => exercise.SessionId != session.Id);
         var newExerciseIds = request.Exercises.Select(exercise => exercise.Id)
             .Where(exerciseId => !storedExercises.ContainsKey(exerciseId)).ToList();
         var newSetIds = request.Exercises.SelectMany(exercise => exercise.Sets).Select(set => set.Id)
             .Where(setId => !storedSets.ContainsKey(setId)).ToList();
-        var takenExerciseIds = (await database.SessionExercises
+        var takenExerciseIds = (await otherSessionsExercises
             .Where(exercise => newExerciseIds.Contains(exercise.Id)).Select(exercise => exercise.Id)
             .ToListAsync()).ToHashSet();
-        var takenSetIds = (await database.ExerciseSets
+        var takenSetIds = (await otherSessionsExercises.SelectMany(exercise => exercise.Sets)
             .Where(set => newSetIds.Contains(set.Id)).Select(set => set.Id)
             .ToListAsync()).ToHashSet();
 

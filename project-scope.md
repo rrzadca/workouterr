@@ -283,7 +283,11 @@ Public product, free to use. Anyone can register.
     - Discarding a session deletes it (`DELETE /api/sessions/:id`, the same call history uses to delete one), with
       the same version check: discarding an older version gets the `409`, so sets logged on another device are never
       deleted unseen. A save that arrives after the session was discarded gets `404` and doesn't bring it back; the
-      app says the session was discarded on another device
+      app says the session was discarded on another device. The exception is a retry of the save that started the
+      session (its answer lost, the session discarded elsewhere before the retry arrived): it starts the session
+      again, and discarding it again is the way back
+    - A save based on an older version is the `409` even when it would also break a rule of the stored session (such
+      as logging a set in a session another device finished): the app shows the stored session instead
   - A session started offline may use outdated targets (e.g. a session finished on another device hasn't been
     loaded yet); the app shows that it's offline and the targets can be adjusted by hand
 - API-first backend, so future native iOS/iPadOS apps can reuse it

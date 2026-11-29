@@ -186,6 +186,76 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(2, (await CountRowsAsync(gym.UserId)).Sessions);
     }
 
+    [Fact]
+    public async Task Save_FromAnOlderVersion_ThatChangesNothing_IsTheStoredSession()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-stale-retry@example.com");
+        using (await SaveAsync(gym, gym.NewSession())) { }
+        var finish = gym.NewSession(version: 1) with { FinishedAt = StartedAt.AddHours(1) };
+        using (await SaveAsync(gym, finish)) { }
+
+        // The answer to the finishing save was lost, so the retry is still based on version 1.
+        using var retry = await SaveAsync(gym, finish);
+
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(2, (await ReadAsync<SessionResponse>(retry)).Version);
+    }
+
+    [Fact]
+    public async Task Save_FromAnOlderVersion_OfASessionFinishedElsewhere_Is409WithTheFinishedSession()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-stale-finished@example.com");
+        var otherDevice = await factory.LogInAsync("session-stale-finished@example.com");
+        using (await SaveAsync(gym, gym.NewSession())) { }
+        // The other device finishes the session: version 2.
+        using (await SaveAsync(gym, gym.NewSession(version: 1) with { FinishedAt = StartedAt.AddHours(1) },
+            client: otherDevice)) { }
+
+        // This device, still on version 1, logs a set, and adds one: a finished session would refuse both.
+        var thisDevicesSave = WithSet(gym, 0, 1, set => set with { LoggedAt = StartedAt.AddMinutes(8) }) with { Version = 1 };
+        thisDevicesSave.Exercises[1].Sets.Add(new(Guid.NewGuid(), TimeSeconds: 45));
+        using var stale = await SaveAsync(gym, thisDevicesSave);
+
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var problem = await ReadAsync<JsonElement>(stale);
+        Assert.Equal("STALE_VERSION", problem.GetProperty("reason").GetString());
+        var stored = problem.GetProperty("session").Deserialize<SessionResponse>(JsonSerializerOptions.Web)!;
+        Assert.Equal(2, stored.Version);
+        Assert.Equal(StartedAt.AddHours(1), stored.FinishedAt);
+    }
+
+    [Fact]
+    public async Task Save_StartingTwoSessionsAtOnce_StartsOne_AndThe409HasIt()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-two-at-once@example.com");
+        var otherDevice = await factory.LogInAsync("session-two-at-once@example.com");
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
+
+        // Two devices start a session each at the same moment: the check, or the unique index when both pass it,
+        // stops one of them.
+        var responses = await Task.WhenAll(
+            SaveAsync(gym, gym.NewSession(freshIds: true), ids[0]),
+            SaveAsync(gym, gym.NewSession(freshIds: true), ids[1], client: otherDevice));
+
+        try
+        {
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict],
+                responses.Select(response => response.StatusCode).Order());
+            var started = await ReadAsync<SessionResponse>(responses.Single(response => response.IsSuccessStatusCode));
+            var problem = await ReadAsync<JsonElement>(responses.Single(response => !response.IsSuccessStatusCode));
+            Assert.Equal("ANOTHER_IN_PROGRESS", problem.GetProperty("reason").GetString());
+            Assert.Equal(started.Id, problem.GetProperty("session").GetProperty("id").GetGuid());
+            Assert.Equal(1, (await CountRowsAsync(gym.UserId)).Sessions);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
     // Finish and discard
 
     [Fact]
