@@ -4,6 +4,12 @@
       {{ session()?.routineName ?? t('session.title') }}
     </h1>
     @if (loaded()) {
+      @if (elapsed(); as elapsed) {
+        <rad-badge variant="primary">
+          <rad-icon name="clock" class="[--rad-icon-size:14px]" />
+          <span class="font-mono" [attr.aria-label]="t('session.elapsed', { time: elapsed })">{{ elapsed }}</span>
+        </rad-badge>
+      }
       @if (wakeLock.held()) {
         <rad-badge class="max-md:hidden">
           <rad-icon name="eye" class="[--rad-icon-size:14px]" />
@@ -36,6 +42,8 @@
       @if (liveSession.saveState() === 'failed') {
         <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
       }
+      <rad-button variant="ghost" (click)="discard()">{{ t('session.discard.action') }}</rad-button>
+      <rad-button variant="primary" icon="flag" (click)="finish()">{{ t('session.finish.action') }}</rad-button>
     }
   </div>
 
@@ -47,16 +55,25 @@
   } @else if (loaded() && session(); as session) {
     <div class="grid items-start gap-4 p-gutter-screen lg:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
+        @if (changeError(); as changeError) {
+          <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
+        }
         @for (exercise of session.exercises; track exercise.id) {
           @if (exercises()?.get(exercise.exerciseId); as details) {
             <app-session-exercise
               [exercise]="exercise"
               [details]="details"
               [entry]="exercise.routineEntryId ? entries().get(exercise.routineEntryId) : undefined"
+              [previousNumbers]="previousOf(exercise)"
+              [markChosen]="liveSession.chosenMarks().has(exercise.id)"
               [nextSetId]="nextSetIdOf(exercise)"
+              (swapRequested)="swap(exercise)"
             />
           }
         }
+        <rad-button class="self-start" size="lg" icon="plus" [disabled]="!canAddExercise()" (click)="addExercise()">
+          {{ t('session.addExercise') }}
+        </rad-button>
       </div>
 
       <aside class="sticky top-0 z-10 flex flex-col gap-3.5 max-lg:order-first lg:top-4">
@@ -71,20 +88,28 @@
           <ul>
             @for (exercise of session.exercises; track exercise.id) {
               @let logged = loggedCount(exercise);
-              @let done = logged === exercise.sets.length;
+              @let skippedOne = skipped(exercise);
+              @let done = !skippedOne && logged === exercise.sets.length;
               @let active = next()?.exerciseId === exercise.id;
               <li class="flex min-h-9 items-center gap-2 px-2">
                 <rad-icon
-                  [name]="done ? 'circle-check' : 'circle'"
+                  [name]="skippedOne ? 'skip-forward' : done ? 'circle-check' : 'circle'"
                   class="[--rad-icon-size:16px]"
                   [class.text-status-success]="done"
                   [class.text-accent]="active"
                   [class.text-text-faint]="!done && !active"
                 />
-                <span class="min-w-0 flex-1 truncate text-text-default" [class.font-semibold]="active">
+                <span
+                  class="min-w-0 flex-1 truncate"
+                  [class.font-semibold]="active"
+                  [class.text-text-default]="!skippedOne"
+                  [class.text-text-faint]="skippedOne"
+                >
                   {{ exercise.exerciseName }}
                 </span>
-                <span class="font-mono text-caption text-text-faint">{{ logged }}/{{ exercise.sets.length }}</span>
+                <span class="font-mono text-caption text-text-faint">
+                  {{ skippedOne ? '—' : logged + '/' + exercise.sets.length }}
+                </span>
               </li>
             }
           </ul>

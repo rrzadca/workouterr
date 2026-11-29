@@ -1,31 +1,40 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
   type ExerciseResponse,
   ListExercisesResponse,
+  type MuscleGroup,
+  type PreviousNumbersResponse,
   type SessionExerciseResponse,
-  type SessionStartEntryResponse,
 } from '@workouterr/api-client';
+import { firstValueFrom } from 'rxjs';
+import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
+import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
+import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog';
+import { FinishSessionDialog, finishSessionDescriptionId, type FinishSessionDialogData } from './finish-session-dialog';
 import { LiveSession } from './live-session';
 import { RestEndCue } from './rest-end-cue';
 import { RestTimer } from './rest-timer';
 import { RestTimerCard } from './rest-timer-card';
 import { ScreenWakeLock } from './screen-wake-lock';
-import { loggedSetCount, nextSet } from './session-changes';
+import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
 import { SessionExercise } from './session-exercise';
-import { formatSet } from './session-format';
+import { formatClock, formatSet } from './session-format';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): a card per exercise,
 // in the session's order, and beside them how far each one is. The session comes from `LiveSession` (just started,
 // or the one in progress after a reload); without one the start page shows instead. Every exercise is loaded,
 // archived ones included, for each one's metrics and steps. The rest timer sits above the progress list (above the
-// cards on a narrow screen, where the list is left out), and its cue covers the page when a rest ends.
+// cards on a narrow screen, where the list is left out), and its cue covers the page when a rest ends. The header
+// shows the elapsed time and the way out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up
+// by itself when the session looks forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [RadBadge, RadButton, RadIcon, RadSpinner, RestEndCue, RestTimerCard, SessionExercise, TranslocoDirective],
   selector: 'app-session',
@@ -34,11 +43,15 @@ import { formatSet } from './session-format';
 export class Session {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
+  private readonly dialog = inject(RadDialog);
   protected readonly liveSession = inject(LiveSession);
   protected readonly restTimer = inject(RestTimer);
   protected readonly wakeLock = inject(ScreenWakeLock);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
+  // What a swap, an added exercise or a discard couldn't do, until the next try.
+  protected readonly changeError = signal<RequestErrorKind | 'changedElsewhere' | null>(null);
+  private readonly now = signal(Date.now());
   private readonly activeExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: false } }), {
     parse: ListExercisesResponse.parse,
   });
@@ -53,13 +66,16 @@ export class Session {
       [...this.activeExercises.value(), ...this.archivedExercises.value()].map((exercise) => [exercise.id, exercise]),
     );
   });
-  protected readonly entries = computed(
-    () =>
-      new Map<string, SessionStartEntryResponse>(
-        (this.liveSession.start()?.entries ?? []).map((entry) => [entry.routineEntryId, entry]),
-      ),
-  );
+  protected readonly entries = this.liveSession.entries;
   protected readonly session = this.liveSession.session;
+  protected readonly elapsed = computed(() => {
+    const session = this.session();
+    return session ? formatClock(this.now() - Date.parse(session.startedAt)) : null;
+  });
+  protected readonly canAddExercise = computed(() => {
+    const session = this.session();
+    return session !== null && canAddExercise(session);
+  });
   protected readonly next = computed(() => {
     const session = this.session();
     return session ? nextSet(session) : null;
@@ -93,6 +109,8 @@ export class Session {
 
   constructor() {
     void this.loadSession();
+    const clock = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
   }
 
   protected retry() {
@@ -110,6 +128,96 @@ export class Session {
     return loggedSetCount([exercise]);
   }
 
+  protected skipped(exercise: SessionExerciseResponse) {
+    return isSkipped(exercise);
+  }
+
+  // The numbers of the session the target came from: the routine entry's, or a swap's or an extra's own last time.
+  protected previousOf(exercise: SessionExerciseResponse): PreviousNumbersResponse | null {
+    if (exercise.kind === 'ROUTINE') {
+      return (exercise.routineEntryId && this.entries().get(exercise.routineEntryId)?.previous) || null;
+    }
+    return this.liveSession.prefills().get(exercise.exerciseId)?.previous ?? null;
+  }
+
+  // Swapping pre-selects the replaced exercise's muscle groups, and leaves it out of the list.
+  protected async swap(exercise: SessionExerciseResponse) {
+    const replaced = this.exercises()?.get(exercise.exerciseId);
+    const picked = await this.pick(
+      'session.swapTitle',
+      'session.swapSubtitle',
+      exercise.exerciseId,
+      replaced?.muscleGroups,
+    );
+    if (picked) {
+      await this.tryChange(() => this.liveSession.swap(exercise.id, picked));
+    }
+  }
+
+  protected async addExercise() {
+    const picked = await this.pick('session.addExerciseTitle', 'session.addExerciseSubtitle');
+    if (picked) {
+      await this.tryChange(() => this.liveSession.addExtra(picked));
+    }
+  }
+
+  protected async discard() {
+    const confirmed = await firstValueFrom(
+      this.dialog.open<boolean>(DiscardSessionDialog, {
+        role: 'alertdialog',
+        size: 'sm',
+        ariaDescribedby: discardSessionDescriptionId,
+      }).closed,
+    );
+    if (!confirmed) {
+      return;
+    }
+    await this.tryChange(async () => {
+      if (await this.liveSession.discard()) {
+        await this.router.navigate(['/']);
+      } else {
+        this.changeError.set('changedElsewhere');
+      }
+    });
+  }
+
+  // Finishing, asked for or offered for a forgotten session; once finished, back to the start page.
+  protected async finish(forgottenSince: string | null = null) {
+    const exercises = this.exercises();
+    if (!exercises) {
+      return;
+    }
+    const finished = await firstValueFrom(
+      this.dialog.open<boolean, FinishSessionDialogData>(FinishSessionDialog, {
+        data: { exercises, forgottenSince },
+        ariaDescribedby: finishSessionDescriptionId,
+      }).closed,
+    );
+    if (finished) {
+      await this.router.navigate(['/']);
+    }
+  }
+
+  private async pick(titleKey: string, subtitleKey: string, leftOut?: string, muscleGroups?: readonly MuscleGroup[]) {
+    const exercises = [...(this.exercises()?.values() ?? [])]
+      .filter((exercise) => !exercise.isArchived && exercise.id !== leftOut)
+      .sort((first, second) => first.name.localeCompare(second.name));
+    return firstValueFrom(
+      this.dialog.open<ExerciseResponse, ExercisePickerDialogData>(ExercisePickerDialog, {
+        data: { titleKey, subtitleKey, exercises, muscleGroups },
+      }).closed,
+    );
+  }
+
+  private async tryChange(change: () => Promise<void>) {
+    this.changeError.set(null);
+    try {
+      await change();
+    } catch (error) {
+      this.changeError.set(requestErrorKind(error));
+    }
+  }
+
   // The set to do next, when it belongs to this exercise.
   protected nextSetIdOf(exercise: SessionExerciseResponse) {
     const next = this.next();
@@ -124,6 +232,10 @@ export class Session {
         return;
       }
       this.sessionLoad.set('loaded');
+      const forgottenSince = this.liveSession.forgottenSince();
+      if (forgottenSince) {
+        await this.finish(forgottenSince);
+      }
     } catch {
       this.sessionLoad.set('failed');
     }

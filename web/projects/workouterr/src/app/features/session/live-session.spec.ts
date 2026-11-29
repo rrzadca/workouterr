@@ -1,8 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { SessionRequest, SessionResponse, SessionStartResponse } from '@workouterr/api-client';
-import { LiveSession, saveDelayMs } from './live-session';
+import type {
+  ExercisePrefillResponse,
+  ExerciseResponse,
+  SessionRequest,
+  SessionResponse,
+  SessionStartResponse,
+} from '@workouterr/api-client';
+import { forgottenAfterMs, LiveSession, saveDelayMs } from './live-session';
 import { logSet } from './session-changes';
 
 const pushDay: SessionStartResponse = {
@@ -247,5 +253,121 @@ describe('LiveSession', () => {
 
     expect(await started).toBe(false);
     expect(liveSession.session()?.id).toBe(other.id);
+  });
+
+  describe('mid-session changes and finishing', () => {
+    const pullUp: ExerciseResponse = {
+      id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a09',
+      name: 'Pull-up',
+      description: null,
+      metrics: 'REPS',
+      weightStep: null,
+      timeStepSeconds: null,
+      perSide: false,
+      muscleGroups: ['BACK'],
+      isArchived: false,
+    };
+    const pullUpPrefill: ExercisePrefillResponse = {
+      exerciseId: pullUp.id,
+      targetWeight: null,
+      targetReps: 8,
+      targetTimeSeconds: null,
+      previous: null,
+    };
+
+    it('pre-selects increase once each set met the target, until the user chooses', async () => {
+      await begin();
+      expect(liveSession.session()?.exercises[0].mark).toBe('KEEP');
+
+      logFirstSet(0);
+      logFirstSet(1);
+      expect(liveSession.session()?.exercises[0].mark).toBe('INCREASE');
+
+      liveSession.chooseMark(liveSession.session()!.exercises[0].id, 'KEEP');
+      expect(liveSession.session()?.exercises[0].mark).toBe('KEEP');
+      expect(liveSession.chosenMarks().has(liveSession.session()!.exercises[0].id)).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const save = http.expectOne((request) => request.method === 'PUT');
+      expect((save.request.body as SessionRequest).exercises[0].mark).toBe('KEEP');
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+    });
+
+    it('swaps in an exercise from its own last time, fetched first', async () => {
+      await begin();
+
+      const swapped = liveSession.swap(liveSession.session()!.exercises[0].id, pullUp);
+      http.expectOne(`/api/sessions/prefill/${pullUp.id}`).flush(pullUpPrefill);
+      await swapped;
+
+      expect(liveSession.session()?.exercises[0]).toMatchObject({
+        exerciseId: pullUp.id,
+        kind: 'SWAPPED',
+        routineEntryId: pushDay.entries[0].routineEntryId,
+        targetReps: 8,
+      });
+      expect(liveSession.prefills().get(pullUp.id)).toEqual(pullUpPrefill);
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const save = http.expectOne((request) => request.method === 'PUT');
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+    });
+
+    it("changes nothing when the prefill of an added exercise can't be fetched", async () => {
+      await begin();
+
+      const added = liveSession.addExtra(pullUp);
+      http.expectOne(`/api/sessions/prefill/${pullUp.id}`).error(new ProgressEvent('error'));
+
+      await expect(added).rejects.toBeDefined();
+      expect(liveSession.session()?.exercises).toHaveLength(1);
+    });
+
+    it('finishes with the finish time at once, after the change waiting, and then holds no session', async () => {
+      await begin();
+      logFirstSet();
+
+      const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+      await settle();
+      const save = http.expectOne((request) => request.method === 'PUT');
+      const body = save.request.body as SessionRequest;
+      expect(body.finishedAt).toBe('2026-11-28T18:00:00.000Z');
+      expect(body.exercises[0].sets[0].loggedAt).not.toBeNull();
+      save.flush(stored(liveSession.session()!.id, body, 2));
+      await finished;
+
+      expect(liveSession.session()).toBeNull();
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      http.expectNone((request) => request.method === 'PUT');
+    });
+
+    it('keeps the session in progress when finishing fails', async () => {
+      await begin();
+
+      const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+      await settle();
+      http.expectOne((request) => request.method === 'PUT').error(new ProgressEvent('error'));
+
+      await expect(finished).rejects.toBeDefined();
+      expect(liveSession.session()?.finishedAt).toBeNull();
+      expect(liveSession.saveState()).toBe('failed');
+    });
+
+    it('offers a forgotten session once, when its last logged set is over 3 hours old', async () => {
+      await begin();
+      const loggedAt = '2026-11-28T17:05:00.000Z';
+      expect(liveSession.forgottenSince(new Date(Date.parse(loggedAt) + forgottenAfterMs))).toBeNull();
+
+      logFirstSet();
+      const late = new Date(Date.parse(loggedAt) + forgottenAfterMs + 1);
+      expect(liveSession.forgottenSince(new Date(Date.parse(loggedAt) + forgottenAfterMs))).toBeNull();
+      expect(liveSession.looksForgotten(late)).toBe(true);
+      expect(liveSession.forgottenSince(late)).toBe(loggedAt);
+      expect(liveSession.forgottenSince(late)).toBeNull();
+      expect(liveSession.looksForgotten(late)).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const save = http.expectOne((request) => request.method === 'PUT');
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+    });
   });
 });

@@ -65,9 +65,9 @@ const DescriptionText = sentAs(trim, requestFields.description);
 const setsMin = RoutineEntryRequest.shape.sets.minValue ?? 1;
 
 // A new entry: the mockup's 3 sets and 8 / 10 / 12, and the API's default rest.
-const newEntrySets = 3;
-const newEntryLadder = [8, 10, 12];
-const restStepSeconds = 15;
+export const newEntrySets = 3;
+export const newEntryLadder: readonly number[] = [8, 10, 12];
+export const restStepSeconds = 15;
 
 export interface RoutineEditorDialogData {
   // The routine to edit, or null for a new one.

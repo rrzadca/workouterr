@@ -21,6 +21,14 @@ public static class SessionStartEndpoint
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // The same for one exercise without a routine entry: one swapped in, or an extra one, added mid-session.
+        endpoints.MapGet("/api/sessions/prefill/{exerciseId:guid}", GetExercisePrefill)
+            .WithName("GetExercisePrefill")
+            .WithTags("Sessions")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     /// <summary>
@@ -61,6 +69,34 @@ public static class SessionStartEndpoint
                 prefill?.Target.Weight, prefill?.Target.Reps, prefill?.Target.TimeSeconds,
                 prefill is null ? null : ToPreviousNumbers(previous[prefill.SessionExerciseId], entry.Id));
         }).ToList()));
+    }
+
+    /// <summary>
+    /// The target a swapped or extra exercise starts from and the previous numbers, through <see cref="PrefillRules.Find"/>
+    /// without a routine entry: the last time the exercise was done in any session (project-scope.md, Session tracking
+    /// → Swapped and extra exercises). Any of the user's exercises, archived ones too; another user's is 404.
+    /// </summary>
+    private static async Task<Results<Ok<ExercisePrefillResponse>, ProblemHttpResult>> GetExercisePrefill(
+        Guid exerciseId, ClaimsPrincipal user, AppDbContext database)
+    {
+        var userId = user.UserId();
+        var exercises = await database.Exercises.AsNoTracking()
+            .Where(exercise => exercise.UserId == userId && exercise.Id == exerciseId)
+            .ToDictionaryAsync(exercise => exercise.Id);
+        if (exercises.Count == 0)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Exercise not found");
+        }
+
+        var prefill = PrefillRules.Find(exerciseId, routineEntryId: null, await LoadHistoryAsync(database, userId, exercises));
+        if (prefill is null)
+        {
+            return TypedResults.Ok(new ExercisePrefillResponse(exerciseId, null, null, null, null));
+        }
+        var previous = await LoadPreviousAsync(database, [prefill.SessionExerciseId]);
+        return TypedResults.Ok(new ExercisePrefillResponse(
+            exerciseId, prefill.Target.Weight, prefill.Target.Reps, prefill.Target.TimeSeconds,
+            ToPreviousNumbers(previous[prefill.SessionExerciseId], routineEntryId: null)));
     }
 
     /// <summary>
@@ -142,10 +178,12 @@ public static class SessionStartEndpoint
             .AsNoTracking()
             .ToDictionaryAsync(source => source.SessionExerciseId);
 
-    private static PreviousNumbersResponse ToPreviousNumbers(PreviousSource source, Guid routineEntryId) => new(
+    private static PreviousNumbersResponse ToPreviousNumbers(PreviousSource source, Guid? routineEntryId) => new(
         source.SessionId, source.StartedAt, source.TimeZone, source.RoutineName,
-        // Done as this entry; not when it replaced it (swapped), or was done in another entry or as an extra.
-        IsFromThisEntry: source.Kind == SessionExerciseKind.Routine && source.RoutineEntryId == routineEntryId,
+        // Done as this entry; not when it replaced it (swapped), or was done in another entry or as an extra. Never for
+        // an exercise without an entry.
+        IsFromThisEntry: routineEntryId is not null && source.Kind == SessionExerciseKind.Routine
+            && source.RoutineEntryId == routineEntryId,
         source.Note, source.Sets);
 
     private sealed record PreviousSource(

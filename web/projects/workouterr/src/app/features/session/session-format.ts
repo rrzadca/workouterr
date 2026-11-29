@@ -66,3 +66,27 @@ function weight(values: SetValues, format: ValueFormat) {
 function withSide(text: string, format: ValueFormat) {
   return format.perSide ? format.translate('session.values.perSide', { value: text }) : text;
 }
+
+// The live session's elapsed time (docs/design/screens/kit.jsx: fmtClock): `0:42:05`, `1:12:00`.
+export function formatClock(milliseconds: number) {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+// A moment as a `datetime-local` field's value, in the device's time zone, to the minute: `2026-11-28T18:05`.
+export function toDateTimeLocal(iso: string) {
+  const date = new Date(iso);
+  const two = (value: number) => String(value).padStart(2, '0');
+  return (
+    `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}` +
+    `T${two(date.getHours())}:${two(date.getMinutes())}`
+  );
+}
+
+// A `datetime-local` field's value (the device's time zone) as an ISO moment; null when it can't be read.
+export function fromDateTimeLocal(text: string) {
+  const date = new Date(text);
+  return text === '' || Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

@@ -86,8 +86,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   step) is checked with the request field's zod schema through a string schema (`sentAs` in
   `shared/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
   `shared/utils/format.ts` writes and reads decimals and durations; `core/api/request-error.ts` turns a failed
-  request into the `unreachable` / `serverError` message every page shows. Stand-ins wait on radinf-ui: segmented
-  control (#40), toggle chips (#41), selectable table rows (#42).
+  request into the `unreachable` / `serverError` message every page shows. The editor disables the tracked metrics
+  of an exercise the API marks `isUsed`, with a hint saying why. Stand-ins wait on radinf-ui: segmented
+  control (#40), toggle chips (#41), selectable table rows (#42), date and time input (#43).
 - Routines (`src/app/features/routines/`): the page loads the routines of the view and every exercise (active and
   archived, so an entry's exercise always has a name), and opens `RoutineEditorDialog` from a row or "New routine".
   The editor holds the entries in a signal, each with its stored ID (null for a new one), and a save PUTs the whole
@@ -110,6 +111,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
+  Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,
+  extra / remove, note, mark), each with a `can…` the card uses to offer it; a skipped exercise is one with no sets.
+  `change()` runs `preSelectMarks` (the domain library's `preSelectMark`) on every routine exercise whose mark isn't
+  in `chosenMarks`. Swaps and extras start from `GET /api/sessions/prefill/{exerciseId}`, kept in `prefills` (also
+  loaded with the session) for their previous numbers; the picker is the routine editor's `ExercisePickerDialog`.
+  `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
+  swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
+  session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
+  there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`).
   `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
   `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
   return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;

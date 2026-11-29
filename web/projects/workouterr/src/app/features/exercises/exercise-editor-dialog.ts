@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { applyWhen, form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
+import { applyWhen, disabled, form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RAD_DIALOG_DATA, RadDialog, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
@@ -112,6 +112,9 @@ export class ExerciseEditorDialog {
     timeStepMax: exerciseRequestTimeStepSecondsMax,
   };
 
+  // Whether a session holds the exercise, so its tracked metrics can't change.
+  protected readonly metricsLocked = this.exercise?.isUsed === true;
+
   protected readonly draft = signal<ExerciseDraft>(draftFrom(this.exercise));
   protected readonly exerciseForm = form(
     this.draft,
@@ -119,6 +122,8 @@ export class ExerciseEditorDialog {
       validateStandardSchema(draft.name, NameText);
       validateStandardSchema(draft.description, DescriptionText);
       validateStandardSchema(draft.muscleGroups, requestFields.muscleGroups);
+      // Fixed once a session holds the exercise (project scope, Exercises): the API refuses the change.
+      disabled(draft.metrics, () => this.metricsLocked);
       applyWhen(
         draft,
         ({ value }) => value().metrics === 'WEIGHT_REPS',

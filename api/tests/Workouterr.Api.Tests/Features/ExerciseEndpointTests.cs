@@ -32,7 +32,7 @@ public class ExerciseEndpointTests(ApiFactory factory)
         Assert.Equal($"/api/exercises/{created.Id}", response.Headers.Location?.OriginalString);
         Assert.Equal(
             new ExerciseResponse(created.Id, "Bench press", "Flat bench.", TrackedMetrics.WeightReps, 2.5m, null,
-                PerSide: true, created.MuscleGroups, IsArchived: false),
+                PerSide: true, created.MuscleGroups, IsArchived: false, IsUsed: false),
             created);
         Assert.Equal([MuscleGroup.Chest, MuscleGroup.Arms], created.MuscleGroups);
         Assert.Equal(created.Id, Assert.Single(await ListAsync(client)).Id);
@@ -221,7 +221,7 @@ public class ExerciseEndpointTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var expected = new ExerciseResponse(id, "Side plank", null, TrackedMetrics.Time, null, 5, PerSide: true,
-            [MuscleGroup.Core], IsArchived: false);
+            [MuscleGroup.Core], IsArchived: false, IsUsed: false);
         Assert.Equivalent(expected, await ReadAsync<ExerciseResponse>(response), strict: true);
         Assert.Equivalent(expected, Assert.Single(await ListAsync(client)), strict: true);
     }

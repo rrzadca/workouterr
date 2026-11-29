@@ -1,5 +1,21 @@
 import { SaveSessionBody, type SessionStartResponse } from '@workouterr/api-client';
 import {
+  addExtraExercise,
+  addSet,
+  canRemoveSet,
+  canSkip,
+  canSwap,
+  changeMark,
+  changeNote,
+  chosenMarksOf,
+  isSkipped,
+  preSelectMarks,
+  removeExercise,
+  removeSet,
+  restoreExercise,
+  skipExercise,
+  swapExercise,
+  undoSwap,
   changeSet,
   changeTarget,
   hasValues,
@@ -188,5 +204,178 @@ describe('hasValues', () => {
     expect(hasValues({ weight: null, reps: 12, timeSeconds: null }, 'REPS')).toBe(true);
     expect(hasValues({ weight: null, reps: null, timeSeconds: 0 }, 'TIME')).toBe(true);
     expect(hasValues({ weight: null, reps: 10, timeSeconds: null }, 'TIME')).toBe(false);
+  });
+});
+
+const bench = (session: ReturnType<typeof started>) => session.exercises[0];
+const entries = new Map(pushDay.entries.map((entry) => [entry.routineEntryId, entry]));
+const loggedAt = '2026-11-28T17:05:00.000Z';
+const pullUps = { exerciseId: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a09', exerciseName: 'Pull-up' };
+
+function logAll(session: ReturnType<typeof started>, exerciseId: string) {
+  const exercise = session.exercises.find((candidate) => candidate.id === exerciseId)!;
+  return exercise.sets.reduce((logged, set) => logSet(logged, exerciseId, set.id, loggedAt), session);
+}
+
+describe('adding and removing sets', () => {
+  it('adds a set from the target, for today only', () => {
+    const session = changeTarget(started(), bench(started()).id, { weight: 42.5, reps: 8, timeSeconds: null });
+
+    const added = addSet(session, bench(session).id, () => 'added-set');
+
+    expect(
+      bench(added)
+        .sets.map((set) => set.id)
+        .at(-1),
+    ).toBe('added-set');
+    expect(bench(added).sets.at(-1)).toMatchObject({ weight: 42.5, reps: 8, loggedAt: null });
+  });
+
+  it('removes the last set not logged, and keeps one', () => {
+    let session = started();
+    const [first, second, third] = bench(session).sets;
+    session = logSet(session, bench(session).id, third.id, loggedAt);
+
+    session = removeSet(session, bench(session).id);
+    expect(bench(session).sets.map((set) => set.id)).toEqual([first.id, third.id]);
+
+    // Only the logged set and one other are left: the other goes, never the logged one.
+    session = removeSet(session, bench(session).id);
+    expect(bench(session).sets.map((set) => set.id)).toEqual([third.id]);
+    expect(canRemoveSet(bench(session))).toBe(false);
+    expect(second).toBeDefined();
+  });
+});
+
+describe('skipping', () => {
+  it('drops the sets, so nothing was done, and restores the routine count from the target', () => {
+    const session = skipExercise(started(), bench(started()).id);
+
+    expect(isSkipped(bench(session))).toBe(true);
+    expect(nextSet(session)?.exerciseId).toBe(session.exercises[1].id);
+
+    const restored = restoreExercise(session, bench(session).id, 3, counter());
+    expect(bench(restored).sets).toHaveLength(3);
+    expect(bench(restored).sets[0]).toMatchObject({ weight: 40, reps: 10, loggedAt: null });
+  });
+
+  it('is refused once a set is logged', () => {
+    const session = logSet(started(), bench(started()).id, bench(started()).sets[0].id, loggedAt);
+
+    expect(canSkip(bench(session))).toBe(false);
+    expect(skipExercise(session, bench(session).id)).toEqual(session);
+  });
+});
+
+describe('swapping', () => {
+  it("puts another exercise in the entry's place, with its prefill, as many sets and a new row", () => {
+    const session = swapExercise(
+      started(),
+      bench(started()).id,
+      { ...pullUps, target: { weight: null, reps: 8, timeSeconds: null } },
+      () => 'swap',
+    );
+
+    expect(bench(session)).toMatchObject({
+      id: 'swap',
+      exerciseId: pullUps.exerciseId,
+      kind: 'SWAPPED',
+      routineEntryId: pushDay.entries[0].routineEntryId,
+      targetReps: 8,
+      mark: null,
+    });
+    expect(bench(session).sets.map((set) => set.reps)).toEqual([8, 8, 8]);
+  });
+
+  it("is undone back to the entry's own exercise as the session started it", () => {
+    const swapped = swapExercise(started(), bench(started()).id, {
+      ...pullUps,
+      target: { weight: null, reps: null, timeSeconds: null },
+    });
+
+    const undone = undoSwap(swapped, bench(swapped).id, pushDay.entries[0], counter());
+
+    expect(bench(undone)).toMatchObject({
+      kind: 'ROUTINE',
+      exerciseId: pushDay.entries[0].exerciseId,
+      targetWeight: 40,
+    });
+    expect(bench(undone).sets).toHaveLength(3);
+  });
+
+  it('is refused once a set is logged', () => {
+    const session = logSet(started(), bench(started()).id, bench(started()).sets[0].id, loggedAt);
+
+    expect(canSwap(bench(session))).toBe(false);
+  });
+});
+
+describe('extra exercises', () => {
+  it('are added at the end without an entry or a mark, and removed while nothing is logged', () => {
+    const session = addExtraExercise(
+      started(),
+      { ...pullUps, target: { weight: null, reps: 10, timeSeconds: null } },
+      3,
+      () => 'extra',
+    );
+
+    expect(session.exercises.at(-1)).toMatchObject({ id: 'extra', kind: 'EXTRA', routineEntryId: null, mark: null });
+    expect(removeExercise(session, 'extra').exercises).toHaveLength(2);
+
+    const logged = logSet(session, 'extra', session.exercises[2].sets[0].id, loggedAt);
+    expect(removeExercise(logged, 'extra').exercises).toHaveLength(3);
+  });
+});
+
+describe('notes', () => {
+  it('keep what is typed and are sent trimmed, none when blank', () => {
+    let session = changeNote(started(), bench(started()).id, '  Felt light ');
+    expect(bench(session).note).toBe('  Felt light ');
+    expect(toSessionRequest(session).exercises[0].note).toBe('Felt light');
+
+    session = changeNote(session, bench(session).id, '   ');
+    expect(toSessionRequest(session).exercises[0].note).toBeNull();
+  });
+});
+
+describe('marks', () => {
+  it("pre-select increase once each of the routine's sets met the target, else keep", () => {
+    let session = preSelectMarks(started(), entries, new Set());
+    expect(bench(session).mark).toBe('KEEP');
+
+    session = preSelectMarks(logAll(session, bench(session).id), entries, new Set());
+    expect(bench(session).mark).toBe('INCREASE');
+
+    // One set below the target.
+    const [first] = bench(session).sets;
+    session = preSelectMarks(
+      changeSet(session, bench(session).id, first.id, { weight: 40, reps: 9, timeSeconds: null }),
+      entries,
+      new Set(),
+    );
+    expect(bench(session).mark).toBe('KEEP');
+  });
+
+  it("leave a chosen mark alone, and only a routine entry's exercise has one", () => {
+    const logged = logAll(started(), bench(started()).id);
+    const chosen = changeMark(logged, bench(logged).id, 'DECREASE');
+
+    expect(bench(preSelectMarks(chosen, entries, new Set([bench(chosen).id]))).mark).toBe('DECREASE');
+
+    const extra = addExtraExercise(
+      chosen,
+      { ...pullUps, target: { weight: null, reps: 5, timeSeconds: null } },
+      1,
+      () => 'extra',
+    );
+    expect(changeMark(extra, 'extra', 'INCREASE').exercises[2].mark).toBeNull();
+  });
+
+  it('count as chosen after a reload when they differ from pre-select', () => {
+    const logged = preSelectMarks(logAll(started(), bench(started()).id), entries, new Set());
+    expect(chosenMarksOf(logged, entries).size).toBe(0);
+
+    const chosen = changeMark(logged, bench(logged).id, 'KEEP');
+    expect([...chosenMarksOf(chosen, entries)]).toEqual([bench(chosen).id]);
   });
 });

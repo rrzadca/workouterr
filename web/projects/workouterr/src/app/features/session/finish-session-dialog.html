@@ -1,0 +1,138 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t(forgottenAt ? 'session.finish.forgottenTitle' : 'session.finish.title') }}</h2>
+  <div class="flex flex-col gap-4">
+    <p class="text-pretty text-text-muted" [id]="descriptionId">
+      @if (forgottenAt) {
+        {{ t('session.finish.forgottenDescription', { time: forgottenAt }) }}
+      }
+      {{ t('session.finish.description', { logged, total }) }}
+    </p>
+
+    @if (forgottenAt) {
+      <!-- Stand-in for a date and time input (rrzadca/radinf-ui#43). -->
+      <label class="flex flex-col gap-1.5">
+        <span class="text-label font-medium text-text-strong">{{ t('session.finish.finishTime') }}</span>
+        <input
+          type="datetime-local"
+          class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+          [min]="earliest"
+          [max]="latest"
+          [value]="finishTime()"
+          [attr.aria-invalid]="finishTimeInvalid()"
+          (input)="finishTime.set($any($event.target).value)"
+        />
+        @if (finishTimeInvalid()) {
+          <span class="text-caption text-status-danger">{{ t('session.finish.finishTimeInvalid') }}</span>
+        }
+      </label>
+    }
+
+    @if (rows().length > 0) {
+      <section class="flex flex-col gap-2" [attr.aria-label]="t('session.finish.saveTitle', { routine: routineName })">
+        <h3 class="text-caption font-semibold tracking-caps text-text-faint uppercase">
+          {{ t('session.finish.saveTitle', { routine: routineName }) }}
+        </h3>
+        @for (row of rows(); track row.exercise.id; let index = $index) {
+          @let name = row.exercise.exerciseName;
+          <div class="flex flex-col gap-2 rounded-md border border-border-hairline bg-surface-sunken px-3 py-2.5">
+            <rad-form-input-checkbox
+              size="lg"
+              [checked]="row.chosen"
+              [disabled]="state() !== 'ready'"
+              (checkedChange)="change(index, { chosen: $event })"
+            >
+              <span class="font-semibold">{{ name }}</span>
+              <span class="block text-caption text-text-muted">
+                {{
+                  row.replacedName
+                    ? t('session.finish.insteadOf', { name: row.replacedName })
+                    : t('session.finish.extra')
+                }}
+              </span>
+            </rad-form-input-checkbox>
+            @if (row.chosen) {
+              <div class="flex flex-wrap items-start gap-x-5 gap-y-3 ps-8">
+                <div class="flex flex-col gap-1">
+                  <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                    {{ t('routines.sets') }}
+                  </span>
+                  <app-stepper
+                    [label]="t('routines.setsOf', { name })"
+                    [min]="1"
+                    [max]="limits.setsMax"
+                    [value]="row.sets"
+                    (valueChange)="change(index, { sets: $event })"
+                  />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                    {{ t('routines.rest') }}
+                  </span>
+                  <app-stepper
+                    [label]="t('routines.restOf', { name })"
+                    [min]="limits.restMin"
+                    [max]="limits.restMax"
+                    [step]="limits.restStep"
+                    [format]="formatSeconds"
+                    [parse]="parseSeconds"
+                    [value]="row.restSeconds"
+                    (valueChange)="change(index, { restSeconds: $event })"
+                  />
+                </div>
+                <div class="flex min-w-0 flex-col gap-1">
+                  <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                    {{ t('routines.progression') }}
+                  </span>
+                  @if (row.repLadder !== null) {
+                    <app-rep-ladder-editor
+                      [inputId]="'finish-rung-' + row.exercise.id"
+                      [rungs]="row.repLadder"
+                      (rungsChange)="change(index, { repLadder: $event })"
+                    />
+                    @if (row.repLadder.length === 0) {
+                      <span class="text-caption text-status-danger">{{ t('routines.ladderRequired') }}</span>
+                    }
+                  } @else {
+                    <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">
+                      {{ stepProgression(row.details) }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (errorKind(); as errorKind) {
+      <p role="alert" class="text-label text-status-danger">
+        @if (state() === 'finished') {
+          {{ t('session.finish.routineFailed') }}
+        }
+        {{ t('session.finish.errors.' + errorKind) }}
+      </p>
+    }
+  </div>
+  <rad-dialog-footer>
+    @if (state() === 'finished') {
+      <rad-button size="lg" (click)="close()">{{ t('session.finish.close') }}</rad-button>
+      <rad-button variant="primary" size="lg" icon="refresh-cw" (click)="finish()">
+        {{ t('session.finish.retryRoutine') }}
+      </rad-button>
+    } @else {
+      <rad-button size="lg" [disabled]="state() === 'saving'" (click)="close()">
+        {{ t(forgottenAt ? 'session.finish.keepGoing' : 'session.finish.back') }}
+      </rad-button>
+      <rad-button
+        variant="primary"
+        size="lg"
+        icon="flag"
+        [disabled]="state() === 'saving' || finishTimeInvalid() || invalidRow()"
+        (click)="finish()"
+      >
+        {{ t('session.finish.confirm') }}
+      </rad-button>
+    }
+  </rad-dialog-footer>
+</ng-container>

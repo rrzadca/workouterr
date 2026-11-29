@@ -25,6 +25,18 @@ public record SessionStartEntryResponse(
     PreviousNumbersResponse? Previous);
 
 /// <summary>
+/// What a swapped or extra exercise starts from: the target (all three left out without history, or in the exercise's
+/// metrics) from the last time the exercise was done in any session, and that session's numbers. Never from this
+/// entry (<see cref="PreviousNumbersResponse.IsFromThisEntry"/> is false): such an exercise has none.
+/// </summary>
+public record ExercisePrefillResponse(
+    Guid ExerciseId,
+    decimal? TargetWeight,
+    int? TargetReps,
+    int? TargetTimeSeconds,
+    PreviousNumbersResponse? Previous);
+
+/// <summary>
 /// The numbers shown while logging (<c>project-scope.md</c>, Session tracking): that session's logged sets in order,
 /// its note and when it started (shown as "6 days ago" on the local date of its time zone). When it isn't this routine
 /// entry's own history (a new entry, or one never done), the target came from the last time the exercise was done

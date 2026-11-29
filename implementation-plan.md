@@ -268,7 +268,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Design: `docs/design/components/workout/RestTimer.js`, the cue overlay in `screens/SessionScreen.jsx`; add +15 s /
   −15 s and skip, no pause.
   Done when: the timer is correct after the tab was hidden, and the tests pass.
-- [ ] **34. Mid-session changes and finishing.** Add / remove set, skip, swap (replaced exercise's muscle groups
+- [x] **34. Mid-session changes and finishing.** Add / remove set, skip, swap (replaced exercise's muscle groups
   pre-selected), extra exercise, notes, marks with pre-select, finish with the offer to save swapped and extra
   exercises into the routine, forgotten-session prompt (last set over 3 h old), duration display. The exercise editor
   locks the tracked metrics of an exercise used in a session (an optional `isUsed` on `ExerciseResponse`) and says why,

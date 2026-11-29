@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  GetExercisePrefillResponse,
   GetInProgressSessionResponse,
   GetSessionStartResponse,
   SaveSessionResponse,
@@ -18,6 +19,11 @@ export class SessionApi {
   // Each entry of the routine with its prefilled target and previous numbers.
   async getStart(routineId: string) {
     return GetSessionStartResponse.parse(await firstValueFrom(this.http.get(`/api/sessions/start/${routineId}`)));
+  }
+
+  // What a swapped or extra exercise starts from: its last time in any session, and that session's numbers.
+  async getPrefill(exerciseId: string) {
+    return GetExercisePrefillResponse.parse(await firstValueFrom(this.http.get(`/api/sessions/prefill/${exerciseId}`)));
   }
 
   // The session in progress, or null when there is none (a 204).

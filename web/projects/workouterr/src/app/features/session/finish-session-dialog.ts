@@ -1,0 +1,188 @@
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
+import { RadFormInputCheckbox } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox';
+import {
+  routineEntryRequestRestSecondsDefault,
+  routineEntryRequestRestSecondsMax,
+  routineEntryRequestRestSecondsMin,
+  routineEntryRequestSetsMax,
+  type ExerciseResponse,
+  type SessionExerciseResponse,
+} from '@workouterr/api-client';
+import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
+import { formatSeconds, parseSeconds } from '../../shared/utils/format';
+import { RepLadderEditor } from '../routines/rep-ladder-editor';
+import { RoutineApi } from '../routines/routine-api';
+import { newEntryLadder, restStepSeconds } from '../routines/routine-editor-dialog';
+import { Stepper } from '../routines/stepper';
+import { LiveSession } from './live-session';
+import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from './save-to-routine';
+import { loggedSetCount, setCount } from './session-changes';
+import { fromDateTimeLocal, toDateTimeLocal } from './session-format';
+
+export interface FinishSessionDialogData {
+  // Every exercise, archived ones too, for each one's name, metrics and steps.
+  readonly exercises: ReadonlyMap<string, ExerciseResponse>;
+  // Set when the session looks forgotten: the last logged set's time, suggested as the finish time.
+  readonly forgottenSince: string | null;
+}
+
+// One swapped or extra exercise the dialog offers to save into the routine, as the user sets it.
+interface SaveRow extends ExerciseToSave {
+  readonly details: ExerciseResponse | undefined;
+  readonly replacedName: string | null;
+  readonly chosen: boolean;
+}
+
+// The `aria-describedby` target the pages pass when they open this dialog.
+export const finishSessionDescriptionId = 'finish-session-description';
+
+// Finishing the session (docs/design/screens/SessionScreen.jsx, the finish dialog; project scope, Session tracking →
+// finishing, forgotten session). It says how many sets were logged (the others are ignored) and offers to save each
+// swapped or extra exercise that was done into the routine, with its sets, rest time and progression; a swap takes the
+// place of the entry it replaced. For a forgotten session it asks "Finish this session?" with the last logged set's
+// time as the finish time, editable. Finishing saves the session first, then the routine: when only the routine fails,
+// the session stays finished and the dialog offers to try the routine again. Closes with true once the session is
+// finished, with nothing when it isn't (back, Escape, the backdrop).
+@Component({
+  imports: [
+    RadButton,
+    RadDialogFooter,
+    RadDialogTitle,
+    RadFormInputCheckbox,
+    RepLadderEditor,
+    Stepper,
+    TranslocoDirective,
+  ],
+  selector: 'app-finish-session-dialog',
+  templateUrl: './finish-session-dialog.html',
+})
+export class FinishSessionDialog {
+  private readonly dialogRef = inject<RadDialogRef<boolean>>(RadDialogRef);
+  private readonly liveSession = inject(LiveSession);
+  private readonly routineApi = inject(RoutineApi);
+  private readonly transloco = inject(TranslocoService);
+
+  protected readonly data = inject<FinishSessionDialogData>(RAD_DIALOG_DATA);
+  protected readonly descriptionId = finishSessionDescriptionId;
+  protected readonly limits = {
+    setsMax: routineEntryRequestSetsMax,
+    restMin: routineEntryRequestRestSecondsMin,
+    restMax: routineEntryRequestRestSecondsMax,
+    restStep: restStepSeconds,
+  };
+  protected readonly formatSeconds = formatSeconds;
+  protected readonly parseSeconds = parseSeconds;
+  private readonly session = this.liveSession.session();
+  protected readonly routineName = this.session?.routineName ?? '';
+  protected readonly logged = loggedSetCount(this.session?.exercises ?? []);
+  protected readonly total = setCount(this.session?.exercises ?? []);
+  // The earliest finish time the field allows (the API refuses one before the start) and the latest (now).
+  protected readonly earliest = this.session ? toDateTimeLocal(this.session.startedAt) : '';
+  protected readonly latest = toDateTimeLocal(new Date().toISOString());
+  protected readonly forgottenAt = this.data.forgottenSince
+    ? new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(this.data.forgottenSince),
+      )
+    : null;
+
+  protected readonly rows = signal<readonly SaveRow[]>(
+    exercisesToOffer(this.session?.exercises ?? []).map((exercise) => this.rowOf(exercise)),
+  );
+  protected readonly finishTime = signal(this.data.forgottenSince ? toDateTimeLocal(this.data.forgottenSince) : '');
+  protected readonly finishTimeInvalid = computed(() => {
+    if (!this.data.forgottenSince) {
+      return false;
+    }
+    const finishedAt = fromDateTimeLocal(this.finishTime());
+    return (
+      finishedAt === null ||
+      (this.session !== null && Date.parse(finishedAt) < Date.parse(this.session.startedAt)) ||
+      Date.parse(finishedAt) > Date.now()
+    );
+  });
+  // `finished` once the session is saved finished: only the routine is left to save.
+  protected readonly state = signal<'ready' | 'saving' | 'finished'>('ready');
+  protected readonly errorKind = signal<RequestErrorKind | 'conflict' | 'invalidRoutine' | null>(null);
+  protected readonly invalidRow = computed(() =>
+    this.rows().some((row) => row.chosen && row.repLadder !== null && row.repLadder.length === 0),
+  );
+
+  protected change(index: number, change: Partial<SaveRow>) {
+    this.rows.update((rows) => rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
+  }
+
+  protected async finish() {
+    if (this.state() === 'saving' || this.finishTimeInvalid() || this.invalidRow()) {
+      return;
+    }
+    this.state.set('saving');
+    this.errorKind.set(null);
+    if (!(await this.finishSession())) {
+      this.state.set('ready');
+      return;
+    }
+    this.state.set('finished');
+    if (await this.saveIntoRoutine()) {
+      this.dialogRef.close(true);
+    }
+  }
+
+  // After the routine's save failed: the session is finished either way.
+  protected close() {
+    this.dialogRef.close(this.state() === 'finished' ? true : undefined);
+  }
+
+  private async finishSession() {
+    const finishedAt = this.data.forgottenSince ? fromDateTimeLocal(this.finishTime()) : new Date().toISOString();
+    try {
+      await this.liveSession.finish(finishedAt ?? new Date().toISOString());
+      return true;
+    } catch (error) {
+      const saveState = this.liveSession.saveState();
+      this.errorKind.set(saveState === 'conflict' || saveState === 'discarded' ? 'conflict' : requestErrorKind(error));
+      return false;
+    }
+  }
+
+  private async saveIntoRoutine() {
+    const saves = this.rows().filter((row) => row.chosen);
+    if (saves.length === 0 || !this.session) {
+      return true;
+    }
+    try {
+      const routine = await this.routineApi.get(this.session.routineId);
+      await this.routineApi.update(routine.id, routineWithSaved(routine, saves));
+      return true;
+    } catch (error) {
+      // A 400: the routine can't take them (full, or an exercise archived since).
+      const invalid = error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest;
+      this.errorKind.set(invalid ? 'invalidRoutine' : requestErrorKind(error));
+      return false;
+    }
+  }
+
+  // `± 1 rep`, `± 5 s`: the progression of an exercise without a rep ladder.
+  protected stepProgression(details: ExerciseResponse | undefined) {
+    return details?.metrics === 'TIME'
+      ? this.transloco.translate('routines.stepProgression', { step: formatSeconds(details.timeStepSeconds ?? 0) })
+      : this.transloco.translate('routines.repProgression');
+  }
+
+  private rowOf(exercise: SessionExerciseResponse): SaveRow {
+    const details = this.data.exercises.get(exercise.exerciseId);
+    const entry = exercise.routineEntryId ? this.liveSession.entries().get(exercise.routineEntryId) : undefined;
+    return {
+      exercise,
+      details,
+      replacedName: exercise.kind === 'SWAPPED' ? (entry?.exerciseName ?? null) : null,
+      chosen: true,
+      sets: Math.min(routineEntryRequestSetsMax, Math.max(1, exercise.sets.length)),
+      restSeconds: entry?.restSeconds ?? routineEntryRequestRestSecondsDefault,
+      repLadder: details?.metrics === 'WEIGHT_REPS' ? newEntryLadder : null,
+    };
+  }
+}

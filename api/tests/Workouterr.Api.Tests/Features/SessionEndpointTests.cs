@@ -491,8 +491,17 @@ public class SessionEndpointTests(ApiFactory factory)
 
         await AssertValidationErrorAsync(metrics, "Metrics");
         Assert.Equal(HttpStatusCode.OK, step.StatusCode);
-        Assert.Equal(5m, (await ReadAsync<ExerciseResponse>(step)).WeightStep);
+        var changed = await ReadAsync<ExerciseResponse>(step);
+        Assert.Equal(5m, changed.WeightStep);
+        Assert.True(changed.IsUsed);
         Assert.Equal(HttpStatusCode.OK, unused.StatusCode);
+        Assert.False((await ReadAsync<ExerciseResponse>(unused)).IsUsed);
+
+        // The list says which ones are used, so the editor can lock their metrics.
+        var listed = await gym.Client.GetFromJsonAsync<List<ExerciseResponse>>(
+            "/api/exercises", TestContext.Current.CancellationToken);
+        Assert.Equal([("Back squat", true), ("Plank", true), ("Pull-up", false)],
+            listed!.Select(exercise => (exercise.Name, exercise.IsUsed)));
     }
 
     // Start data
@@ -645,6 +654,56 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Prefill_OfAnExerciseWithoutAnEntry_FollowsItsLastTimeInAnySession()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-prefill@example.com");
+
+        var none = await GetPrefillAsync(gym, gym.Exercises.PullUp);
+        Assert.Equal((gym.Exercises.PullUp, null, null, null),
+            (none.ExerciseId, none.TargetWeight, none.TargetReps, none.TargetTimeSeconds));
+        Assert.Null(none.Previous);
+
+        // Pull-ups done as an extra exercise (no mark), squats as the routine's entry, marked to increase.
+        var (sessionId, _) = await FinishSessionAsync(gym, daysLater: 0, session => session with
+        {
+            Exercises =
+            [
+                ..session.Exercises,
+                new(Guid.NewGuid(), gym.Exercises.PullUp, SessionExerciseKind.Extra,
+                    [new(Guid.NewGuid(), Reps: 9, LoggedAt: StartedAt.AddMinutes(30)), new(Guid.NewGuid(), Reps: 10)],
+                    TargetReps: 10, Note: "Grip gave out."),
+            ],
+        });
+
+        var pullUp = await GetPrefillAsync(gym, gym.Exercises.PullUp);
+        // Carried over unchanged: an extra exercise has no progression strategy.
+        Assert.Equal((null, 10, null), (pullUp.TargetWeight, pullUp.TargetReps, pullUp.TargetTimeSeconds));
+        Assert.Equal(sessionId, pullUp.Previous!.SessionId);
+        Assert.Equal("Legs", pullUp.Previous.RoutineName);
+        Assert.False(pullUp.Previous.IsFromThisEntry);
+        Assert.Equal("Grip gave out.", pullUp.Previous.Note);
+        Assert.Equal([9], pullUp.Previous.Sets.Select(set => set.Reps!.Value));
+
+        // Swapped in for another entry, the squat's target is its last one adjusted by that mark: 8 → 10 reps.
+        var squat = await GetPrefillAsync(gym, gym.Exercises.Squat);
+        Assert.Equal((40m, 10), (squat.TargetWeight, squat.TargetReps));
+        Assert.False(squat.Previous!.IsFromThisEntry);
+    }
+
+    [Fact]
+    public async Task Prefill_OfAnotherUsersExercise_IsNotFound()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-prefill-owner@example.com");
+        await factory.CreateUserWithoutExercisesAsync("session-prefill-other@example.com");
+        var other = await factory.LogInAsync("session-prefill-other@example.com");
+
+        using var response = await other.GetAsync(
+            $"/api/sessions/prefill/{gym.Exercises.Squat}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Start_AnotherUsersRoutine_IsNotFound()
     {
         var gym = await LoggedInWithRoutineAsync("session-start-owner@example.com");
@@ -668,8 +727,9 @@ public class SessionEndpointTests(ApiFactory factory)
             new SessionRequest(0, StartedAt, "Europe/Warsaw", Guid.NewGuid(), []), TestContext.Current.CancellationToken);
         using var delete = await client.DeleteAsync($"/api/sessions/{id}?version=1", TestContext.Current.CancellationToken);
         using var start = await client.GetAsync($"/api/sessions/start/{id}", TestContext.Current.CancellationToken);
+        using var prefill = await client.GetAsync($"/api/sessions/prefill/{id}", TestContext.Current.CancellationToken);
 
-        Assert.All([get, save, delete, start], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        Assert.All([get, save, delete, start, prefill], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
     }
 
     // Helpers
@@ -759,6 +819,14 @@ public class SessionEndpointTests(ApiFactory factory)
             $"/api/sessions/start/{gym.Routine.Id}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync<SessionStartResponse>(response);
+    }
+
+    private static async Task<ExercisePrefillResponse> GetPrefillAsync(Gym gym, Guid exerciseId)
+    {
+        using var response = await gym.Client.GetAsync(
+            $"/api/sessions/prefill/{exerciseId}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<ExercisePrefillResponse>(response);
     }
 
     private static List<(decimal? Weight, int? Reps, int? TimeSeconds)> Targets(SessionStartResponse start) =>
