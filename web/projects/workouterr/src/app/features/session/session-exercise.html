@@ -1,0 +1,75 @@
+<article
+  *transloco="let t"
+  class="overflow-hidden rounded-xl border bg-surface-card"
+  [class.border-accent]="nextSetId() !== null"
+  [class.shadow-raised]="nextSetId() !== null"
+  [class.border-border-hairline]="nextSetId() === null"
+  [class.shadow-card]="nextSetId() === null"
+  [attr.aria-label]="exercise().exerciseName"
+>
+  <header class="flex items-center gap-3 px-3.5 py-3">
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-hover">
+      <rad-icon name="dumbbell" class="[--rad-icon-size:20px]" />
+    </span>
+    <div class="min-w-0 flex-1">
+      <h2 class="truncate text-title-3 font-semibold text-text-strong">{{ exercise().exerciseName }}</h2>
+      <p class="text-label text-text-muted">{{ t('session.targetSummary', { target: targetSummary() }) }}</p>
+    </div>
+  </header>
+
+  <div class="flex flex-col gap-3 px-3.5 pb-3.5">
+    <div class="flex items-start gap-2.5 rounded-md border border-border-hairline bg-surface-sunken px-3 py-2.5">
+      <rad-icon name="history" class="mt-0.5 text-text-faint [--rad-icon-size:16px]" />
+      @if (previous(); as previous) {
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="text-label text-text-muted">
+            {{ t('session.previously', { ago: previous.ago }) }}
+            @if (previous.routineName) {
+              · {{ previous.routineName }}
+            }
+          </span>
+          <span class="font-mono font-semibold text-text-strong">{{ previous.sets }}</span>
+          @if (previous.note) {
+            <span class="text-label text-text-muted">“{{ previous.note }}”</span>
+          }
+        </div>
+      } @else {
+        <span class="text-label text-text-muted">{{ t('session.noHistory') }}</span>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 px-2">
+      <span class="w-14 text-caption font-semibold tracking-caps text-text-faint uppercase">
+        {{ t('session.target') }}
+      </span>
+      <app-metric-steppers
+        limits="target"
+        [label]="t('session.target')"
+        [values]="target()"
+        [metrics]="details().metrics"
+        [weightStep]="weightStep()"
+        [timeStep]="timeStep()"
+        (valuesChange)="changeTarget($event)"
+      />
+    </div>
+
+    <ol class="flex flex-col gap-0.5" [attr.aria-label]="t('session.sets')">
+      @for (set of exercise().sets; track set.id; let index = $index) {
+        <li>
+          <app-set-line
+            [set]="set"
+            [position]="index + 1"
+            [isNext]="set.id === nextSetId()"
+            [metrics]="details().metrics"
+            [weightStep]="weightStep()"
+            [timeStep]="timeStep()"
+            [written]="written(set)"
+            (valuesChange)="changeSet(set.id, $event)"
+            (log)="log(set.id)"
+            (unlog)="unlog(set.id)"
+          />
+        </li>
+      }
+    </ol>
+  </div>
+</article>

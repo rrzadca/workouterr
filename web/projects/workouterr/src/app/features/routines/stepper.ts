@@ -2,11 +2,13 @@ import { Component, input, linkedSignal, model } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
+import { addDecimals } from '../../shared/utils/decimal';
 import { parseWholeNumber } from '../../shared/utils/format';
 
-// A whole number with − and + buttons (docs/design/components/forms/Stepper.js). The value can also be typed: it is
-// read when the field loses focus or on Enter, kept within min and max, and a value that can't be read puts the
-// last one back. The buttons move by `step` and stop at the limits.
+// A number with − and + buttons (docs/design/components/forms/Stepper.js): a whole number by default, or a weight
+// (2 decimal places, its own `format` and `parse`). The value can also be typed: it is read when the field loses focus
+// or on Enter, kept within min and max, and a value that can't be read puts the last one back. The buttons move by
+// `step`, exactly (41.25 + 2.5 is 43.75), and stop at the limits. The routine editor and the live session use it.
 @Component({
   imports: [RadButton, RadFormInputText, TranslocoDirective],
   selector: 'app-stepper',
@@ -23,12 +25,14 @@ export class Stepper {
   // How the value is written and read back (`1:30` for a rest time); whole numbers by default.
   readonly format = input<(value: number) => string>(String);
   readonly parse = input<(text: string) => number>(parseWholeNumber);
+  // The iPad's keyboard: digits only, or digits with the language's decimal separator.
+  readonly inputMode = input<'numeric' | 'decimal'>('numeric');
 
   // What the field shows: the value, written, until someone types.
   protected readonly text = linkedSignal(() => this.format()(this.value()));
 
   protected change(by: number) {
-    this.setValue(this.value() + by);
+    this.setValue(addDecimals(this.value(), by));
   }
 
   protected commit() {

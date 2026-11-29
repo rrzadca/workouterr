@@ -1,0 +1,49 @@
+<div
+  *transloco="let t"
+  class="flex min-h-control-lg items-center gap-3 rounded-md px-2 py-1"
+  [class.bg-accent-soft]="isNext()"
+  [attr.aria-current]="isNext() ? 'step' : null"
+>
+  <span
+    class="w-5 shrink-0 font-mono text-label font-semibold"
+    [class.text-accent-hover]="isNext()"
+    [class.text-text-faint]="!isNext()"
+  >
+    {{ position() }}
+  </span>
+  <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    @if (set().loggedAt) {
+      <rad-icon name="circle-check" class="text-status-success [--rad-icon-size:22px]" />
+      <span class="font-mono text-body-lg font-semibold whitespace-nowrap text-text-strong tabular-nums">{{
+        written()
+      }}</span>
+    } @else {
+      <app-metric-steppers
+        limits="set"
+        [label]="t('session.setNumber', { number: position() })"
+        [values]="set()"
+        [metrics]="metrics()"
+        [weightStep]="weightStep()"
+        [timeStep]="timeStep()"
+        (valuesChange)="valuesChange.emit($event)"
+      />
+    }
+  </div>
+  @if (set().loggedAt) {
+    <rad-button
+      variant="ghost"
+      size="lg"
+      icon="rotate-ccw"
+      [ariaLabel]="t('session.unlogSet', { number: position() })"
+      (click)="unlog.emit()"
+    />
+  } @else {
+    <rad-button
+      size="xl"
+      icon="check"
+      [variant]="isNext() ? 'primary' : 'secondary'"
+      [ariaLabel]="t('session.logSet', { number: position() })"
+      (click)="log.emit()"
+    />
+  }
+</div>

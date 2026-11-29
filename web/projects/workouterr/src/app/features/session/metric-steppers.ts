@@ -1,0 +1,68 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import {
+  exerciseSetRequestRepsMax,
+  exerciseSetRequestRepsMin,
+  exerciseSetRequestTimeSecondsMax,
+  exerciseSetRequestTimeSecondsMin,
+  exerciseSetRequestWeightMax,
+  exerciseSetRequestWeightMin,
+  sessionExerciseRequestTargetRepsMax,
+  sessionExerciseRequestTargetTimeSecondsMax,
+  sessionExerciseRequestTargetWeightMax,
+  sessionExerciseRequestTargetWeightMin,
+  type TrackedMetrics,
+} from '@workouterr/api-client';
+import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../shared/utils/format';
+import { Stepper } from '../routines/stepper';
+import type { SetValues } from './session-changes';
+
+// A set's or a target's values, one stepper per tracked metric (docs/design/screens/kit.jsx: MetricSteppers): weight
+// and reps, reps, or time. + and − move by the exercise's step (1 for reps); the limits are the API's, for a set (0 reps
+// or 0 s is a failed attempt) or for a target (at least 1). The target names its units (kg, reps); the sets under it
+// leave them out, so a set's steppers and its log button fit on one line.
+@Component({
+  imports: [Stepper, TranslocoDirective],
+  selector: 'app-metric-steppers',
+  templateUrl: './metric-steppers.html',
+  host: { class: 'flex flex-wrap items-center gap-2' },
+})
+export class MetricSteppers {
+  private readonly transloco = inject(TranslocoService);
+
+  readonly values = input.required<SetValues>();
+  readonly metrics = input.required<TrackedMetrics>();
+  readonly weightStep = input.required<number>();
+  readonly timeStep = input.required<number>();
+  readonly limits = input.required<'set' | 'target'>();
+  // What the values belong to, for screen readers: "Set 2", "Target".
+  readonly label = input.required<string>();
+  readonly valuesChange = output<SetValues>();
+
+  protected readonly formatWeight = (weight: number) => formatDecimal(weight, this.transloco.getActiveLang());
+  protected readonly parseWeight = parseWeight;
+  protected readonly formatSeconds = formatSeconds;
+  protected readonly parseSeconds = parseSeconds;
+
+  protected readonly weightLimits = computed(() =>
+    this.limits() === 'set'
+      ? { min: exerciseSetRequestWeightMin, max: exerciseSetRequestWeightMax }
+      : { min: sessionExerciseRequestTargetWeightMin, max: sessionExerciseRequestTargetWeightMax },
+  );
+
+  protected readonly repsLimits = computed(() =>
+    this.limits() === 'set'
+      ? { min: exerciseSetRequestRepsMin, max: exerciseSetRequestRepsMax }
+      : { min: 1, max: sessionExerciseRequestTargetRepsMax },
+  );
+
+  protected readonly timeLimits = computed(() =>
+    this.limits() === 'set'
+      ? { min: exerciseSetRequestTimeSecondsMin, max: exerciseSetRequestTimeSecondsMax }
+      : { min: 1, max: sessionExerciseRequestTargetTimeSecondsMax },
+  );
+
+  protected change(values: Partial<SetValues>) {
+    this.valuesChange.emit({ ...this.values(), ...values });
+  }
+}

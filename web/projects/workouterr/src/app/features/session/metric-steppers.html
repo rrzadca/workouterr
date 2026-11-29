@@ -1,0 +1,42 @@
+<ng-container *transloco="let t">
+  @if (metrics() === 'WEIGHT_REPS') {
+    <app-stepper
+      inputMode="decimal"
+      [label]="t('session.valueLabel', { owner: label(), field: t('session.weight') })"
+      [value]="values().weight ?? 0"
+      [step]="weightStep()"
+      [min]="weightLimits().min"
+      [max]="weightLimits().max"
+      [format]="formatWeight"
+      [parse]="parseWeight"
+      (valueChange)="change({ weight: $event })"
+    />
+    @if (limits() === 'target') {
+      <span class="mr-1 text-label text-text-muted" aria-hidden="true">kg</span>
+    }
+  }
+  @if (metrics() === 'WEIGHT_REPS' || metrics() === 'REPS') {
+    <app-stepper
+      [label]="t('session.valueLabel', { owner: label(), field: t('session.reps') })"
+      [value]="values().reps ?? 0"
+      [min]="repsLimits().min"
+      [max]="repsLimits().max"
+      (valueChange)="change({ reps: $event })"
+    />
+    @if (limits() === 'target') {
+      <span class="mr-1 text-label text-text-muted" aria-hidden="true">{{ t('session.repsUnit') }}</span>
+    }
+  }
+  @if (metrics() === 'TIME') {
+    <app-stepper
+      [label]="t('session.valueLabel', { owner: label(), field: t('session.time') })"
+      [value]="values().timeSeconds ?? 0"
+      [step]="timeStep()"
+      [min]="timeLimits().min"
+      [max]="timeLimits().max"
+      [format]="formatSeconds"
+      [parse]="parseSeconds"
+      (valueChange)="change({ timeSeconds: $event })"
+    />
+  }
+</ng-container>

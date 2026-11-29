@@ -31,7 +31,19 @@
     "logout": "Log out"
   },
   "home": {
-    "title": "Home"
+    "title": "Home",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load your routines.",
+    "tryAgain": "Try again",
+    "inProgress": "Session in progress",
+    "progress": "Started at {{startedAt}} · {{logged}} of {{total}} sets logged",
+    "startedElsewhere": "This session was started on another device. Finish it before starting a new one.",
+    "resume": "Back to session",
+    "pickRoutine": "Pick a routine",
+    "start": "Start",
+    "noRoutines": "No routines yet. Create one under Routines.",
+    "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+    "serverError": "Something went wrong on our side. Try again in a moment."
   },
   "exercises": {
     "title": "Exercises",
@@ -218,5 +230,38 @@
     "description": "What you changed here isn't saved yet.",
     "keepEditing": "Keep editing",
     "discard": "Discard"
+  },
+  "session": {
+    "title": "Session",
+    "loading": "Loading the session…",
+    "loadFailed": "Couldn't load the session.",
+    "tryAgain": "Try again",
+    "exercises": "Exercises",
+    "target": "Target",
+    "targetSummary": "Target: {{target}}",
+    "previously": "Previously · {{ago}}",
+    "noHistory": "No history yet. Set the target and every set copies it.",
+    "sets": "Sets",
+    "setNumber": "Set {{number}}",
+    "logSet": "Log set {{number}}",
+    "unlogSet": "Undo set {{number}}",
+    "valueLabel": "{{owner}}, {{field}}",
+    "weight": "weight",
+    "reps": "reps",
+    "repsUnit": "reps",
+    "time": "time",
+    "values": {
+      "reps": "{{reps}} reps",
+      "repsPerSide": "{{reps}}/side",
+      "perSide": "{{value}}/side"
+    },
+    "save": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "failed": "Not saved",
+      "retry": "Try again",
+      "conflict": "Changed on another device. Reload the page to see it.",
+      "discarded": "Discarded on another device."
+    }
   }
 }
