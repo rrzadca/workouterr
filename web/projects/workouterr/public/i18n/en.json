@@ -239,6 +239,7 @@
     "exercises": "Exercises",
     "target": "Target",
     "targetSummary": "Target: {{target}}",
+    "targetNotSet": "Target: not set yet",
     "previously": "Previously · {{ago}}",
     "noHistory": "No history yet. Set the target and every set copies it.",
     "sets": "Sets",

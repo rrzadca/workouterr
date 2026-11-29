@@ -9,7 +9,7 @@ import type {
 } from '@workouterr/api-client';
 import { formatDaysAgo } from '../../shared/utils/format';
 import { LiveSession } from './live-session';
-import { changeSet, changeTarget, logSet, targetOf, unlogSet, type SetValues } from './session-changes';
+import { changeSet, changeTarget, hasValues, logSet, targetOf, unlogSet, type SetValues } from './session-changes';
 import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './session-format';
 import { MetricSteppers } from './metric-steppers';
 import { SetLine } from './set-line';
@@ -44,8 +44,11 @@ export class SessionExercise {
     language: this.transloco.getActiveLang(),
     translate: (key, params) => this.transloco.translate(key, params),
   }));
+  // Null until every tracked metric of the target has a value.
   protected readonly targetSummary = computed(() =>
-    formatTarget(this.exercise().sets.length, this.target(), this.valueFormat()),
+    hasValues(this.target(), this.details().metrics)
+      ? formatTarget(this.exercise().sets.length, this.target(), this.valueFormat())
+      : null,
   );
   protected readonly previous = computed(() => {
     const previous = this.entry()?.previous;

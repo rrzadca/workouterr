@@ -3,7 +3,7 @@
     size="lg"
     icon="minus"
     [ariaLabel]="t('routines.decrease', { field: label() })"
-    [disabled]="value() <= min()"
+    [disabled]="(value() ?? min()) <= min()"
     (click)="change(-step())"
   />
   <rad-form-input-text
@@ -20,7 +20,7 @@
     size="lg"
     icon="plus"
     [ariaLabel]="t('routines.increase', { field: label() })"
-    [disabled]="value() >= max()"
+    [disabled]="(value() ?? min()) >= max()"
     (click)="change(step())"
   />
 </ng-container>

@@ -42,6 +42,7 @@
       size="xl"
       icon="check"
       [variant]="isNext() ? 'primary' : 'secondary'"
+      [disabled]="!canLog()"
       [ariaLabel]="t('session.logSet', { number: position() })"
       (click)="log.emit()"
     />

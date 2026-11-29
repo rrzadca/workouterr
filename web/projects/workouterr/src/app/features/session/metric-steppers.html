@@ -3,7 +3,7 @@
     <app-stepper
       inputMode="decimal"
       [label]="t('session.valueLabel', { owner: label(), field: t('session.weight') })"
-      [value]="values().weight ?? 0"
+      [value]="values().weight"
       [step]="weightStep()"
       [min]="weightLimits().min"
       [max]="weightLimits().max"
@@ -18,7 +18,7 @@
   @if (metrics() === 'WEIGHT_REPS' || metrics() === 'REPS') {
     <app-stepper
       [label]="t('session.valueLabel', { owner: label(), field: t('session.reps') })"
-      [value]="values().reps ?? 0"
+      [value]="values().reps"
       [min]="repsLimits().min"
       [max]="repsLimits().max"
       (valueChange)="change({ reps: $event })"
@@ -30,7 +30,7 @@
   @if (metrics() === 'TIME') {
     <app-stepper
       [label]="t('session.valueLabel', { owner: label(), field: t('session.time') })"
-      [value]="values().timeSeconds ?? 0"
+      [value]="values().timeSeconds"
       [step]="timeStep()"
       [min]="timeLimits().min"
       [max]="timeLimits().max"

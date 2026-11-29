@@ -3,7 +3,6 @@ import type {
   SessionExerciseResponse,
   SessionRequest,
   SessionResponse,
-  SessionStartEntryResponse,
   SessionStartResponse,
   TrackedMetrics,
 } from '@workouterr/api-client';
@@ -15,16 +14,16 @@ import type {
 // The values of a set or of a target, in the exercise's tracked metrics; the others stay null.
 export type SetValues = Pick<ExerciseSetResponse, 'weight' | 'reps' | 'timeSeconds'>;
 
-// Where a routine entry with no history starts (project scope, Session tracking → Prefill: the user enters the target
-// once). Any values would do; these are a common start, adjusted with the target's steppers.
-const firstTargets: Record<TrackedMetrics, SetValues> = {
-  WEIGHT_REPS: { weight: 0, reps: 10, timeSeconds: null },
-  REPS: { weight: null, reps: 10, timeSeconds: null },
-  TIME: { weight: null, reps: null, timeSeconds: 30 },
+// The values each tracked metric needs.
+const metricFields: Record<TrackedMetrics, readonly (keyof SetValues)[]> = {
+  WEIGHT_REPS: ['weight', 'reps'],
+  REPS: ['reps'],
+  TIME: ['timeSeconds'],
 };
 
-// A new session of the routine, in its entries' order: each entry's target is the prefill the API worked out (or the
-// first target, without history), and every set starts from it. Every ID is made here, so retried saves never create
+// A new session of the routine, in its entries' order: each entry's target is the prefill the API worked out, and
+// every set starts from it. An entry without history has no target and empty sets: the user enters the target once
+// and every set copies it (project scope, Session tracking → Prefill), so no set is logged from a guessed value. Every ID is made here, so retried saves never create
 // duplicates. Version 0: never saved.
 export function startSession(
   start: SessionStartResponse,
@@ -42,7 +41,7 @@ export function startSession(
     routineName: start.routineName,
     planName: null,
     exercises: start.entries.map((entry) => {
-      const target = prefilledTarget(entry);
+      const target = { weight: entry.targetWeight, reps: entry.targetReps, timeSeconds: entry.targetTimeSeconds };
       return {
         id: newId(),
         exerciseId: entry.exerciseId,
@@ -60,10 +59,9 @@ export function startSession(
   };
 }
 
-function prefilledTarget(entry: SessionStartEntryResponse): SetValues {
-  const target = { weight: entry.targetWeight, reps: entry.targetReps, timeSeconds: entry.targetTimeSeconds };
-  const known = target.weight !== null || target.reps !== null || target.timeSeconds !== null;
-  return known ? target : firstTargets[entry.metrics];
+// Whether every tracked metric has a value: a set can be logged, a target summed up, only then.
+export function hasValues(values: SetValues, metrics: TrackedMetrics) {
+  return metricFields[metrics].every((field) => values[field] !== null);
 }
 
 export function targetOf(exercise: SessionExerciseResponse): SetValues {

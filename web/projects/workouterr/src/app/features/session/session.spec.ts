@@ -142,9 +142,27 @@ describe('Session', () => {
     expect(bench).toContain('“Elbows in”');
     expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '10']);
 
-    // An archived exercise still shows; no history: the first target, to set once.
+    // An archived exercise still shows; no history: no target and empty sets, to set once.
     expect(text(card('Plank'))).toContain('No history yet');
-    expect(fieldValues('Plank')).toEqual(['30 s', '30 s', '30 s']);
+    expect(text(card('Plank'))).toContain('Target: not set yet');
+    expect(fieldValues('Plank')).toEqual(['', '', '']);
+  });
+
+  it("can't log a set without history until the target is entered, which every set copies", async () => {
+    const { fixture, card, text, fieldValues, button, lastSave } = await render();
+    expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(true);
+    expect(await (await button('Less: Target, time', 'Plank')).isDisabled()).toBe(true);
+
+    // + from empty starts at one step.
+    await (await button('More: Target, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Plank')).toEqual(['5 s', '5 s', '5 s']);
+    expect(text(card('Plank'))).toContain('Target: 2 × 5 s');
+    expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(false);
+    const saved = lastSave();
+    expect(saved.exercises[1].targetTimeSeconds).toBe(5);
+    expect(saved.exercises[1].sets.map((set) => set.timeSeconds)).toEqual([5, 5]);
   });
 
   it('logs a prefilled set with one tap and saves it', async () => {

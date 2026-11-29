@@ -2,6 +2,7 @@ import { SaveSessionBody, type SessionStartResponse } from '@workouterr/api-clie
 import {
   changeSet,
   changeTarget,
+  hasValues,
   logSet,
   loggedSetCount,
   nextSet,
@@ -73,11 +74,12 @@ describe('startSession', () => {
     }
   });
 
-  it('starts an entry without history from a first target in its metrics', () => {
+  it('leaves an entry without history with no target and empty sets, for the user to enter once', () => {
     const plank = started().exercises[1];
 
-    expect(plank).toMatchObject({ targetWeight: null, targetReps: null, targetTimeSeconds: 30 });
-    expect(plank.sets.map((set) => set.timeSeconds)).toEqual([30, 30]);
+    expect(plank).toMatchObject({ targetWeight: null, targetReps: null, targetTimeSeconds: null });
+    expect(plank.sets.map((set) => set.timeSeconds)).toEqual([null, null]);
+    expect(plank.sets.some((set) => hasValues(set, 'TIME'))).toBe(false);
   });
 
   it('gives the session, its exercises and its sets their own IDs', () => {
@@ -175,5 +177,16 @@ describe('toSessionRequest', () => {
     expect(SaveSessionBody.safeParse(request).success).toBe(true);
     expect(request.version).toBe(3);
     expect(request.exercises[0].sets).toHaveLength(3);
+  });
+});
+
+describe('hasValues', () => {
+  it('needs a value in every tracked metric, and only those', () => {
+    expect(hasValues({ weight: 40, reps: 10, timeSeconds: null }, 'WEIGHT_REPS')).toBe(true);
+    expect(hasValues({ weight: 0, reps: 10, timeSeconds: null }, 'WEIGHT_REPS')).toBe(true);
+    expect(hasValues({ weight: 40, reps: null, timeSeconds: null }, 'WEIGHT_REPS')).toBe(false);
+    expect(hasValues({ weight: null, reps: 12, timeSeconds: null }, 'REPS')).toBe(true);
+    expect(hasValues({ weight: null, reps: null, timeSeconds: 0 }, 'TIME')).toBe(true);
+    expect(hasValues({ weight: null, reps: 10, timeSeconds: null }, 'TIME')).toBe(false);
   });
 });
