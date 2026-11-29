@@ -1,0 +1,667 @@
+{
+  "description": "Progression: the next session's target from this session's target, its increase / decrease / keep mark and the routine entry's progression strategy (project-scope.md, Routines → Progression rules). Weights in kg, times in whole seconds.",
+  "cases": [
+    {
+      "description": "Ladder: keep leaves the target unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: increase moves reps up one rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 8
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: increase from the rung below the top reaches the top",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 12
+      }
+    },
+    {
+      "description": "Ladder: increase at the top rung adds one weight step and goes back to the bottom rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 12
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 41.25,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: decrease moves reps down one rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 41.25,
+          "reps": 12
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 41.25,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: decrease at the bottom rung takes off one weight step and goes to the top rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 41.25,
+          "reps": 8
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 12
+      }
+    },
+    {
+      "description": "Ladder: increase at the top rung from 0 kg adds one weight step",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 0,
+          "reps": 12
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 1.25,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: decrease at the bottom rung clamps the weight at 0 kg",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 0.5,
+          "reps": 8
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 0,
+        "reps": 12
+      }
+    },
+    {
+      "description": "Ladder: decrease at the bottom rung and 0 kg does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 0,
+          "reps": 8
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 0,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: weights are exact decimals (0.1 + 0.2 = 0.3)",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 0.2
+        },
+        "target": {
+          "weight": 0.1,
+          "reps": 12
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 0.3,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: a weight off the step grid moves by one step from where it is",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40.5,
+          "reps": 12
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 41.75,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: keep leaves reps that are not on the ladder unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 9
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 9
+      }
+    },
+    {
+      "description": "Ladder: increase from reps between rungs moves to the next rung up",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 9
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: decrease from reps between rungs moves to the next rung down",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 9
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: decrease from reps between the top two rungs moves to the rung below",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 11
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: increase from reps between the top two rungs moves to the top rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 11
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 12
+      }
+    },
+    {
+      "description": "Ladder: reps above the top rung count as the top rung on increase",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 14
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 41.25,
+        "reps": 8
+      }
+    },
+    {
+      "description": "Ladder: reps above the top rung count as the top rung on decrease",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 14
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: reps below the bottom rung count as the bottom rung on increase",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 6
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 40,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Ladder: reps below the bottom rung count as the bottom rung on decrease",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 40,
+          "reps": 6
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 38.75,
+        "reps": 12
+      }
+    },
+    {
+      "description": "Ladder: reps below the bottom rung at 0 kg, decrease does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [8, 10, 12],
+          "weightStep": 1.25
+        },
+        "target": {
+          "weight": 0,
+          "reps": 6
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 0,
+        "reps": 6
+      }
+    },
+    {
+      "description": "Single rung (linear progression): increase adds one weight step",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [10],
+          "weightStep": 2.5
+        },
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 22.5,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Single rung (linear progression): decrease takes off one weight step",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [10],
+          "weightStep": 2.5
+        },
+        "target": {
+          "weight": 22.5,
+          "reps": 10
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 20,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Single rung (linear progression): reps below the rung count as the rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [10],
+          "weightStep": 2.5
+        },
+        "target": {
+          "weight": 20,
+          "reps": 8
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 22.5,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Single rung (linear progression): reps above the rung count as the rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_REPS",
+          "repLadder": [10],
+          "weightStep": 2.5
+        },
+        "target": {
+          "weight": 20,
+          "reps": 12
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 17.5,
+        "reps": 10
+      }
+    },
+    {
+      "description": "Reps only: keep leaves the target unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "REPS"
+        },
+        "target": {
+          "reps": 10
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "reps": 10
+      }
+    },
+    {
+      "description": "Reps only: increase adds one rep",
+      "input": {
+        "strategy": {
+          "metrics": "REPS"
+        },
+        "target": {
+          "reps": 10
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "reps": 11
+      }
+    },
+    {
+      "description": "Reps only: decrease takes off one rep",
+      "input": {
+        "strategy": {
+          "metrics": "REPS"
+        },
+        "target": {
+          "reps": 10
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "reps": 9
+      }
+    },
+    {
+      "description": "Reps only: decrease to the lower limit of 1 rep",
+      "input": {
+        "strategy": {
+          "metrics": "REPS"
+        },
+        "target": {
+          "reps": 2
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "reps": 1
+      }
+    },
+    {
+      "description": "Reps only: decrease at 1 rep does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "REPS"
+        },
+        "target": {
+          "reps": 1
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "reps": 1
+      }
+    },
+    {
+      "description": "Time only: keep leaves the target unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 45
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time only: increase adds one time step",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 45
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "timeSeconds": 50
+      }
+    },
+    {
+      "description": "Time only: decrease takes off one time step",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 45
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "timeSeconds": 40
+      }
+    },
+    {
+      "description": "Time only: decrease to exactly one step",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 10
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "timeSeconds": 5
+      }
+    },
+    {
+      "description": "Time only: decrease does nothing when the result would be below one step",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 7
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "timeSeconds": 7
+      }
+    },
+    {
+      "description": "Time only: decrease at one step does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "timeSeconds": 5
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "timeSeconds": 5
+      }
+    },
+    {
+      "description": "Time only: with a 1 s step, decrease at 1 s does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "TIME",
+          "timeStepSeconds": 1
+        },
+        "target": {
+          "timeSeconds": 1
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "timeSeconds": 1
+      }
+    }
+  ]
+}

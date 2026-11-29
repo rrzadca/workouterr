@@ -226,7 +226,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
 
 ### Domain rules
 
-- [ ] **27. Shared test cases and progression (C#).** `contracts/domain-cases/` format (input, expected output, description);
+- [x] **27. Shared test cases and progression (C#).** `contracts/domain-cases/` format (input, expected output, description);
   progression cases from the scope (ladder, top and bottom rung, off-ladder reps, clamping, REPS / TIME steps);
   `Workouterr.Domain` implementation, test first.
   Scope: Routines → Progression rules; Tech stack and hosting → Domain rules.

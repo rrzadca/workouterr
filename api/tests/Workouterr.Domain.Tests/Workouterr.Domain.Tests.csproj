@@ -2,8 +2,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- No domain rules yet: "zero tests ran" (exit code 8) would fail `dotnet test`. Remove with the first test. -->
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +14,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The shared cases (also run by the TypeScript domain tests), copied next to the build output as domain-cases/. -->
+  <ItemGroup>
+    <None Include="..\..\..\contracts\domain-cases\*.json" LinkBase="domain-cases" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
