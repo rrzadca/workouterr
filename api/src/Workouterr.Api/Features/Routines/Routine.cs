@@ -1,0 +1,23 @@
+namespace Workouterr.Api.Features.Routines;
+
+/// <summary>One of a user's routines: a name, a description and an ordered list of exercises. Never deleted while the
+/// user exists: archiving hides it, and past sessions keep pointing at it and at its entries.</summary>
+public class Routine
+{
+    public const int NameMaxLength = 100;
+    public const int DescriptionMaxLength = 2000;
+
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public required string Name { get; set; }
+
+    public string? Description { get; set; }
+
+    /// <summary>Every entry ever added, removed ones included; the routine's list is the ones not removed, by
+    /// <see cref="RoutineEntry.Position"/>.</summary>
+    public List<RoutineEntry> Entries { get; set; } = [];
+
+    public bool IsArchived { get; set; }
+}

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Users;
 
 namespace Workouterr.Api.Infrastructure.Persistence;
@@ -13,6 +14,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Login> Logins => Set<Login>();
 
     public DbSet<Exercise> Exercises => Set<Exercise>();
+
+    public DbSet<Routine> Routines => Set<Routine>();
+
+    public DbSet<RoutineEntry> RoutineEntries => Set<RoutineEntry>();
 
     // Enums are stored by name; the longest name today is "WeightReps" (10).
     private const int EnumNameMaxLength = 16;
@@ -64,6 +69,36 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             exerciseEntity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(exercise => exercise.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Routine>(routineEntity =>
+        {
+            routineEntity.Property(routine => routine.Name).HasMaxLength(Routine.NameMaxLength);
+            routineEntity.Property(routine => routine.Description).HasMaxLength(Routine.DescriptionMaxLength);
+            // Deleting a user deletes their routines, and with them the entries.
+            routineEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(routine => routine.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            routineEntity.HasMany(routine => routine.Entries)
+                .WithOne()
+                .HasForeignKey(entry => entry.RoutineId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RoutineEntry>(entryEntity =>
+        {
+            // A PostgreSQL integer array, like the muscle groups: the ladder is read and written whole, never joined.
+            entryEntity.PrimitiveCollection(entry => entry.RepLadder);
+            // Cascade, like the exercise's own key to the user: deleting a user cascades to their exercises and their
+            // routines along separate paths, and PostgreSQL checks a NO ACTION or RESTRICT key at the end of each
+            // cascade, so either would refuse to delete the user. Exercises are only archived, never deleted, so this
+            // runs only when the user goes. The foreign key's index serves "the routines this exercise is in"
+            // (archiving an exercise, task 25).
+            entryEntity.HasOne<Exercise>()
+                .WithMany()
+                .HasForeignKey(entry => entry.ExerciseId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

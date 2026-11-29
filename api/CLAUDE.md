@@ -3,10 +3,11 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature
-  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Settings`, `Users`.
-  `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations), `Diagnostics`,
-  `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json` (`WireNames`) and
-  `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the folders.
+  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Settings`,
+  `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations),
+  `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json`
+  (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
+  folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references.
 - `tests/`: xUnit v3 on Microsoft.Testing.Platform (opted into in `global.json`). API tests share one `ApiFactory`
   (assembly fixture): the API in memory against a Testcontainers PostgreSQL with the migrations applied.
