@@ -1,0 +1,65 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t(data.titleKey) }}</h2>
+
+  <div class="flex flex-col gap-3">
+    @if (data.subtitleKey) {
+      <p class="-mt-2 text-label text-text-muted">{{ t(data.subtitleKey) }}</p>
+    }
+    <rad-form-input-text
+      type="search"
+      size="lg"
+      icon="search"
+      [ariaLabel]="t('exercises.search')"
+      [placeholder]="t('exercises.search')"
+      [(value)]="search"
+    />
+    <!-- Stand-in for toggle chips (rrzadca/radinf-ui#41). -->
+    <div role="group" class="flex flex-wrap gap-x-4 gap-y-2" [attr.aria-label]="t('exercises.muscleGroupFilter')">
+      @for (group of muscleGroupOptions; track group) {
+        <rad-form-input-checkbox
+          size="lg"
+          [checked]="muscleGroupFilter().includes(group)"
+          (checkedChange)="toggleMuscleGroupFilter(group, $event)"
+        >
+          {{ t('exercises.muscleGroupLabels.' + group) }}
+        </rad-form-input-checkbox>
+      }
+    </div>
+
+    <ul
+      class="max-h-80 overflow-y-auto rounded-md border border-border-hairline bg-surface-card"
+      [attr.aria-label]="t('exercises.title')"
+    >
+      @for (exercise of shownExercises(); track exercise.id) {
+        <li>
+          <button
+            type="button"
+            class="flex min-h-control-sm w-full cursor-pointer items-center gap-2.5 border-b border-border-hairline px-3 py-2 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+            (click)="pick(exercise)"
+          >
+            <span class="flex min-w-0 flex-1 flex-col gap-1">
+              <span class="truncate font-medium text-text-strong">{{ exercise.name }}</span>
+              <span class="flex flex-wrap gap-1">
+                @for (group of exercise.muscleGroups; track group) {
+                  <rad-badge size="sm">{{ t('exercises.muscleGroupLabels.' + group) }}</rad-badge>
+                }
+              </span>
+            </span>
+            <span class="text-label whitespace-nowrap text-text-muted">
+              {{ t('exercises.metricsShort.' + exercise.metrics) }}
+              @if (exercise.perSide) {
+                · {{ t('exercises.perSideShort') }}
+              }
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="p-5 text-center text-text-muted">{{ t('exercises.noMatches') }}</li>
+      }
+    </ul>
+  </div>
+
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="cancel()">{{ t('exercises.cancel') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

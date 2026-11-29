@@ -9,7 +9,7 @@ import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/fo
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@workouterr/api-client';
-import { formatDecimal, formatSeconds } from '../../shared/utils/format';
+import { exerciseStepLabel } from './exercise-labels';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
 
 type ExerciseView = 'active' | 'archived';
@@ -103,18 +103,8 @@ export class Exercises {
     });
   }
 
-  // The step the +/- buttons use, as the list shows it: `2.5 kg`, `1 rep`, `45 s`.
   protected stepLabel(exercise: ExerciseResponse) {
-    switch (exercise.metrics) {
-      case 'WEIGHT_REPS':
-        return this.transloco.translate('exercises.weightStepValue', {
-          step: formatDecimal(exercise.weightStep ?? 0, this.transloco.getActiveLang()),
-        });
-      case 'TIME':
-        return formatSeconds(exercise.timeStepSeconds ?? 0);
-      case 'REPS':
-        return this.transloco.translate('exercises.repsStepValue');
-    }
+    return exerciseStepLabel(exercise, this.transloco);
   }
 }
 

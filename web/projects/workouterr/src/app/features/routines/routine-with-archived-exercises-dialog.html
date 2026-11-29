@@ -1,0 +1,16 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('routines.archivedExercisesTitle') }}</h2>
+  <div [id]="descriptionId" class="flex flex-col gap-3">
+    <p class="text-pretty text-text-muted">{{ t('routines.archivedExercisesMessage', { name: data.routineName }) }}</p>
+    <ul class="flex flex-wrap gap-1.5">
+      @for (exercise of data.exercises; track exercise.id) {
+        <li>
+          <rad-badge>{{ exercise.name }}</rad-badge>
+        </li>
+      }
+    </ul>
+  </div>
+  <rad-dialog-footer>
+    <rad-button variant="primary" size="lg" (click)="close()">{{ t('routines.archivedExercisesClose') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

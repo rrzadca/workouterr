@@ -266,14 +266,35 @@ describe('Exercises', () => {
     expect(rowNames()).toEqual(['Flat bench press', 'Plank', 'Walking lunge']);
   });
 
-  it('closes the dialog on Cancel without sending anything', async () => {
+  it('closes the dialog on Cancel at once when nothing changed', async () => {
+    const { openRow, clickButton, settle, editorElement } = await render();
+
+    await openRow('Bench press');
+    await clickButton('Cancel');
+    await settle();
+
+    expect(editorElement()).toBeNull();
+    expect(document.querySelector('app-discard-changes-dialog')).toBeNull();
+  });
+
+  it('asks before Cancel throws away a change, and sends nothing', async () => {
     const { openRow, field, clickButton, settle, rowNames, editorElement } = await render();
 
     await openRow('Bench press');
     await (await field('Name')).input.setValue('Flat bench press');
     await clickButton('Cancel');
     await settle();
+    expect(document.querySelector('app-discard-changes-dialog')?.textContent).toContain('Discard your changes?');
 
+    await clickButton('Keep editing');
+    await settle();
+    expect(editorElement()).not.toBeNull();
+    expect(await (await field('Name')).input.getValue()).toBe('Flat bench press');
+
+    await clickButton('Cancel');
+    await settle();
+    await clickButton('Discard');
+    await settle();
     expect(editorElement()).toBeNull();
     expect(rowNames()).toEqual(['Bench press', 'Plank', 'Walking lunge']);
   });

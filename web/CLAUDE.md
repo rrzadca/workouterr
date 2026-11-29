@@ -7,9 +7,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`domain`) sit beside them. Generic UI components come from radinf-ui (below), not from a project here.
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
-  area, with its components, dialogs, API calls and the service it owns (`exercises`, `settings`, `login`, `home`,
-  `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `new-version-dialog`).
+  area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
+  `home`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `new-version-dialog`,
+  `discard-changes-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
   `features/`.
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -54,7 +55,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `inject(RadDialog).open(SomeDialog, { … })`, with an `<h2 radDialogTitle>` and a `<rad-dialog-footer>` in the
   content (see `layout/new-version-dialog/`). Edit forms (create or change a record) always open in a dialog over
   the list, never beside it or on a page of their own; the dialog closes with what the API answered, and the page
-  updates its list from that.
+  updates its list from that. Their Cancel, Escape and backdrop go through `closeAskingAboutChanges`
+  (`layout/discard-changes-dialog/`), which asks before throwing away a change.
 - Icons: Lucide drawings as path data in `src/app/shared/icons.ts`, registered with `provideRadIcons` and shown with
   `<rad-icon name="…">` or a component's `icon` input; add one there when a screen needs it (the file says how).
 - Global styles live in the app: `projects/workouterr/src/styles/global.css` (Tailwind, fonts, radinf-ui's
@@ -74,10 +76,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
   exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
   step) is checked with the request field's zod schema through a string schema (`sentAs` in
-  `exercise-editor-dialog.ts`), because Signal Forms needs a schema of the field's own type.
+  `shared/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
   `shared/utils/format.ts` writes and reads decimals and durations; `core/api/request-error.ts` turns a failed
   request into the `unreachable` / `serverError` message every page shows. Stand-ins wait on radinf-ui: segmented
   control (#40), toggle chips (#41), selectable table rows (#42).
+- Routines (`src/app/features/routines/`): the page loads the routines of the view and every exercise (active and
+  archived, so an entry's exercise always has a name), and opens `RoutineEditorDialog` from a row or "New routine".
+  The editor holds the entries in a signal, each with its stored ID (null for a new one), and a save PUTs the whole
+  routine in its order: that is how reordering keeps an entry's history. Exercises come from `ExercisePickerDialog`
+  (`features/exercises/`, active exercises only, reused for swaps later). `Stepper` (sets, rest: typed values are read
+  on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
+  schema) are app components. `shared/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
+  `Intl.PluralRules`, since Transloco has no plural syntax.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice
