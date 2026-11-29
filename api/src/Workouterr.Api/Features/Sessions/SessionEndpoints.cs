@@ -54,13 +54,18 @@ public static class SessionEndpoints
     /// the stored version, and is answered with the next one; otherwise it is a 409 with the stored session. So is a
     /// save that would leave a second session in progress, with that other session.
     /// </summary>
-    private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveSession(
-        Guid id, SessionRequest request, ClaimsPrincipal user, AppDbContext database)
+    private static Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveSession(
+        Guid id, SessionRequest request, ClaimsPrincipal user, AppDbContext database) =>
+        SaveAsync(id, request, user.UserId(), database, isRetry: false);
+
+    private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveAsync(
+        Guid id, SessionRequest request, Guid userId, AppDbContext database, bool isRetry)
     {
-        var userId = user.UserId();
-        var session = await LoadAsync(database.Sessions, id);
-        // Another user's session is "not found", never "forbidden": the answer doesn't reveal that the ID exists.
-        if (session is not null && session.UserId != userId)
+        var session = await LoadAsync(database.Sessions, id, userId);
+
+        // Only version 0 starts a session. A save based on a later one, with no row stored, comes after the session
+        // was discarded (or deleted from history): it never brings the session back.
+        if (session is null && request.Version > 0)
         {
             return NotFound();
         }
@@ -100,9 +105,21 @@ public static class SessionEndpoints
         {
             // Another save got there first (or a discard did). Answer with what is stored now.
             database.ChangeTracker.Clear();
-            return await LoadAsync(database.Sessions.AsNoTracking(), id) is { } current
+            return await LoadAsync(database.Sessions.AsNoTracking(), id, userId) is { } current
                 ? Conflict(SessionConflictReason.StaleVersion, SessionResponse.From(current))
                 : NotFound();
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: PrimaryKey,
+        })
+        {
+            // The ID is taken. Either the same new session was saved at the same time (a retry sent before the first
+            // answer came) and saving again finds that row, so this save is answered like any later one; or another
+            // user's session has it, saving again collides again, and that session is "not found", never
+            // "forbidden": the answer doesn't reveal that the ID exists.
+            database.ChangeTracker.Clear();
+            return isRetry ? NotFound() : await SaveAsync(id, request, userId, database, isRetry: true);
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException
         {
@@ -138,16 +155,18 @@ public static class SessionEndpoints
         }
 
         // Nothing deleted: either the session is gone already (another user's counts as gone) or it has another version.
-        var current = await LoadAsync(database.Sessions.AsNoTracking().Where(session => session.UserId == userId), id);
+        var current = await LoadAsync(database.Sessions.AsNoTracking(), id, userId);
         return current is null
             ? TypedResults.NoContent()
             : Conflict(SessionConflictReason.StaleVersion, SessionResponse.From(current));
     }
 
     private const string InProgressIndex = "ix_sessions_user_id_in_progress";
+    private const string PrimaryKey = "pk_sessions";
 
-    private static Task<Session?> LoadAsync(IQueryable<Session> sessions, Guid id) =>
-        WithExercisesAndSets(sessions).SingleOrDefaultAsync(session => session.Id == id);
+    /// <summary>The user's session with its rows; null when there is none with this ID, or another user's has it.</summary>
+    private static Task<Session?> LoadAsync(IQueryable<Session> sessions, Guid id, Guid userId) =>
+        WithExercisesAndSets(sessions).SingleOrDefaultAsync(session => session.Id == id && session.UserId == userId);
 
     private static Task<Session?> FindInProgressAsync(AppDbContext database, Guid userId, Guid? except = null) =>
         WithExercisesAndSets(database.Sessions.AsNoTracking())

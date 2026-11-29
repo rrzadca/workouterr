@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
+using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Progression;
 using Workouterr.Domain.Sessions;
@@ -60,7 +61,8 @@ public record SessionExerciseRequest(
     // The target, in the exercise's metrics; all left out until it is known (no history: the user enters it).
     [property: Range(0, ExerciseSetRequest.MaxWeight), DecimalPlaces(ExerciseSet.WeightScale)]
     decimal? TargetWeight = null,
-    [property: Range(SessionExerciseRequest.MinTargetReps, ExerciseSetRequest.MaxReps)] int? TargetReps = null,
+    // Reps share one limit with the routine's rep ladder (project-scope.md, Limits: reps 1–100).
+    [property: Range(RoutineEntryRequest.MinReps, RoutineEntryRequest.MaxReps)] int? TargetReps = null,
     [property: Range(SessionExerciseRequest.MinTargetTimeSeconds, ExerciseSetRequest.MaxTimeSeconds)]
     int? TargetTimeSeconds = null,
     // Only for a ROUTINE exercise, where left out means KEEP; a swapped or extra one has no progression strategy.
@@ -68,7 +70,6 @@ public record SessionExerciseRequest(
     [property: MaxLength(SessionExercise.NoteMaxLength)] string? Note = null) : IValidatableObject
 {
     public const int MaxSets = 30;
-    public const int MinTargetReps = 1;
     public const int MinTargetTimeSeconds = 1;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -92,7 +93,7 @@ public record ExerciseSetRequest(
     [property: Range(0, ExerciseSetRequest.MaxWeight), DecimalPlaces(ExerciseSet.WeightScale)]
     decimal? Weight = null,
     // 0 is a failed attempt.
-    [property: Range(0, ExerciseSetRequest.MaxReps)] int? Reps = null,
+    [property: Range(0, RoutineEntryRequest.MaxReps)] int? Reps = null,
     [property: Range(0, ExerciseSetRequest.MaxTimeSeconds)] int? TimeSeconds = null,
     // When the set was logged; left out while it isn't.
     DateTimeOffset? LoggedAt = null)
@@ -100,7 +101,6 @@ public record ExerciseSetRequest(
     // A double, because attribute arguments can't be decimals. Not an int: Range would convert the weight to an int
     // first, so 1000.01 would pass as 1000.
     public const double MaxWeight = 1000;
-    public const int MaxReps = 100;
     public const int MaxTimeSeconds = 3600;
 }
 

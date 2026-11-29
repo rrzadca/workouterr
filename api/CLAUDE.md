@@ -66,12 +66,14 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   deletes stored rows the request leaves out. A save that changes nothing (`ChangeTracker.HasChanges()` after applying
   it) answers with the stored session whatever its version, so a retry is never a conflict. A changing save on an old
   version, or one leaving a second session in progress, is 409 `SessionConflictProblem` (`reason`, and the stored
-  session to offer instead); the concurrency token and the unique index catch the races the checks miss. Times are
-  stored in UTC to the microsecond (`ToStored`), so a retry compares equal. A finished session stays finished and
-  keeps its rows (history edits change values only). `GET /api/sessions/in-progress` is 204 when there is none;
-  `DELETE ?version=` discards with the same version check (one `ExecuteDelete` with the version in its condition; 409
-  `STALE_VERSION` otherwise) and is idempotent (204 when the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400
-  on `Metrics`.
+  session to offer instead); the concurrency token and the unique index catch the races the checks miss. Two first saves
+  of a new session at once collide on `pk_sessions`, and the loser is saved again over the stored row (once: colliding
+  again means another user's session has the ID, so it is 404). A save based on a version above 0 with no row stored is
+  404: a late save never brings a discarded session back. Times are stored in UTC to the microsecond (`ToStored`), so a
+  retry compares equal. A finished session stays finished and keeps its rows (history edits change values only).
+  `GET /api/sessions/in-progress` is 204 when there is none; `DELETE ?version=` discards with the same version check
+  (one `ExecuteDelete` with the version in its condition; 409 `STALE_VERSION` otherwise) and is idempotent (204 when
+  the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400 on `Metrics`.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

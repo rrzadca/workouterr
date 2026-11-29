@@ -70,6 +70,31 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Save_SentTwiceAtOnce_StartsOneSession()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-retry-at-once@example.com");
+
+        // A retry sent before the first answer came: both saves of the new session reach the database together.
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => SaveAsync(gym, gym.NewSession())));
+
+        try
+        {
+            Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+            var saved = await Task.WhenAll(responses.Select(ReadAsync<SessionResponse>));
+            Assert.All(saved, session => Assert.Equal(Json(saved[0]), Json(session)));
+            Assert.Equal(1, saved[0].Version);
+            Assert.Equal((1, 2, 4), await CountRowsAsync(gym.UserId));
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    [Fact]
     public async Task Save_AddsAndRemovesExercisesAndSets_InTheRequestsOrder()
     {
         var gym = await LoggedInWithRoutineAsync("session-changes@example.com");
@@ -235,6 +260,23 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal("application/problem+json", noVersion.Content.Headers.ContentType?.MediaType);
         Assert.Equal(2, (await GetInProgressAsync(gym.Client))?.Version);
         Assert.Equal((1, 2, 4), await CountRowsAsync(gym.UserId));
+    }
+
+    [Fact]
+    public async Task Save_AfterTheSessionWasDiscarded_IsNotFound_AndDoesntBringItBack()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-discard-late-save@example.com");
+        var otherDevice = await factory.LogInAsync("session-discard-late-save@example.com");
+        using (await SaveAsync(gym, gym.NewSession())) { }
+        using (await otherDevice.DeleteAsync($"/api/sessions/{gym.SessionId}?version=1", TestContext.Current.CancellationToken)) { }
+
+        // This device, offline meanwhile, logs a set on version 1.
+        using var lateSave = await SaveAsync(gym, WithSet(gym, 1, 0, set => set with { LoggedAt = StartedAt.AddMinutes(20) }) with { Version = 1 });
+
+        Assert.Equal(HttpStatusCode.NotFound, lateSave.StatusCode);
+        Assert.Equal("application/problem+json", lateSave.Content.Headers.ContentType?.MediaType);
+        Assert.Null(await GetInProgressAsync(gym.Client));
+        Assert.Equal((0, 0, 0), await CountRowsAsync(gym.UserId));
     }
 
     [Fact]
