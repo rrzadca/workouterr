@@ -137,6 +137,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `provideHttpClientTesting`. Specs drive radinf-ui's components through its component harnesses, from each
   family's `testing` entry point (`@rrzadca/radinf-ui/button/testing`) on `TestbedHarnessEnvironment`; dialogs
   render outside the component, so find them with `documentRootLoader(fixture)`.
+- End-to-end tests (`e2e/`, Playwright on WebKit with an iPad landscape viewport): `scripts/e2e.sh` starts an empty
+  PostgreSQL of their own (`../deploy/compose.e2e.yaml`, port 5433, in memory, removed afterwards), builds the API
+  and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
+  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
+  (the `user` fixture in `e2e/fixtures.ts`); data the test doesn't exercise (a routine) is created through the API
+  with the page's login, and the steps under test go through the UI, found by role and English label as a user
+  reads them.
 
 ## Commands
 
@@ -144,7 +151,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   with `read:packages`) in the environment, for `@rrzadca/radinf-ui`.
 - `npm start`: serve the app on `http://localhost:4200`, proxying `/api` to the API on `http://localhost:5080` (start
   the API first, see `api/CLAUDE.md`).
-- `npm run lint`: ESLint over every project.
+- `npm run lint`: ESLint over every project and `e2e/`, plus the type check of `e2e/`.
 - `npm run format:check`: fail on unformatted files; `npm run format` fixes them.
 - `npm run build`: production build into `dist/workouterr` (also the type check).
 - `npm run generate:api-client`: regenerate `projects/api-client` from the OpenAPI document (after every API change;
@@ -153,3 +160,6 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   staged one (run by the deploy script).
 - `npm test -- --watch=false`: run the unit tests of every project once; `npm test` watches.
   `npx ng test domain --watch=false`: only the domain library's.
+- `npm run e2e`: the end-to-end tests (Docker must be running). Arguments go to Playwright: `npm run e2e -- --ui`,
+  `npm run e2e -- --headed`. `npx playwright install webkit` once per Playwright version (the deploy script runs it).
+  A failed test keeps its trace in `test-results/`: `npx playwright show-trace <path>/trace.zip`.

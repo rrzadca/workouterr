@@ -36,7 +36,7 @@ web/                          Angular workspace, self-contained
 contracts/                    what api and web share
   openapi/workouterr.json     written by api, read by web, committed
   domain-cases/               JSON test cases run by the C# and TypeScript domain tests
-deploy/                       Dockerfiles, compose.yaml, compose.dev.yaml, Caddyfile, deploy.sh
+deploy/                       Dockerfiles, compose.yaml, compose.dev.yaml, compose.e2e.yaml, Caddyfile, deploy.sh
 .github/workflows/ci.yml      checks on pull requests, deploy after a merge into main
 docs/                         design reference (`docs/design/`), server setup, iPad checklist
 ```

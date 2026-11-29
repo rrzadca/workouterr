@@ -1,0 +1,55 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// End-to-end tests: run them with `npm run e2e` (scripts/e2e.sh), which starts their database first and passes its
+// connection string down. Playwright then starts the API and the app below, on ports of their own, so a dev server
+// already running on 5080 / 4200 is neither used nor disturbed.
+const database = process.env['WORKOUTERR_E2E_DATABASE'];
+if (!database) {
+  throw new Error('Run the end-to-end tests with `npm run e2e`: it starts their database.');
+}
+
+const apiUrl = 'http://localhost:5081'; // e2e/proxy.conf.json sends /api here
+// Over HTTPS, like production: the login cookie is Secure, and WebKit on Linux (CI) keeps no Secure cookie from
+// plain http://localhost (WebKit on macOS does). `ng serve --ssl` makes a self-signed certificate, accepted below.
+const appUrl = 'https://localhost:4201';
+
+export default defineConfig({
+  testDir: 'e2e',
+  forbidOnly: !!process.env['CI'],
+  // A test that fails now and then is a bug to fix, not to retry.
+  retries: 0,
+  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  use: {
+    baseURL: appUrl,
+    ignoreHTTPSErrors: true,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    {
+      // The gym's device: Safari's engine on an iPad held in landscape, with the sidebar layout.
+      name: 'ipad',
+      use: { ...devices['iPad (gen 11) landscape'] },
+    },
+  ],
+  webServer: [
+    {
+      command: 'dotnet run --project ../api/src/Workouterr.Api --no-build --no-launch-profile',
+      url: `${apiUrl}/api/health`,
+      env: {
+        ASPNETCORE_ENVIRONMENT: 'Development',
+        ASPNETCORE_URLS: apiUrl,
+        ConnectionStrings__Workouterr: database,
+      },
+      reuseExistingServer: false,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      command: 'npx ng serve workouterr --port 4201 --ssl --proxy-config e2e/proxy.conf.json',
+      url: appUrl,
+      ignoreHTTPSErrors: true,
+      reuseExistingServer: false,
+      timeout: 180_000, // the first build of the app
+    },
+  ],
+});

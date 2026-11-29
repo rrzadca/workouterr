@@ -51,14 +51,13 @@ scripts/check-api-client.sh
 npm run build
 npm test -- --watch=false
 
-# Task 35 adds the Playwright tests as `npm run e2e`; until then there is nothing to run.
-if npm run | grep -q '^  e2e$'; then
-  if $run_e2e; then
-    step "Web: end-to-end tests"
-    npm run e2e
-  else
-    step "Web: end-to-end tests SKIPPED (--skip-e2e)"
-  fi
+if $run_e2e; then
+  step "Web: end-to-end tests"
+  # The browser Playwright drives; a no-op once this Playwright version's WebKit is installed.
+  npx playwright install webkit
+  npm run e2e
+else
+  step "Web: end-to-end tests SKIPPED (--skip-e2e)"
 fi
 
 step "Build images for $platform"

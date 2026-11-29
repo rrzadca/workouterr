@@ -64,7 +64,7 @@ volumes are `workouterr_*`.
 - `./deploy.sh [--skip-e2e]`: deploy the current commit to the server (clean working tree, `GITHUB_PACKAGES_TOKEN`
   set, Docker running). Runs every check and test first and stops on the first failure, before anything is built or
   sent; then builds the images for `linux/amd64`, loads them on the server over SSH, runs the migrations, starts the
-  stack and checks `/api/health`. `--skip-e2e` skips the end-to-end tests (once task 35 adds them).
+  stack and checks `/api/health`. `--skip-e2e` skips the end-to-end tests.
 - Merging a pull request into main deploys it: `.github/workflows/ci.yml` (checks on every pull request, then
   build, push to GHCR and deploy after the merge). `deploy.sh` is the manual path.
 - `docker compose logs api`: the API's JSON log lines, locally. On the server the containers log to journald:

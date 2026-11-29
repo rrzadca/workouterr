@@ -7,10 +7,11 @@
     "build": "ng build workouterr",
     "watch": "ng build workouterr --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint",
+    "lint": "ng lint && eslint e2e playwright.config.ts && tsc -p e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "generate:api-client": "orval"
+    "generate:api-client": "orval",
+    "e2e": "scripts/e2e.sh"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
@@ -36,6 +37,7 @@
     "@angular/cli": "^22.2.4",
     "@angular/compiler-cli": "^22.2.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^24.19.2",
     "angular-eslint": "22.6.0",

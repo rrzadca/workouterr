@@ -1,0 +1,75 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { test as base, expect, type Page } from '@playwright/test';
+import { ListExercisesResponse, type RoutineRequest } from '@workouterr/api-client';
+
+export { expect };
+
+export interface TestUser {
+  email: string;
+  password: string;
+}
+
+// Every test gets a user of its own, made by the API's CLI as on the server, so tests never share a session in
+// progress or a history.
+export const test = base.extend<{ user: TestUser }>({
+  // Playwright reads a fixture's dependencies from its first parameter, which must be a destructuring pattern.
+  // eslint-disable-next-line no-empty-pattern
+  user: async ({}, use) => {
+    const user = { email: `e2e-${randomUUID()}@example.com`, password: 'e2e-password-not-secret' };
+    // The CLI reads the password from stdin when it is piped. The API was built by scripts/e2e.sh.
+    execFileSync(
+      'dotnet',
+      [
+        'run',
+        '--project',
+        '../api/src/Workouterr.Api',
+        '--no-build',
+        '--no-launch-profile',
+        '--',
+        'user',
+        'create',
+        user.email,
+      ],
+      {
+        input: `${user.password}\n`,
+        env: { ...process.env, ConnectionStrings__Workouterr: process.env['WORKOUTERR_E2E_DATABASE'] },
+        stdio: ['pipe', 'ignore', 'inherit'],
+      },
+    );
+    await use(user);
+  },
+});
+
+/** Logs in through the login page and waits for the start page. */
+export async function logIn(page: Page, user: TestUser) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill(user.password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+}
+
+/** The logged-in user's active exercise of that name (the starter exercises are in English). */
+export async function findExercise(page: Page, name: string) {
+  const response = await page.request.get('/api/exercises');
+  expect(response.ok()).toBe(true);
+  const exercise = ListExercisesResponse.parse(await response.json()).find((exercise) => exercise.name === name);
+  if (!exercise) {
+    throw new Error(`No exercise named ${name}.`);
+  }
+  return exercise;
+}
+
+/**
+ * Creates a routine through the API, with the login the page holds: arranging it through the routine editor would
+ * test the editor in every test that needs a routine.
+ */
+export async function createRoutine(page: Page, routine: RoutineRequest) {
+  const response = await page.request.post('/api/routines', {
+    data: routine,
+    // The API's CSRF guard wants the app's own Origin, which a browser sends by itself.
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok()).toBe(true);
+}
