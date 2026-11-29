@@ -117,10 +117,31 @@ public static class ExerciseEndpoints
         return TypedResults.Created($"/api/exercises/{exercise.Id}", ExerciseResponse.From(exercise));
     }
 
-    // TODO(task 29): once sessions exist, refuse to change the tracked metrics of an exercise used in one.
-    private static Task<Results<Ok<ExerciseResponse>, ProblemHttpResult>> UpdateExercise(
-        Guid id, ExerciseRequest request, ClaimsPrincipal user, AppDbContext database) =>
-        ChangeAsync(database, id, user.UserId(), request.ApplyTo);
+    /// <summary>Saves the form, except a change of the tracked metrics once the exercise is in a session (in progress or
+    /// finished): its logged values would no longer match them. A new exercise is the way to track something
+    /// else.</summary>
+    private static async Task<Results<Ok<ExerciseResponse>, ValidationProblem, ProblemHttpResult>> UpdateExercise(
+        Guid id, ExerciseRequest request, ClaimsPrincipal user, AppDbContext database)
+    {
+        var exercise = await FindAsync(database, id, user.UserId());
+        if (exercise is null)
+        {
+            return NotFound();
+        }
+        if (request.Metrics != exercise.Metrics
+            && await database.SessionExercises.AnyAsync(used => used.ExerciseId == exercise.Id))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(ExerciseRequest.Metrics)] =
+                    ["The exercise is in a session, so its tracked metrics can't change: create a new exercise."],
+            });
+        }
+
+        request.ApplyTo(exercise);
+        await database.SaveChangesAsync();
+        return TypedResults.Ok(ExerciseResponse.From(exercise));
+    }
 
     /// <summary>Archives the exercise, unless an active routine still has it: the 409 lists those routines, to remove
     /// it from first. Archived routines don't count; restoring one that holds an archived exercise is refused
@@ -157,16 +178,21 @@ public static class ExerciseEndpoints
     private static async Task<Results<Ok<ExerciseResponse>, ProblemHttpResult>> ChangeAsync(
         AppDbContext database, Guid id, Guid userId, Action<Exercise> change)
     {
-        // Another user's exercise is "not found", never "forbidden": the answer doesn't reveal that the ID exists.
-        var exercise = await database.Exercises.SingleOrDefaultAsync(
-            exercise => exercise.Id == id && exercise.UserId == userId);
+        var exercise = await FindAsync(database, id, userId);
         if (exercise is null)
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Exercise not found");
+            return NotFound();
         }
 
         change(exercise);
         await database.SaveChangesAsync();
         return TypedResults.Ok(ExerciseResponse.From(exercise));
     }
+
+    // Another user's exercise is "not found", never "forbidden": the answer doesn't reveal that the ID exists.
+    private static Task<Exercise?> FindAsync(AppDbContext database, Guid id, Guid userId) =>
+        database.Exercises.SingleOrDefaultAsync(exercise => exercise.Id == id && exercise.UserId == userId);
+
+    private static ProblemHttpResult NotFound() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Exercise not found");
 }

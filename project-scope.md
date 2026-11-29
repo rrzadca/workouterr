@@ -276,6 +276,18 @@ Public product, free to use. Anyone can register.
     whether to keep this device's version (overwrite) or load the other one; logged sets are never discarded
     silently. Starting a session offline while another one is in progress elsewhere also gets `409`, and the app
     asks to finish or discard one of them
+    - The `409` carries the reason and the stored session (this one's newer version, or the other session in
+      progress), so the app can show it without another request. Overwriting is the same save based on that version
+    - A save that changes nothing (a retry whose answer was lost) is never a conflict: the API answers with the stored
+      session
+    - Discarding a session deletes it (`DELETE /api/sessions/:id`, the same call history uses to delete one), with
+      the same version check: discarding an older version gets the `409`, so sets logged on another device are never
+      deleted unseen. A save that arrives after the session was discarded gets `404` and doesn't bring it back; the
+      app says the session was discarded on another device. The exception is a retry of the save that started the
+      session (its answer lost, the session discarded elsewhere before the retry arrived): it starts the session
+      again, and discarding it again is the way back
+    - A save based on an older version is the `409` even when it would also break a rule of the stored session (such
+      as logging a set in a session another device finished): the app shows the stored session instead
   - A session started offline may use outdated targets (e.g. a session finished on another device hasn't been
     loaded yet); the app shows that it's offline and the targets can be adjusted by hand
 - API-first backend, so future native iOS/iPadOS apps can reuse it

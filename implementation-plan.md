@@ -247,7 +247,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   values); migration.
   Scope: Session tracking.
   Done when: the migration applies and the schema covers every field the scope lists.
-- [ ] **30. Session endpoints.** Idempotent `PUT /api/sessions/{id}` with version check (`409`), one in-progress session
+- [x] **30. Session endpoints.** Idempotent `PUT /api/sessions/{id}` with version check (`409`), one in-progress session
   per user (`409`), finish via the same PUT, discard, `GET` the in-progress session. Exercise metrics become fixed
   once used.
   Scope: Session tracking; Non-functional requirements → Sync, Conflicts.
@@ -270,8 +270,11 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Done when: the timer is correct after the tab was hidden, and the tests pass.
 - [ ] **34. Mid-session changes and finishing.** Add / remove set, skip, swap (replaced exercise's muscle groups
   pre-selected), extra exercise, notes, marks with pre-select, finish with the offer to save swapped and extra
-  exercises into the routine, forgotten-session prompt (last set over 3 h old), duration display.
-  Scope: Session tracking (mid-session changes, finishing, forgotten session, duration).
+  exercises into the routine, forgotten-session prompt (last set over 3 h old), duration display. The exercise editor
+  locks the tracked metrics of an exercise used in a session (an optional `isUsed` on `ExerciseResponse`) and says why,
+  instead of the generic error the API's 400 on `Metrics` shows now.
+  Scope: Session tracking (mid-session changes, finishing, forgotten session, duration); Exercises (tracked metrics
+  fixed once used).
   Design: `docs/design/screens/SessionScreen.jsx` (finish and discard dialogs, save-to-routine rows),
   `SessionExercise.jsx` (marks, skip, swap).
   Done when: each change behaves as the scope describes in a manual run, and the logic-heavy parts have tests.
