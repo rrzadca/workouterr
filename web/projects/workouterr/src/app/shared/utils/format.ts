@@ -24,3 +24,13 @@ export function parseWholeNumber(text: string) {
   const trimmed = text.trim();
   return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
+
+// A typed duration, as the app writes it (`1:30`) or as whole seconds (`90`, `45 s`); NaN for anything else.
+export function parseSeconds(text: string) {
+  const trimmed = text.trim().replace(/\s*s$/, '');
+  const minutesAndSeconds = /^(\d+):([0-5]\d)$/.exec(trimmed);
+  if (minutesAndSeconds) {
+    return Number(minutesAndSeconds[1]) * 60 + Number(minutesAndSeconds[2]);
+  }
+  return parseWholeNumber(trimmed);
+}

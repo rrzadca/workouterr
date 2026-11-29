@@ -24,9 +24,10 @@ import {
   MuscleGroup,
   TrackedMetrics,
 } from '@workouterr/api-client';
-import * as zod from 'zod';
 import { requestErrorKind } from '../../core/api/request-error';
+import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../shared/utils/format';
+import { sentAs, trim } from '../../shared/utils/sent-as';
 import { ExerciseApi } from './exercise-api';
 import {
   ExerciseInRoutinesDialog,
@@ -48,17 +49,8 @@ interface ExerciseDraft {
 }
 
 // The request's own field schemas, applied to what will be sent: the texts trimmed (the API trims them too, and the
-// limit counts the text as sent), the steps parsed. So the form and the API refuse the same values. A string schema
-// that checks the sent value, rather than a transform, because Signal Forms wants a schema of the field's own type.
+// limit counts the text as sent), the steps parsed.
 const requestFields = ExerciseRequest.shape;
-function sentAs(convert: (text: string) => unknown, requestField: zod.ZodType) {
-  return zod.string().superRefine((text, context) => {
-    for (const issue of requestField.safeParse(convert(text)).error?.issues ?? []) {
-      context.addIssue({ code: 'custom', message: issue.message });
-    }
-  });
-}
-const trim = (text: string) => text.trim();
 const NameText = sentAs(trim, requestFields.name);
 const DescriptionText = sentAs(trim, requestFields.description);
 const WeightStepText = sentAs(parseDecimal, requestFields.weightStep.unwrap().unwrap());
@@ -178,6 +170,11 @@ export class ExerciseEditorDialog {
   protected readonly requestErrorKey = signal<string | null>(null);
   protected readonly archiving = signal(false);
 
+  // Any difference from the form as it opened is an unsaved change, so Cancel, Escape and the backdrop ask before
+  // throwing it away.
+  private readonly openedWith = JSON.stringify(this.draft());
+  private readonly requestClose = closeAskingAboutChanges(() => JSON.stringify(this.draft()) !== this.openedWith);
+
   // The chips' stand-in (checkboxes) isn't bound with [formField], so it touches the field itself.
   protected toggleMuscleGroup(group: MuscleGroup, checked: boolean) {
     this.exerciseForm.muscleGroups().markAsTouched();
@@ -190,7 +187,7 @@ export class ExerciseEditorDialog {
   }
 
   protected cancel() {
-    this.dialogRef.close();
+    this.requestClose();
   }
 
   protected async archive() {

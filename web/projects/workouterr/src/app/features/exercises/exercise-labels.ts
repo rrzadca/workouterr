@@ -1,0 +1,17 @@
+import type { TranslocoService } from '@jsverse/transloco';
+import type { ExerciseResponse } from '@workouterr/api-client';
+import { formatDecimal, formatSeconds } from '../../shared/utils/format';
+
+// The step the +/- buttons use, as the lists show it: `2.5 kg`, `1 rep`, `45 s`.
+export function exerciseStepLabel(exercise: ExerciseResponse, transloco: TranslocoService) {
+  switch (exercise.metrics) {
+    case 'WEIGHT_REPS':
+      return transloco.translate('exercises.weightStepValue', {
+        step: formatDecimal(exercise.weightStep ?? 0, transloco.getActiveLang()),
+      });
+    case 'TIME':
+      return formatSeconds(exercise.timeStepSeconds ?? 0);
+    case 'REPS':
+      return transloco.translate('exercises.repsStepValue');
+  }
+}

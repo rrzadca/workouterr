@@ -1,0 +1,60 @@
+<div *transloco="let t">
+  <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
+    <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('routines.title') }}</h1>
+    <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+    <rad-form-input-radio-group
+      size="lg"
+      orientation="horizontal"
+      [ariaLabel]="t('routines.view')"
+      [value]="view()"
+      (valueChange)="showView($event)"
+    >
+      @for (option of views; track option) {
+        <rad-form-input-radio [value]="option">{{ t('routines.views.' + option) }}</rad-form-input-radio>
+      }
+    </rad-form-input-radio-group>
+    <rad-button variant="primary" size="lg" icon="plus" [disabled]="!loaded()" (click)="openEditor(null)">
+      {{ t('routines.new') }}
+    </rad-button>
+  </div>
+
+  <div class="p-gutter-screen">
+    @if (failed()) {
+      <div class="flex flex-col items-start gap-3">
+        <p role="alert" class="text-text-muted">{{ t('routines.loadFailed') }}</p>
+        <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
+      </div>
+    } @else if (loaded() && routines.hasValue()) {
+      <ul
+        class="overflow-hidden rounded-xl border border-border-hairline bg-surface-card shadow-card"
+        [attr.aria-label]="t('routines.title')"
+      >
+        @for (routine of routines.value(); track routine.id) {
+          <li>
+            <button
+              type="button"
+              class="flex min-h-control-sm w-full cursor-pointer flex-col gap-1 border-b border-border-hairline px-3.5 py-2.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+              (click)="openEditor(routine)"
+            >
+              <span class="font-semibold text-text-strong">{{ routine.name }}</span>
+              <span class="truncate text-label text-text-muted">
+                {{ entryCount(routine) }}
+                @if (routine.description) {
+                  · {{ routine.description }}
+                }
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="p-7 text-center text-text-muted">
+            {{ view() === 'archived' ? t('routines.archiveEmpty') : t('routines.noRoutines') }}
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="flex justify-center p-gutter-section">
+        <rad-spinner [label]="t('routines.loading')" />
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,182 @@
+<ng-container *transloco="let t">
+  @let currentRoutine = routine;
+  <h2 radDialogTitle class="truncate">{{ currentRoutine ? currentRoutine.name : t('routines.newTitle') }}</h2>
+
+  <form [formRoot]="routineForm" class="flex flex-col gap-4">
+    @if (currentRoutine?.isArchived) {
+      <p class="-mt-2 text-label text-text-muted">{{ t('routines.archivedSubtitle') }}</p>
+    }
+
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
+      @let nameError = nameErrorKey();
+      <rad-form-field
+        [label]="t('routines.name')"
+        [error]="nameError ? t(nameError, { max: limits.nameMax }) : undefined"
+      >
+        <rad-form-input-text size="lg" autocomplete="off" [formField]="routineForm.name" />
+      </rad-form-field>
+
+      @let descriptionError = descriptionErrorKey();
+      <rad-form-field
+        [label]="t('routines.description')"
+        [error]="descriptionError ? t(descriptionError, { max: limits.descriptionMax }) : undefined"
+      >
+        <rad-form-input-textarea size="lg" [rows]="1" [formField]="routineForm.description" />
+      </rad-form-field>
+    </div>
+
+    <p class="flex items-start gap-1.5 text-caption text-text-muted">
+      <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+      {{ t('routines.historyNote') }}
+    </p>
+
+    <ol class="flex flex-col gap-2.5" [attr.aria-label]="t('routines.entries')">
+      @for (entry of entries(); track entry.key; let index = $index, first = $first, last = $last) {
+        @let entryExercise = exercise(entry);
+        @let exerciseName = entryExercise?.name ?? t('routines.unknownExercise');
+        <li
+          class="flex flex-col gap-2.5 rounded-lg border border-border-hairline bg-surface-card px-3 py-2.5"
+          [attr.aria-label]="exerciseName"
+        >
+          <div class="flex items-center gap-2">
+            <span class="flex flex-col">
+              <rad-button
+                variant="ghost"
+                size="sm"
+                icon="chevron-up"
+                [ariaLabel]="t('routines.moveUp', { name: exerciseName })"
+                [disabled]="first"
+                (click)="move(index, -1)"
+              />
+              <rad-button
+                variant="ghost"
+                size="sm"
+                icon="chevron-down"
+                [ariaLabel]="t('routines.moveDown', { name: exerciseName })"
+                [disabled]="last"
+                (click)="move(index, 1)"
+              />
+            </span>
+            <span class="w-5 font-mono text-label font-semibold text-text-faint">{{ index + 1 }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2">
+                <span class="truncate font-semibold text-text-strong">{{ exerciseName }}</span>
+                @if (entry.id === null) {
+                  <rad-badge variant="primary" size="sm">{{ t('routines.newEntry') }}</rad-badge>
+                }
+                @if (entryExercise?.isArchived) {
+                  <rad-badge variant="warning" size="sm">{{ t('routines.archivedExercise') }}</rad-badge>
+                }
+              </span>
+              <span class="mt-0.5 block text-label text-text-muted">
+                @if (entry.id === null) {
+                  {{ t('routines.newEntryNote') }}
+                } @else if (entryExercise) {
+                  {{ exerciseSummary(entryExercise) }}
+                }
+              </span>
+            </span>
+            <rad-button
+              variant="ghost"
+              size="lg"
+              icon="trash-2"
+              [ariaLabel]="t('routines.removeEntry', { name: exerciseName })"
+              (click)="remove(entry.key)"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-start gap-x-5 gap-y-3 ps-14">
+            <div class="flex flex-col gap-1">
+              <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                {{ t('routines.sets') }}
+              </span>
+              <app-stepper
+                [label]="t('routines.setsOf', { name: exerciseName })"
+                [min]="limits.setsMin"
+                [max]="limits.setsMax"
+                [value]="entry.sets"
+                (valueChange)="change(entry.key, { sets: $event })"
+              />
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                {{ t('routines.rest') }}
+              </span>
+              <app-stepper
+                [label]="t('routines.restOf', { name: exerciseName })"
+                [min]="limits.restMin"
+                [max]="limits.restMax"
+                [step]="limits.restStep"
+                [format]="formatSeconds"
+                [parse]="parseSeconds"
+                [value]="entry.restSeconds"
+                (valueChange)="change(entry.key, { restSeconds: $event })"
+              />
+              @if (entry.restSeconds === 0) {
+                <span class="text-caption text-text-muted">{{ t('routines.noRestTimer') }}</span>
+              }
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+                {{ t('routines.progression') }}
+              </span>
+              @if (entry.needsLadder) {
+                <app-rep-ladder-editor
+                  [inputId]="'rung-' + entry.key"
+                  [rungs]="entry.repLadder"
+                  (rungsChange)="change(entry.key, { repLadder: $event })"
+                />
+                @if (entry.repLadder.length === 0) {
+                  <span class="text-caption text-status-danger">{{ t('routines.ladderRequired') }}</span>
+                }
+              } @else {
+                <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">
+                  {{ stepProgression(entryExercise) }}
+                </span>
+              }
+            </div>
+          </div>
+        </li>
+      } @empty {
+        <li class="rounded-lg bg-surface-sunken p-5 text-text-muted">{{ t('routines.empty') }}</li>
+      }
+    </ol>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <rad-button size="lg" icon="plus" [disabled]="full()" (click)="addExercise()">
+        {{ t('routines.addExercise') }}
+      </rad-button>
+      @if (full()) {
+        <span class="text-label text-text-muted">{{ t('routines.entriesFull', { max: limits.entriesMax }) }}</span>
+      }
+    </div>
+
+    @if (requestErrorKey(); as requestError) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(requestError) }}
+      </p>
+    }
+
+    <!-- Inside the form, so Save submits it. Archive or restore sits at the start, away from Save. -->
+    <rad-dialog-footer>
+      @if (currentRoutine) {
+        <span class="me-auto">
+          @if (currentRoutine.isArchived) {
+            <rad-button size="lg" icon="archive-restore" [loading]="archiving()" (click)="restore()">
+              {{ t('routines.restore') }}
+            </rad-button>
+          } @else {
+            <rad-button variant="ghost" size="lg" icon="archive" [loading]="archiving()" (click)="archive()">
+              {{ t('routines.archive') }}
+            </rad-button>
+          }
+        </span>
+      }
+      <rad-button size="lg" (click)="cancel()">{{ t('routines.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="lg" [loading]="routineForm().submitting()">
+        {{ t('routines.save') }}
+      </rad-button>
+    </rad-dialog-footer>
+  </form>
+</ng-container>

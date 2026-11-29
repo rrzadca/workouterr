@@ -1,0 +1,26 @@
+<ng-container *transloco="let t">
+  <rad-button
+    size="lg"
+    icon="minus"
+    [ariaLabel]="t('routines.decrease', { field: label() })"
+    [disabled]="value() <= min()"
+    (click)="change(-step())"
+  />
+  <rad-form-input-text
+    size="lg"
+    inputmode="numeric"
+    autocomplete="off"
+    class="w-20"
+    [ariaLabel]="label()"
+    [(value)]="text"
+    (touch)="commit()"
+    (keydown.enter)="commitOnEnter($event)"
+  />
+  <rad-button
+    size="lg"
+    icon="plus"
+    [ariaLabel]="t('routines.increase', { field: label() })"
+    [disabled]="value() >= max()"
+    (click)="change(step())"
+  />
+</ng-container>

@@ -218,7 +218,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Scope: Routines (including Limits); Exercises (archiving).
   Done when: API tests cover reordering keeping entry IDs, removing an entry (soft delete), the limits, the
   rejection of an unsorted ladder and the exercise archive rule.
-- [ ] **26. Routine editor.** Screen for name, description and entries: add an exercise (picker with muscle-group
+- [x] **26. Routine editor.** Screen for name, description and entries: add an exercise (picker with muscle-group
   filter), reorder, sets, rest time, ladder editor that sorts rungs.
   Scope: Routines.
   Design: `docs/design/screens/RoutinesScreen.jsx` (ladder editor, entries), `ExercisePicker.jsx`.

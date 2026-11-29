@@ -1,0 +1,39 @@
+<ng-container *transloco="let t">
+  <!-- Stand-in for removable tags: each rung is a button that removes it. -->
+  <ul class="flex flex-wrap items-center gap-1.5" [attr.aria-label]="t('routines.ladder')">
+    @for (rung of rungs(); track rung) {
+      <li>
+        <rad-button
+          size="lg"
+          iconEnd="close"
+          [ariaLabel]="t('routines.removeRung', { reps: rung })"
+          [disabled]="rungs().length === 1"
+          (click)="remove(rung)"
+        >
+          {{ rung }}
+        </rad-button>
+      </li>
+    }
+    @if (!full()) {
+      <li>
+        <rad-form-input-text
+          size="lg"
+          inputmode="numeric"
+          autocomplete="off"
+          class="w-20"
+          placeholder="+"
+          [inputId]="inputId()"
+          [ariaLabel]="t('routines.addRung')"
+          [ariaDescribedby]="errorKey() ? errorId() : undefined"
+          [invalid]="errorKey() !== null"
+          [(value)]="newRung"
+          (touch)="add()"
+          (keydown.enter)="addOnEnter($event)"
+        />
+      </li>
+    }
+  </ul>
+  @if (errorKey(); as error) {
+    <p [id]="errorId()" class="text-caption text-status-danger">{{ t(error, limits) }}</p>
+  }
+</ng-container>
