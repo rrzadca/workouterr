@@ -147,6 +147,29 @@ describe('LiveSession', () => {
     expect(liveSession.saveState()).toBe('saved');
   });
 
+  it('sends a change waiting behind a save at once when the page is hidden', async () => {
+    await begin();
+    logFirstSet(0);
+    await vi.advanceTimersByTimeAsync(saveDelayMs);
+    const first = http.expectOne((request) => request.method === 'PUT');
+
+    logFirstSet(1);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    // Still one save at a time: the hidden page waits for the answer, not for the usual delay.
+    http.expectNone((request) => request.method === 'PUT');
+    first.flush(stored(liveSession.session()?.id ?? '', first.request.body as SessionRequest, 2));
+    await settle();
+
+    const second = http.expectOne((request) => request.method === 'PUT');
+    expect((second.request.body as SessionRequest).version).toBe(2);
+    expect((second.request.body as SessionRequest).exercises[0].sets[1].loggedAt).not.toBeNull();
+    second.flush(stored(liveSession.session()?.id ?? '', second.request.body as SessionRequest, 3));
+    await settle();
+    expect(liveSession.saveState()).toBe('saved');
+    visibility.mockRestore();
+  });
+
   it('says a save failed and sends it again on "Try again"', async () => {
     await begin();
     logFirstSet();

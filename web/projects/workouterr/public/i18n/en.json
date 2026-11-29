@@ -249,8 +249,10 @@
     "weight": "weight",
     "reps": "reps",
     "repsUnit": "reps",
+    "weightUnit": "kg",
     "time": "time",
     "values": {
+      "weight": "{{value}} kg",
       "reps": "{{reps}} reps",
       "repsPerSide": "{{reps}}/side",
       "perSide": "{{value}}/side"

@@ -50,7 +50,7 @@ export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat
         return `${withSide(sets.map((set) => set.reps ?? 0).join(' · '), format)} @ ${weight(sets[0], format)}`;
       }
       const each = sets.map((set) => `${formatDecimal(set.weight ?? 0, format.language)} × ${set.reps ?? 0}`);
-      return withSide(`${each.join(' · ')} kg`, format);
+      return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
     }
     case 'REPS':
       return withSide(sets.map((set) => set.reps ?? 0).join(' · '), format);
@@ -60,7 +60,7 @@ export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat
 }
 
 function weight(values: SetValues, format: ValueFormat) {
-  return `${formatDecimal(values.weight ?? 0, format.language)} kg`;
+  return format.translate('session.values.weight', { value: formatDecimal(values.weight ?? 0, format.language) });
 }
 
 function withSide(text: string, format: ValueFormat) {

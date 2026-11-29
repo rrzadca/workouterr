@@ -12,7 +12,7 @@
       (valueChange)="change({ weight: $event })"
     />
     @if (limits() === 'target') {
-      <span class="mr-1 text-label text-text-muted" aria-hidden="true">kg</span>
+      <span class="mr-1 text-label text-text-muted" aria-hidden="true">{{ t('session.weightUnit') }}</span>
     }
   }
   @if (metrics() === 'WEIGHT_REPS' || metrics() === 'REPS') {

@@ -121,10 +121,15 @@ export class LiveSession {
     } finally {
       this.saveInFlight = false;
     }
-    // A change made meanwhile (its timer may have fired while this save was on its way) is saved after the usual wait.
+    // A change made meanwhile (its timer may have fired while this save was on its way) is saved after the usual wait,
+    // or at once while the page is hidden: a hidden tab may be suspended before the wait ends.
     if (this.unsaved && this.saveState() === 'saving') {
       clearTimeout(this.saveTimer);
-      this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
+      if (this.document.visibilityState === 'hidden') {
+        void this.save();
+      } else {
+        this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
+      }
     }
   }
 }
