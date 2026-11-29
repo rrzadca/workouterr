@@ -99,6 +99,43 @@ export const ExerciseResponse = zod.object({
 export type ExerciseResponse = zod.input<typeof ExerciseResponse>;
 export type ExerciseResponseOutput = zod.output<typeof ExerciseResponse>;
 
+export const exerciseSetRequestWeightMin = 0;
+export const exerciseSetRequestWeightMax = 1000;
+export const exerciseSetRequestWeightMultipleOf = 0.01;
+
+export const exerciseSetRequestRepsMin = 0;
+export const exerciseSetRequestRepsMax = 100;
+
+export const exerciseSetRequestTimeSecondsMin = 0;
+export const exerciseSetRequestTimeSecondsMax = 3600;
+
+export const ExerciseSetRequest = zod.object({
+  id: zod.uuid(),
+  weight: zod
+    .number()
+    .min(exerciseSetRequestWeightMin)
+    .max(exerciseSetRequestWeightMax)
+    .multipleOf(exerciseSetRequestWeightMultipleOf)
+    .nullish(),
+  reps: zod.int().min(exerciseSetRequestRepsMin).max(exerciseSetRequestRepsMax).nullish(),
+  timeSeconds: zod.int().min(exerciseSetRequestTimeSecondsMin).max(exerciseSetRequestTimeSecondsMax).nullish(),
+  loggedAt: zod.iso.datetime({ offset: true }).nullish(),
+});
+
+export type ExerciseSetRequest = zod.input<typeof ExerciseSetRequest>;
+export type ExerciseSetRequestOutput = zod.output<typeof ExerciseSetRequest>;
+
+export const ExerciseSetResponse = zod.object({
+  id: zod.uuid(),
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+  loggedAt: zod.iso.datetime({ offset: true }).nullable(),
+});
+
+export type ExerciseSetResponse = zod.input<typeof ExerciseSetResponse>;
+export type ExerciseSetResponseOutput = zod.output<typeof ExerciseSetResponse>;
+
 export const HealthStatus = zod.enum(['Unhealthy', 'Degraded', 'Healthy']);
 
 export type HealthStatus = zod.input<typeof HealthStatus>;
@@ -143,6 +180,16 @@ export const ProblemDetails = zod.object({
 
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
+
+export const ProgressionMark = zod.union([
+  zod.literal('KEEP'),
+  zod.literal('INCREASE'),
+  zod.literal('DECREASE'),
+  zod.literal(null),
+]);
+
+export type ProgressionMark = zod.input<typeof ProgressionMark>;
+export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
 
 export const reportClientErrorRequestMessageMax = 1000;
 
@@ -237,6 +284,113 @@ export const RoutineWithArchivedExercisesProblem = zod.object({
 
 export type RoutineWithArchivedExercisesProblem = zod.input<typeof RoutineWithArchivedExercisesProblem>;
 export type RoutineWithArchivedExercisesProblemOutput = zod.output<typeof RoutineWithArchivedExercisesProblem>;
+
+export const SessionConflictReason = zod.enum(['STALE_VERSION', 'ANOTHER_IN_PROGRESS']);
+
+export type SessionConflictReason = zod.input<typeof SessionConflictReason>;
+export type SessionConflictReasonOutput = zod.output<typeof SessionConflictReason>;
+
+export const SessionExerciseKind = zod.enum(['ROUTINE', 'SWAPPED', 'EXTRA']);
+
+export type SessionExerciseKind = zod.input<typeof SessionExerciseKind>;
+export type SessionExerciseKindOutput = zod.output<typeof SessionExerciseKind>;
+
+export const SessionExerciseResponse = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  exerciseName: zod.string(),
+  kind: SessionExerciseKind,
+  routineEntryId: zod.uuid().nullable(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+  mark: zod.union([zod.null(), ProgressionMark]),
+  note: zod.string().nullable(),
+  sets: zod.array(ExerciseSetResponse),
+});
+
+export type SessionExerciseResponse = zod.input<typeof SessionExerciseResponse>;
+export type SessionExerciseResponseOutput = zod.output<typeof SessionExerciseResponse>;
+
+export const SessionResponse = zod.object({
+  id: zod.uuid(),
+  version: zod.int(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  finishedAt: zod.iso.datetime({ offset: true }).nullable(),
+  routineId: zod.uuid(),
+  routineName: zod.string(),
+  planName: zod.string().nullable(),
+  exercises: zod.array(SessionExerciseResponse),
+});
+
+export type SessionResponse = zod.input<typeof SessionResponse>;
+export type SessionResponseOutput = zod.output<typeof SessionResponse>;
+
+export const SessionConflictProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  reason: SessionConflictReason,
+  session: SessionResponse,
+});
+
+export type SessionConflictProblem = zod.input<typeof SessionConflictProblem>;
+export type SessionConflictProblemOutput = zod.output<typeof SessionConflictProblem>;
+
+export const sessionExerciseRequestSetsMax = 30;
+
+export const sessionExerciseRequestTargetWeightMin = 0;
+export const sessionExerciseRequestTargetWeightMax = 1000;
+export const sessionExerciseRequestTargetWeightMultipleOf = 0.01;
+
+export const sessionExerciseRequestTargetRepsMax = 100;
+
+export const sessionExerciseRequestTargetTimeSecondsMax = 3600;
+
+export const sessionExerciseRequestNoteMax = 1000;
+
+export const SessionExerciseRequest = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  kind: SessionExerciseKind,
+  sets: zod.array(ExerciseSetRequest).max(sessionExerciseRequestSetsMax),
+  routineEntryId: zod.uuid().nullish(),
+  targetWeight: zod
+    .number()
+    .min(sessionExerciseRequestTargetWeightMin)
+    .max(sessionExerciseRequestTargetWeightMax)
+    .multipleOf(sessionExerciseRequestTargetWeightMultipleOf)
+    .nullish(),
+  targetReps: zod.int().min(1).max(sessionExerciseRequestTargetRepsMax).nullish(),
+  targetTimeSeconds: zod.int().min(1).max(sessionExerciseRequestTargetTimeSecondsMax).nullish(),
+  mark: zod.union([zod.null(), ProgressionMark]).optional(),
+  note: zod.string().max(sessionExerciseRequestNoteMax).nullish(),
+});
+
+export type SessionExerciseRequest = zod.input<typeof SessionExerciseRequest>;
+export type SessionExerciseRequestOutput = zod.output<typeof SessionExerciseRequest>;
+
+export const sessionRequestVersionMin = 0;
+export const sessionRequestVersionMax = 2147483647;
+
+export const sessionRequestTimeZoneMax = 64;
+
+export const sessionRequestExercisesMax = 40;
+
+export const SessionRequest = zod.object({
+  version: zod.int().min(sessionRequestVersionMin).max(sessionRequestVersionMax),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string().min(1).max(sessionRequestTimeZoneMax),
+  routineId: zod.uuid(),
+  exercises: zod.array(SessionExerciseRequest).max(sessionRequestExercisesMax),
+  finishedAt: zod.iso.datetime({ offset: true }).nullish(),
+});
+
+export type SessionRequest = zod.input<typeof SessionRequest>;
+export type SessionRequestOutput = zod.output<typeof SessionRequest>;
 
 export const Theme = zod.union([zod.literal('light'), zod.literal('dark'), zod.literal(null)]);
 
@@ -480,3 +634,44 @@ export const RestoreRoutineHeader = zod.object({
 });
 
 export const RestoreRoutineResponse = RoutineResponse;
+
+export const GetInProgressSessionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetInProgressSessionResponse = SessionResponse;
+
+export const SaveSessionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const SaveSessionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const SaveSessionBody = SessionRequest;
+
+export const SaveSessionResponse = SessionResponse;
+
+export const DeleteSessionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteSessionQueryParams = zod.object({
+  version: zod.int(),
+});
+
+export const DeleteSessionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteSessionResponse = zod.void();

@@ -4,6 +4,7 @@ using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Cli;
@@ -89,6 +90,7 @@ application.MapAuthEndpoints();
 application.MapSettingsEndpoints();
 application.MapExerciseEndpoints();
 application.MapRoutineEndpoints();
+application.MapSessionEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();
