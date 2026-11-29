@@ -157,8 +157,8 @@ its volume is first created.
 
 1. Refuses a dirty working tree, checks for `GITHUB_PACKAGES_TOKEN`, Docker and the SSH alias.
 2. Runs every check: `dotnet format --verify-no-changes`, `dotnet build`, the OpenAPI check, `dotnet test`, then
-   `npm ci`, ESLint, Prettier, the API client check, `npm run build` and the unit tests (and the end-to-end tests
-   once they exist, unless `--skip-e2e`). A failure stops it before anything leaves the Mac.
+   `npm ci`, ESLint, Prettier, the API client check, `npm run build`, the unit tests and the end-to-end tests
+   (`npm run e2e`, unless `--skip-e2e`). A failure stops it before anything leaves the Mac.
 3. Builds both images for `linux/amd64` (`DOCKER_DEFAULT_PLATFORM`), with the same tags as a local build.
 4. Streams them with `docker save | gzip | ssh workouterr 'gunzip | docker load'` (about 150 MB) and copies
    `compose.yaml` into `~/workouterr`.
@@ -177,8 +177,8 @@ The first deploy is also when Caddy gets its Let's Encrypt certificate (DNS must
 
 ### Automatic deploy from GitHub Actions
 
-`.github/workflows/ci.yml` runs the same checks as the script on every pull request into main (jobs `API` and
-`Web`). A merge into main runs them again on main, then the `Deploy` job:
+`.github/workflows/ci.yml` runs the same checks as the script on every pull request into main (jobs `API`,
+`Web` and `End to end`; the last keeps the Playwright report of a failed run as the `playwright-report` artifact). A merge into main runs them again on main, then the `Deploy` job:
 
 1. Builds both images on the runner (already `linux/amd64`) and pushes them to GHCR as
    `ghcr.io/rrzadca/workouterr-{api,caddy}:<commit SHA>`. The packages are private (made so by hand
@@ -227,7 +227,7 @@ ssh-keygen -F "$address" | grep -v '^#' | gh secret set DEPLOY_SSH_KNOWN_HOSTS -
 
 ```sh
 gh api -X PUT repos/rrzadca/workouterr/branches/main/protection --input - <<'EOF'
-{"required_status_checks": {"strict": false, "contexts": ["API", "Web"]},
+{"required_status_checks": {"strict": false, "contexts": ["API", "Web", "End to end"]},
  "enforce_admins": true, "required_pull_request_reviews": null, "restrictions": null}
 EOF
 ```

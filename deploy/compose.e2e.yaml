@@ -1,0 +1,22 @@
+# The end-to-end tests' database, started and removed by web/scripts/e2e.sh. Its own project, port and no volume, so
+# it never touches the dev database and every run starts empty.
+name: workouterr-e2e
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: workouterr
+      POSTGRES_USER: workouterr
+      POSTGRES_PASSWORD: workouterr
+    ports:
+      - "127.0.0.1:5433:5432"
+    # In memory: faster, and gone when the container stops.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # Over TCP: while the image sets up a new database its server listens on the socket only, then restarts.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username workouterr --dbname workouterr"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
