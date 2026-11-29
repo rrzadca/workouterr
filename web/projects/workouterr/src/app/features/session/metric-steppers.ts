@@ -11,11 +11,19 @@ import {
   sessionExerciseRequestTargetTimeSecondsMax,
   sessionExerciseRequestTargetWeightMax,
   sessionExerciseRequestTargetWeightMin,
+  SessionExerciseRequest,
   type TrackedMetrics,
 } from '@workouterr/api-client';
 import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../shared/utils/format';
 import { Stepper } from '../routines/stepper';
 import type { SetValues } from './session-changes';
+
+// orval writes no constant for a minimum of 1, so the target's are read from its zod schema (unwrapping `.nullish()`),
+// as the routine editor reads its sets minimum. Without one there, a target goes as low as a set.
+const targetFields = SessionExerciseRequest.shape;
+const targetRepsMin = targetFields.targetReps.unwrap().unwrap().minValue ?? exerciseSetRequestRepsMin;
+const targetTimeSecondsMin =
+  targetFields.targetTimeSeconds.unwrap().unwrap().minValue ?? exerciseSetRequestTimeSecondsMin;
 
 // A set's or a target's values, one stepper per tracked metric (docs/design/screens/kit.jsx: MetricSteppers): weight
 // and reps, reps, or time. + and − move by the exercise's step (1 for reps); the limits are the API's, for a set (0 reps
@@ -53,13 +61,13 @@ export class MetricSteppers {
   protected readonly repsLimits = computed(() =>
     this.limits() === 'set'
       ? { min: exerciseSetRequestRepsMin, max: exerciseSetRequestRepsMax }
-      : { min: 1, max: sessionExerciseRequestTargetRepsMax },
+      : { min: targetRepsMin, max: sessionExerciseRequestTargetRepsMax },
   );
 
   protected readonly timeLimits = computed(() =>
     this.limits() === 'set'
       ? { min: exerciseSetRequestTimeSecondsMin, max: exerciseSetRequestTimeSecondsMax }
-      : { min: 1, max: sessionExerciseRequestTargetTimeSecondsMax },
+      : { min: targetTimeSecondsMin, max: sessionExerciseRequestTargetTimeSecondsMax },
   );
 
   protected change(values: Partial<SetValues>) {
