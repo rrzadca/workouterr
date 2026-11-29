@@ -3,8 +3,8 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature
-  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Settings`,
-  `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations),
+  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Sessions`,
+  `Settings`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations),
   `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json`
   (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
   folders.
@@ -55,6 +55,12 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`Entries[2].RepLadder`). The rule that an active routine never holds an archived exercise (`project-scope.md`,
   Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
   `RoutineWithArchivedExercisesProblem` to restoring a routine.
+- Sessions (`Features/Sessions/`): `Session` → `SessionExercise` → `ExerciseSet` (named apart from the domain's
+  `SessionSet`). The client makes every ID (`ValueGeneratedNever`), so a repeated save finds the same rows. `Version`
+  is EF's concurrency token: a save from an older version throws `DbUpdateConcurrencyException`. A unique index over
+  the user's rows with `finished_at IS NULL` (`ix_sessions_user_id_in_progress`) allows one session in progress per
+  user. Names (routine, plan, exercise) are copied in, so past sessions never change; a set is logged when `LoggedAt`
+  is set.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
