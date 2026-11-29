@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
+using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Cli;
@@ -39,7 +40,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddOpenApi(options => options
     .AddDocumentTransformer<MiddlewareResponsesTransformer>()
-    .AddSchemaTransformer<DecimalPlacesTransformer>());
+    .AddSchemaTransformer<DecimalPlacesTransformer>()
+    .AddSchemaTransformer<EachInRangeTransformer>());
 builder.Services.AddProblemDetails();
 // Exception handlers run in the order they're added, until one handles the exception.
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
@@ -86,6 +88,7 @@ application.MapHealthEndpoints();
 application.MapAuthEndpoints();
 application.MapSettingsEndpoints();
 application.MapExerciseEndpoints();
+application.MapRoutineEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();

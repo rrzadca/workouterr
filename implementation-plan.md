@@ -212,7 +212,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   time, progression: rep ladder or step); migration.
   Scope: Routines.
   Done when: the migration applies and the schema covers every field the scope lists.
-- [ ] **25. Routine endpoints.** CRUD, reorder, archive / restore; request types with the limits, cross-field checks
+- [x] **25. Routine endpoints.** CRUD, reorder, archive / restore; request types with the limits, cross-field checks
   (ascending ladder, 1–10 rungs) and count limits. Archiving an exercise that is in an active routine now answers
   the 409 declared in task 21, listing those routines.
   Scope: Routines (including Limits); Exercises (archiving).

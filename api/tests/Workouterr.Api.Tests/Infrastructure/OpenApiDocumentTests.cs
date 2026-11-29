@@ -77,7 +77,7 @@ public class OpenApiDocumentTests(ApiFactory factory)
         Assert.Equal(0.01m, weightStep.GetProperty("minimum").GetDecimal());
     }
 
-    // The app's "used in routines" message reads this shape; the API answers it once routines exist (task 25).
+    // The app's "used in routines" message reads this shape.
     [Fact]
     public async Task ArchivingAnExercise_CanAnswerWithTheRoutinesItIsIn()
     {
@@ -86,6 +86,31 @@ public class OpenApiDocumentTests(ApiFactory factory)
         var conflict = document.RootElement.GetProperty("paths").GetProperty("/api/exercises/{id}/archive")
             .GetProperty("post").GetProperty("responses").GetProperty("409");
         Assert.Equal("#/components/schemas/ExerciseInRoutinesProblem", conflict.GetProperty("content")
+            .GetProperty("application/problem+json").GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    // The rung limits reach the browser's zod schema; "strictly ascending" stays with the API (the editor sorts).
+    [Fact]
+    public async Task RepLadder_PublishesItsRungAndLengthLimits()
+    {
+        using var document = await GetDocumentAsync();
+
+        var repLadder = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("RoutineEntryRequest").GetProperty("properties").GetProperty("repLadder");
+        Assert.Equal(1, repLadder.GetProperty("minItems").GetInt32());
+        Assert.Equal(10, repLadder.GetProperty("maxItems").GetInt32());
+        Assert.Equal(1, repLadder.GetProperty("items").GetProperty("minimum").GetInt32());
+        Assert.Equal(100, repLadder.GetProperty("items").GetProperty("maximum").GetInt32());
+    }
+
+    [Fact]
+    public async Task RestoringARoutine_CanAnswerWithItsArchivedExercises()
+    {
+        using var document = await GetDocumentAsync();
+
+        var conflict = document.RootElement.GetProperty("paths").GetProperty("/api/routines/{id}/restore")
+            .GetProperty("post").GetProperty("responses").GetProperty("409");
+        Assert.Equal("#/components/schemas/RoutineWithArchivedExercisesProblem", conflict.GetProperty("content")
             .GetProperty("application/problem+json").GetProperty("schema").GetProperty("$ref").GetString());
     }
 

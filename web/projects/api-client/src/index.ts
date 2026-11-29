@@ -34,6 +34,14 @@ export const ExerciseInRoutinesProblem = zod.object({
 export type ExerciseInRoutinesProblem = zod.input<typeof ExerciseInRoutinesProblem>;
 export type ExerciseInRoutinesProblemOutput = zod.output<typeof ExerciseInRoutinesProblem>;
 
+export const ExerciseReference = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+});
+
+export type ExerciseReference = zod.input<typeof ExerciseReference>;
+export type ExerciseReferenceOutput = zod.output<typeof ExerciseReference>;
+
 export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
 
 export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
@@ -150,6 +158,85 @@ export const ReportClientErrorRequest = zod.object({
 
 export type ReportClientErrorRequest = zod.input<typeof ReportClientErrorRequest>;
 export type ReportClientErrorRequestOutput = zod.output<typeof ReportClientErrorRequest>;
+
+export const routineEntryRequestSetsMax = 20;
+
+export const routineEntryRequestRestSecondsDefault = 90;
+export const routineEntryRequestRestSecondsMin = 0;
+export const routineEntryRequestRestSecondsMax = 600;
+
+export const routineEntryRequestRepLadderItemMax = 100;
+
+export const routineEntryRequestRepLadderMax = 10;
+
+export const RoutineEntryRequest = zod.object({
+  exerciseId: zod.uuid(),
+  sets: zod.int().min(1).max(routineEntryRequestSetsMax),
+  id: zod.uuid().nullish(),
+  restSeconds: zod
+    .int()
+    .min(routineEntryRequestRestSecondsMin)
+    .max(routineEntryRequestRestSecondsMax)
+    .default(routineEntryRequestRestSecondsDefault),
+  repLadder: zod
+    .array(zod.int().min(1).max(routineEntryRequestRepLadderItemMax))
+    .min(1)
+    .max(routineEntryRequestRepLadderMax)
+    .nullish(),
+});
+
+export type RoutineEntryRequest = zod.input<typeof RoutineEntryRequest>;
+export type RoutineEntryRequestOutput = zod.output<typeof RoutineEntryRequest>;
+
+export const RoutineEntryResponse = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  sets: zod.int(),
+  restSeconds: zod.int(),
+  repLadder: zod.array(zod.int()).nullable(),
+});
+
+export type RoutineEntryResponse = zod.input<typeof RoutineEntryResponse>;
+export type RoutineEntryResponseOutput = zod.output<typeof RoutineEntryResponse>;
+
+export const routineRequestNameMax = 100;
+
+export const routineRequestNameRegExp = new RegExp('.*\\S.*');
+export const routineRequestEntriesMax = 30;
+
+export const routineRequestDescriptionMax = 2000;
+
+export const RoutineRequest = zod.object({
+  name: zod.string().min(1).max(routineRequestNameMax).regex(routineRequestNameRegExp),
+  entries: zod.array(RoutineEntryRequest).max(routineRequestEntriesMax),
+  description: zod.string().max(routineRequestDescriptionMax).nullish(),
+});
+
+export type RoutineRequest = zod.input<typeof RoutineRequest>;
+export type RoutineRequestOutput = zod.output<typeof RoutineRequest>;
+
+export const RoutineResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  description: zod.string().nullable(),
+  entries: zod.array(RoutineEntryResponse),
+  isArchived: zod.boolean(),
+});
+
+export type RoutineResponse = zod.input<typeof RoutineResponse>;
+export type RoutineResponseOutput = zod.output<typeof RoutineResponse>;
+
+export const RoutineWithArchivedExercisesProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  exercises: zod.array(ExerciseReference),
+});
+
+export type RoutineWithArchivedExercisesProblem = zod.input<typeof RoutineWithArchivedExercisesProblem>;
+export type RoutineWithArchivedExercisesProblemOutput = zod.output<typeof RoutineWithArchivedExercisesProblem>;
 
 export const Theme = zod.union([zod.literal('light'), zod.literal('dark'), zod.literal(null)]);
 
@@ -312,3 +399,84 @@ export const RestoreExerciseHeader = zod.object({
 });
 
 export const RestoreExerciseResponse = ExerciseResponse;
+
+export const listRoutinesQueryArchivedDefault = false;
+
+export const ListRoutinesQueryParams = zod.object({
+  archived: zod.boolean().default(listRoutinesQueryArchivedDefault),
+});
+
+export const ListRoutinesHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListRoutinesResponseItem = RoutineResponse;
+export const ListRoutinesResponse = zod.array(ListRoutinesResponseItem);
+
+export const CreateRoutineHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const CreateRoutineBody = RoutineRequest;
+
+export const CreateRoutineResponse = RoutineResponse;
+
+export const GetRoutineParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetRoutineHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetRoutineResponse = RoutineResponse;
+
+export const UpdateRoutineParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const UpdateRoutineHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const UpdateRoutineBody = RoutineRequest;
+
+export const UpdateRoutineResponse = RoutineResponse;
+
+export const ArchiveRoutineParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const ArchiveRoutineHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ArchiveRoutineResponse = RoutineResponse;
+
+export const RestoreRoutineParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const RestoreRoutineHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const RestoreRoutineResponse = RoutineResponse;

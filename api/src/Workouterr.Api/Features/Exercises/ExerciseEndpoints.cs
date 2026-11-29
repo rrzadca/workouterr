@@ -122,10 +122,31 @@ public static class ExerciseEndpoints
         Guid id, ExerciseRequest request, ClaimsPrincipal user, AppDbContext database) =>
         ChangeAsync(database, id, user.UserId(), request.ApplyTo);
 
-    // TODO(task 25): answer 409 with an ExerciseInRoutinesProblem while the exercise is in a routine.
-    private static Task<Results<Ok<ExerciseResponse>, ProblemHttpResult>> ArchiveExercise(
-        Guid id, ClaimsPrincipal user, AppDbContext database) =>
-        ChangeAsync(database, id, user.UserId(), exercise => exercise.IsArchived = true);
+    /// <summary>Archives the exercise, unless an active routine still has it: the 409 lists those routines, to remove
+    /// it from first. Archived routines don't count; restoring one that holds an archived exercise is refused
+    /// instead.</summary>
+    private static async Task<Results<Ok<ExerciseResponse>, ProblemHttpResult>> ArchiveExercise(
+        Guid id, ClaimsPrincipal user, AppDbContext database)
+    {
+        var userId = user.UserId();
+        var routines = await database.Routines.AsNoTracking()
+            .Where(routine => routine.UserId == userId && !routine.IsArchived && routine.Entries.Any(
+                entry => entry.ExerciseId == id && !entry.IsRemoved))
+            .OrderBy(routine => routine.Name)
+            .ThenBy(routine => routine.Id)
+            .Select(routine => new RoutineReference(routine.Id, routine.Name))
+            .ToListAsync();
+        if (routines.Count > 0)
+        {
+            return TypedResults.Problem(new ExerciseInRoutinesProblem
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "The exercise is in routines.",
+                Routines = routines,
+            });
+        }
+        return await ChangeAsync(database, id, userId, exercise => exercise.IsArchived = true);
+    }
 
     private static Task<Results<Ok<ExerciseResponse>, ProblemHttpResult>> RestoreExercise(
         Guid id, ClaimsPrincipal user, AppDbContext database) =>
