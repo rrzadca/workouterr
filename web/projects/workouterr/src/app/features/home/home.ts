@@ -1,18 +1,27 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../shared/utils/plural';
 import { LiveSession } from '../session/live-session';
 import { loggedSetCount, setCount } from '../session/session-changes';
+import {
+  SessionInProgressDialog,
+  sessionInProgressDescriptionId,
+  type SessionInProgressChoice,
+  type SessionInProgressDialogData,
+} from './session-in-progress-dialog';
 
 // The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to;
-// else a routine to start. Starting saves the new session straight away and opens it. The plan's suggestion comes
-// with training plans (plan task 44); finishing or discarding a session in progress, with task 34.
+// and a routine to start. Starting saves the new session straight away and opens it; with a session in progress it asks
+// first: back to that session (finishing it comes with plan task 34), or discard it and start. The plan's suggestion
+// comes with training plans (plan task 44).
 @Component({
   imports: [RadButton, RadSpinner, TranslocoDirective],
   selector: 'app-home',
@@ -22,13 +31,15 @@ export class Home {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
+  private readonly dialog = inject(RadDialog);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The routine being started, while its start data and first save are on their way.
   protected readonly starting = signal<string | null>(null);
   protected readonly startError = signal<RequestErrorKind | null>(null);
-  // Set when a start found a session in progress from another device, which shows instead.
-  protected readonly startedElsewhere = signal(false);
+  // Why the session in progress shows instead of the routine started: it was started on another device (found when
+  // starting), or it changed on another device since this page loaded it (found when discarding it).
+  protected readonly inProgressNotice = signal<'startedElsewhere' | 'changedElsewhere' | null>(null);
   protected readonly routines = httpResource(() => ({ url: '/api/routines', params: { archived: false } }), {
     parse: ListRoutinesResponse.parse,
   });
@@ -75,13 +86,26 @@ export class Home {
     if (this.starting()) {
       return;
     }
+    const inProgress = this.inProgress();
+    if (inProgress) {
+      const choice = await this.askAboutInProgress(inProgress);
+      if (choice === 'resume') {
+        this.resume();
+      }
+      if (choice !== 'discard') {
+        return;
+      }
+    }
     this.starting.set(routine.id);
     this.startError.set(null);
+    this.inProgressNotice.set(null);
     try {
-      if (await this.liveSession.begin(routine.id)) {
+      if (inProgress && !(await this.liveSession.discard())) {
+        this.inProgressNotice.set('changedElsewhere');
+      } else if (await this.liveSession.begin(routine.id)) {
         await this.router.navigate(['/session']);
       } else {
-        this.startedElsewhere.set(true);
+        this.inProgressNotice.set('startedElsewhere');
       }
     } catch (error) {
       this.startError.set(requestErrorKind(error));
@@ -92,6 +116,16 @@ export class Home {
 
   protected resume() {
     void this.router.navigate(['/session']);
+  }
+
+  private askAboutInProgress(data: SessionInProgressDialogData) {
+    const dialogRef = this.dialog.open<SessionInProgressChoice, SessionInProgressDialogData>(SessionInProgressDialog, {
+      data,
+      role: 'alertdialog',
+      size: 'sm',
+      ariaDescribedby: sessionInProgressDescriptionId,
+    });
+    return firstValueFrom(dialogRef.closed);
   }
 
   private async loadSession() {

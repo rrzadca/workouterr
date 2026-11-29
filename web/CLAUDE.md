@@ -102,8 +102,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
   the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
   on the version the answer carried), and at once when the page is hidden. A 409 or 404 stops saving and says so
-  (the dialogs come with sync). Starting a session saves it at once. An entry without history starts with no target
-  and empty sets, which can't be logged (`hasValues`) until the target is entered and copied to them.
+  (the dialogs come with sync). Starting a session saves it at once; starting one while another is in progress asks
+  (`SessionInProgressDialog`, in `home`): back to it, or `discard()` it (DELETE on its version, after any save on its
+  way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
+  until the target is entered and copied to them.
   `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
   exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the

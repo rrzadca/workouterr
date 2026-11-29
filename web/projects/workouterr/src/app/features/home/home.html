@@ -21,8 +21,8 @@
           <p class="text-text-on-accent/65">
             {{ t('home.progress', { startedAt: session.startedAt, logged: session.logged, total: session.total }) }}
           </p>
-          @if (startedElsewhere()) {
-            <p role="alert" class="mt-2 text-text-on-accent/80">{{ t('home.startedElsewhere') }}</p>
+          @if (inProgressNotice(); as notice) {
+            <p role="alert" class="mt-2 text-text-on-accent/80">{{ t('home.' + notice) }}</p>
           }
           <rad-button class="mt-4" variant="highlight" size="xl" icon="play" (click)="resume()">
             {{ t('home.resume') }}
@@ -54,17 +54,15 @@
                   }
                 </span>
               </span>
-              @if (!inProgress()) {
-                <rad-button
-                  size="lg"
-                  icon="play"
-                  [loading]="starting() === routine.id"
-                  [disabled]="starting() !== null || routine.entries.length === 0"
-                  (click)="start(routine)"
-                >
-                  {{ t('home.start') }}
-                </rad-button>
-              }
+              <rad-button
+                size="lg"
+                icon="play"
+                [loading]="starting() === routine.id"
+                [disabled]="starting() !== null || routine.entries.length === 0"
+                (click)="start(routine)"
+              >
+                {{ t('home.start') }}
+              </rad-button>
             </li>
           } @empty {
             <li class="p-7 text-center text-text-muted">{{ t('home.noRoutines') }}</li>

@@ -30,6 +30,12 @@ export class SessionApi {
   async save(id: string, request: SessionRequest) {
     return SaveSessionResponse.parse(await firstValueFrom(this.http.put(`/api/sessions/${id}`, request)));
   }
+
+  // Deletes the session if it still has this version (a 409 with the stored session if not). A session gone already
+  // counts as deleted.
+  async discard(id: string, version: number) {
+    await firstValueFrom(this.http.delete(`/api/sessions/${id}`, { params: { version } }));
+  }
 }
 
 // The 409 a save got (an older version, or another session in progress), with the stored session; null for any other

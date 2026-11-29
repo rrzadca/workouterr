@@ -1,0 +1,12 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('home.inProgressDialog.title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">
+    {{ t('home.inProgressDialog.description', data) }}
+  </p>
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="choose('resume')">{{ t('home.resume') }}</rad-button>
+    <rad-button variant="danger" size="lg" (click)="choose('discard')">
+      {{ t('home.inProgressDialog.discardAndStart') }}
+    </rad-button>
+  </rad-dialog-footer>
+</ng-container>

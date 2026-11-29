@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { RoutineResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
@@ -76,6 +77,7 @@ describe('Home', () => {
       inProgressRequest.flush(inProgress);
       await settle();
       httpTesting.expectOne(`/api/sessions/start/${pushDay.id}`).flush(pushDayStart);
+      await settle();
     } else {
       inProgressRequest.flush(null, { status: 204, statusText: 'No Content' });
     }
@@ -84,6 +86,7 @@ describe('Home', () => {
       fixture,
       element: fixture.nativeElement as HTMLElement,
       loader: TestbedHarnessEnvironment.loader(fixture),
+      documentLoader: TestbedHarnessEnvironment.documentRootLoader(fixture),
     };
   }
 
@@ -104,13 +107,84 @@ describe('Home', () => {
     expect(navigate).toHaveBeenCalledWith(['/session']);
   });
 
-  it('offers the session in progress instead of starting another', async () => {
-    const inProgress = { ...startSession(pushDayStart, new Date().toISOString(), 'Europe/Warsaw'), version: 2 };
-    const { element, loader } = await render(inProgress);
+  const inProgress = () => ({
+    ...startSession(pushDayStart, new Date().toISOString(), 'Europe/Warsaw'),
+    version: 2,
+  });
+
+  it('shows the session in progress to go back to, above the routines', async () => {
+    const { element, loader } = await render(inProgress());
 
     expect(element.textContent).toContain('Session in progress');
     expect(element.textContent).toContain('0 of 3 sets logged');
-    expect(await loader.getAllHarnesses(RadButtonHarness.with({ text: 'Start' }))).toHaveLength(0);
     expect(await loader.getHarness(RadButtonHarness.with({ text: 'Back to session' }))).toBeTruthy();
+    expect(await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).toBeTruthy();
+  });
+
+  describe('starting with a session in progress', () => {
+    async function openQuestion() {
+      const session = inProgress();
+      const rendered = await render(session);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await (await rendered.loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
+      const dialog = await rendered.documentLoader.getHarness(
+        RadDialogHarness.with({ titleText: 'You have a session in progress' }),
+      );
+      const choose = async (text: string) => {
+        await (await rendered.documentLoader.getHarness(RadButtonHarness.with({ text }))).click();
+        await settle();
+      };
+      return { ...rendered, session, navigate, dialog, choose };
+    }
+
+    it('asks first, naming the session in progress', async () => {
+      const { dialog } = await openQuestion();
+
+      expect(await dialog.getText()).toContain('Push day: 0 of 3 sets logged. Finish it or discard it');
+    });
+
+    it('goes back to the session in progress, starting nothing', async () => {
+      const { navigate, choose } = await openQuestion();
+
+      await choose('Back to session');
+
+      expect(navigate).toHaveBeenCalledWith(['/session']);
+    });
+
+    it('discards the session in progress on its version, then starts the routine', async () => {
+      const { fixture, session, navigate, choose } = await openQuestion();
+
+      await choose('Discard and start new');
+      httpTesting
+        .expectOne({ method: 'DELETE', url: `/api/sessions/${session.id}?version=2` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      httpTesting.expectOne(`/api/sessions/start/${pushDay.id}`).flush(pushDayStart);
+      await settle();
+      const save = httpTesting.expectOne((request) => request.method === 'PUT');
+      const body = save.request.body as SessionRequest;
+      expect(save.request.url).not.toContain(session.id);
+      save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
+      await settle();
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledWith(['/session']);
+    });
+
+    it('keeps a session changed on another device since, and shows that version instead', async () => {
+      const { fixture, element, session, navigate, choose } = await openQuestion();
+      const changed = { ...session, version: 3, exercises: [] };
+
+      await choose('Discard and start new');
+      httpTesting
+        .expectOne({ method: 'DELETE', url: `/api/sessions/${session.id}?version=2` })
+        .flush({ status: 409, reason: 'STALE_VERSION', session: changed }, { status: 409, statusText: 'Conflict' });
+      await settle();
+      await fixture.whenStable();
+
+      expect(element.textContent).toContain("This session changed on another device, so it wasn't discarded.");
+      expect(element.textContent).toContain('0 of 0 sets logged');
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 });

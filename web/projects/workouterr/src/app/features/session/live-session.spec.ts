@@ -170,6 +170,30 @@ describe('LiveSession', () => {
     visibility.mockRestore();
   });
 
+  it('discards the session on the version a save on its way left, dropping a change not sent yet', async () => {
+    await begin();
+    logFirstSet(0);
+    await vi.advanceTimersByTimeAsync(saveDelayMs);
+    const save = http.expectOne((request) => request.method === 'PUT');
+    logFirstSet(1);
+
+    const discarded = liveSession.discard();
+    await settle();
+    http.expectNone((request) => request.method === 'DELETE');
+    const id = liveSession.session()?.id ?? '';
+    save.flush(stored(id, save.request.body as SessionRequest, 2));
+    await settle();
+    http.expectOne({ method: 'DELETE', url: `/api/sessions/${id}?version=2` }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+
+    expect(await discarded).toBe(true);
+    expect(liveSession.session()).toBeNull();
+    await vi.advanceTimersByTimeAsync(saveDelayMs);
+    http.expectNone((request) => request.method === 'PUT');
+  });
+
   it('says a save failed and sends it again on "Try again"', async () => {
     await begin();
     logFirstSet();

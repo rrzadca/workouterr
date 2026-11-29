@@ -23,7 +23,8 @@ export class LiveSession {
   private readonly document = inject(DOCUMENT);
 
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
-  private saveInFlight = false;
+  // The save on its way, settled (never rejected) once it is answered.
+  private saveInFlight: Promise<void> | null = null;
   // A change the API hasn't been sent yet.
   private unsaved = false;
   // Whether the session in progress has been asked for since the page loaded.
@@ -78,6 +79,36 @@ export class LiveSession {
     }
   }
 
+  // Discards the session in progress: the API deletes it, and a change not sent yet is dropped with it. A save on its
+  // way is waited for first, so the delete names the version it left. False when the session changed on another device
+  // since (a 409): that version is shown instead, for the user to look at before discarding it. Rejects when the API
+  // can't answer.
+  async discard() {
+    clearTimeout(this.saveTimer);
+    this.unsaved = false;
+    await this.saveInFlight;
+    this.unsaved = false;
+    const session = this.session();
+    if (!session) {
+      return true;
+    }
+    try {
+      await this.api.discard(session.id, session.version);
+    } catch (error) {
+      const conflict = sessionConflict(error);
+      if (!conflict) {
+        throw error;
+      }
+      this.session.set(conflict.session);
+      this.saveState.set('saved');
+      return false;
+    }
+    this.session.set(null);
+    this.start.set(null);
+    this.saveState.set('saved');
+    return true;
+  }
+
   // Applies a change to the session and saves it once changes stop. Ignored once saving has stopped (a conflict, a
   // session discarded elsewhere): the screen says so instead.
   change(apply: (session: SessionResponse) => SessionResponse) {
@@ -107,7 +138,22 @@ export class LiveSession {
     if (this.saveInFlight || !this.unsaved || !session) {
       return;
     }
-    this.saveInFlight = true;
+    this.saveInFlight = this.send(session);
+    await this.saveInFlight;
+    this.saveInFlight = null;
+    // A change made meanwhile (its timer may have fired while this save was on its way) is saved after the usual wait,
+    // or at once while the page is hidden: a hidden tab may be suspended before the wait ends.
+    if (this.unsaved && this.saveState() === 'saving') {
+      clearTimeout(this.saveTimer);
+      if (this.document.visibilityState === 'hidden') {
+        void this.save();
+      } else {
+        this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
+      }
+    }
+  }
+
+  private async send(session: SessionResponse) {
     this.unsaved = false;
     this.saveState.set('saving');
     try {
@@ -118,18 +164,6 @@ export class LiveSession {
     } catch (error) {
       this.unsaved = true;
       this.saveState.set(failedSaveState(error));
-    } finally {
-      this.saveInFlight = false;
-    }
-    // A change made meanwhile (its timer may have fired while this save was on its way) is saved after the usual wait,
-    // or at once while the page is hidden: a hidden tab may be suspended before the wait ends.
-    if (this.unsaved && this.saveState() === 'saving') {
-      clearTimeout(this.saveTimer);
-      if (this.document.visibilityState === 'hidden') {
-        void this.save();
-      } else {
-        this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
-      }
     }
   }
 }
