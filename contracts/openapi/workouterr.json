@@ -50,6 +50,70 @@
         }
       }
     },
+    "/api/sessions/start/{routineId}": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "operationId": "GetSessionStart",
+        "parameters": [
+          {
+            "name": "routineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStartResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/client-errors": {
       "post": {
         "tags": [
@@ -2010,6 +2074,80 @@
           "LEGS"
         ]
       },
+      "PreviousNumbersResponse": {
+        "required": [
+          "sessionId",
+          "startedAt",
+          "timeZone",
+          "routineName",
+          "isFromThisEntry",
+          "note",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "routineName": {
+            "type": "string"
+          },
+          "isFromThisEntry": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviousSetResponse"
+            }
+          }
+        }
+      },
+      "PreviousSetResponse": {
+        "required": [
+          "weight",
+          "reps",
+          "timeSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "timeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -2614,6 +2752,99 @@
           }
         }
       },
+      "SessionStartEntryResponse": {
+        "required": [
+          "routineEntryId",
+          "exerciseId",
+          "exerciseName",
+          "metrics",
+          "sets",
+          "restSeconds",
+          "targetWeight",
+          "targetReps",
+          "targetTimeSeconds",
+          "previous"
+        ],
+        "type": "object",
+        "properties": {
+          "routineEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseName": {
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/TrackedMetrics"
+          },
+          "sets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetReps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetTimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreviousNumbersResponse"
+              }
+            ]
+          }
+        }
+      },
+      "SessionStartResponse": {
+        "required": [
+          "routineId",
+          "routineName",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "routineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "routineName": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionStartEntryResponse"
+            }
+          }
+        }
+      },
       "SettingsResponse": {
         "required": [
           "displayName",
@@ -2702,6 +2933,9 @@
       "name": "Health"
     },
     {
+      "name": "Sessions"
+    },
+    {
       "name": "Diagnostics"
     },
     {
@@ -2715,9 +2949,6 @@
     },
     {
       "name": "Routines"
-    },
-    {
-      "name": "Sessions"
     }
   ]
 }

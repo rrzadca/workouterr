@@ -396,6 +396,7 @@ public class SessionEndpointTests(ApiFactory factory)
         ["an unknown exercise"] = ("Exercises[0].ExerciseId", gym => WithExercises(gym, exercises => exercises[0] = gym.Extra(Guid.NewGuid()))),
         ["a time on a weight exercise"] = ("Exercises[0].TargetTimeSeconds", gym => WithExercise(gym, 0, squat => squat with { TargetTimeSeconds = 30 })),
         ["half a target"] = ("Exercises[0].TargetReps", gym => WithExercise(gym, 0, squat => squat with { TargetReps = null })),
+        ["a logged set without a target"] = ("Exercises[0].TargetWeight", gym => WithExercise(gym, 0, squat => squat with { TargetWeight = null, TargetReps = null })),
         ["a logged set without reps"] = ("Exercises[0].Sets[0].Reps", gym => WithSet(gym, 0, 0, set => set with { Reps = null })),
     };
 
@@ -494,6 +495,145 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, unused.StatusCode);
     }
 
+    // Start data
+
+    [Fact]
+    public async Task Start_WithoutHistory_HasTheEntriesWithNoTarget()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-empty@example.com");
+        // A session in progress is not history yet.
+        using (await SaveAsync(gym, gym.NewSession())) { }
+
+        var start = await GetStartAsync(gym);
+
+        Assert.Equal(gym.Routine.Id, start.RoutineId);
+        Assert.Equal("Legs", start.RoutineName);
+        Assert.Equal(gym.Routine.Entries.Select(entry => entry.Id), start.Entries.Select(entry => entry.RoutineEntryId));
+        Assert.Equal(["Squat", "Plank"], start.Entries.Select(entry => entry.ExerciseName));
+        Assert.Equal([TrackedMetrics.WeightReps, TrackedMetrics.Time], start.Entries.Select(entry => entry.Metrics));
+        Assert.Equal([(3, 90), (1, 90)], start.Entries.Select(entry => (entry.Sets, entry.RestSeconds)));
+        Assert.All(start.Entries, entry =>
+        {
+            Assert.Equal((null, null, null), (entry.TargetWeight, entry.TargetReps, entry.TargetTimeSeconds));
+            Assert.Null(entry.Previous);
+        });
+    }
+
+    [Fact]
+    public async Task Start_TargetFollowsTheLastMarkOfTheSameRoutineEntry()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-mark@example.com");
+        // Squat 8 @ 40 kg marked to increase (ladder 8 / 10 / 12); the plank not done (no set logged).
+        await FinishSessionAsync(gym, daysLater: 0, session => session);
+        Assert.Equal([(40m, 10, null), (null, null, null)], Targets(await GetStartAsync(gym)));
+
+        // The next session: squat 12 @ 40 kg (the top rung), every set logged, marked to increase again; plank to
+        // increase by its 5 s step.
+        var (lastId, last) = await FinishSessionAsync(gym, daysLater: 2, session => WithTargets(session,
+            squat => squat with
+            {
+                TargetReps = 12,
+                Sets = squat.Sets.Select(set => set with { Reps = 12, LoggedAt = StartedAt.AddDays(2) }).ToList(),
+            },
+            plank => plank with
+            {
+                Sets = [plank.Sets[0] with { LoggedAt = StartedAt.AddDays(2) }],
+                Mark = ProgressionMark.Increase,
+                Note = "Shaky.",
+            }));
+        var start = await GetStartAsync(gym);
+
+        // At the top rung, the weight goes up one step and the reps go back to the bottom rung.
+        Assert.Equal([(42.5m, 8, null), (null, null, 50)], Targets(start));
+        var previous = start.Entries[0].Previous!;
+        Assert.Equal(lastId, previous.SessionId);
+        Assert.Equal(StartedAt.AddDays(2), previous.StartedAt);
+        Assert.Equal("Europe/Warsaw", previous.TimeZone);
+        Assert.Equal("Legs", previous.RoutineName);
+        Assert.True(previous.IsFromThisEntry);
+        Assert.Equal("Felt light.", previous.Note);
+        Assert.Equal([(40m, 12), (40m, 12), (40m, 12)], previous.Sets.Select(set => (set.Weight!.Value, set.Reps!.Value)));
+        Assert.Equal("Shaky.", start.Entries[1].Previous!.Note);
+
+        // Worked out from the history each time: editing the last session's mark corrects the next target.
+        using var edit = await SaveAsync(gym, WithTargets(last with { Version = 1 },
+            squat => squat with { Mark = ProgressionMark.Decrease }, plank => plank), lastId);
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        Assert.Equal([(40m, 10, null), (null, null, 50)], Targets(await GetStartAsync(gym)));
+    }
+
+    [Fact]
+    public async Task Start_AfterASkippedEntry_FollowsTheLastTimeItWasDone()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-skipped@example.com");
+        var (firstId, _) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+        // Skipped: no set logged. Its target and mark don't count.
+        await FinishSessionAsync(gym, daysLater: 2, session => WithTargets(session,
+            squat => squat with
+            {
+                TargetWeight = 100m,
+                Sets = squat.Sets.Select(set => set with { LoggedAt = null }).ToList(),
+            },
+            plank => plank));
+
+        var squat = (await GetStartAsync(gym)).Entries[0];
+
+        Assert.Equal((40m, 10), (squat.TargetWeight, squat.TargetReps));
+        Assert.Equal(firstId, squat.Previous!.SessionId);
+        // Only the logged set.
+        Assert.Single(squat.Previous.Sets);
+    }
+
+    [Fact]
+    public async Task Start_ANewEntry_FollowsTheExercisesLastTime_AndEachEntryItsOwn()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-new-entry@example.com");
+        await FinishSessionAsync(gym, daysLater: 0, session => session);
+        // A light squat added at the end, with its own ladder; the plank removed.
+        var updated = await UpdateRoutineAsync(gym.Client, gym.Routine.Id, new RoutineRequest("Legs",
+        [
+            new(gym.Exercises.Squat, 3, gym.Routine.Entries[0].Id, RepLadder: [8, 10, 12]),
+            new(gym.Exercises.Squat, 2, RepLadder: [15, 20]),
+        ]));
+
+        var start = await GetStartAsync(gym);
+
+        Assert.Equal(updated.Entries.Select(entry => entry.Id), start.Entries.Select(entry => entry.RoutineEntryId));
+        // No history of its own: the squat's last time, 8 @ 40 kg marked to increase with that entry's ladder.
+        Assert.Equal([(40m, 10, null), (40m, 10, null)], Targets(start));
+        Assert.True(start.Entries[0].Previous!.IsFromThisEntry);
+        Assert.False(start.Entries[1].Previous!.IsFromThisEntry);
+
+        // Once done, the light squat follows its own history: 20 @ 20 kg marked to increase is 15 @ 22.5 kg.
+        var heavy = gym.NewSession(freshIds: true).Exercises[0];
+        await FinishSessionAsync(gym, daysLater: 2, session => session with
+        {
+            Exercises =
+            [
+                heavy with { Mark = ProgressionMark.Keep },
+                new(Guid.NewGuid(), gym.Exercises.Squat, SessionExerciseKind.Routine,
+                    [new(Guid.NewGuid(), 20m, 20, LoggedAt: StartedAt.AddDays(2))],
+                    RoutineEntryId: updated.Entries[1].Id, TargetWeight: 20m, TargetReps: 20,
+                    Mark: ProgressionMark.Increase),
+            ],
+        });
+
+        Assert.Equal([(40m, 8, null), (22.5m, 15, null)], Targets(await GetStartAsync(gym)));
+    }
+
+    [Fact]
+    public async Task Start_AnotherUsersRoutine_IsNotFound()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-owner@example.com");
+        await factory.CreateUserWithoutExercisesAsync("session-start-other@example.com");
+        var other = await factory.LogInAsync("session-start-other@example.com");
+
+        using var response = await other.GetAsync(
+            $"/api/sessions/start/{gym.Routine.Id}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task Endpoints_RequireLogin()
     {
@@ -504,8 +644,9 @@ public class SessionEndpointTests(ApiFactory factory)
         using var save = await client.PutAsJsonAsync($"/api/sessions/{id}",
             new SessionRequest(0, StartedAt, "Europe/Warsaw", Guid.NewGuid(), []), TestContext.Current.CancellationToken);
         using var delete = await client.DeleteAsync($"/api/sessions/{id}?version=1", TestContext.Current.CancellationToken);
+        using var start = await client.GetAsync($"/api/sessions/start/{id}", TestContext.Current.CancellationToken);
 
-        Assert.All([get, save, delete], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        Assert.All([get, save, delete, start], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
     }
 
     // Helpers
@@ -586,6 +727,46 @@ public class SessionEndpointTests(ApiFactory factory)
     {
         using var response = await client.PostAsJsonAsync("/api/routines", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await ReadAsync<RoutineResponse>(response);
+    }
+
+    private static async Task<SessionStartResponse> GetStartAsync(Gym gym)
+    {
+        using var response = await gym.Client.GetAsync(
+            $"/api/sessions/start/{gym.Routine.Id}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<SessionStartResponse>(response);
+    }
+
+    private static List<(decimal? Weight, int? Reps, int? TimeSeconds)> Targets(SessionStartResponse start) =>
+        start.Entries.Select(entry => (entry.TargetWeight, entry.TargetReps, entry.TargetTimeSeconds)).ToList();
+
+    /// <summary>Saves the gym's session content, changed, as another session started <paramref name="daysLater"/>
+    /// and finished an hour after; returns its ID and the request.</summary>
+    private static async Task<(Guid Id, SessionRequest Request)> FinishSessionAsync(
+        Gym gym, int daysLater, Func<SessionRequest, SessionRequest> change)
+    {
+        var id = Guid.NewGuid();
+        var startedAt = StartedAt.AddDays(daysLater);
+        var request = change(gym.NewSession(freshIds: true)) with
+        {
+            StartedAt = startedAt,
+            FinishedAt = startedAt.AddHours(1),
+        };
+        using var response = await SaveAsync(gym, request, id);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (id, request);
+    }
+
+    private static SessionRequest WithTargets(SessionRequest session,
+        Func<SessionExerciseRequest, SessionExerciseRequest> squat,
+        Func<SessionExerciseRequest, SessionExerciseRequest> plank) =>
+        session with { Exercises = [squat(session.Exercises[0]), plank(session.Exercises[1])] };
+
+    private static async Task<RoutineResponse> UpdateRoutineAsync(HttpClient client, Guid id, RoutineRequest request)
+    {
+        using var response = await client.PutAsJsonAsync($"/api/routines/{id}", request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync<RoutineResponse>(response);
     }
 

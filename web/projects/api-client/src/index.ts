@@ -170,6 +170,28 @@ export const LoginRequest = zod.object({
 export type LoginRequest = zod.input<typeof LoginRequest>;
 export type LoginRequestOutput = zod.output<typeof LoginRequest>;
 
+export const PreviousSetResponse = zod.object({
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+});
+
+export type PreviousSetResponse = zod.input<typeof PreviousSetResponse>;
+export type PreviousSetResponseOutput = zod.output<typeof PreviousSetResponse>;
+
+export const PreviousNumbersResponse = zod.object({
+  sessionId: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  routineName: zod.string(),
+  isFromThisEntry: zod.boolean(),
+  note: zod.string().nullable(),
+  sets: zod.array(PreviousSetResponse),
+});
+
+export type PreviousNumbersResponse = zod.input<typeof PreviousNumbersResponse>;
+export type PreviousNumbersResponseOutput = zod.output<typeof PreviousNumbersResponse>;
+
 export const ProblemDetails = zod.object({
   type: zod.string().nullish(),
   title: zod.string().nullish(),
@@ -392,6 +414,31 @@ export const SessionRequest = zod.object({
 export type SessionRequest = zod.input<typeof SessionRequest>;
 export type SessionRequestOutput = zod.output<typeof SessionRequest>;
 
+export const SessionStartEntryResponse = zod.object({
+  routineEntryId: zod.uuid(),
+  exerciseId: zod.uuid(),
+  exerciseName: zod.string(),
+  metrics: TrackedMetrics,
+  sets: zod.int(),
+  restSeconds: zod.int(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+  previous: zod.union([zod.null(), PreviousNumbersResponse]),
+});
+
+export type SessionStartEntryResponse = zod.input<typeof SessionStartEntryResponse>;
+export type SessionStartEntryResponseOutput = zod.output<typeof SessionStartEntryResponse>;
+
+export const SessionStartResponse = zod.object({
+  routineId: zod.uuid(),
+  routineName: zod.string(),
+  entries: zod.array(SessionStartEntryResponse),
+});
+
+export type SessionStartResponse = zod.input<typeof SessionStartResponse>;
+export type SessionStartResponseOutput = zod.output<typeof SessionStartResponse>;
+
 export const Theme = zod.union([zod.literal('light'), zod.literal('dark'), zod.literal(null)]);
 
 export type Theme = zod.input<typeof Theme>;
@@ -424,6 +471,19 @@ export const GetHealthHeader = zod.object({
 });
 
 export const GetHealthResponse = HealthResponse;
+
+export const GetSessionStartParams = zod.object({
+  routineId: zod.uuid(),
+});
+
+export const GetSessionStartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetSessionStartResponse = SessionStartResponse;
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod
