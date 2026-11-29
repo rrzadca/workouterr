@@ -139,8 +139,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   render outside the component, so find them with `documentRootLoader(fixture)`.
 - End-to-end tests (`e2e/`, Playwright on WebKit with an iPad landscape viewport): `scripts/e2e.sh` starts an empty
   PostgreSQL of their own (`../deploy/compose.e2e.yaml`, port 5433, in memory, removed afterwards), builds the API
-  and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (4201, proxied by
-  `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
+  and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
+  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
   (the `user` fixture in `e2e/fixtures.ts`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them.

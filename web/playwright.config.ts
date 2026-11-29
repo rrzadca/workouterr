@@ -9,7 +9,9 @@ if (!database) {
 }
 
 const apiUrl = 'http://localhost:5081'; // e2e/proxy.conf.json sends /api here
-const appUrl = 'http://localhost:4201';
+// Over HTTPS, like production: the login cookie is Secure, and WebKit on Linux (CI) keeps no Secure cookie from
+// plain http://localhost (WebKit on macOS does). `ng serve --ssl` makes a self-signed certificate, accepted below.
+const appUrl = 'https://localhost:4201';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -19,6 +21,7 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: appUrl,
+    ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
   },
   projects: [
@@ -42,8 +45,9 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'npx ng serve workouterr --port 4201 --proxy-config e2e/proxy.conf.json',
+      command: 'npx ng serve workouterr --port 4201 --ssl --proxy-config e2e/proxy.conf.json',
       url: appUrl,
+      ignoreHTTPSErrors: true,
       reuseExistingServer: false,
       timeout: 180_000, // the first build of the app
     },
