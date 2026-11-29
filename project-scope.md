@@ -92,8 +92,9 @@ Public product, free to use. Anyone can register.
   weight + reps, where weight is the added weight
 - Tracked metrics are fixed once the exercise has been used in a session (create a new exercise instead)
 - Deleting an exercise archives it: it is hidden from pickers but stays in past sessions, charts and records,
-  and can be restored. An exercise used in a routine can't be archived: the app lists the routines to remove it
-  from first. A session in progress is not affected (it stores what was done)
+  and can be restored. An exercise used in an active routine can't be archived: the app lists the routines to
+  remove it from first (archived routines don't count). A session in progress is not affected (it stores what was
+  done)
 
 ### Routines
 
@@ -115,6 +116,12 @@ Public product, free to use. Anyone can register.
 - Routines do not store target weight or reps; they come from the previous session (see Session tracking)
 - Editing a routine affects only future sessions. Deleting a routine archives it (same as exercises). A routine
   used in a training plan can't be archived: the app lists the plans to remove it from first
+- An active routine never holds an archived exercise. Archived exercises can't be added to a routine (the picker
+  hides them), and a routine that holds exercises archived since it was archived can't be restored: the app lists
+  them, to restore them or remove them from the routine first
+- An archived routine can still be edited: archiving hides it, it doesn't freeze it
+- Changing an exercise's tracked metrics (allowed until it is used in a session) doesn't touch the routines that
+  hold it: an entry that now needs a rep ladder, or no longer allows one, must be fixed on the routine's next save
 - **Limits** (defined once in the API and published in its OpenAPI document; the Angular app's zod schemas are
   generated from it, so the browser and the API reject the same values):
   - Rep ladder: 1 to 10 rungs, strictly ascending (the editor sorts them). A single rung means increase / decrease

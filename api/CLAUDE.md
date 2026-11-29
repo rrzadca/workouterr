@@ -30,16 +30,24 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   body. Optional request fields get a default (`= null`).
 - Request validation: data annotations on the request record (published in the document, so the browser's zod schema
   has them); rules across fields in `IValidatableObject.Validate`. An annotation the generator doesn't publish gets a
-  schema transformer (`Infrastructure/Validation/`: `DecimalPlacesAttribute` → `multipleOf`). Limits that only the
-  request checks are constants on the request type; the entity keeps only what its columns need. A body or parameter
-  that can't be bound is a 400 Problem Details in every environment (`BadRequestExceptionHandler` answers Development's
-  `BadHttpRequestException`).
+  schema transformer (`Infrastructure/Validation/`: `DecimalPlacesAttribute` → `multipleOf`, `EachInRangeAttribute`
+  → the items' `minimum` / `maximum`). Limits that only the request checks are constants on the request type; the
+  entity keeps only what its columns need. A body or parameter that can't be bound is a 400 Problem Details in every
+  environment (`BadRequestExceptionHandler` answers Development's `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
   `WireNames.TryParse`; an operation transformer on the endpoint shows the enum in the document.
 - Every account is created by `UserCreationService` (CLI now, registration later): the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
   transaction.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language.
+- Routines (`Features/Routines/`): create and update send the whole routine, its entries in order, so reordering is
+  an update. An entry with an ID keeps its row (and history), one without is new, a stored entry left out is
+  soft-deleted (`IsRemoved`) and can't come back. Rules that need the database (the entry belongs to the routine,
+  its exercise is the user's, unchanged, not archived when new, and has a rep ladder exactly when it tracks
+  WEIGHT_REPS) are checked in `RoutineEndpoints.ValidateAndApplyAsync`, keyed like request validation
+  (`Entries[2].RepLadder`). The rule that an active routine never holds an archived exercise (`project-scope.md`,
+  Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
+  `RoutineWithArchivedExercisesProblem` to restoring a routine.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

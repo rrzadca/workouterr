@@ -7,6 +7,9 @@ public class Routine
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
 
+    /// <summary>Per user, archived ones included.</summary>
+    public const int MaxPerUser = 100;
+
     public Guid Id { get; set; }
 
     public Guid UserId { get; set; }
