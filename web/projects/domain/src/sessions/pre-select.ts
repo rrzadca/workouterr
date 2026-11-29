@@ -7,18 +7,18 @@ import { SessionSet } from './session-set';
  * The mark the app pre-selects for a routine entry's exercise in a session (`project-scope.md`, Session tracking →
  * Per exercise in a session), as `PreSelectRules.Mark` in the API: increase when each of the routine's sets was
  * logged and met or beat the target on every tracked metric, else keep; decrease is never pre-selected. The routine's
- * sets are the first `routineSets` sets: sets added after them are ignored, and with sets removed in the session, not
- * all of them were logged. Swapped and extra exercises have no mark, so this isn't asked for them.
+ * sets are the first `routineSetCount` sets: sets added after them are ignored, and with sets removed in the
+ * session, not all of them were logged. Swapped and extra exercises have no mark, so this isn't asked for them.
  */
 export function preSelectMark(
   metrics: TrackedMetrics,
   target: Target,
-  routineSets: number,
+  routineSetCount: number,
   sets: readonly SessionSet[],
 ): ProgressionMark {
   const routineSetsMetTarget =
-    sets.length >= routineSets &&
-    sets.slice(0, routineSets).every((set) => set.logged && meetsTarget(set, target, metrics));
+    sets.length >= routineSetCount &&
+    sets.slice(0, routineSetCount).every((set) => set.logged && meetsTarget(set, target, metrics));
   return routineSetsMetTarget ? 'INCREASE' : 'KEEP';
 }
 

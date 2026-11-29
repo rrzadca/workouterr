@@ -1,4 +1,5 @@
 using Workouterr.Domain.Exercises;
+using static Workouterr.Domain.MetricValues;
 
 namespace Workouterr.Domain.Progression;
 
@@ -70,7 +71,4 @@ public static class ProgressionRules
 
         return value - step >= step ? value - step : value;
     }
-
-    private static T Required<T>(T? value) where T : struct =>
-        value ?? throw new ArgumentException($"A {typeof(T).Name} value the tracked metrics need is missing.");
 }

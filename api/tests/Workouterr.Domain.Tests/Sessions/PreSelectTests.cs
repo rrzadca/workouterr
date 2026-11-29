@@ -5,7 +5,7 @@ using Workouterr.Domain.Tests.DomainCases;
 
 namespace Workouterr.Domain.Tests.Sessions;
 
-public record PreSelectInput(TrackedMetrics Metrics, Target Target, int RoutineSets, IReadOnlyList<SessionSet> Sets);
+public record PreSelectInput(TrackedMetrics Metrics, Target Target, int RoutineSetCount, IReadOnlyList<SessionSet> Sets);
 
 public class PreSelectTests
 {
@@ -20,7 +20,7 @@ public class PreSelectTests
     {
         var @case = CaseFile.Case(description);
 
-        var mark = PreSelectRules.Mark(@case.Input.Metrics, @case.Input.Target, @case.Input.RoutineSets, @case.Input.Sets);
+        var mark = PreSelectRules.Mark(@case.Input.Metrics, @case.Input.Target, @case.Input.RoutineSetCount, @case.Input.Sets);
 
         Assert.Equal(@case.Expected, mark);
     }

@@ -231,7 +231,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   `Workouterr.Domain` implementation, test first.
   Scope: Routines → Progression rules; Tech stack and hosting → Domain rules.
   Done when: every progression rule in the scope has a case and the C# tests pass.
-- [x] **28. Prefill and pre-select (C#), pre-select (TypeScript).** Prefill (same routine entry, else the
+- [ ] **28. Prefill and pre-select (C#), pre-select (TypeScript).** Prefill (same routine entry, else the
   exercise's last session, else empty) and increase pre-select (all routine sets logged and each met the target), as
   pure functions over session history in `Workouterr.Domain`; cases first. The `domain` library starts with
   pre-select, which the live screen needs, running the same JSON cases.

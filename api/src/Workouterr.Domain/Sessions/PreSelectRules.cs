@@ -1,5 +1,6 @@
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Progression;
+using static Workouterr.Domain.MetricValues;
 
 namespace Workouterr.Domain.Sessions;
 
@@ -11,16 +12,16 @@ public static class PreSelectRules
 {
     /// <summary>
     /// Increase when each of the routine's sets was logged and met or beat the target on every tracked metric, else
-    /// keep; decrease is never pre-selected. The routine's sets are the first <paramref name="routineSets"/> sets:
-    /// sets added after them are ignored, and with sets removed in the session, not all of them were logged.
+    /// keep; decrease is never pre-selected. The routine's sets are the first <paramref name="routineSetCount"/>
+    /// sets: sets added after them are ignored, and with sets removed in the session, not all of them were logged.
     /// </summary>
-    /// <param name="routineSets">The routine entry's number of sets.</param>
+    /// <param name="routineSetCount">The routine entry's number of sets.</param>
     /// <exception cref="ArgumentException">A logged set or the target lacks a value its metrics need.</exception>
     public static ProgressionMark Mark(
-        TrackedMetrics metrics, Target target, int routineSets, IReadOnlyList<SessionSet> sets)
+        TrackedMetrics metrics, Target target, int routineSetCount, IReadOnlyList<SessionSet> sets)
     {
-        var routineSetsMetTarget = sets.Count >= routineSets
-            && sets.Take(routineSets).All(set => set.Logged && MeetsTarget(set, target, metrics));
+        var routineSetsMetTarget = sets.Count >= routineSetCount
+            && sets.Take(routineSetCount).All(set => set.Logged && MeetsTarget(set, target, metrics));
         return routineSetsMetTarget ? ProgressionMark.Increase : ProgressionMark.Keep;
     }
 
@@ -32,7 +33,4 @@ public static class PreSelectRules
         TrackedMetrics.Time => Required(set.TimeSeconds) >= Required(target.TimeSeconds),
         _ => throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "Unknown tracked metrics."),
     };
-
-    private static T Required<T>(T? value) where T : struct =>
-        value ?? throw new ArgumentException($"A {typeof(T).Name} value the tracked metrics need is missing.");
 }

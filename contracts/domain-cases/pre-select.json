@@ -1,5 +1,5 @@
 {
-  "description": "Pre-select: the mark the app suggests for a routine entry's exercise in a session (project-scope.md, Session tracking → Per exercise in a session). Increase when each of the routine's sets (the first routineSets sets) was logged and met or beat the target on every tracked metric; else keep. Sets after them are extra and ignored; an unlogged set's values are ignored. Decrease is never pre-selected. Weights in kg, times in whole seconds.",
+  "description": "Pre-select: the mark the app suggests for a routine entry's exercise in a session (project-scope.md, Session tracking → Per exercise in a session). Increase when each of the routine's sets (the first routineSetCount sets) was logged and met or beat the target on every tracked metric; else keep. Sets after them are extra and ignored; an unlogged set's values are ignored. Decrease is never pre-selected. Weights in kg, times in whole seconds.",
   "cases": [
     {
       "description": "Every set logged exactly on target: increase",
@@ -9,7 +9,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -38,7 +38,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -67,7 +67,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -96,7 +96,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -125,7 +125,7 @@
           "weight": 41.25,
           "reps": 8
         },
-        "routineSets": 2,
+        "routineSetCount": 2,
         "sets": [
           {
             "logged": true,
@@ -149,7 +149,7 @@
           "weight": 41.25,
           "reps": 8
         },
-        "routineSets": 2,
+        "routineSetCount": 2,
         "sets": [
           {
             "logged": true,
@@ -166,6 +166,35 @@
       "expected": "KEEP"
     },
     {
+      "description": "Every set far below target: keep, decrease is never pre-selected",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 5
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 4
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 3
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
       "description": "A failed attempt (0 reps) misses the target: keep",
       "input": {
         "metrics": "WEIGHT_REPS",
@@ -173,7 +202,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 2,
+        "routineSetCount": 2,
         "sets": [
           {
             "logged": true,
@@ -197,7 +226,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -226,7 +255,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -250,7 +279,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -284,7 +313,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -318,7 +347,7 @@
           "weight": 40,
           "reps": 10
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": false,
@@ -346,7 +375,7 @@
         "target": {
           "reps": 8
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -371,7 +400,7 @@
         "target": {
           "reps": 8
         },
-        "routineSets": 3,
+        "routineSetCount": 3,
         "sets": [
           {
             "logged": true,
@@ -396,7 +425,7 @@
         "target": {
           "timeSeconds": 60
         },
-        "routineSets": 2,
+        "routineSetCount": 2,
         "sets": [
           {
             "logged": true,
@@ -417,7 +446,7 @@
         "target": {
           "timeSeconds": 60
         },
-        "routineSets": 2,
+        "routineSetCount": 2,
         "sets": [
           {
             "logged": true,

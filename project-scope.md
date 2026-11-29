@@ -356,7 +356,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered
 - Weight values are never handled as floating point (PostgreSQL `numeric`, C# `decimal`, exact handling in
-  TypeScript)
+  TypeScript). A TypeScript rule that only compares weights may keep them as plain numbers: two-decimal values keep
+  their order and equality as doubles. Any rule that computes with weights uses exact decimals
 - Tests:
   - Backend: xUnit. Domain rules (progression, prefill, records, chart values) as unit tests, the most thoroughly
     tested part; API tests through `WebApplicationFactory` against a real PostgreSQL in Testcontainers (no EF Core

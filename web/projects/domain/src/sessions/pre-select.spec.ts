@@ -14,7 +14,7 @@ const SessionSet = Target.extend({ logged: z.boolean() });
 const PreSelectInput = z.strictObject({
   metrics: TrackedMetrics,
   target: Target,
-  routineSets: z.number().int(),
+  routineSetCount: z.number().int(),
   sets: z.array(SessionSet),
 });
 
@@ -22,6 +22,6 @@ const cases = loadDomainCases(preSelectFile, PreSelectInput, ProgressionMark);
 
 describe('preSelectMark', () => {
   it.each(cases)('$description', ({ input, expected }) => {
-    expect(preSelectMark(input.metrics, input.target, input.routineSets, input.sets)).toBe(expected);
+    expect(preSelectMark(input.metrics, input.target, input.routineSetCount, input.sets)).toBe(expected);
   });
 });
