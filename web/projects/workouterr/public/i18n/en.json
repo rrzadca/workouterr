@@ -125,7 +125,8 @@
     "notFound": "This exercise no longer exists. Reload the page to see your exercises.",
     "limitReached": "You've reached the most exercises an account can have, archived ones included.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
-    "serverError": "Something went wrong on our side. Try again in a moment."
+    "serverError": "Something went wrong on our side. Try again in a moment.",
+    "metricsLocked": "Used in a session, so the tracked metrics are fixed. Create a new exercise to track something else."
   },
   "routines": {
     "title": "Routines",
@@ -284,6 +285,70 @@
       "next": "Next",
       "soundOn": "Sound on · change it in settings",
       "soundOff": "Sound off · change it in settings"
+    },
+    "elapsed": "Elapsed {{time}}",
+    "kind": {
+      "swapped": "Swapped",
+      "extra": "Extra"
+    },
+    "addSet": "Set",
+    "removeSet": "Set",
+    "swap": "Swap",
+    "skip": "Skip",
+    "undoSwap": "Undo swap",
+    "remove": "Remove",
+    "restore": "Restore",
+    "skippedNote": "Skipped. Next time the target comes from the last time it was done.",
+    "notePlaceholder": "Note for this exercise",
+    "noteOf": "Note for {{name}}",
+    "markOf": "Next session for {{name}}",
+    "marks": {
+      "DECREASE": "Decrease",
+      "KEEP": "Keep",
+      "INCREASE": "Increase"
+    },
+    "markPreSelected": "Increase pre-selected: every set met the target.",
+    "noProgression": "No progression: the target carries over unchanged. When finishing you can add it to the routine.",
+    "addExercise": "Add exercise",
+    "swapTitle": "Swap exercise",
+    "swapSubtitle": "The replaced exercise's muscle groups are already ticked.",
+    "addExerciseTitle": "Add exercise",
+    "addExerciseSubtitle": "The target comes from the last time you did it, without progression.",
+    "changeErrors": {
+      "unreachable": "Couldn't reach the server. Check the connection and try again.",
+      "serverError": "Something went wrong. Try again later.",
+      "changedElsewhere": "The session changed on another device. Look at it before discarding it."
+    },
+    "discard": {
+      "action": "Discard",
+      "title": "Discard the session?",
+      "description": "Nothing from this session will be saved.",
+      "back": "Back",
+      "confirm": "Discard"
+    },
+    "finish": {
+      "action": "Finish session",
+      "title": "Finish the session?",
+      "forgottenTitle": "Finish this session?",
+      "forgottenDescription": "The last set was logged on {{time}}.",
+      "description": "Logged sets: {{logged}} of {{total}}. Sets not logged are left out.",
+      "finishTime": "Finished at",
+      "finishTimeInvalid": "Pick a time between the start of the session and now.",
+      "saveTitle": "Save into {{routine}}?",
+      "insteadOf": "Instead of {{name}}",
+      "extra": "Extra exercise",
+      "back": "Back",
+      "keepGoing": "Keep going",
+      "confirm": "Finish session",
+      "close": "Close",
+      "retryRoutine": "Try again",
+      "routineFailed": "The session is finished, but the routine wasn't updated.",
+      "errors": {
+        "unreachable": "Couldn't reach the server. Check the connection and try again.",
+        "serverError": "Something went wrong. Try again later.",
+        "conflict": "The session changed on another device. Reload the page to see it.",
+        "invalidRoutine": "The routine can't take these exercises (it may be full, or one was archived)."
+      }
     }
   }
 }

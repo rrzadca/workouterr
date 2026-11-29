@@ -1,0 +1,8 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('session.discard.title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('session.discard.description') }}</p>
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="close(false)">{{ t('session.discard.back') }}</rad-button>
+    <rad-button variant="danger" size="lg" (click)="close(true)">{{ t('session.discard.confirm') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

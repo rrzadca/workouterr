@@ -114,6 +114,70 @@
         }
       }
     },
+    "/api/sessions/prefill/{exerciseId}": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "operationId": "GetExercisePrefill",
+        "parameters": [
+          {
+            "name": "exerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExercisePrefillResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/client-errors": {
       "post": {
         "tags": [
@@ -1762,6 +1826,53 @@
           }
         }
       },
+      "ExercisePrefillResponse": {
+        "required": [
+          "exerciseId",
+          "targetWeight",
+          "targetReps",
+          "targetTimeSeconds",
+          "previous"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetReps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetTimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreviousNumbersResponse"
+              }
+            ]
+          }
+        }
+      },
       "ExerciseReference": {
         "required": [
           "id",
@@ -1889,6 +2000,12 @@
           },
           "isArchived": {
             "type": "boolean"
+          },
+          "isUsed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

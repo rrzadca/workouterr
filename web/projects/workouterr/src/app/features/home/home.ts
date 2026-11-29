@@ -20,7 +20,8 @@ import {
 
 // The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to;
 // and a routine to start. Starting saves the new session straight away and opens it; with a session in progress it asks
-// first: back to that session (finishing it comes with plan task 34), or discard it and start. The plan's suggestion
+// first: back to that session (to finish it there), or discard it and start. A session that looks forgotten opens
+// its own page, which offers to finish it. The plan's suggestion
 // comes with training plans (plan task 44).
 @Component({
   imports: [RadButton, RadSpinner, TranslocoDirective],
@@ -132,6 +133,11 @@ export class Home {
     this.sessionLoad.set('loading');
     try {
       await this.liveSession.load();
+      // A forgotten session is offered to be finished on its own page.
+      if (this.liveSession.looksForgotten()) {
+        await this.router.navigate(['/session']);
+        return;
+      }
       this.sessionLoad.set('loaded');
     } catch {
       this.sessionLoad.set('failed');

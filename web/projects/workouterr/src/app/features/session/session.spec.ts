@@ -126,7 +126,7 @@ describe('Session', () => {
     const text = (node: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     // The values shown in a card's stepper fields, in order (target first, then each set not logged).
     const fieldValues = (name: string) =>
-      [...(card(name)?.querySelectorAll('input') ?? [])].map((input) => input.value);
+      [...(card(name)?.querySelectorAll('app-stepper input') ?? [])].map((input) => (input as HTMLInputElement).value);
     const button = (ariaLabel: string, name: string) =>
       loader.getHarness(RadButtonHarness.with({ ariaLabel, ancestor: `article[aria-label="${name}"]` }));
     const lastSave = () => {

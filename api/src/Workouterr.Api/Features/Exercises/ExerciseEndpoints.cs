@@ -93,8 +93,13 @@ public static class ExerciseEndpoints
         var exercises = await query
             .OrderBy(exercise => exercise.Name)
             .ThenBy(exercise => exercise.Id)
+            .Select(exercise => new
+            {
+                Exercise = exercise,
+                IsUsed = database.SessionExercises.Any(used => used.ExerciseId == exercise.Id),
+            })
             .ToListAsync();
-        return TypedResults.Ok(exercises.Select(ExerciseResponse.From).ToList());
+        return TypedResults.Ok(exercises.Select(row => ExerciseResponse.From(row.Exercise, row.IsUsed)).ToList());
     }
 
     private static async Task<Results<Created<ExerciseResponse>, ProblemHttpResult>> CreateExercise(
@@ -114,7 +119,7 @@ public static class ExerciseEndpoints
         var exercise = request.ToExercise(userId);
         database.Exercises.Add(exercise);
         await database.SaveChangesAsync();
-        return TypedResults.Created($"/api/exercises/{exercise.Id}", ExerciseResponse.From(exercise));
+        return TypedResults.Created($"/api/exercises/{exercise.Id}", ExerciseResponse.From(exercise, isUsed: false));
     }
 
     /// <summary>Saves the form, except a change of the tracked metrics once the exercise is in a session (in progress or
@@ -128,8 +133,8 @@ public static class ExerciseEndpoints
         {
             return NotFound();
         }
-        if (request.Metrics != exercise.Metrics
-            && await database.SessionExercises.AnyAsync(used => used.ExerciseId == exercise.Id))
+        var isUsed = await IsUsedAsync(database, exercise.Id);
+        if (request.Metrics != exercise.Metrics && isUsed)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
@@ -140,7 +145,7 @@ public static class ExerciseEndpoints
 
         request.ApplyTo(exercise);
         await database.SaveChangesAsync();
-        return TypedResults.Ok(ExerciseResponse.From(exercise));
+        return TypedResults.Ok(ExerciseResponse.From(exercise, isUsed));
     }
 
     /// <summary>Archives the exercise, unless an active routine still has it: the 409 lists those routines, to remove
@@ -186,8 +191,13 @@ public static class ExerciseEndpoints
 
         change(exercise);
         await database.SaveChangesAsync();
-        return TypedResults.Ok(ExerciseResponse.From(exercise));
+        return TypedResults.Ok(ExerciseResponse.From(exercise, await IsUsedAsync(database, exercise.Id)));
     }
+
+    /// <summary>Whether a session (in progress or finished, the user's own: an exercise is never in another's) holds
+    /// the exercise, which fixes its tracked metrics.</summary>
+    private static Task<bool> IsUsedAsync(AppDbContext database, Guid exerciseId) =>
+        database.SessionExercises.AnyAsync(used => used.ExerciseId == exerciseId);
 
     // Another user's exercise is "not found", never "forbidden": the answer doesn't reveal that the ID exists.
     private static Task<Exercise?> FindAsync(AppDbContext database, Guid id, Guid userId) =>

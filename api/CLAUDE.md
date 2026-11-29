@@ -76,7 +76,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   UTC to the microsecond (`ToStored`), so a retry compares equal. A finished session stays finished and keeps its rows (history edits change values only).
   `GET /api/sessions/in-progress` is 204 when there is none; `DELETE ?version=` discards with the same version check
   (one `ExecuteDelete` with the version in its condition; 409 `STALE_VERSION` otherwise) and is idempotent (204 when
-  the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400 on `Metrics`.
+  the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400 on `Metrics`;
+  `ExerciseResponse.isUsed` (optional, so older clients aren't broken) says which exercises that is.
   An exercise with a logged set must have a target (the next prefill is that target).
 - Session start (`SessionStartEndpoint`): `GET /api/sessions/start/{routineId}` (`GetSessionStart`) answers the
   routine's entries (removed ones left out) with the target from `PrefillRules.Find` and the previous numbers of the
@@ -84,7 +85,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   false when the target came from the exercise's last time elsewhere). Worked out on every call from the finished
   sessions' exercises of the routine's exercises that have a logged set and a target (older saves could lack one); a
   mark is applied with the strategy its entry (in whichever routine) has now. Nothing is saved: the session starts
-  with its first `PUT`.
+  with its first `PUT`. `GET /api/sessions/prefill/{exerciseId}` (`GetExercisePrefill`) answers the same for one
+  exercise without an entry (a swap or an extra, added mid-session): `PrefillRules.Find` with no entry, so the last
+  time it was done in any session, `isFromThisEntry` always false.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

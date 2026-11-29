@@ -28,7 +28,7 @@
     </rad-form-field>
 
     <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
-    <rad-form-field [label]="t('exercises.metrics')">
+    <rad-form-field [label]="t('exercises.metrics')" [hint]="metricsLocked ? t('exercises.metricsLocked') : undefined">
       <rad-form-input-radio-group size="lg" orientation="horizontal" [formField]="exerciseForm.metrics">
         @for (metrics of metricOptions; track metrics) {
           <rad-form-input-radio [value]="metrics">{{ t('exercises.metricsLabels.' + metrics) }}</rad-form-input-radio>

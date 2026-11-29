@@ -90,7 +90,8 @@ Public product, free to use. Anyone can register.
   "10/side"
 - Bodyweight variants are separate exercises with no special logic: "Pull-up" = reps; "Weighted pull-up" =
   weight + reps, where weight is the added weight
-- Tracked metrics are fixed once the exercise has been used in a session (create a new exercise instead)
+- Tracked metrics are fixed once the exercise has been used in a session (create a new exercise instead): the
+  editor locks them and says why
 - Deleting an exercise archives it: it is hidden from pickers but stays in past sessions, charts and records,
   and can be restored. An exercise used in an active routine can't be archived: the app lists the routines to
   remove it from first (archived routines don't count). A session in progress is not affected (it stores what was
@@ -212,21 +213,32 @@ Public product, free to use. Anyone can register.
     - The routine's sets are the exercise's first sets in the session, as many as the routine entry has; sets added
       after them are extra. With a set removed in the session, not all the routine's sets were logged
 - Mid-session changes:
-  - Add or remove a set (one-off; the next session uses the routine's set count)
-  - Skip an exercise (the next session prefills from the last time this routine entry was actually done)
-  - Swap an exercise for another one, or add an extra exercise
+  - Add or remove a set (one-off; the next session uses the routine's set count). Remove takes the last set not
+    logged; an exercise keeps at least one set
+  - Skip an exercise (the next session prefills from the last time this routine entry was actually done). A skipped
+    exercise has no sets; restoring it brings back the routine's number of sets from the target
+  - Swap an exercise for another one, or add an extra exercise. A swap can be undone (the routine entry's own
+    exercise comes back as the session started it); an extra exercise can be removed. It starts with 3 sets
+  - Skip, swap, undo swap and remove would throw logged sets away, so they are off while the exercise has one
+    (undo those sets first)
+- The mark follows pre-select (increase once each of the routine's sets met the target, else keep) until the user
+  picks one. After a reload, a stored mark that differs from pre-select counts as picked
 - Swapped and extra exercises: prefilled from the last time that exercise was done in any session (else empty).
   - "Last time" is the most recent session where the exercise has at least one logged set
   - The prefill is that session's target, adjusted by its increase / decrease mark if it had one
   - Swapped and extra exercises have no progression strategy, so they have no increase / decrease mark: their
     target carries over unchanged
-- When finishing the session, the app offers to save them into the routine. If the user agrees, they set number of
-  sets, rest time and progression strategy, and the routine is updated
+- When finishing the session, the app offers to save them into the routine (those with a logged set). If the user
+  agrees, they set number of sets, rest time and progression strategy, and the routine is updated: a swapped
+  exercise takes the place of the entry it replaced (that entry is removed), an extra one is added at the end. The
+  session is saved finished first; if only the routine update fails, the session stays finished and the app offers
+  to try the routine again
 - Finish a session at any time; sets not logged are ignored
 - At most one session in progress per user (enforced by the API). Opening the app returns to it; starting another
   session asks to finish or discard the one in progress. Sessions never finish automatically
 - Forgotten session: when the app opens and the in-progress session's last logged set is more than 3 hours old,
-  it asks "Finish this session?" and suggests the time of the last logged set as the finish time (editable)
+  it asks "Finish this session?" and suggests the time of the last logged set as the finish time (editable, between
+  the start and now), once per app load; "Keep going" closes it
 - Duration (finish − start) is shown in the live session (elapsed time in the header) and in history
   (`1 h 12 min`). No duration charts in V1
 - A session is dated by its start time, stored in UTC together with the device's time zone (e.g. `Europe/Warsaw`),

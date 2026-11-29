@@ -77,11 +77,14 @@ public record ExerciseResponse(
     int? TimeStepSeconds,
     bool PerSide,
     List<MuscleGroup> MuscleGroups,
-    bool IsArchived)
+    bool IsArchived,
+    // Whether a session (in progress or finished) holds the exercise: its tracked metrics are then fixed. Optional, so
+    // the field could be added without breaking a client that doesn't know it; left out means not known.
+    bool? IsUsed = null)
 {
-    public static ExerciseResponse From(Exercise exercise) => new(
+    public static ExerciseResponse From(Exercise exercise, bool isUsed) => new(
         exercise.Id, exercise.Name, exercise.Description, exercise.Metrics, exercise.WeightStep,
-        exercise.TimeStepSeconds, exercise.PerSide, exercise.MuscleGroups, exercise.IsArchived);
+        exercise.TimeStepSeconds, exercise.PerSide, exercise.MuscleGroups, exercise.IsArchived, isUsed);
 }
 
 /// <summary>The 409 to archiving an exercise that is still in routines: the app lists them, to remove it from first.</summary>

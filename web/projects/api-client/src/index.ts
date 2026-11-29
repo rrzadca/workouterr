@@ -34,6 +34,39 @@ export const ExerciseInRoutinesProblem = zod.object({
 export type ExerciseInRoutinesProblem = zod.input<typeof ExerciseInRoutinesProblem>;
 export type ExerciseInRoutinesProblemOutput = zod.output<typeof ExerciseInRoutinesProblem>;
 
+export const PreviousSetResponse = zod.object({
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+});
+
+export type PreviousSetResponse = zod.input<typeof PreviousSetResponse>;
+export type PreviousSetResponseOutput = zod.output<typeof PreviousSetResponse>;
+
+export const PreviousNumbersResponse = zod.object({
+  sessionId: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  routineName: zod.string(),
+  isFromThisEntry: zod.boolean(),
+  note: zod.string().nullable(),
+  sets: zod.array(PreviousSetResponse),
+});
+
+export type PreviousNumbersResponse = zod.input<typeof PreviousNumbersResponse>;
+export type PreviousNumbersResponseOutput = zod.output<typeof PreviousNumbersResponse>;
+
+export const ExercisePrefillResponse = zod.object({
+  exerciseId: zod.uuid(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+  previous: zod.union([zod.null(), PreviousNumbersResponse]),
+});
+
+export type ExercisePrefillResponse = zod.input<typeof ExercisePrefillResponse>;
+export type ExercisePrefillResponseOutput = zod.output<typeof ExercisePrefillResponse>;
+
 export const ExerciseReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -94,6 +127,7 @@ export const ExerciseResponse = zod.object({
   perSide: zod.boolean(),
   muscleGroups: zod.array(MuscleGroup),
   isArchived: zod.boolean(),
+  isUsed: zod.boolean().nullish(),
 });
 
 export type ExerciseResponse = zod.input<typeof ExerciseResponse>;
@@ -169,28 +203,6 @@ export const LoginRequest = zod.object({
 
 export type LoginRequest = zod.input<typeof LoginRequest>;
 export type LoginRequestOutput = zod.output<typeof LoginRequest>;
-
-export const PreviousSetResponse = zod.object({
-  weight: zod.number().nullable(),
-  reps: zod.int().nullable(),
-  timeSeconds: zod.int().nullable(),
-});
-
-export type PreviousSetResponse = zod.input<typeof PreviousSetResponse>;
-export type PreviousSetResponseOutput = zod.output<typeof PreviousSetResponse>;
-
-export const PreviousNumbersResponse = zod.object({
-  sessionId: zod.uuid(),
-  startedAt: zod.iso.datetime({ offset: true }),
-  timeZone: zod.string(),
-  routineName: zod.string(),
-  isFromThisEntry: zod.boolean(),
-  note: zod.string().nullable(),
-  sets: zod.array(PreviousSetResponse),
-});
-
-export type PreviousNumbersResponse = zod.input<typeof PreviousNumbersResponse>;
-export type PreviousNumbersResponseOutput = zod.output<typeof PreviousNumbersResponse>;
 
 export const ProblemDetails = zod.object({
   type: zod.string().nullish(),
@@ -484,6 +496,19 @@ export const GetSessionStartHeader = zod.object({
 });
 
 export const GetSessionStartResponse = SessionStartResponse;
+
+export const GetExercisePrefillParams = zod.object({
+  exerciseId: zod.uuid(),
+});
+
+export const GetExercisePrefillHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetExercisePrefillResponse = ExercisePrefillResponse;
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod
