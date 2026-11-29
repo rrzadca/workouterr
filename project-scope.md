@@ -184,6 +184,10 @@ Public product, free to use. Anyone can register.
     the increase / decrease mark set in that session (see Progression rules); all sets are prefilled with it
   - A routine entry without history uses the last time that exercise was done in any session (see Routines)
   - No history at all: user enters the target once and all sets copy it
+  - A mark is applied with its routine entry's progression strategy as the routine holds it now, when the prefill is
+    worked out (from session history each time, so editing a past session's target or mark corrects it)
+  - When the exercise appears more than once in the session the prefill comes from, the first one done in that
+    session's order is used
 - Changing the target mid-session updates the sets not yet logged. Changing a single set changes only that set
   (one bad set doesn't change the plan)
 - Adjust any set with + / - buttons, using the exercise's step
@@ -205,6 +209,8 @@ Public product, free to use. Anyone can register.
   - Mark for next session: **increase**, **decrease** or keep. Defaults to keep; the app pre-selects increase
     when all the routine's sets were logged and each met or beat the target on every metric (extra sets are
     ignored). Decrease is never pre-selected
+    - The routine's sets are the exercise's first sets in the session, as many as the routine entry has; sets added
+      after them are extra. With a set removed in the session, not all the routine's sets were logged
 - Mid-session changes:
   - Add or remove a set (one-off; the next session uses the routine's set count)
   - Skip an exercise (the next session prefills from the last time this routine entry was actually done)
@@ -350,7 +356,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered
 - Weight values are never handled as floating point (PostgreSQL `numeric`, C# `decimal`, exact handling in
-  TypeScript)
+  TypeScript). A TypeScript rule that only compares weights may keep them as plain numbers: two-decimal values keep
+  their order and equality as doubles. Any rule that computes with weights uses exact decimals
 - Tests:
   - Backend: xUnit. Domain rules (progression, prefill, records, chart values) as unit tests, the most thoroughly
     tested part; API tests through `WebApplicationFactory` against a real PostgreSQL in Testcontainers (no EF Core

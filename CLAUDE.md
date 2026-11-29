@@ -31,7 +31,8 @@ with any change made on the server.
 - UI text goes through Transloco keys. Colours come from the semantic tokens (`--surface-*`, `--text-*`, `--accent`,
   …) and work in both themes. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
   tokens (`web/projects/workouterr/src/styles/rad-theme.css`).
-- Weights are exact decimals everywhere: `numeric` in PostgreSQL, `decimal` in C#, exact handling in TypeScript.
+- Weights are exact decimals everywhere: `numeric` in PostgreSQL, `decimal` in C#, exact handling in TypeScript
+  (plain numbers only where weights are compared, never computed: see `web/CLAUDE.md`).
 - **Limits** and validation rules live once, in the API's request types; zod schemas reach the browser through the
   OpenAPI document.
 - API changes are **backward compatible**: add optional fields, keep existing ones. After any API change,

@@ -1,0 +1,464 @@
+{
+  "description": "Pre-select: the mark the app suggests for a routine entry's exercise in a session (project-scope.md, Session tracking → Per exercise in a session). Increase when each of the routine's sets (the first routineSetCount sets) was logged and met or beat the target on every tracked metric; else keep. Sets after them are extra and ignored; an unlogged set's values are ignored. Decrease is never pre-selected. Weights in kg, times in whole seconds.",
+  "cases": [
+    {
+      "description": "Every set logged exactly on target: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Every set logged above target: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 42.5,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 11
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "One set short on reps: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 9
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "More reps don't make up for less weight: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 37.5,
+            "reps": 14
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "Weights compare as exact decimals: 41.25 meets 41.25",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 41.25,
+          "reps": 8
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 41.25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 41.25,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Weights compare as exact decimals: 41.24 misses 41.25",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 41.25,
+          "reps": 8
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 41.25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 41.24,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "Every set far below target: keep, decrease is never pre-selected",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 5
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 4
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 3
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "A failed attempt (0 reps) misses the target: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 0
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "One of the routine's sets not logged: keep, whatever its values",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": false,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "A set removed in the session, so not all the routine's sets were logged: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "An extra set below target is ignored: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 6
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "An extra set is ignored, not counted in place of an unlogged one: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": false,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "Skipped (no set logged): keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 40,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": false,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": false,
+            "weight": 40,
+            "reps": 10
+          },
+          {
+            "logged": false,
+            "weight": 40,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "REPS: every set on or above target: increase",
+      "input": {
+        "metrics": "REPS",
+        "target": {
+          "reps": 8
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "reps": 9
+          },
+          {
+            "logged": true,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "REPS: one set short: keep",
+      "input": {
+        "metrics": "REPS",
+        "target": {
+          "reps": 8
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "reps": 7
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "TIME: every set on or above target: increase",
+      "input": {
+        "metrics": "TIME",
+        "target": {
+          "timeSeconds": 60
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "timeSeconds": 60
+          },
+          {
+            "logged": true,
+            "timeSeconds": 75
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "TIME: one set short: keep",
+      "input": {
+        "metrics": "TIME",
+        "target": {
+          "timeSeconds": 60
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "timeSeconds": 60
+          },
+          {
+            "logged": true,
+            "timeSeconds": 55
+          }
+        ]
+      },
+      "expected": "KEEP"
+    }
+  ]
+}

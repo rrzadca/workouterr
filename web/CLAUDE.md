@@ -3,8 +3,16 @@
 Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command from `web/`, on the Node version in
 `.nvmrc`.
 
-- `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document. Later projects
-  (`domain`) sit beside them. Generic UI components come from radinf-ui (below), not from a project here.
+- `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
+  `projects/domain`: the domain rules the browser needs offline (pre-select so far), plain TypeScript mirroring
+  `api/src/Workouterr.Domain` (same folders, same rules). Generic UI components come from radinf-ui (below), not
+  from a project here.
+- The domain library is imported from source as `@workouterr/domain` (a `tsconfig.json` path to
+  `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and
+  `ng lint` cover it: its `build` (ng-packagr) is never shipped. Its specs import the shared cases from
+  `../contracts/domain-cases/` directly and read them with `loadDomainCases` (`src/testing/`), a strict zod parse
+  like the C# tests, then run each case as its own test (`it.each`). Weights stay plain numbers there while the
+  rules only compare them; a rule that computes with weights needs exact decimals first.
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
@@ -111,4 +119,5 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   commit the result with it).
 - `scripts/check-api-client.sh`: regenerate the client and fail if `projects/api-client` differs from the committed or
   staged one (run by the deploy script).
-- `npm test -- --watch=false`: run the unit tests once; `npm test` watches.
+- `npm test -- --watch=false`: run the unit tests of every project once; `npm test` watches.
+  `npx ng test domain --watch=false`: only the domain library's.

@@ -15,7 +15,8 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@workouterr/api-client": ["./projects/api-client/src/index.ts"]
+      "@workouterr/api-client": ["./projects/api-client/src/index.ts"],
+      "@workouterr/domain": ["./projects/domain/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -32,6 +33,12 @@
     },
     {
       "path": "./projects/workouterr/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/domain/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/domain/tsconfig.spec.json"
     }
   ]
 }
