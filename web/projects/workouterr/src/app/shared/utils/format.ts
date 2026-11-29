@@ -12,6 +12,11 @@ export function formatSeconds(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+// A countdown, always `m:ss` (`0:45`, `1:30`), so its width doesn't jump at a minute.
+export function formatClock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 // A typed decimal, with either a point or a comma (the iPad's Polish keyboard has only the comma). NaN for anything
 // else, which the zod schema then rejects like any other bad number.
 export function parseDecimal(text: string) {

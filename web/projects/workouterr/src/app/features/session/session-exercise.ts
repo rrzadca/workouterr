@@ -1,14 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import type {
-  ExerciseResponse,
-  ExerciseSetResponse,
-  SessionExerciseResponse,
-  SessionStartEntryResponse,
+import {
+  routineEntryRequestRestSecondsDefault,
+  type ExerciseResponse,
+  type ExerciseSetResponse,
+  type SessionExerciseResponse,
+  type SessionStartEntryResponse,
 } from '@workouterr/api-client';
 import { formatDaysAgo } from '../../shared/utils/format';
 import { LiveSession } from './live-session';
+import { RestTimer } from './rest-timer';
 import { changeSet, changeTarget, hasValues, logSet, targetOf, unlogSet, type SetValues } from './session-changes';
 import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './session-format';
 import { MetricSteppers } from './metric-steppers';
@@ -25,6 +27,7 @@ import { SetLine } from './set-line';
 })
 export class SessionExercise {
   private readonly liveSession = inject(LiveSession);
+  private readonly restTimer = inject(RestTimer);
   private readonly transloco = inject(TranslocoService);
 
   readonly exercise = input.required<SessionExerciseResponse>();
@@ -75,8 +78,13 @@ export class SessionExercise {
     this.liveSession.change((session) => changeSet(session, this.exercise().id, setId, values));
   }
 
+  // Logging a set starts the rest after it, with this entry's rest time (again, when a rest is running).
   protected log(setId: string) {
     this.liveSession.change((session) => logSet(session, this.exercise().id, setId, new Date().toISOString()));
+    const session = this.liveSession.session();
+    if (session) {
+      this.restTimer.start(session.id, this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault);
+    }
   }
 
   protected unlog(setId: string) {

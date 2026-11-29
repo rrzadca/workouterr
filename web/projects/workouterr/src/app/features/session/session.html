@@ -4,6 +4,12 @@
       {{ session()?.routineName ?? t('session.title') }}
     </h1>
     @if (loaded()) {
+      @if (wakeLock.held()) {
+        <rad-badge class="max-md:hidden">
+          <rad-icon name="eye" class="[--rad-icon-size:14px]" />
+          {{ t('session.screenStaysOn') }}
+        </rad-badge>
+      }
       <span role="status" class="flex items-center gap-2 text-label text-text-muted">
         @switch (liveSession.saveState()) {
           @case ('saving') {
@@ -53,35 +59,46 @@
         }
       </div>
 
-      <section
-        class="sticky top-4 rounded-xl border max-lg:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
-        [attr.aria-label]="t('session.exercises')"
-      >
-        <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
-          {{ t('session.exercises') }}
-        </h2>
-        <ul>
-          @for (exercise of session.exercises; track exercise.id) {
-            @let logged = loggedCount(exercise);
-            @let done = logged === exercise.sets.length;
-            @let active = next()?.exerciseId === exercise.id;
-            <li class="flex min-h-9 items-center gap-2 px-2">
-              <rad-icon
-                [name]="done ? 'circle-check' : 'circle'"
-                class="[--rad-icon-size:16px]"
-                [class.text-status-success]="done"
-                [class.text-accent]="active"
-                [class.text-text-faint]="!done && !active"
-              />
-              <span class="min-w-0 flex-1 truncate text-text-default" [class.font-semibold]="active">
-                {{ exercise.exerciseName }}
-              </span>
-              <span class="font-mono text-caption text-text-faint">{{ logged }}/{{ exercise.sets.length }}</span>
-            </li>
-          }
-        </ul>
-      </section>
+      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 max-lg:order-first lg:top-4">
+        <app-rest-timer-card />
+        <section
+          class="rounded-xl border max-lg:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
+          [attr.aria-label]="t('session.exercises')"
+        >
+          <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
+            {{ t('session.exercises') }}
+          </h2>
+          <ul>
+            @for (exercise of session.exercises; track exercise.id) {
+              @let logged = loggedCount(exercise);
+              @let done = logged === exercise.sets.length;
+              @let active = next()?.exerciseId === exercise.id;
+              <li class="flex min-h-9 items-center gap-2 px-2">
+                <rad-icon
+                  [name]="done ? 'circle-check' : 'circle'"
+                  class="[--rad-icon-size:16px]"
+                  [class.text-status-success]="done"
+                  [class.text-accent]="active"
+                  [class.text-text-faint]="!done && !active"
+                />
+                <span class="min-w-0 flex-1 truncate text-text-default" [class.font-semibold]="active">
+                  {{ exercise.exerciseName }}
+                </span>
+                <span class="font-mono text-caption text-text-faint">{{ logged }}/{{ exercise.sets.length }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      </aside>
     </div>
+
+    @if (restTimer.cueShown()) {
+      <app-rest-end-cue
+        [nextSet]="nextSetSummary()"
+        [soundOn]="restTimer.soundOn()"
+        (dismissed)="restTimer.dismissCue()"
+      />
+    }
   } @else {
     <div class="flex justify-center p-gutter-section">
       <rad-spinner [label]="t('session.loading')" />

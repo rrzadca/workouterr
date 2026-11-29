@@ -10,6 +10,7 @@ import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@wo
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
 import { LiveSession } from './live-session';
+import { RestTimer } from './rest-timer';
 import { Session } from './session';
 import { startSession } from './session-changes';
 
@@ -83,6 +84,12 @@ describe('Session', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.clear();
+    // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -176,6 +183,35 @@ describe('Session', () => {
     const saved = lastSave();
     expect(saved.version).toBe(1);
     expect(saved.exercises[0].sets.map((set) => !!set.loggedAt)).toEqual([true, false, false]);
+  });
+
+  it("starts the entry's rest when a set is logged, and covers the page with the cue when it ends", async () => {
+    const { fixture, element, text, button, lastSave } = await render();
+    const restCard = () => element.querySelector('section[aria-label="Rest"]');
+    expect(text(element)).toContain('The rest starts by itself when you log a set.');
+
+    await (await button('Log set 1', 'Bench press')).click();
+    await fixture.whenStable();
+    expect(text(restCard())).toContain('2:00');
+
+    // +15 s / −15 s change this rest only.
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    await (await loader.getHarness(RadButtonHarness.with({ text: '+15 s' }))).click();
+    expect(text(restCard())).toContain('2:15');
+
+    // The end, here brought forward: the cue names the set to do next.
+    TestBed.inject(RestTimer).adjust(-135);
+    await fixture.whenStable();
+    const cue = element.querySelector('[role="alertdialog"]');
+    expect(text(cue)).toContain('Rest over');
+    expect(text(cue)).toContain('Set 2 · Bench press · 40 kg × 10');
+    expect(document.activeElement?.textContent).toContain('Next');
+
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(restCard()).toBeNull();
+    lastSave();
   });
 
   it('moves the sets not yet logged when the target changes, by the exercise step', async () => {

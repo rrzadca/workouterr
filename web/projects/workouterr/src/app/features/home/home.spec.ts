@@ -51,6 +51,11 @@ describe('Home', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({

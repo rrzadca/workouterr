@@ -1,0 +1,43 @@
+<ng-container *transloco="let t">
+  @if (restTimer.rest()) {
+    <section
+      class="flex flex-col gap-3 rounded-lg bg-brand-navy px-4 py-3 text-text-on-accent shadow-raised [--rad-color-surface-hover:color-mix(in_oklab,var(--text-on-accent)_14%,transparent)] [--rad-color-text:var(--text-on-accent)]"
+      [attr.aria-label]="t('session.rest.title')"
+    >
+      <div class="flex items-center gap-3">
+        <rad-icon name="timer" class="text-highlight [--rad-icon-size:20px]" />
+        <span class="flex-1 text-caption font-semibold tracking-caps text-text-on-accent/60 uppercase">
+          {{ t('session.rest.title') }}
+        </span>
+        <!-- Read out on the minute only: every second would drown the screen reader. -->
+        <span class="font-mono text-title-1 font-semibold tabular-nums" role="timer" aria-live="off">
+          {{ remaining() }}
+        </span>
+      </div>
+      <div class="h-1 overflow-hidden rounded-pill bg-text-on-accent/15">
+        <div
+          class="h-full rounded-pill bg-highlight transition-[width] duration-1000 ease-linear"
+          [style.width.%]="percentLeft()"
+        ></div>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <rad-button variant="ghost" size="lg" (click)="restTimer.adjust(-adjustSeconds)">
+          {{ t('session.rest.less', { seconds: adjustSeconds }) }}
+        </rad-button>
+        <rad-button variant="ghost" size="lg" (click)="restTimer.adjust(adjustSeconds)">
+          {{ t('session.rest.more', { seconds: adjustSeconds }) }}
+        </rad-button>
+        <rad-button variant="ghost" size="lg" icon="skip-forward" (click)="restTimer.skip()">
+          {{ t('session.rest.skip') }}
+        </rad-button>
+      </div>
+    </section>
+  } @else {
+    <p
+      class="flex items-center gap-2 rounded-lg border border-border-hairline bg-surface-sunken px-3 py-2.5 text-label text-text-muted"
+    >
+      <rad-icon name="timer" class="[--rad-icon-size:16px]" />
+      {{ t('session.rest.startsAfterLog') }}
+    </p>
+  }
+</ng-container>
