@@ -1,6 +1,8 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
 import type { SessionResponse, SessionStartResponse } from '@workouterr/api-client';
+import { RestTimer } from './rest-timer';
+import { ScreenWakeLock } from './screen-wake-lock';
 import { SessionApi, sessionConflict } from './session-api';
 import { startSession, toSessionRequest } from './session-changes';
 
@@ -16,11 +18,14 @@ export type SaveState = 'saved' | 'saving' | 'failed' | 'conflict' | 'discarded'
 // The session in progress on this device and what its screen needs to show it (each entry's previous numbers, sets and
 // rest), kept for the whole app so the start page and the session screen share it. Every change goes through
 // `change`, which saves the whole session with the idempotent PUT once changes stop for `saveDelayMs`, one save at a
-// time, and at once when the page is hidden (the iPad locked, another app opened).
+// time, and at once when the page is hidden (the iPad locked, another app opened). While a session is in progress the
+// screen is kept on, and the rest timer belongs to it only.
 @Injectable({ providedIn: 'root' })
 export class LiveSession {
   private readonly api = inject(SessionApi);
   private readonly document = inject(DOCUMENT);
+  private readonly restTimer = inject(RestTimer);
+  private readonly wakeLock = inject(ScreenWakeLock);
 
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   // The save on its way, settled (never rejected) once it is answered.
@@ -35,6 +40,7 @@ export class LiveSession {
   readonly saveState = signal<SaveState>('saved');
 
   constructor() {
+    effect(() => this.wakeLock.keepAwake(this.session() !== null));
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'hidden') {
         this.saveNow();
@@ -50,6 +56,7 @@ export class LiveSession {
       this.start.set(session ? await this.api.getStart(session.routineId) : null);
       this.session.set(session);
       this.saveState.set('saved');
+      this.restTimer.keepOnlyFor(session?.id ?? null);
       this.loaded = true;
     }
     return this.session();
@@ -67,6 +74,7 @@ export class LiveSession {
       this.start.set(start);
       this.session.set(saved);
       this.saveState.set('saved');
+      this.restTimer.keepOnlyFor(saved.id);
       this.loaded = true;
       return true;
     } catch (error) {
@@ -106,6 +114,7 @@ export class LiveSession {
     this.session.set(null);
     this.start.set(null);
     this.saveState.set('saved');
+    this.restTimer.keepOnlyFor(null);
     return true;
   }
 

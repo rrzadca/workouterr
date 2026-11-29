@@ -1,0 +1,22 @@
+<div
+  *transloco="let t"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="rest-end-cue-title"
+  class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-brand-navy p-8 text-center text-text-on-accent"
+>
+  <rad-icon name="timer" class="text-highlight [--rad-icon-size:64px]" />
+  <h2 id="rest-end-cue-title" class="font-display text-display-1 tracking-display uppercase">
+    {{ t('session.rest.over') }}
+  </h2>
+  @if (nextSet(); as nextSet) {
+    <p class="text-title-3 font-medium text-text-on-accent/75">{{ nextSet }}</p>
+  }
+  <rad-button class="mt-2" variant="highlight" size="xl" icon="play">
+    {{ t('session.rest.next') }}
+  </rad-button>
+  <p class="flex items-center gap-1.5 text-label text-text-on-accent/55">
+    <rad-icon [name]="soundOn() ? 'volume-2' : 'volume-x'" class="[--rad-icon-size:14px]" />
+    {{ t(soundOn() ? 'session.rest.soundOn' : 'session.rest.soundOff') }}
+  </p>
+</div>

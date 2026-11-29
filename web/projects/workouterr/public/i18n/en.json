@@ -271,6 +271,19 @@
       "retry": "Try again",
       "conflict": "Changed on another device. Reload the page to see it.",
       "discarded": "Discarded on another device."
+    },
+    "screenStaysOn": "Screen stays on",
+    "rest": {
+      "title": "Rest",
+      "less": "−{{seconds}} s",
+      "more": "+{{seconds}} s",
+      "skip": "Skip",
+      "startsAfterLog": "The rest starts by itself when you log a set.",
+      "over": "Rest over",
+      "nextSet": "Set {{number}} · {{exercise}} · {{values}}",
+      "next": "Next",
+      "soundOn": "Sound on · change it in settings",
+      "soundOff": "Sound off · change it in settings"
     }
   }
 }

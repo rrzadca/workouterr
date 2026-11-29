@@ -110,6 +110,14 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
+  `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
+  `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
+  return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;
+  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndCue` covers the page at zero, and `RestSound` beeps (Web
+  Audio, unlocked by the logging tap, as Safari requires) when the account's `restTimerSound` is on. `LiveSession`
+  drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
+  again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
+  `ThemeService`.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice

@@ -262,7 +262,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Design: `docs/design/screens/StartScreen.jsx`, `SessionScreen.jsx`, `SessionExercise.jsx`, `kit.jsx`
   (SetLine, MetricSteppers, PrevStrip).
   Done when: you can log a whole routine on an iPad-sized viewport, each prefilled set in one or two taps.
-- [ ] **33. Rest timer and wake lock.** Timer service storing its end time; full-screen cue and sound (setting
+- [x] **33. Rest timer and wake lock.** Timer service storing its end time; full-screen cue and sound (setting
   respected); Screen Wake Lock during a session. Unit tests with fake timers.
   Scope: Session tracking → Rest timer.
   Design: `docs/design/components/workout/RestTimer.js`, the cue overlay in `screens/SessionScreen.jsx`; add +15 s /

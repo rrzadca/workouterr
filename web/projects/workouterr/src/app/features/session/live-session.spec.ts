@@ -63,6 +63,11 @@ describe('LiveSession', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     liveSession = TestBed.inject(LiveSession);
     http = TestBed.inject(HttpTestingController);
