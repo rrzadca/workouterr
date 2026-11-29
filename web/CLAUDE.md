@@ -5,20 +5,27 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document. Later projects
   (`domain`) sit beside them. Generic UI components come from radinf-ui (below), not from a project here.
+- The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
+  code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
+  area, with its components, dialogs, API calls and the service it owns (`exercises`, `settings`, `login`, `home`,
+  `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `new-version-dialog`).
+  `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
+  `features/`.
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
   TypeScript types in `projects/api-client/src/index.ts`, never edited by hand. The app imports it as
   `@workouterr/api-client` (a `tsconfig.json` path to its source, so it builds with the app). A schema per component (`HealthResponse`)
   and per operation response (`GetHealthResponse`); calls pass the response schema to `httpResource` as
   `parse: GetHealthResponse.parse`, so a body the contract does not allow becomes the resource's error.
 - Every `/api` request carries the build version (`package.json` `version`) in the client version header
-  (`src/app/api/client-version.ts`); the header name is checked against the contract's operation header schemas.
-  A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
+  (`src/app/core/api/client-version.ts`); the header name is checked against the contract's operation header
+  schemas. A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
   "new version" dialog whose only action is a reload.
-- Auth (`src/app/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until it
-  answers) and logs in and out; `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged out:
-  when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any call not marked `handlesUnauthorized`
-  ends the login and shows the login page. Pages after login are children of the `Shell` route (sidebar layout);
-  every page is lazy-loaded (`loadComponent`).
+- Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
+  it answers) and logs in and out; `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
+  out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
+  call not marked `handlesUnauthorized` ends the login and shows the login page. Pages after login are children of
+  the `Shell` route (sidebar layout); every page is lazy-loaded (`loadComponent`).
 - Forms are Signal Forms (`@angular/forms/signals`): `form(model, (path) => validateStandardSchema(path, SomeBody))`
   with the generated zod schema, so the API's limits are the form's; `[formRoot]` on the `<form>`, `[formField]` on
   each control. radinf-ui's controls are Signal Forms controls (`FormValueControl`), so
@@ -26,10 +33,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `label` and `error` it links to the input. The field shows any `error` it is given, so the page passes
   the translated message only once the field is touched and invalid (a `computed` per field, as in `login.ts`).
   Text inputs are `size="lg"`: 17 px text, below 16 px Safari zooms into a focused input.
-- Uncaught errors: `ClientErrorHandler` (`src/app/diagnostics/`) replaces Angular's `ErrorHandler`. It still writes
-  each error to the console and sends its message, stack and page path to `POST /api/client-errors` (at most 10 per
-  page load; failed API calls are left to the API's own log). Never put typed-in values in an error's message: the
-  API removes only email addresses from it.
+- Uncaught errors: `ClientErrorHandler` (`src/app/core/diagnostics/`) replaces Angular's `ErrorHandler`. It still
+  writes each error to the console and sends its message, stack and page path to `POST /api/client-errors` (at most
+  10 per page load; failed API calls are left to the API's own log). Never put typed-in values in an error's
+  message: the API removes only email addresses from it.
 - Calls to the API use relative `/api/...` URLs: `ng serve` proxies them to the API (`proxy.conf.json`), Caddy does the
   same in production, so the app and the API always share one origin.
 - Formatting is Prettier's alone (`.prettierrc`, Angular parser for `.html`); ESLint checks code, with
@@ -45,9 +52,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   Workout-specific components (rest timer, set steppers) live in the app, beside the screens that use them, built
   from their file in `docs/design/components/` with Tailwind and the design tokens. Dialogs open from code:
   `inject(RadDialog).open(SomeDialog, { … })`, with an `<h2 radDialogTitle>` and a `<rad-dialog-footer>` in the
-  content (see `new-version-dialog/`). Edit forms (create or change a record) always open in a dialog over the list,
-  never beside it or on a page of their own; the dialog closes with what the API answered, and the page updates
-  its list from that.
+  content (see `layout/new-version-dialog/`). Edit forms (create or change a record) always open in a dialog over
+  the list, never beside it or on a page of their own; the dialog closes with what the API answered, and the page
+  updates its list from that.
 - Icons: Lucide drawings as path data in `src/app/shared/icons.ts`, registered with `provideRadIcons` and shown with
   `<rad-icon name="…">` or a component's `icon` input; add one there when a screen needs it (the file says how).
 - Global styles live in the app: `projects/workouterr/src/styles/global.css` (Tailwind, fonts, radinf-ui's
@@ -60,19 +67,19 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `--rad-*` tokens: `styles/rad-theme.css` points them at ours (colours on every themed element, sizes and type on
   `:root`), loaded after radinf-ui's stylesheet so it wins. Never style its components' inner markup. A feature it
   lacks becomes an issue in `rrzadca/radinf-ui`.
-- Account settings (`src/app/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings` (an
-  `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
+- Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
+  (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
   settings the API answers with. The sidebar's name and the settings page read it.
-- Exercises (`src/app/exercises/`): the page loads every exercise of the view (active or archived) once and filters by
-  name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New exercise", and
-  `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a step) is checked
-  with the request field's zod schema through a string schema (`sentAs` in `exercise-editor-dialog.ts`), because
-  Signal Forms needs a schema of the field's own type. `shared/utils/format.ts` writes and reads decimals and
-  durations; `api/request-error.ts` turns a failed request into the `unreachable` / `serverError` message every page
-  shows. Stand-ins wait on radinf-ui: segmented control (#40),
-  toggle chips (#41), selectable table rows (#42).
-- Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/theme.ts`) when the app starts,
-  from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
+- Exercises (`src/app/features/exercises/`): the page loads every exercise of the view (active or archived) once and
+  filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
+  exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
+  step) is checked with the request field's zod schema through a string schema (`sentAs` in
+  `exercise-editor-dialog.ts`), because Signal Forms needs a schema of the field's own type.
+  `shared/utils/format.ts` writes and reads decimals and durations; `core/api/request-error.ts` turns a failed
+  request into the `unreachable` / `serverError` message every page shows. Stand-ins wait on radinf-ui: segmented
+  control (#40), toggle chips (#41), selectable table rows (#42).
+- Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
+  app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice
   on the account. `dark:` utilities follow the attribute; nothing outside Angular touches the theme. Critical-CSS
   inlining is off in production: it leaves the `[data-theme='dark']` rules out of the inlined CSS.

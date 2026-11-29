@@ -8,10 +8,10 @@ import type { SettingsResponse } from '@workouterr/api-client';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import english from '../../../public/i18n/en.json';
-import { AuthService } from '../auth/auth';
-import { appIcons } from '../shared/icons';
-import { ThemeService } from '../theme';
+import english from '../../../../public/i18n/en.json';
+import { AuthService } from '../../core/auth/auth';
+import { appIcons } from '../../shared/icons';
+import { ThemeService } from '../../core/theme/theme';
 import { Shell } from './shell';
 
 @Component({ template: '' })

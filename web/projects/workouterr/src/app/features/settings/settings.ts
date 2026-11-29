@@ -9,7 +9,7 @@ import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workouterr/api-client';
-import { requestErrorKind } from '../api/request-error';
+import { requestErrorKind } from '../../core/api/request-error';
 import { AccountSettingsService } from './account-settings';
 
 // The account's settings. So far the profile (display name) and the preferences (rest-timer sound); email, password,

@@ -13,8 +13,8 @@ import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-inp
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
 import type { ExerciseResponse } from '@workouterr/api-client';
-import english from '../../../public/i18n/en.json';
-import { appIcons } from '../shared/icons';
+import english from '../../../../public/i18n/en.json';
+import { appIcons } from '../../shared/icons';
 import { Exercises } from './exercises';
 
 const benchPress: ExerciseResponse = {

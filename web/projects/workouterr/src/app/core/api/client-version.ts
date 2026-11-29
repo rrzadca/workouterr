@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpStatusCode } from '@angular/c
 import { inject, Injectable, signal } from '@angular/core';
 import { GetHealthHeader } from '@workouterr/api-client';
 import { catchError, throwError } from 'rxjs';
-import { version } from '../../../../../package.json';
+import { version } from '../../../../../../package.json';
 
 // The header every operation declares in the OpenAPI document; the build fails if the contract renames it.
 export const clientVersionHeader = GetHealthHeader.keyof().enum['X-Client-Version'];

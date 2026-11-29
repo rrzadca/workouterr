@@ -9,8 +9,8 @@ import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import english from '../../../public/i18n/en.json';
-import { appIcons } from '../shared/icons';
+import english from '../../../../public/i18n/en.json';
+import { appIcons } from '../../shared/icons';
 import { Login } from './login';
 
 @Component({ template: '' })
