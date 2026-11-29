@@ -256,7 +256,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   (sets, note, date) using the domain rules.
   Scope: Session tracking → Prefill, previous numbers.
   Done when: API tests show the target follows the last mark of the same routine entry.
-- [ ] **32. Live session screen.** Pick a routine, exercise cards with target and previous numbers, prefilled sets,
+- [x] **32. Live session screen.** Pick a routine, exercise cards with target and previous numbers, prefilled sets,
   one-tap logging, +/- by step, target change updates unlogged sets, debounced save.
   Scope: Session tracking; Success criteria → Logging is fast.
   Design: `docs/design/screens/StartScreen.jsx`, `SessionScreen.jsx`, `SessionExercise.jsx`, `kit.jsx`

@@ -1,0 +1,204 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
+import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
+import english from '../../../../public/i18n/en.json';
+import { appIcons } from '../../shared/icons';
+import { LiveSession } from './live-session';
+import { Session } from './session';
+import { startSession } from './session-changes';
+
+const benchPress: ExerciseResponse = {
+  id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a01',
+  name: 'Bench press',
+  description: null,
+  metrics: 'WEIGHT_REPS',
+  weightStep: 2.5,
+  timeStepSeconds: null,
+  perSide: false,
+  muscleGroups: ['CHEST'],
+  isArchived: false,
+};
+const plank: ExerciseResponse = {
+  id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a02',
+  name: 'Plank',
+  description: null,
+  metrics: 'TIME',
+  weightStep: null,
+  timeStepSeconds: 5,
+  perSide: false,
+  muscleGroups: ['CORE'],
+  isArchived: true,
+};
+
+const pushDay: SessionStartResponse = {
+  routineId: '7a1c2b3d-0000-4000-8000-000000000001',
+  routineName: 'Push day',
+  entries: [
+    {
+      routineEntryId: '7a1c2b3d-0000-4000-8000-0000000000e1',
+      exerciseId: benchPress.id,
+      exerciseName: benchPress.name,
+      metrics: 'WEIGHT_REPS',
+      sets: 3,
+      restSeconds: 120,
+      targetWeight: 40,
+      targetReps: 10,
+      targetTimeSeconds: null,
+      previous: {
+        sessionId: '00000000-0000-4000-8000-0000000000aa',
+        startedAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        routineName: 'Push day',
+        isFromThisEntry: true,
+        note: 'Elbows in',
+        sets: [
+          { weight: 37.5, reps: 10, timeSeconds: null },
+          { weight: 37.5, reps: 10, timeSeconds: null },
+          { weight: 37.5, reps: 9, timeSeconds: null },
+        ],
+      },
+    },
+    {
+      routineEntryId: '7a1c2b3d-0000-4000-8000-0000000000e2',
+      exerciseId: plank.id,
+      exerciseName: plank.name,
+      metrics: 'TIME',
+      sets: 2,
+      restSeconds: 60,
+      targetWeight: null,
+      targetReps: null,
+      targetTimeSeconds: null,
+      previous: null,
+    },
+  ],
+};
+
+describe('Session', () => {
+  let httpTesting: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: english },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRadIcons(appIcons)],
+    });
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpTesting.verify());
+
+  async function render() {
+    const inProgress = { ...startSession(pushDay, new Date().toISOString(), 'Europe/Warsaw'), version: 1 };
+    const fixture = TestBed.createComponent(Session);
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/sessions/in-progress').flush(inProgress);
+    await new Promise((resolve) => setTimeout(resolve));
+    httpTesting.expectOne(`/api/sessions/start/${pushDay.routineId}`).flush(pushDay);
+    httpTesting
+      .expectOne((request) => request.url === '/api/exercises' && request.params.get('archived') === 'false')
+      .flush([benchPress]);
+    httpTesting
+      .expectOne((request) => request.url === '/api/exercises' && request.params.get('archived') === 'true')
+      .flush([plank]);
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const card = (name: string) => element.querySelector<HTMLElement>(`article[aria-label="${name}"]`);
+    const text = (node: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    // The values shown in a card's stepper fields, in order (target first, then each set not logged).
+    const fieldValues = (name: string) =>
+      [...(card(name)?.querySelectorAll('input') ?? [])].map((input) => input.value);
+    const button = (ariaLabel: string, name: string) =>
+      loader.getHarness(RadButtonHarness.with({ ariaLabel, ancestor: `article[aria-label="${name}"]` }));
+    const lastSave = () => {
+      TestBed.inject(LiveSession).saveNow();
+      const save = httpTesting.expectOne((request) => request.method === 'PUT');
+      const body = save.request.body as SessionRequest;
+      save.flush({ ...inProgress, version: body.version + 1 });
+      return body;
+    };
+    return { fixture, element, card, text, fieldValues, button, lastSave };
+  }
+
+  it('shows each exercise with its target, previous numbers and prefilled sets', async () => {
+    const { card, text, fieldValues } = await render();
+
+    const bench = text(card('Bench press'));
+    expect(bench).toContain('Target: 3 × 10 @ 40 kg');
+    expect(bench).toContain('Previously · 6 days ago');
+    expect(bench).toContain('10 · 10 · 9 @ 37.5 kg');
+    expect(bench).toContain('“Elbows in”');
+    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '10']);
+
+    // An archived exercise still shows; no history: no target and empty sets, to set once.
+    expect(text(card('Plank'))).toContain('No history yet');
+    expect(text(card('Plank'))).toContain('Target: not set yet');
+    expect(fieldValues('Plank')).toEqual(['', '', '']);
+  });
+
+  it("can't log a set without history until the target is entered, which every set copies", async () => {
+    const { fixture, card, text, fieldValues, button, lastSave } = await render();
+    expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(true);
+    expect(await (await button('Less: Target, time', 'Plank')).isDisabled()).toBe(true);
+
+    // + from empty starts at one step.
+    await (await button('More: Target, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Plank')).toEqual(['5 s', '5 s', '5 s']);
+    expect(text(card('Plank'))).toContain('Target: 2 × 5 s');
+    expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(false);
+    const saved = lastSave();
+    expect(saved.exercises[1].targetTimeSeconds).toBe(5);
+    expect(saved.exercises[1].sets.map((set) => set.timeSeconds)).toEqual([5, 5]);
+  });
+
+  it('logs a prefilled set with one tap and saves it', async () => {
+    const { fixture, card, text, button, lastSave } = await render();
+
+    await (await button('Log set 1', 'Bench press')).click();
+    await fixture.whenStable();
+
+    expect(text(card('Bench press'))).toContain('40 kg × 10');
+    expect(await (await button('Log set 2', 'Bench press')).getAriaLabel()).toBe('Log set 2');
+    const saved = lastSave();
+    expect(saved.version).toBe(1);
+    expect(saved.exercises[0].sets.map((set) => !!set.loggedAt)).toEqual([true, false, false]);
+  });
+
+  it('moves the sets not yet logged when the target changes, by the exercise step', async () => {
+    const { fixture, fieldValues, button, lastSave } = await render();
+    await (await button('Log set 1', 'Bench press')).click();
+
+    await (await button('More: Target, weight', 'Bench press')).click();
+    await fixture.whenStable();
+
+    // Target and the two sets left; the logged set keeps 40 kg.
+    expect(fieldValues('Bench press')).toEqual(['42.5', '10', '42.5', '10', '42.5', '10']);
+    const saved = lastSave();
+    expect(saved.exercises[0].targetWeight).toBe(42.5);
+    expect(saved.exercises[0].sets.map((set) => set.weight)).toEqual([40, 42.5, 42.5]);
+  });
+
+  it('changes a single set only', async () => {
+    const { fixture, fieldValues, button, lastSave } = await render();
+
+    await (await button('Less: Set 3, reps', 'Bench press')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '9']);
+    expect(lastSave().exercises[0].targetReps).toBe(10);
+  });
+});

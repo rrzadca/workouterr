@@ -16,7 +16,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
-  `home`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `new-version-dialog`,
   `discard-changes-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
@@ -96,6 +96,20 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
   schema) are app components. `shared/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax.
+- Live session (`src/app/features/session/`): `LiveSession` (root service) holds the session in progress as the API
+  answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
+  and the session page (`/session`). Every change goes through `change()`, with a pure function from
+  `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
+  the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
+  on the version the answer carried), and at once when the page is hidden. A 409 or 404 stops saving and says so
+  (the dialogs come with sync). Starting a session saves it at once; starting one while another is in progress asks
+  (`SessionInProgressDialog`, in `home`): back to it, or `discard()` it (DELETE on its version, after any save on its
+  way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
+  until the target is entered and copied to them.
+  `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
+  exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
+  `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
+  session's own time zone).
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice

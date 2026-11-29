@@ -22,6 +22,10 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./features/home/home').then((module) => module.Home) },
       {
+        path: 'session',
+        loadComponent: () => import('./features/session/session').then((module) => module.Session),
+      },
+      {
         path: 'exercises',
         loadComponent: () => import('./features/exercises/exercises').then((module) => module.Exercises),
       },

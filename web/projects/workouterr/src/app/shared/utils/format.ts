@@ -34,3 +34,26 @@ export function parseSeconds(text: string) {
   }
   return parseWholeNumber(trimmed);
 }
+
+// A typed weight: a decimal (point or comma) with at most 2 places, the API's limit; NaN for anything else, so a value
+// that would have to be rounded is never saved as something else.
+export function parseWeight(text: string) {
+  return /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? parseDecimal(text) : Number.NaN;
+}
+
+// How long ago a moment was, by calendar days: its date where it happened (its time zone) against today's date on this
+// device. "today", "yesterday" and "6 days ago" up to a week, then whole weeks ("last week", "3 weeks ago").
+export function formatDaysAgo(moment: string, timeZone: string, now: Date, language: string) {
+  const days = Math.round((localDay(now) - localDay(new Date(moment), timeZone)) / 86_400_000);
+  const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  return days < 7 ? relative.format(-Math.max(0, days), 'day') : relative.format(-Math.floor(days / 7), 'week');
+}
+
+// Midnight UTC of the moment's calendar date in the time zone (this device's when none is given), so two dates are a
+// whole number of days apart whatever the zones and daylight saving.
+function localDay(moment: Date, timeZone?: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric' })
+    .formatToParts(moment)
+    .reduce<Record<string, number>>((values, part) => ({ ...values, [part.type]: Number(part.value) }), {});
+  return Date.UTC(parts['year'], parts['month'] - 1, parts['day']);
+}

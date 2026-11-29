@@ -1,0 +1,68 @@
+import type { TrackedMetrics } from '@workouterr/api-client';
+import { formatDecimal, formatSeconds } from '../../shared/utils/format';
+import type { SetValues } from './session-changes';
+
+// How the session screen writes values (docs/design/screens/kit.jsx: fmtVal, fmtTarget, fmtLogged). The words come
+// from the caller's translations (`session.values.*`), the numbers in the language's format.
+export interface ValueFormat {
+  metrics: TrackedMetrics;
+  perSide: boolean;
+  language: string;
+  translate: (key: string, params: Record<string, unknown>) => string;
+}
+
+// One set: `40 kg × 10`, `12 reps`, `1:30`, each with `/side` for a per-side exercise.
+export function formatSet(values: SetValues, format: ValueFormat) {
+  switch (format.metrics) {
+    case 'WEIGHT_REPS':
+      return withSide(`${weight(values, format)} × ${values.reps ?? 0}`, format);
+    case 'REPS':
+      return format.translate(format.perSide ? 'session.values.repsPerSide' : 'session.values.reps', {
+        reps: values.reps ?? 0,
+      });
+    case 'TIME':
+      return withSide(formatSeconds(values.timeSeconds ?? 0), format);
+  }
+}
+
+// The target for a number of sets: `3 × 10 @ 40 kg`, `3 × 12`, `2 × 1:30`.
+export function formatTarget(setCount: number, target: SetValues, format: ValueFormat) {
+  switch (format.metrics) {
+    case 'WEIGHT_REPS':
+      return `${setCount} × ${withSide(String(target.reps ?? 0), format)} @ ${weight(target, format)}`;
+    case 'REPS':
+      return `${setCount} × ${withSide(String(target.reps ?? 0), format)}`;
+    case 'TIME':
+      return `${setCount} × ${withSide(formatSeconds(target.timeSeconds ?? 0), format)}`;
+  }
+}
+
+// Every set logged last time: `10 · 10 · 9 @ 40 kg` when the weight stayed the same, else each set's own
+// (`40 × 10 · 42.5 × 8 kg`).
+export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat) {
+  if (sets.length === 0) {
+    return '—';
+  }
+  switch (format.metrics) {
+    case 'WEIGHT_REPS': {
+      const sameWeight = sets.every((set) => set.weight === sets[0].weight);
+      if (sameWeight) {
+        return `${withSide(sets.map((set) => set.reps ?? 0).join(' · '), format)} @ ${weight(sets[0], format)}`;
+      }
+      const each = sets.map((set) => `${formatDecimal(set.weight ?? 0, format.language)} × ${set.reps ?? 0}`);
+      return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
+    }
+    case 'REPS':
+      return withSide(sets.map((set) => set.reps ?? 0).join(' · '), format);
+    case 'TIME':
+      return withSide(sets.map((set) => formatSeconds(set.timeSeconds ?? 0)).join(' · '), format);
+  }
+}
+
+function weight(values: SetValues, format: ValueFormat) {
+  return format.translate('session.values.weight', { value: formatDecimal(values.weight ?? 0, format.language) });
+}
+
+function withSide(text: string, format: ValueFormat) {
+  return format.perSide ? format.translate('session.values.perSide', { value: text }) : text;
+}
