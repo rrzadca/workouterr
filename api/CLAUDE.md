@@ -8,7 +8,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json`
   (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
   folders.
-- `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references.
+- `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
+  `ProgressionRules.Apply` (target + mark + strategy → next target).
+- Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
+  `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
+  and a theory takes each case's description as its row, so every case is its own test.
 - `tests/`: xUnit v3 on Microsoft.Testing.Platform (opted into in `global.json`). API tests share one `ApiFactory`
   (assembly fixture): the API in memory against a Testcontainers PostgreSQL with the migrations applied.
 - Shared build settings (target framework, nullable, warnings as errors) live in `Directory.Build.props`; project
