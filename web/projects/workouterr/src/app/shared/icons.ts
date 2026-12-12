@@ -26,6 +26,8 @@ export const appIcons = {
     ],
   },
   'chevron-down': { paths: ['m6 9 6 6 6-6'] },
+  'chevron-left': { paths: ['m15 18-6-6 6-6'] },
+  'chevron-right': { paths: ['m9 18 6-6-6-6'] },
   'chevron-up': { paths: ['m18 15-6-6-6 6'] },
   circle: { paths: ['M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0'] },
   'circle-alert': { paths: ['M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0', 'M12 8L12 12', 'M12 16L12.01 16'] },

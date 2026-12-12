@@ -5,6 +5,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
+import { RadFormInputSelect } from '@rrzadca/radinf-ui/form-inputs/form-input-select';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
@@ -28,15 +29,29 @@ import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-ch
 import { SessionExercise } from './session-exercise';
 import { formatClock, formatSet } from './session-format';
 
-// The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): a card per exercise,
-// in the session's order, and beside them how far each one is. The session comes from `LiveSession` (just started,
-// or the one in progress after a reload); without one the start page shows instead. Every exercise is loaded,
-// archived ones included, for each one's metrics and steps. The rest timer sits above the progress list (above the
-// cards on a narrow screen, where the list is left out), and its cue covers the page when a rest ends. The header
+// The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
+// time, and beside it how far each one is. The card shown is the opened one: on load the exercise holding the next set
+// to log, then whichever the user opens from the exercise list (a tappable list beside the card on a wide screen, a
+// select above it on a narrow one) or with previous / next. It is kept by position, since a swap gives the exercise a
+// new ID in the same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it
+// names, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
+// progress after a reload); without one the start page shows instead. Every exercise is loaded, archived ones
+// included, for each one's metrics and steps. The rest timer sits above the progress list (above the card on a
+// narrow screen), and its cue covers the page when a rest ends. The header
 // shows the elapsed time and the way out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up
 // by itself when the session looks forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
-  imports: [RadBadge, RadButton, RadIcon, RadSpinner, RestEndCue, RestTimerCard, SessionExercise, TranslocoDirective],
+  imports: [
+    RadBadge,
+    RadButton,
+    RadFormInputSelect,
+    RadIcon,
+    RadSpinner,
+    RestEndCue,
+    RestTimerCard,
+    SessionExercise,
+    TranslocoDirective,
+  ],
   selector: 'app-session',
   templateUrl: './session.html',
 })
@@ -80,6 +95,30 @@ export class Session {
     const session = this.session();
     return session ? nextSet(session) : null;
   });
+  // The position of the exercise holding the next set to log; the last exercise once every set is logged.
+  private readonly nextIndex = computed(() => {
+    const exercises = this.session()?.exercises ?? [];
+    const index = exercises.findIndex((exercise) => exercise.id === this.next()?.exerciseId);
+    return index >= 0 ? index : exercises.length - 1;
+  });
+  // The opened exercise's position; null until the session loads (it then opens the exercise of the next set).
+  private readonly openedIndex = signal<number | null>(null);
+  // Within the session even after the exercise there was removed: the one after it, or the new last one.
+  protected readonly shownIndex = computed(() => {
+    const count = this.session()?.exercises.length ?? 0;
+    return count === 0 ? null : Math.min(this.openedIndex() ?? this.nextIndex(), count - 1);
+  });
+  protected readonly shown = computed(() => {
+    const index = this.shownIndex();
+    return index === null ? null : (this.session()?.exercises[index] ?? null);
+  });
+  // The narrow screen's exercise list: `2. Bench press · 1/3`, or a dash for a skipped one.
+  protected readonly exerciseOptions = computed(() =>
+    (this.session()?.exercises ?? []).map((exercise, index) => ({
+      value: index,
+      label: `${index + 1}. ${exercise.exerciseName} · ${this.progressOf(exercise)}`,
+    })),
+  );
   // What the rest's end cue says comes next: `Set 2 · Bench press · 40 kg × 10`.
   protected readonly nextSetSummary = computed(() => {
     const next = this.next();
@@ -128,6 +167,33 @@ export class Session {
     return loggedSetCount([exercise]);
   }
 
+  // `1/3` logged, or a dash for a skipped exercise.
+  protected progressOf(exercise: SessionExerciseResponse) {
+    return isSkipped(exercise) ? '—' : `${loggedSetCount([exercise])}/${exercise.sets.length}`;
+  }
+
+  protected open(index: number | null) {
+    const count = this.session()?.exercises.length ?? 0;
+    if (index !== null && index >= 0 && index < count) {
+      this.openedIndex.set(index);
+    }
+  }
+
+  protected openBy(step: -1 | 1) {
+    const index = this.shownIndex();
+    if (index !== null) {
+      this.open(index + step);
+    }
+  }
+
+  // Closing the cue goes on to the set it named.
+  protected dismissCue() {
+    this.restTimer.dismissCue();
+    if (this.next()) {
+      this.open(this.nextIndex());
+    }
+  }
+
   protected skipped(exercise: SessionExerciseResponse) {
     return isSkipped(exercise);
   }
@@ -157,7 +223,10 @@ export class Session {
   protected async addExercise() {
     const picked = await this.pick('session.addExerciseTitle', 'session.addExerciseSubtitle');
     if (picked) {
-      await this.tryChange(() => this.liveSession.addExtra(picked));
+      await this.tryChange(async () => {
+        await this.liveSession.addExtra(picked);
+        this.open((this.session()?.exercises.length ?? 0) - 1);
+      });
     }
   }
 
@@ -232,6 +301,7 @@ export class Session {
         return;
       }
       this.sessionLoad.set('loaded');
+      this.openedIndex.set(this.nextIndex());
       const forgottenSince = this.liveSession.forgottenSince();
       if (forgottenSince) {
         await this.finish(forgottenSince);

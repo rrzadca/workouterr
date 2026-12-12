@@ -182,7 +182,8 @@ Public product, free to use. Anyone can register.
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
   set is logged it is the last exercise. The user can open any other exercise (to fix a logged set, or to skip or
   swap a later one) from the exercise list (the sidebar in landscape, a compact list in portrait) or with the
-  previous / next buttons on the card. Logging a set keeps the opened exercise on screen
+  previous / next buttons above the card. Logging a set keeps the opened exercise on screen; "Next" on the rest's end
+  cue opens the exercise of the set it names, and an added extra exercise opens at once
 - **Target** per exercise in a session: one set of values (weight + reps, reps, or time) shown on the exercise
   card, e.g. "Target: 3 × 10 @ 40 kg". All sets start from the target; logged sets are the actual values
 - Prefill:
