@@ -31,9 +31,8 @@ test('a finished session progresses the target of the next one', async ({ page, 
   // Every set met the target, so increase is pre-selected.
   await expect(card.getByRole('radio', { name: 'Increase' })).toBeChecked();
 
-  // The next exercise opens from the exercise list (a select at this width); Bench press stays until then.
-  await page.getByRole('combobox', { name: 'Open exercise' }).click();
-  await page.getByRole('option', { name: '2. Push-up · 0/1' }).click();
+  // The next exercise opens from the exercise list; Bench press stays until then.
+  await openFromExerciseList(page, 'Push-up', '2. Push-up · 0/1');
   await expect(card).toBeHidden();
   const pushUpCard = page.getByRole('article', { name: 'Push-up' });
   await typeInto(pushUpCard.getByRole('textbox', { name: 'Target, reps', exact: true }), '12');
@@ -59,6 +58,18 @@ test('a finished session progresses the target of the next one', async ({ page, 
 async function startRoutine(page: Page, name: string) {
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Start' }).click();
   await expect(page).toHaveURL(/\/session$/);
+}
+
+// The exercise list is a sidebar of rows in landscape and a select in portrait (the option shows the position and
+// the sets logged).
+async function openFromExerciseList(page: Page, name: string, option: string) {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width > viewport.height) {
+    await page.getByRole('region', { name: 'Exercises' }).getByRole('button', { name }).click();
+  } else {
+    await page.getByRole('combobox', { name: 'Open exercise' }).click();
+    await page.getByRole('option', { name: option }).click();
+  }
 }
 
 // The steppers read a typed value on Enter or when the field loses focus.

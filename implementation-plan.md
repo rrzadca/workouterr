@@ -285,7 +285,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
 
 ### Session changes from the first test run
 
-- [ ] **35a. One exercise at a time.** The session screen shows only the current exercise's card; the exercise list
+- [x] **35a. One exercise at a time.** The session screen shows only the current exercise's card; the exercise list
   becomes tappable (sidebar in landscape, a compact list in portrait), with previous / next buttons above the card.
   The end-to-end test moves between exercises the new way.
   Scope: Session tracking (one exercise at a time).

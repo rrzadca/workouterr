@@ -53,7 +53,7 @@
       <rad-button icon="refresh-cw" (click)="retry()">{{ t('session.tryAgain') }}</rad-button>
     </div>
   } @else if (loaded() && session(); as session) {
-    <div class="grid items-start gap-4 p-gutter-screen lg:grid-cols-[minmax(0,1fr)_288px]">
+    <div class="grid items-start gap-4 p-gutter-screen landscape:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
@@ -68,14 +68,14 @@
             (click)="openBy(-1)"
           />
           <rad-form-input-select
-            class="min-w-0 flex-1 lg:hidden"
+            class="min-w-0 flex-1 landscape:hidden"
             size="lg"
             [ariaLabel]="t('session.openExercise')"
             [options]="exerciseOptions()"
             [value]="shownPosition"
             (valueChange)="open($event)"
           />
-          <span class="flex-1 text-center text-label text-text-muted max-lg:hidden">
+          <span class="flex-1 text-center text-label text-text-muted portrait:hidden">
             {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
           </span>
           <rad-button
@@ -104,10 +104,10 @@
         </rad-button>
       </div>
 
-      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 max-lg:order-first lg:top-4">
+      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 portrait:order-first landscape:top-4">
         <app-rest-timer-card />
         <section
-          class="rounded-xl border max-lg:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
+          class="rounded-xl border portrait:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
           [attr.aria-label]="t('session.exercises')"
         >
           <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">

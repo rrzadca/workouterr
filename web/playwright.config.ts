@@ -25,10 +25,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    // The gym's device, Safari's engine on an iPad, held both ways: the session screen lays out by orientation.
     {
-      // The gym's device: Safari's engine on an iPad held in landscape, with the sidebar layout.
-      name: 'ipad',
+      // Landscape: the exercise list is a sidebar beside the card.
+      name: 'ipad-landscape',
       use: { ...devices['iPad (gen 11) landscape'] },
+    },
+    {
+      // Portrait: the exercise list is a select above the card.
+      name: 'ipad-portrait',
+      use: { ...devices['iPad (gen 11)'] },
     },
   ],
   webServer: [

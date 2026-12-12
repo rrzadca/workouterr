@@ -122,8 +122,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`).
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
   exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
-  (sidebar rows from `lg`, a `rad-form-input-select` below it), previous / next, the rest cue's "Next" and an added
-  extra exercise; logging never moves it.
+  (sidebar rows in landscape, a `rad-form-input-select` in portrait: Tailwind's `landscape:` / `portrait:` variants,
+  not a width breakpoint), previous / next, the rest cue's "Next" and an added extra exercise; logging never moves
+  it.
   `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
   `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
   return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;
@@ -141,7 +142,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `provideHttpClientTesting`. Specs drive radinf-ui's components through its component harnesses, from each
   family's `testing` entry point (`@rrzadca/radinf-ui/button/testing`) on `TestbedHarnessEnvironment`; dialogs
   render outside the component, so find them with `documentRootLoader(fixture)`.
-- End-to-end tests (`e2e/`, Playwright on WebKit with an iPad landscape viewport, 944 px wide: below `lg`, so narrow-screen layouts): `scripts/e2e.sh` starts an empty
+- End-to-end tests (`e2e/`, Playwright on WebKit, every test on an iPad viewport in landscape and in portrait: the
+  `ipad-landscape` and `ipad-portrait` projects): `scripts/e2e.sh` starts an empty
   PostgreSQL of their own (`../deploy/compose.e2e.yaml`, port 5433, in memory, removed afterwards), builds the API
   and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
   certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI

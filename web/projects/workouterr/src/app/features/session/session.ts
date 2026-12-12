@@ -31,13 +31,13 @@ import { formatClock, formatSet } from './session-format';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
 // time, and beside it how far each one is. The card shown is the opened one: on load the exercise holding the next set
-// to log, then whichever the user opens from the exercise list (a tappable list beside the card on a wide screen, a
-// select above it on a narrow one) or with previous / next. It is kept by position, since a swap gives the exercise a
+// to log, then whichever the user opens from the exercise list (a tappable list beside the card in landscape, a
+// select above it in portrait) or with previous / next. It is kept by position, since a swap gives the exercise a
 // new ID in the same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it
 // names, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
 // progress after a reload); without one the start page shows instead. Every exercise is loaded, archived ones
-// included, for each one's metrics and steps. The rest timer sits above the progress list (above the card on a
-// narrow screen), and its cue covers the page when a rest ends. The header
+// included, for each one's metrics and steps. The rest timer sits above the progress list (above the card in
+// portrait), and its cue covers the page when a rest ends. The header
 // shows the elapsed time and the way out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up
 // by itself when the session looks forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
@@ -112,7 +112,7 @@ export class Session {
     const index = this.shownIndex();
     return index === null ? null : (this.session()?.exercises[index] ?? null);
   });
-  // The narrow screen's exercise list: `2. Bench press · 1/3`, or a dash for a skipped one.
+  // The exercise list in portrait: `2. Bench press · 1/3`, or a dash for a skipped one.
   protected readonly exerciseOptions = computed(() =>
     (this.session()?.exercises ?? []).map((exercise, index) => ({
       value: index,
