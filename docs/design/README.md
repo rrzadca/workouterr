@@ -29,7 +29,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.
 - **Changed:** the rest timer gets +15 s / −15 s next to skip; registration's name field is an optional display
-  name.
+  name; the live session shows one exercise card at a time (the exercise list switches between them), and an
+  exercise's note and mark move from its card into a dialog that opens after its last set.
 - **Not in the mockups** (designed from the existing components when built): forgotten-session prompt, 409 conflict
   dialog, offline badge, sign-in-again overlay, "new version" prompt, invite registration, "check your inbox",
   email verification and password reset screens, plan archive, editing marks and times in history, legal pages.

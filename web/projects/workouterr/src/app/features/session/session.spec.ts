@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
@@ -129,6 +130,13 @@ describe('Session', () => {
       [...(card(name)?.querySelectorAll('app-stepper input') ?? [])].map((input) => (input as HTMLInputElement).value);
     const button = (ariaLabel: string, name: string) =>
       loader.getHarness(RadButtonHarness.with({ ariaLabel, ancestor: `article[aria-label="${name}"]` }));
+    // A tap on an exercise in the list beside the card.
+    const openFromList = async (name: string) => {
+      const rows = element.querySelectorAll<HTMLButtonElement>('section[aria-label="Exercises"] li button');
+      [...rows].find((row) => text(row).includes(name))?.click();
+      await fixture.whenStable();
+    };
+    const navigation = (ariaLabel: string) => loader.getHarness(RadButtonHarness.with({ ariaLabel }));
     const lastSave = () => {
       TestBed.inject(LiveSession).saveNow();
       const save = httpTesting.expectOne((request) => request.method === 'PUT');
@@ -136,11 +144,12 @@ describe('Session', () => {
       save.flush({ ...inProgress, version: body.version + 1 });
       return body;
     };
-    return { fixture, element, card, text, fieldValues, button, lastSave };
+    return { fixture, element, loader, card, text, fieldValues, button, openFromList, navigation, lastSave };
   }
 
-  it('shows each exercise with its target, previous numbers and prefilled sets', async () => {
-    const { card, text, fieldValues } = await render();
+  it('shows each exercise with its target, previous numbers and prefilled sets, one at a time', async () => {
+    const { card, text, fieldValues, openFromList } = await render();
+    expect(card('Plank')).toBeNull();
 
     const bench = text(card('Bench press'));
     expect(bench).toContain('Target: 3 × 10 @ 40 kg');
@@ -150,13 +159,16 @@ describe('Session', () => {
     expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '10']);
 
     // An archived exercise still shows; no history: no target and empty sets, to set once.
+    await openFromList('Plank');
+    expect(card('Bench press')).toBeNull();
     expect(text(card('Plank'))).toContain('No history yet');
     expect(text(card('Plank'))).toContain('Target: not set yet');
     expect(fieldValues('Plank')).toEqual(['', '', '']);
   });
 
   it("can't log a set without history until the target is entered, which every set copies", async () => {
-    const { fixture, card, text, fieldValues, button, lastSave } = await render();
+    const { fixture, card, text, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
     expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(true);
     expect(await (await button('Less: Target, time', 'Plank')).isDisabled()).toBe(true);
 
@@ -236,5 +248,44 @@ describe('Session', () => {
 
     expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '9']);
     expect(lastSave().exercises[0].targetReps).toBe(10);
+  });
+
+  it('opens the exercise of the next set, then moves with previous / next and the select', async () => {
+    const { fixture, element, loader, card, text, navigation } = await render();
+    expect(card('Bench press')).not.toBeNull();
+    expect(element.querySelector('[aria-current="true"]')?.textContent).toContain('Bench press');
+    expect(await (await navigation('Previous exercise')).isDisabled()).toBe(true);
+
+    await (await navigation('Next exercise')).click();
+    await fixture.whenStable();
+    expect(card('Plank')).not.toBeNull();
+    expect(text(element)).toContain('Exercise 2 of 2');
+    expect(await (await navigation('Next exercise')).isDisabled()).toBe(true);
+
+    const select = await loader.getHarness(RadFormInputSelectHarness);
+    expect(await select.getValueText()).toBe('2. Plank · 0/2');
+    await select.selectOption({ text: '1. Bench press · 0/3' });
+    await fixture.whenStable();
+    expect(card('Bench press')).not.toBeNull();
+    expect(card('Plank')).toBeNull();
+    // Opening an exercise changes nothing in the session: there is nothing to save.
+    TestBed.inject(LiveSession).saveNow();
+    httpTesting.expectNone((request) => request.method === 'PUT');
+  });
+
+  it("keeps the exercise after its last set, and the rest's cue opens the one of the next set", async () => {
+    const { fixture, loader, card, button, lastSave } = await render();
+    for (const number of [1, 2, 3]) {
+      await (await button(`Log set ${number}`, 'Bench press')).click();
+    }
+    await fixture.whenStable();
+    expect(card('Bench press')).not.toBeNull();
+
+    TestBed.inject(RestTimer).adjust(-120);
+    await fixture.whenStable();
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
+    await fixture.whenStable();
+    expect(card('Plank')).not.toBeNull();
+    lastSave();
   });
 });

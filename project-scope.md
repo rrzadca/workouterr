@@ -178,6 +178,12 @@ Public product, free to use. Anyone can register.
 - Start a session from a routine. The active training plan suggests the next routine in the rotation, but the user
   can pick any routine; the rotation continues from the routine actually done
 - Log set by set, using the metrics defined on each exercise
+- **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
+  the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
+  set is logged it is the last exercise. The user can open any other exercise (to fix a logged set, or to skip or
+  swap a later one) from the exercise list (the sidebar in landscape, a compact list in portrait) or with the
+  previous / next buttons above the card. Logging a set keeps the opened exercise on screen; "Next" on the rest's end
+  cue opens the exercise of the set it names, and an added extra exercise opens at once
 - **Target** per exercise in a session: one set of values (weight + reps, reps, or time) shown on the exercise
   card, e.g. "Target: 3 × 10 @ 40 kg". All sets start from the target; logged sets are the actual values
 - Prefill:
@@ -205,7 +211,7 @@ Public product, free to use. Anyone can register.
   - The screen is kept awake (Screen Wake Lock) while a session is in progress
   - Known limit: a regular browser tab on iPad gets no notifications, so if the screen is locked by hand there
     is no alert when the rest ends
-- Per exercise in a session:
+- Per exercise in a session (set in the **note and mark dialog**, not on the card):
   - Free-text note
   - Mark for next session: **increase**, **decrease** or keep. Defaults to keep; the app pre-selects increase
     when all the routine's sets were logged and each met or beat the target on every metric (extra sets are
@@ -221,6 +227,11 @@ Public product, free to use. Anyone can register.
     exercise comes back as the session started it); an extra exercise can be removed. It starts with 3 sets
   - Skip, swap, undo swap and remove would throw logged sets away, so they are off while the exercise has one
     (undo those sets first)
+- The note and mark dialog opens when logging a set leaves the exercise with no set to log, whatever order the sets
+  were logged in. Swapped and extra exercises get the same dialog with the note only. Closing it opens the next
+  exercise with a set to log (the rest timer keeps running); with none left, the screen stays and the user
+  finishes the session. A "Note and mark" button on the card reopens the dialog at any time; undoing a set and
+  logging it again opens the dialog again
 - The mark follows pre-select (increase once each of the routine's sets met the target, else keep) until the user
   picks one. After a reload, a stored mark that differs from pre-select counts as picked
 - Swapped and extra exercises: prefilled from the last time that exercise was done in any session (else empty).

@@ -53,12 +53,40 @@
       <rad-button icon="refresh-cw" (click)="retry()">{{ t('session.tryAgain') }}</rad-button>
     </div>
   } @else if (loaded() && session(); as session) {
-    <div class="grid items-start gap-4 p-gutter-screen lg:grid-cols-[minmax(0,1fr)_288px]">
+    <div class="grid items-start gap-4 p-gutter-screen landscape:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
         }
-        @for (exercise of session.exercises; track exercise.id) {
+        @let shownPosition = shownIndex() ?? 0;
+        <nav class="flex items-center gap-2" [attr.aria-label]="t('session.exerciseNavigation')">
+          <rad-button
+            size="lg"
+            icon="chevron-left"
+            [ariaLabel]="t('session.previousExercise')"
+            [disabled]="shownPosition === 0"
+            (click)="openBy(-1)"
+          />
+          <rad-form-input-select
+            class="min-w-0 flex-1 landscape:hidden"
+            size="lg"
+            [ariaLabel]="t('session.openExercise')"
+            [options]="exerciseOptions()"
+            [value]="shownPosition"
+            (valueChange)="open($event)"
+          />
+          <span class="flex-1 text-center text-label text-text-muted portrait:hidden">
+            {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
+          </span>
+          <rad-button
+            size="lg"
+            icon="chevron-right"
+            [ariaLabel]="t('session.nextExercise')"
+            [disabled]="shownPosition === session.exercises.length - 1"
+            (click)="openBy(1)"
+          />
+        </nav>
+        @if (shown(); as exercise) {
           @if (exercises()?.get(exercise.exerciseId); as details) {
             <app-session-exercise
               [exercise]="exercise"
@@ -76,40 +104,48 @@
         </rad-button>
       </div>
 
-      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 max-lg:order-first lg:top-4">
+      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 portrait:order-first landscape:top-4">
         <app-rest-timer-card />
         <section
-          class="rounded-xl border max-lg:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
+          class="rounded-xl border portrait:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
           [attr.aria-label]="t('session.exercises')"
         >
           <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
             {{ t('session.exercises') }}
           </h2>
           <ul>
-            @for (exercise of session.exercises; track exercise.id) {
+            @for (exercise of session.exercises; track exercise.id; let index = $index) {
               @let logged = loggedCount(exercise);
               @let skippedOne = skipped(exercise);
               @let done = !skippedOne && logged === exercise.sets.length;
               @let active = next()?.exerciseId === exercise.id;
-              <li class="flex min-h-9 items-center gap-2 px-2">
-                <rad-icon
-                  [name]="skippedOne ? 'skip-forward' : done ? 'circle-check' : 'circle'"
-                  class="[--rad-icon-size:16px]"
-                  [class.text-status-success]="done"
-                  [class.text-accent]="active"
-                  [class.text-text-faint]="!done && !active"
-                />
-                <span
-                  class="min-w-0 flex-1 truncate"
-                  [class.font-semibold]="active"
-                  [class.text-text-default]="!skippedOne"
-                  [class.text-text-faint]="skippedOne"
+              @let opened = index === shownIndex();
+              <li>
+                <!-- A plain button: radinf-ui has no selectable list row yet (rrzadca/radinf-ui#42). -->
+                <button
+                  type="button"
+                  class="flex min-h-control-sm w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+                  [class.bg-accent-soft]="opened"
+                  [attr.aria-current]="opened ? 'true' : null"
+                  (click)="open(index)"
                 >
-                  {{ exercise.exerciseName }}
-                </span>
-                <span class="font-mono text-caption text-text-faint">
-                  {{ skippedOne ? '—' : logged + '/' + exercise.sets.length }}
-                </span>
+                  <rad-icon
+                    [name]="skippedOne ? 'skip-forward' : done ? 'circle-check' : 'circle'"
+                    class="[--rad-icon-size:16px]"
+                    [class.text-status-success]="done"
+                    [class.text-accent]="active"
+                    [class.text-text-faint]="!done && !active"
+                  />
+                  <span
+                    class="min-w-0 flex-1 truncate"
+                    [class.font-semibold]="active"
+                    [class.text-text-default]="!skippedOne"
+                    [class.text-text-faint]="skippedOne"
+                  >
+                    {{ exercise.exerciseName }}
+                  </span>
+                  <span class="font-mono text-caption text-text-faint">{{ progressOf(exercise) }}</span>
+                </button>
               </li>
             }
           </ul>
@@ -118,11 +154,7 @@
     </div>
 
     @if (restTimer.cueShown()) {
-      <app-rest-end-cue
-        [nextSet]="nextSetSummary()"
-        [soundOn]="restTimer.soundOn()"
-        (dismissed)="restTimer.dismissCue()"
-      />
+      <app-rest-end-cue [nextSet]="nextSetSummary()" [soundOn]="restTimer.soundOn()" (dismissed)="dismissCue()" />
     }
   } @else {
     <div class="flex justify-center p-gutter-section">
