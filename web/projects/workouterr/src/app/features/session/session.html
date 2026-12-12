@@ -93,9 +93,9 @@
               [details]="details"
               [entry]="exercise.routineEntryId ? entries().get(exercise.routineEntryId) : undefined"
               [previousNumbers]="previousOf(exercise)"
-              [markChosen]="liveSession.chosenMarks().has(exercise.id)"
               [nextSetId]="nextSetIdOf(exercise)"
               (swapRequested)="swap(exercise)"
+              (noteAndMarkRequested)="openNoteAndMark(exercise)"
             />
           }
         }

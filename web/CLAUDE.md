@@ -123,8 +123,11 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
   exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
   (sidebar rows in landscape, a `rad-form-input-select` in portrait: Tailwind's `landscape:` / `portrait:` variants,
-  not a width breakpoint), previous / next, the rest cue's "Next" and an added extra exercise; logging never moves
-  it.
+  not a width breakpoint), previous / next, the rest cue's "Next", closing the note and mark dialog and an added extra
+  exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
+  (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
+  its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),
+  and the page then opens the exercise of the next set, if any.
   `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
   `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
   return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;

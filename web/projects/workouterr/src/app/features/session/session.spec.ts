@@ -5,15 +5,18 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
+import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
+import { RadFormInputTextareaHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-textarea/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
-import { LiveSession } from './live-session';
+import { extraExerciseSets, LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
 import { Session } from './session';
-import { startSession } from './session-changes';
+import { addExtraExercise, startSession, swapExercise } from './session-changes';
 
 const benchPress: ExerciseResponse = {
   id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a01',
@@ -273,19 +276,144 @@ describe('Session', () => {
     httpTesting.expectNone((request) => request.method === 'PUT');
   });
 
-  it("keeps the exercise after its last set, and the rest's cue opens the one of the next set", async () => {
-    const { fixture, loader, card, button, lastSave } = await render();
-    for (const number of [1, 2, 3]) {
-      await (await button(`Log set ${number}`, 'Bench press')).click();
-    }
-    await fixture.whenStable();
-    expect(card('Bench press')).not.toBeNull();
+  it("opens the exercise of the next set when the rest's cue closes", async () => {
+    const { fixture, loader, card, button, openFromList, lastSave } = await render();
+    await (await button('Log set 1', 'Bench press')).click();
+    await openFromList('Plank');
 
     TestBed.inject(RestTimer).adjust(-120);
     await fixture.whenStable();
     await (await loader.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
     await fixture.whenStable();
+    expect(card('Bench press')).not.toBeNull();
+    lastSave();
+  });
+
+  it("offers the note and mark once the exercise's last set to log is logged, in any order", async () => {
+    const { fixture, card, button, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    for (const number of [3, 1]) {
+      await (await button(`Log set ${number}`, 'Bench press')).click();
+    }
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+
+    await (await button('Log set 2', 'Bench press')).click();
+    await fixture.whenStable();
+    const dialog = await documentLoader.getHarness(RadDialogHarness);
+    expect(await dialog.getTitleText()).toBe('Bench press: note and mark');
+    // Every set met the target: increase is pre-selected, and says so until the user picks a mark.
+    const marks = await dialog.getHarness(RadFormInputRadioGroupHarness);
+    expect(await (await marks.getCheckedRadio())?.getLabel()).toBe('Increase');
+    expect(await dialog.getText()).toContain('Increase pre-selected');
+    await (await dialog.getHarness(RadFormInputTextareaHarness)).setValue('Elbows in');
+    await marks.checkRadio({ label: 'Keep' });
+    expect(await dialog.getText()).not.toContain('Increase pre-selected');
+
+    // Done goes on to the exercise of the next set; the logging stays on the exercise until then.
+    expect(card('Bench press')).not.toBeNull();
+    await (await dialog.getHarness(RadButtonHarness.with({ text: 'Done' }))).click();
+    await fixture.whenStable();
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+    expect(card('Plank')).not.toBeNull();
+    const saved = lastSave();
+    expect(saved.exercises[0].note).toBe('Elbows in');
+    expect(saved.exercises[0].mark).toBe('KEEP');
+  });
+
+  it('offers the note and mark again when an undone last set is logged again', async () => {
+    const { fixture, card, button, openFromList, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const done = async () => {
+      const dialog = await documentLoader.getHarness(
+        RadDialogHarness.with({ titleText: 'Bench press: note and mark' }),
+      );
+      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Done' }))).click();
+      await fixture.whenStable();
+    };
+    for (const number of [1, 2, 3]) {
+      await (await button(`Log set ${number}`, 'Bench press')).click();
+    }
+    await done();
+    expect(card('Plank')).not.toBeNull();
+
+    await openFromList('Bench press');
+    await (await button('Undo set 2', 'Bench press')).click();
+    await fixture.whenStable();
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+
+    await (await button('Log set 2', 'Bench press')).click();
+    await fixture.whenStable();
+    await done();
     expect(card('Plank')).not.toBeNull();
     lastSave();
+  });
+
+  it('asks a swapped or extra exercise for the note only', async () => {
+    const { fixture, loader, button, navigation, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    // Plank swapped for Bench press, and Plank added as an extra: as the pickers would leave the session.
+    TestBed.inject(LiveSession).change((session) =>
+      addExtraExercise(
+        swapExercise(session, session.exercises[1].id, {
+          exerciseId: benchPress.id,
+          exerciseName: benchPress.name,
+          target: { weight: 40, reps: 10, timeSeconds: null },
+        }),
+        { exerciseId: plank.id, exerciseName: plank.name, target: { weight: null, reps: null, timeSeconds: 30 } },
+        extraExerciseSets,
+      ),
+    );
+    await fixture.whenStable();
+    const expectNoteOnly = async (name: string) => {
+      const dialog = await documentLoader.getHarness(RadDialogHarness.with({ titleText: `${name}: note` }));
+      expect(await dialog.getAllHarnesses(RadFormInputRadioGroupHarness)).toHaveLength(0);
+      expect(await dialog.getText()).toContain('No progression');
+      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Done' }))).click();
+      await fixture.whenStable();
+    };
+
+    // The swap's card button.
+    await (await navigation('Next exercise')).click();
+    await fixture.whenStable();
+    await (
+      await loader.getHarness(RadButtonHarness.with({ text: 'Note', ancestor: 'article[aria-label="Bench press"]' }))
+    ).click();
+    await fixture.whenStable();
+    await expectNoteOnly('Bench press');
+
+    // The extra's last set.
+    for (let step = 0; step < 2; step++) {
+      await (await navigation('Next exercise')).click();
+      await fixture.whenStable();
+    }
+    for (const number of [1, 2, 3]) {
+      await (await button(`Log set ${number}`, 'Plank')).click();
+    }
+    await fixture.whenStable();
+    await expectNoteOnly('Plank');
+    lastSave();
+  });
+
+  it('reopens the note and mark from the card, and closing it opens the exercise of the next set', async () => {
+    const { fixture, loader, card, openFromList } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    await openFromList('Plank');
+
+    await (
+      await loader.getHarness(RadButtonHarness.with({ text: 'Note and mark', ancestor: 'article[aria-label="Plank"]' }))
+    ).click();
+    await fixture.whenStable();
+    const dialog = await documentLoader.getHarness(RadDialogHarness.with({ titleText: 'Plank: note and mark' }));
+    expect(await (await (await dialog.getHarness(RadFormInputRadioGroupHarness)).getCheckedRadio())?.getLabel()).toBe(
+      'Keep',
+    );
+
+    // Escape closes it like Done: the next set to log is Bench press's first.
+    await dialog.close();
+    await fixture.whenStable();
+    expect(card('Bench press')).not.toBeNull();
+    // Opening and closing it changed nothing: there is nothing to save.
+    TestBed.inject(LiveSession).saveNow();
+    httpTesting.expectNone((request) => request.method === 'PUT');
   });
 });

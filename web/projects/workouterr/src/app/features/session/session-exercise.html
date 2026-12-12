@@ -101,40 +101,6 @@
           </li>
         }
       </ol>
-
-      <div class="flex flex-wrap items-center gap-3">
-        <rad-form-input-text
-          class="min-w-48 flex-1"
-          size="lg"
-          autocomplete="off"
-          [maxLength]="noteMax"
-          [placeholder]="t('session.notePlaceholder')"
-          [ariaLabel]="t('session.noteOf', { name: exercise().exerciseName })"
-          [value]="exercise().note ?? ''"
-          (valueChange)="changeNote($event)"
-        />
-        @if (exercise().kind === 'ROUTINE') {
-          <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
-          <rad-form-input-radio-group
-            size="lg"
-            orientation="horizontal"
-            [ariaLabel]="t('session.markOf', { name: exercise().exerciseName })"
-            [value]="exercise().mark ?? 'KEEP'"
-            (valueChange)="chooseMark($event)"
-          >
-            @for (mark of markOptions; track mark) {
-              <rad-form-input-radio [value]="mark">{{ t('session.marks.' + mark) }}</rad-form-input-radio>
-            }
-          </rad-form-input-radio-group>
-        }
-      </div>
-      <p class="text-label text-text-muted">
-        @if (exercise().kind !== 'ROUTINE') {
-          {{ t('session.noProgression') }}
-        } @else if (markPreSelected()) {
-          {{ t('session.markPreSelected') }}
-        }
-      </p>
     </div>
 
     <footer class="flex flex-wrap items-center gap-1.5 border-t border-border-hairline px-3.5 py-2.5">
@@ -143,6 +109,9 @@
         {{ t('session.removeSet') }}
       </rad-button>
       <span class="flex-1"></span>
+      <rad-button variant="ghost" icon="pencil" (click)="noteAndMarkRequested.emit()">
+        {{ t(exercise().kind === 'ROUTINE' ? 'session.noteAndMark.action' : 'session.noteAndMark.noteAction') }}
+      </rad-button>
       @if (exercise().kind !== 'EXTRA') {
         <rad-button variant="ghost" icon="replace" [disabled]="!can().swap" (click)="swapRequested.emit()">
           {{ t('session.swap') }}
