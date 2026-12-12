@@ -283,6 +283,24 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Scope: Tech stack and hosting → Tests (end to end).
   Done when: the test passes locally and the deploy script runs it.
 
+### Session changes from the first test run
+
+- [ ] **35a. One exercise at a time.** The session screen shows only the current exercise's card; the exercise list
+  becomes tappable (sidebar in landscape, a compact list in portrait) and the card gets previous / next buttons.
+  The end-to-end test moves between exercises the new way.
+  Scope: Session tracking (one exercise at a time).
+  Design: `docs/design/screens/SessionScreen.jsx` (exercise list), `SessionExercise.jsx`; the compact list and the
+  previous / next buttons are built from the existing components.
+  Done when: you can log a whole routine on an iPad-sized viewport in both orientations, opening any exercise from
+  the list, and the tests pass.
+- [ ] **35b. Note and mark dialog.** The note field and the mark radio group leave the card for a dialog that opens
+  when an exercise's last set to log is logged (note only for swapped and extra exercises) and from a "Note and
+  mark" button on the card; closing it opens the next exercise with a set to log. The end-to-end test sets the mark
+  in the dialog.
+  Scope: Session tracking (per exercise in a session, the note and mark dialog, the mark's pre-select).
+  Design: the dialog is built from the existing dialogs (`finish-session-dialog`) and `kit.jsx`'s modal.
+  Done when: the dialog opens and pre-selects as the scope describes in a manual run, and the tests pass.
+
 ### First gym session
 
 - [ ] **36. iPad checklist and first gym session.** `docs/ipad-checklist.md` (wake lock, sound at rest end, timer
