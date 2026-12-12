@@ -21,6 +21,7 @@ import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercise
 import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog';
 import { FinishSessionDialog, finishSessionDescriptionId, type FinishSessionDialogData } from './finish-session-dialog';
 import { LiveSession } from './live-session';
+import { NoteAndMarkDialog, noteAndMarkDescriptionId, type NoteAndMarkDialogData } from './note-and-mark-dialog';
 import { RestEndCue } from './rest-end-cue';
 import { RestTimer } from './rest-timer';
 import { RestTimerCard } from './rest-timer-card';
@@ -34,7 +35,8 @@ import { formatClock, formatSet } from './session-format';
 // to log, then whichever the user opens from the exercise list (a tappable list beside the card in landscape, a
 // select above it in portrait) or with previous / next. It is kept by position, since a swap gives the exercise a
 // new ID in the same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it
-// names, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
+// names, closing the note and mark dialog (which comes up when an exercise's last set to log is logged) opens the
+// exercise of the next set, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
 // progress after a reload); without one the start page shows instead. Every exercise is loaded, archived ones
 // included, for each one's metrics and steps. The rest timer sits above the progress list (above the card in
 // portrait), and its cue covers the page when a rest ends. The header
@@ -204,6 +206,21 @@ export class Session {
       return (exercise.routineEntryId && this.entries().get(exercise.routineEntryId)?.previous) || null;
     }
     return this.liveSession.prefills().get(exercise.exerciseId)?.previous ?? null;
+  }
+
+  // The note and mark of an exercise, asked for or offered after its last set to log. Closing it goes on to the
+  // exercise of the next set (the rest keeps running); with none left, the screen stays for the finish.
+  protected async openNoteAndMark(exercise: SessionExerciseResponse) {
+    await firstValueFrom(
+      this.dialog.open<void, NoteAndMarkDialogData>(NoteAndMarkDialog, {
+        data: { exerciseId: exercise.id },
+        size: 'sm',
+        ariaDescribedby: noteAndMarkDescriptionId,
+      }).closed,
+    );
+    if (this.next()) {
+      this.open(this.nextIndex());
+    }
   }
 
   // Swapping pre-selects the replaced exercise's muscle groups, and leaves it out of the list.

@@ -2,16 +2,12 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
-import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import {
   routineEntryRequestRestSecondsDefault,
-  sessionExerciseRequestNoteMax,
   type ExerciseResponse,
   type ExerciseSetResponse,
   type PreviousNumbersResponse,
-  type ProgressionMark,
   type SessionExerciseResponse,
   type SessionStartEntryResponse,
 } from '@workouterr/api-client';
@@ -26,11 +22,11 @@ import {
   canSkip,
   canSwap,
   canUndoSwap,
-  changeNote,
   changeSet,
   changeTarget,
   hasValues,
   isSkipped,
+  loggedSetCount,
   logSet,
   removeExercise,
   removeSet,
@@ -45,28 +41,16 @@ import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './s
 import { MetricSteppers } from './metric-steppers';
 import { SetLine } from './set-line';
 
-// Down, keep, up: the order the design shows them in.
-const markOptions: readonly ProgressionMark[] = ['DECREASE', 'KEEP', 'INCREASE'];
-
 // One exercise of the live session (docs/design/screens/SessionExercise.jsx): its name and target, the numbers from
 // the previous session (the one the prefill came from), the target's steppers (a change there moves every set not
-// yet logged), its sets, a note and, for a routine entry's exercise, the mark for the next session. Below them the
+// yet logged) and its sets. Below them "Note and mark" (the note only for a swapped or extra exercise) and the
 // mid-session changes: a set more or less, swap, and skip (a routine entry's), undo the swap (a swapped one's) or
 // remove (an extra one's); those that would throw logged sets away are off while one is. A skipped exercise shows as a
 // single line with "Restore". The card of the exercise being done is highlighted. Changes go straight to the live
-// session, which saves them; a swap asks the page, which picks the exercise.
+// session, which saves them; a swap asks the page, which picks the exercise, and so does the note and mark dialog:
+// from the button, or by itself when logging a set leaves no set to log.
 @Component({
-  imports: [
-    MetricSteppers,
-    RadBadge,
-    RadButton,
-    RadFormInputRadio,
-    RadFormInputRadioGroup,
-    RadFormInputText,
-    RadIcon,
-    SetLine,
-    TranslocoDirective,
-  ],
+  imports: [MetricSteppers, RadBadge, RadButton, RadIcon, SetLine, TranslocoDirective],
   selector: 'app-session-exercise',
   templateUrl: './session-exercise.html',
 })
@@ -74,9 +58,6 @@ export class SessionExercise {
   private readonly liveSession = inject(LiveSession);
   private readonly restTimer = inject(RestTimer);
   private readonly transloco = inject(TranslocoService);
-
-  protected readonly markOptions = markOptions;
-  protected readonly noteMax = sessionExerciseRequestNoteMax;
 
   readonly exercise = input.required<SessionExerciseResponse>();
   // The exercise as the library holds it: its metrics, steps and whether it is per side.
@@ -87,11 +68,10 @@ export class SessionExercise {
   // The numbers of the session the target came from: the entry's, or for a swapped or extra exercise its own last
   // time anywhere.
   readonly previousNumbers = input.required<PreviousNumbersResponse | null>();
-  // Whether the user chose the mark (else it is pre-selected).
-  readonly markChosen = input.required<boolean>();
   // The set to do next, when it is one of this exercise's.
   readonly nextSetId = input.required<string | null>();
   readonly swapRequested = output();
+  readonly noteAndMarkRequested = output();
 
   protected readonly target = computed(() => targetOf(this.exercise()));
   protected readonly weightStep = computed(() => this.details().weightStep ?? 1);
@@ -132,8 +112,6 @@ export class SessionExercise {
       note: previous.note,
     };
   });
-  // Increase shown as pre-selected: every one of the routine's sets met the target.
-  protected readonly markPreSelected = computed(() => !this.markChosen() && this.exercise().mark === 'INCREASE');
 
   protected written(set: ExerciseSetResponse) {
     return formatSet(set, this.valueFormat());
@@ -148,12 +126,18 @@ export class SessionExercise {
   }
 
   // Logging a set starts the rest after it, with the entry's rest time (again, when a rest is running); an extra
-  // exercise has the default one.
+  // exercise has the default one. When it leaves no set to log, whatever their order, the note and mark come next.
   protected log(setId: string) {
-    this.liveSession.change((session) => logSet(session, this.exercise().id, setId, new Date().toISOString()));
+    const exerciseId = this.exercise().id;
+    this.liveSession.change((session) => logSet(session, exerciseId, setId, new Date().toISOString()));
     const session = this.liveSession.session();
-    if (session) {
-      this.restTimer.start(session.id, this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault);
+    if (!session) {
+      return;
+    }
+    this.restTimer.start(session.id, this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault);
+    const exercise = session.exercises.find((candidate) => candidate.id === exerciseId);
+    if (exercise && loggedSetCount([exercise]) === exercise.sets.length) {
+      this.noteAndMarkRequested.emit();
     }
   }
 
@@ -186,15 +170,5 @@ export class SessionExercise {
 
   protected remove() {
     this.liveSession.change((session) => removeExercise(session, this.exercise().id));
-  }
-
-  protected changeNote(note: string) {
-    this.liveSession.change((session) => changeNote(session, this.exercise().id, note));
-  }
-
-  protected chooseMark(mark: ProgressionMark | null) {
-    if (mark) {
-      this.liveSession.chooseMark(this.exercise().id, mark);
-    }
   }
 }

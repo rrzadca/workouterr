@@ -293,7 +293,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   previous / next buttons are built from the existing components.
   Done when: you can log a whole routine on an iPad-sized viewport in both orientations, opening any exercise from
   the list, and the tests pass.
-- [ ] **35b. Note and mark dialog.** The note field and the mark radio group leave the card for a dialog that opens
+- [x] **35b. Note and mark dialog.** The note field and the mark radio group leave the card for a dialog that opens
   when an exercise's last set to log is logged (note only for swapped and extra exercises) and from a "Note and
   mark" button on the card; closing it opens the next exercise with a set to log. The end-to-end test sets the mark
   in the dialog.

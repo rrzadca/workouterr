@@ -26,18 +26,29 @@ test('a finished session progresses the target of the next one', async ({ page, 
   await card.getByRole('button', { name: 'Log set 1' }).click();
   await expect(page.getByRole('timer')).toBeVisible(); // logging a set starts the rest
   await card.getByRole('button', { name: 'Log set 2' }).click();
-  await expect(card.getByRole('button', { name: 'Undo set 2' })).toBeVisible();
 
-  // Every set met the target, so increase is pre-selected.
-  await expect(card.getByRole('radio', { name: 'Increase' })).toBeChecked();
+  // Logging the last set offers the note and mark: every set met the target, so increase is pre-selected.
+  let noteAndMark = page.getByRole('dialog', { name: 'Bench press: note and mark' });
+  await expect(noteAndMark.getByRole('radio', { name: 'Increase' })).toBeChecked();
+  await noteAndMark.getByRole('textbox', { name: 'Note' }).fill('Felt light');
+  await noteAndMark.getByRole('radio', { name: 'Increase' }).check();
+  await noteAndMark.getByRole('button', { name: 'Done' }).click();
 
-  // The next exercise opens from the exercise list; Bench press stays until then.
-  await openFromExerciseList(page, 'Push-up', '2. Push-up · 0/1');
+  // Closing it opens the exercise of the next set.
   await expect(card).toBeHidden();
   const pushUpCard = page.getByRole('article', { name: 'Push-up' });
   await typeInto(pushUpCard.getByRole('textbox', { name: 'Target, reps', exact: true }), '12');
   await pushUpCard.getByRole('button', { name: 'Log set 1' }).click();
-  await expect(pushUpCard.getByRole('button', { name: 'Undo set 1' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Push-up: note and mark' }).getByRole('button', { name: 'Done' }).click();
+  await expect(pushUpCard.getByRole('button', { name: 'Undo set 1' })).toBeVisible(); // no set left: it stays
+
+  // Any exercise opens from the exercise list, and its button brings the dialog back with the mark chosen.
+  await openFromExerciseList(page, 'Bench press', '1. Bench press · 2/2');
+  await card.getByRole('button', { name: 'Note and mark' }).click();
+  noteAndMark = page.getByRole('dialog', { name: 'Bench press: note and mark' });
+  await expect(noteAndMark.getByRole('textbox', { name: 'Note' })).toHaveValue('Felt light');
+  await expect(noteAndMark.getByRole('radio', { name: 'Increase' })).toBeChecked();
+  await noteAndMark.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('button', { name: 'Finish session' }).click();
   const dialog = page.getByRole('dialog', { name: 'Finish the session?' });

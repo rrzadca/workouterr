@@ -304,9 +304,17 @@
     "remove": "Remove",
     "restore": "Restore",
     "skippedNote": "Skipped. Next time the target comes from the last time it was done.",
-    "notePlaceholder": "Note for this exercise",
-    "noteOf": "Note for {{name}}",
-    "markOf": "Next session for {{name}}",
+    "notePlaceholder": "How did it go? Seat height, grip, how it felt…",
+    "noteAndMark": {
+      "action": "Note and mark",
+      "noteAction": "Note",
+      "title": "{{name}}: note and mark",
+      "noteTitle": "{{name}}: note",
+      "description": "A note for next time, and whether the next session's target goes up, stays or goes down.",
+      "note": "Note",
+      "mark": "Next session",
+      "done": "Done"
+    },
     "marks": {
       "DECREASE": "Decrease",
       "KEEP": "Keep",

@@ -1,0 +1,46 @@
+<ng-container *transloco="let t">
+  @if (exercise(); as exercise) {
+    @let withMark = exercise.kind === 'ROUTINE';
+    <h2 radDialogTitle>
+      {{ t(withMark ? 'session.noteAndMark.title' : 'session.noteAndMark.noteTitle', { name: exercise.exerciseName }) }}
+    </h2>
+    <div class="flex flex-col gap-4">
+      <p class="text-pretty text-text-muted" [id]="descriptionId">
+        {{ t(withMark ? 'session.noteAndMark.description' : 'session.noProgression') }}
+      </p>
+      <rad-form-field [label]="t('session.noteAndMark.note')">
+        <rad-form-input-textarea
+          size="lg"
+          [rows]="3"
+          [maxLength]="noteMax"
+          [placeholder]="t('session.notePlaceholder')"
+          [value]="exercise.note ?? ''"
+          (valueChange)="changeNote($event)"
+        />
+      </rad-form-field>
+      @if (withMark) {
+        <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+        <rad-form-field
+          [label]="t('session.noteAndMark.mark')"
+          [hint]="markPreSelected() ? t('session.markPreSelected') : undefined"
+        >
+          <rad-form-input-radio-group
+            size="lg"
+            orientation="horizontal"
+            [value]="exercise.mark ?? 'KEEP'"
+            (valueChange)="chooseMark($event)"
+          >
+            @for (mark of markOptions; track mark) {
+              <rad-form-input-radio [value]="mark">{{ t('session.marks.' + mark) }}</rad-form-input-radio>
+            }
+          </rad-form-input-radio-group>
+        </rad-form-field>
+      }
+    </div>
+  }
+  <rad-dialog-footer>
+    <rad-button variant="primary" size="lg" icon="check" (click)="close()">
+      {{ t('session.noteAndMark.done') }}
+    </rad-button>
+  </rad-dialog-footer>
+</ng-container>
