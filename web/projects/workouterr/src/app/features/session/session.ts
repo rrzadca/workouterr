@@ -36,12 +36,12 @@ import { formatClock, formatSet } from './session-format';
 // select above it in portrait) or with previous / next. It is kept by position, since a swap gives the exercise a
 // new ID in the same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it
 // names, closing the note and mark dialog (which comes up when an exercise's last set to log is logged) opens the
-// exercise of the next set, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
-// progress after a reload); without one the start page shows instead. Every exercise is loaded, archived ones
-// included, for each one's metrics and steps. The rest timer sits above the progress list (above the card in
-// portrait), and its cue covers the page when a rest ends. The header
-// shows the elapsed time and the way out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up
-// by itself when the session looks forgotten). Swaps and extra exercises are picked from the active exercises.
+// exercise of the next set, and an added exercise opens at once. The session comes from `LiveSession` (just started,
+// or the one in progress after a reload); without one the start page shows instead. Every exercise is loaded,
+// archived ones included, for each one's metrics and steps. The rest timer sits above the progress list (above the
+// card in portrait), and its cue covers the page when a rest ends. The header shows the elapsed time and the way
+// out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up by itself when the session looks
+// forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [
     RadBadge,

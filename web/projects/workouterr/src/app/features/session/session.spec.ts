@@ -13,10 +13,10 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
-import { LiveSession } from './live-session';
+import { extraExerciseSets, LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
 import { Session } from './session';
-import { startSession } from './session-changes';
+import { addExtraExercise, startSession, swapExercise } from './session-changes';
 
 const benchPress: ExerciseResponse = {
   id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a01',
@@ -318,6 +318,80 @@ describe('Session', () => {
     const saved = lastSave();
     expect(saved.exercises[0].note).toBe('Elbows in');
     expect(saved.exercises[0].mark).toBe('KEEP');
+  });
+
+  it('offers the note and mark again when an undone last set is logged again', async () => {
+    const { fixture, card, button, openFromList, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const done = async () => {
+      const dialog = await documentLoader.getHarness(
+        RadDialogHarness.with({ titleText: 'Bench press: note and mark' }),
+      );
+      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Done' }))).click();
+      await fixture.whenStable();
+    };
+    for (const number of [1, 2, 3]) {
+      await (await button(`Log set ${number}`, 'Bench press')).click();
+    }
+    await done();
+    expect(card('Plank')).not.toBeNull();
+
+    await openFromList('Bench press');
+    await (await button('Undo set 2', 'Bench press')).click();
+    await fixture.whenStable();
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+
+    await (await button('Log set 2', 'Bench press')).click();
+    await fixture.whenStable();
+    await done();
+    expect(card('Plank')).not.toBeNull();
+    lastSave();
+  });
+
+  it('asks a swapped or extra exercise for the note only', async () => {
+    const { fixture, loader, button, navigation, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    // Plank swapped for Bench press, and Plank added as an extra: as the pickers would leave the session.
+    TestBed.inject(LiveSession).change((session) =>
+      addExtraExercise(
+        swapExercise(session, session.exercises[1].id, {
+          exerciseId: benchPress.id,
+          exerciseName: benchPress.name,
+          target: { weight: 40, reps: 10, timeSeconds: null },
+        }),
+        { exerciseId: plank.id, exerciseName: plank.name, target: { weight: null, reps: null, timeSeconds: 30 } },
+        extraExerciseSets,
+      ),
+    );
+    await fixture.whenStable();
+    const expectNoteOnly = async (name: string) => {
+      const dialog = await documentLoader.getHarness(RadDialogHarness.with({ titleText: `${name}: note` }));
+      expect(await dialog.getAllHarnesses(RadFormInputRadioGroupHarness)).toHaveLength(0);
+      expect(await dialog.getText()).toContain('No progression');
+      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Done' }))).click();
+      await fixture.whenStable();
+    };
+
+    // The swap's card button.
+    await (await navigation('Next exercise')).click();
+    await fixture.whenStable();
+    await (
+      await loader.getHarness(RadButtonHarness.with({ text: 'Note', ancestor: 'article[aria-label="Bench press"]' }))
+    ).click();
+    await fixture.whenStable();
+    await expectNoteOnly('Bench press');
+
+    // The extra's last set.
+    for (let step = 0; step < 2; step++) {
+      await (await navigation('Next exercise')).click();
+      await fixture.whenStable();
+    }
+    for (const number of [1, 2, 3]) {
+      await (await button(`Log set ${number}`, 'Plank')).click();
+    }
+    await fixture.whenStable();
+    await expectNoteOnly('Plank');
+    lastSave();
   });
 
   it('reopens the note and mark from the card, and closing it opens the exercise of the next set', async () => {
