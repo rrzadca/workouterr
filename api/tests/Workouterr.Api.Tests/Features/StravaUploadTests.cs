@@ -35,7 +35,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task FinishedSession_IsUploaded_PolledUntilReady_AndShownOnTheCard()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-success@example.com", "Push day", athleteId: 2001);
 
@@ -81,7 +81,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task SessionFinishedOffline_IsUploaded_WhenItSyncs()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-offline@example.com", "Offline day", athleteId: 2002);
 
@@ -101,7 +101,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task ServerError_IsRetriedWithBackOff_UntilItSucceeds()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-retry@example.com", $"Legs {FakeStrava.FailTimes(2)}",
             athleteId: 2003);
@@ -136,7 +136,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task RateLimited_IsRetriedWithBackOff_UntilItSucceeds()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-rate-limited@example.com",
             $"Legs {FakeStrava.RateLimitedTimes(1)}", athleteId: 2013);
@@ -162,7 +162,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task ServerErrorEveryTime_GivesUp_AfterTheLastRetry()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-give-up@example.com", $"Legs {FakeStrava.FailTimes(99)}",
             athleteId: 2004);
@@ -190,7 +190,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task FailedPolls_DontCountAsProcessingTime()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-poll-down@example.com", $"Legs {FakeStrava.PollDownTimes(4)}",
             athleteId: 2011);
@@ -222,7 +222,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task UploadStillProcessing_Fails_AfterTheProcessingTime()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-stuck@example.com", $"Legs {FakeStrava.Stuck}", athleteId: 2012);
         await SaveAsync(gym, gym.Session(version: 0, finished: true));
@@ -244,7 +244,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task DuplicateOf_CountsAsUploaded_WithTheEarlierActivity()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-duplicate@example.com", $"Legs {FakeStrava.Duplicate}",
             athleteId: 2005);
@@ -260,7 +260,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task AutoUploadOff_QueuesNothing()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-off@example.com", "Legs", athleteId: 2006);
         using (var update = await gym.Client.PatchAsJsonAsync(
@@ -278,7 +278,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task SessionWithoutALinkedSet_SendsNothing()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-nothing@example.com", "Legs", athleteId: 2007,
             stravaExerciseType: null);
@@ -293,7 +293,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task RevokedConnection_IsMarkedForReconnect_AndTheUploadWaitsForIt()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-revoked@example.com", "Legs", athleteId: 2008,
             codeSuffix: $"-{FakeStrava.Revoked}");
@@ -321,7 +321,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task Disconnecting_DropsTheUploadsStillWaiting()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time);
         var gym = await GymAsync(application, "upload-disconnect@example.com", "Legs", athleteId: 2009);
         await SaveAsync(gym, gym.Session(version: 0, finished: true));
@@ -335,7 +335,7 @@ public class StravaUploadTests(ApiFactory factory)
     [Fact]
     public async Task RunningWorker_UploadsASession_AsSoonAsItIsFinished()
     {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var time = NewClock();
         await using var application = WithTime(time, runWorker: true);
         var gym = await GymAsync(application, "upload-worker@example.com", "Legs", athleteId: 2010);
 
@@ -353,6 +353,10 @@ public class StravaUploadTests(ApiFactory factory)
         }
         Assert.Equal(StravaUploadStatus.Uploaded, status);
     }
+
+    // A clock on a time the database stores exactly: Linux clocks tick every 100 ns, and stored times keep
+    // microseconds, so a time read back would otherwise miss the clock's last digit.
+    private static FakeTimeProvider NewClock() => new(DateTimeOffset.UtcNow.ToStored());
 
     // The same API and database, on a clock the test moves; the worker runs only when asked.
     private WebApplicationFactory<Program> WithTime(TimeProvider time, bool runWorker = false) =>
