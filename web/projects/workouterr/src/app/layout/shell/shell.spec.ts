@@ -21,12 +21,20 @@ class EmptyPage {}
 
 describe('Shell', () => {
   let httpTesting: HttpTestingController;
+  let orientationChangeListener: ((event: { matches: boolean }) => void) | undefined;
 
   beforeEach(() => {
-    // jsdom has no matchMedia; ThemeService reads the system theme from it.
-    window.matchMedia = vi.fn(() => ({
+    // jsdom has no matchMedia; ThemeService reads the system theme from it, and the shell listens for the iPad turning
+    // to landscape: keep that listener, so a test can turn it.
+    orientationChangeListener = undefined;
+    window.matchMedia = vi.fn((query: string) => ({
       matches: false,
-      addEventListener: () => undefined,
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
+        if (query === '(orientation: landscape)') {
+          orientationChangeListener = listener;
+        }
+      },
+      removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia;
     localStorage.clear();
     TestBed.configureTestingModule({
@@ -252,6 +260,37 @@ describe('Shell', () => {
     expectClosed();
   });
 
+  it('closes the portrait panel when the iPad turns to landscape', async () => {
+    const { fixture } = await render();
+    const sidebar = TestBed.inject(SidebarState);
+    sidebar.openDrawer();
+    await fixture.whenStable();
+
+    // Turning to portrait leaves it as it is.
+    orientationChangeListener!({ matches: false });
+    expect(sidebar.drawerOpen()).toBe(true);
+
+    orientationChangeListener!({ matches: true });
+    await fixture.whenStable();
+    expect(sidebar.drawerOpen()).toBe(false);
+  });
+
+  it("names the user on the narrow sidebar's avatar, which keyboard focus reaches", async () => {
+    const { fixture, element } = await render();
+    const avatar = () => element.querySelector<HTMLElement>('.rounded-pill')!;
+    // Wide, the name beside it says it: the avatar stays out of the way.
+    expect(avatar().getAttribute('aria-hidden')).toBe('true');
+    expect(avatar().hasAttribute('tabindex')).toBe(false);
+
+    TestBed.inject(SidebarState).toggleWidth();
+    await fixture.whenStable();
+
+    expect(avatar().hasAttribute('aria-hidden')).toBe(false);
+    expect(avatar().getAttribute('role')).toBe('img');
+    expect(avatar().getAttribute('aria-label')).toBe('me@example.com');
+    expect(avatar().tabIndex).toBe(0);
+  });
+
   it('names each icon in a tooltip while the sidebar is narrow', async () => {
     const { fixture, loader } = await render();
     const tooltip = (text: string) => loader.getHarness(RadTooltipHarness.with({ text }));
@@ -270,8 +309,11 @@ describe('Shell', () => {
     await exercises.show();
     expect(await exercises.isOpen()).toBe(true);
     await exercises.hide();
-    expect(await (await tooltip('me@example.com')).getText()).toBe('me@example.com');
-    // A button's tooltip repeats its label, so it adds no description: read the panel instead.
+    // The avatar's and a button's tooltips repeat their labels, so they add no description: read the panel instead.
+    const avatar = await loader.getHarness(RadTooltipHarness.with({ selector: '.rounded-pill' }));
+    await avatar.show();
+    expect(document.querySelector('rad-tooltip-panel')?.textContent?.trim()).toBe('me@example.com');
+    await avatar.hide();
     const logOut = (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'rad-button' }))).at(-1)!;
     await logOut.show();
     expect(document.querySelector('rad-tooltip-panel')?.textContent?.trim()).toBe('Log out');

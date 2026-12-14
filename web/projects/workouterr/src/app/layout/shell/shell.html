@@ -113,9 +113,14 @@
       class="mt-auto flex items-center gap-2 border-t border-border-hairline py-2"
       [class]="narrow() ? 'portrait:pl-1.5 landscape:flex-col' : 'pl-1.5'"
     >
+      <!-- Wide, the name beside it says who this is. Narrow, the name is hidden: the avatar takes keyboard focus and
+           names the user itself, to screen readers and in its tooltip. -->
       <span
-        class="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-semibold text-text-on-accent"
-        aria-hidden="true"
+        class="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-semibold text-text-on-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-accent-ring"
+        [attr.aria-hidden]="narrow() ? null : 'true'"
+        [attr.role]="narrow() ? 'img' : null"
+        [attr.aria-label]="narrow() ? userName() : null"
+        [attr.tabindex]="narrow() ? 0 : null"
         [radTooltip]="narrow() ? (userName() ?? '') : ''"
         radTooltipPosition="end"
       >

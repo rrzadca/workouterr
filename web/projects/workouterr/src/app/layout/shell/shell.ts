@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -83,6 +83,17 @@ export class Shell {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.sidebar.closeDrawer());
+
+    // Turning the iPad to landscape puts the sidebar back in the layout: close the panel, so turning back to portrait
+    // doesn't find it still open over the page.
+    const landscapeQuery = matchMedia('(orientation: landscape)');
+    const closeInLandscape = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        this.sidebar.closeDrawer();
+      }
+    };
+    landscapeQuery.addEventListener('change', closeInLandscape);
+    inject(DestroyRef).onDestroy(() => landscapeQuery.removeEventListener('change', closeInLandscape));
   }
 
   // Switches on this device at once, then saves the choice on the account for the other devices.
