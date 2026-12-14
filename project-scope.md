@@ -290,7 +290,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   hand. The docs list only the codes, so the labels are made from them in English ("Barbell bench press"), not
   translated; uploads send only the code, and Strava names it in the athlete's language
   - Picked in the exercise editor (searchable, grouped by Strava's families). On a new exercise, picking one fills the
-    empty fields with defaults (name, tracked metrics, muscle groups)
+    fields the user hasn't changed or has left empty with defaults (name, tracked metrics, muscle groups), so picking
+    another type replaces what the first pick filled; on an existing exercise it only sets the link
   - The starter set comes linked; exercises that existed before are linked by hand
 - **Upload**: automatic when a session is finished, including one finished offline and synced later, unless the
   card's auto-upload switch is off. Sent from the API in the background, retried on failure; the card shows the last

@@ -91,6 +91,43 @@
       }
     </fieldset>
 
+    <!-- Stand-in for a searchable select (rrzadca/radinf-ui#44): the button opens the picker in a dialog. -->
+    <div class="flex flex-col gap-1.5" role="group" aria-labelledby="strava-exercise-label">
+      <span id="strava-exercise-label" class="text-label font-medium text-text-strong">
+        {{ t('exercises.stravaExercise') }}
+      </span>
+      <div class="flex gap-2">
+        <span class="min-w-0 flex-1">
+          <rad-button
+            size="lg"
+            iconEnd="chevron-down"
+            fullWidth
+            [disabled]="!stravaFamilies.hasValue()"
+            [loading]="stravaFamilies.isLoading()"
+            (click)="pickStravaExercise()"
+          >
+            <span class="truncate">{{ stravaExerciseLabel() ?? t('exercises.stravaExerciseNone') }}</span>
+          </rad-button>
+        </span>
+        @if (draft().stravaExerciseType) {
+          <rad-button
+            variant="ghost"
+            size="lg"
+            icon="close"
+            [ariaLabel]="t('exercises.stravaExerciseClear')"
+            (click)="clearStravaExercise()"
+          />
+        }
+      </div>
+      <span class="text-caption text-text-muted">
+        {{
+          stravaFamilies.error()
+            ? t('exercises.stravaExercisesFailed')
+            : t(currentExercise ? 'exercises.stravaExerciseHint' : 'exercises.stravaExerciseNewHint')
+        }}
+      </span>
+    </div>
+
     @if (requestErrorKey(); as requestError) {
       <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
         <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
