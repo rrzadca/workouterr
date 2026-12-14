@@ -19,7 +19,19 @@ public class StravaExerciseTypes
 
     private const string GenericSuffix = "_GENERIC";
 
-    public IReadOnlyList<StravaExerciseFamily> Families { get; } = Parse(ReadResource());
+    private readonly HashSet<string> knownTypes;
+
+    public StravaExerciseTypes()
+    {
+        Families = Parse(ReadResource());
+        knownTypes = Families.SelectMany(family => family.Types).ToHashSet(StringComparer.Ordinal);
+    }
+
+    public IReadOnlyList<StravaExerciseFamily> Families { get; }
+
+    /// <summary>Whether the code is one of the file's types, exactly as written (<c>BARBELL_BENCH_PRESS</c>, not
+    /// <c>barbell_bench_press</c>): an exercise links only to a type an upload can send.</summary>
+    public bool IsKnown(string type) => knownTypes.Contains(type);
 
     public static List<StravaExerciseFamily> Parse(string json) =>
         EmbeddedJson.ParseList<StravaExerciseFamily>(json, "Strava exercise types");

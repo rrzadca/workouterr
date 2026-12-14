@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
 
 namespace Workouterr.Api.Tests.Features;
@@ -9,6 +11,10 @@ namespace Workouterr.Api.Tests.Features;
 /// must pass the same limits as an exercise sent to the API.</summary>
 public class StarterExercisesTests
 {
+    // What the request's validation reads the known Strava types from, as in the API.
+    private static readonly ServiceProvider Services =
+        new ServiceCollection().AddSingleton<StravaExerciseTypes>().BuildServiceProvider();
+
     [Fact]
     public void TheFile_MeetsTheExerciseSchema_InEveryLanguage()
     {
@@ -45,6 +51,10 @@ public class StarterExercisesTests
         Entry(metrics: "\"TIME\"", weightStep: "null"),
         Entry(extra: ",\"timeStepSeconds\":30"),
         Entry(extra: ",\"perside\":true"),
+        Entry(stravaExerciseType: null),
+        Entry(stravaExerciseType: "null"),
+        Entry(stravaExerciseType: "\"BARBELL_SQUATS\""),
+        Entry(stravaExerciseType: "\"barbell_squat\""),
     };
 
     [Theory]
@@ -81,7 +91,7 @@ public class StarterExercisesTests
                 var request = exercise.ToRequest(language);
                 var results = new List<ValidationResult>();
                 // Annotations first, then IValidatableObject (the cross-field steps), as the API checks a request.
-                if (!Validator.TryValidateObject(request, new ValidationContext(request), results, true))
+                if (!Validator.TryValidateObject(request, new ValidationContext(request, Services, null), results, true))
                 {
                     problems.AddRange(results.Select(result => $"{exercise.Name.In(Language.English)} ({language}): {result.ErrorMessage}"));
                 }
@@ -96,8 +106,13 @@ public class StarterExercisesTests
         string metrics = "\"WEIGHT_REPS\"",
         string muscleGroups = """["LEGS"]""",
         string weightStep = "2.5",
-        string extra = "") =>
-        $$"""
-          [{"name":{{name}},"description":{{description}},"metrics":{{metrics}},"muscleGroups":{{muscleGroups}},"weightStep":{{weightStep}}{{extra}}}]
+        // Null leaves the field out.
+        string? stravaExerciseType = "\"BARBELL_SQUAT\"",
+        string extra = "")
+    {
+        var link = stravaExerciseType is null ? "" : $",\"stravaExerciseType\":{stravaExerciseType}";
+        return $$"""
+          [{"name":{{name}},"description":{{description}},"metrics":{{metrics}},"muscleGroups":{{muscleGroups}},"weightStep":{{weightStep}}{{link}}{{extra}}}]
           """;
+    }
 }

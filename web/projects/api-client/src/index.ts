@@ -98,6 +98,7 @@ export const exerciseRequestWeightStepMultipleOf = 0.01;
 export const exerciseRequestTimeStepSecondsMax = 600;
 
 export const exerciseRequestPerSideDefault = false;
+export const exerciseRequestStravaExerciseTypeMax = 64;
 
 export const ExerciseRequest = zod.object({
   name: zod.string().min(1).max(exerciseRequestNameMax).regex(exerciseRequestNameRegExp),
@@ -112,6 +113,7 @@ export const ExerciseRequest = zod.object({
     .nullish(),
   timeStepSeconds: zod.int().min(1).max(exerciseRequestTimeStepSecondsMax).nullish(),
   perSide: zod.boolean().default(exerciseRequestPerSideDefault),
+  stravaExerciseType: zod.string().max(exerciseRequestStravaExerciseTypeMax).nullish(),
 });
 
 export type ExerciseRequest = zod.input<typeof ExerciseRequest>;
@@ -128,6 +130,7 @@ export const ExerciseResponse = zod.object({
   muscleGroups: zod.array(MuscleGroup),
   isArchived: zod.boolean(),
   isUsed: zod.boolean().nullish(),
+  stravaExerciseType: zod.string().nullish(),
 });
 
 export type ExerciseResponse = zod.input<typeof ExerciseResponse>;

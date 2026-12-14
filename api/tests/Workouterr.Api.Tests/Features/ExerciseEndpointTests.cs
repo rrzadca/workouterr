@@ -93,6 +93,10 @@ public class ExerciseEndpointTests(ApiFactory factory)
         { "TimeStepSeconds", Plank with { TimeStepSeconds = 601 } },
         { "TimeStepSeconds", Plank with { TimeStepSeconds = null } },
         { "TimeStepSeconds", BenchPress with { TimeStepSeconds = 5 } },
+        { "StravaExerciseType", BenchPress with { StravaExerciseType = "BARBELL_BENCHPRESS" } },
+        { "StravaExerciseType", BenchPress with { StravaExerciseType = "barbell_bench_press" } },
+        { "StravaExerciseType", BenchPress with { StravaExerciseType = "" } },
+        { "StravaExerciseType", BenchPress with { StravaExerciseType = new string('A', 65) } },
     };
 
     [Theory]
@@ -224,6 +228,66 @@ public class ExerciseEndpointTests(ApiFactory factory)
             [MuscleGroup.Core], IsArchived: false, IsUsed: false);
         Assert.Equivalent(expected, await ReadAsync<ExerciseResponse>(response), strict: true);
         Assert.Equivalent(expected, Assert.Single(await ListAsync(client)), strict: true);
+    }
+
+    // Strava link
+
+    [Fact]
+    public async Task CreateAndUpdate_LinkAStravaExerciseType_AndNullUnlinksIt()
+    {
+        using var client = await LoggedInClientAsync("exercise-strava-link@example.com");
+
+        using var created = await CreateAsync(client, BenchPress with { StravaExerciseType = "BARBELL_BENCH_PRESS" });
+        var linked = await ReadAsync<ExerciseResponse>(created);
+        var id = linked.Id;
+        Assert.Equal("BARBELL_BENCH_PRESS", linked.StravaExerciseType);
+
+        using var relinked = await UpdateAsync(client, id, BenchPress with { StravaExerciseType = "DUMBBELL_BENCH_PRESS" });
+        Assert.Equal("DUMBBELL_BENCH_PRESS", (await ReadAsync<ExerciseResponse>(relinked)).StravaExerciseType);
+        Assert.Equal("DUMBBELL_BENCH_PRESS", Assert.Single(await ListAsync(client)).StravaExerciseType);
+
+        using var unlinked = await UpdateAsync(client, id, BenchPress with { StravaExerciseType = null });
+        Assert.Null((await ReadAsync<ExerciseResponse>(unlinked)).StravaExerciseType);
+        Assert.Null(Assert.Single(await ListAsync(client)).StravaExerciseType);
+    }
+
+    [Fact]
+    public async Task Update_KeepsTheLink_WhenTheBodyLeavesTheFieldOut()
+    {
+        using var client = await LoggedInClientAsync("exercise-strava-keep@example.com");
+        using var created = await CreateAsync(client, BenchPress with { StravaExerciseType = "BARBELL_BENCH_PRESS" });
+        var id = (await ReadAsync<ExerciseResponse>(created)).Id;
+
+        // What a client from before the link sends: the other fields only.
+        using var response = await client.PutAsync($"/api/exercises/{id}", JsonContent.Create(new
+        {
+            name = "Flat bench press",
+            metrics = "WEIGHT_REPS",
+            muscleGroups = new[] { "CHEST" },
+            weightStep = 2.5,
+        }), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await ReadAsync<ExerciseResponse>(response);
+        Assert.Equal("Flat bench press", updated.Name);
+        Assert.Equal("BARBELL_BENCH_PRESS", updated.StravaExerciseType);
+    }
+
+    [Fact]
+    public async Task Create_LeavesTheExerciseUnlinked_WithoutTheField()
+    {
+        using var client = await LoggedInClientAsync("exercise-strava-none@example.com");
+
+        using var response = await client.PostAsync("/api/exercises", JsonContent.Create(new
+        {
+            name = "Squat",
+            metrics = "WEIGHT_REPS",
+            muscleGroups = new[] { "LEGS" },
+            weightStep = 2.5,
+        }), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Null((await ReadAsync<ExerciseResponse>(response)).StravaExerciseType);
     }
 
     [Fact]

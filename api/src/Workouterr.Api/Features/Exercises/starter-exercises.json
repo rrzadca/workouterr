@@ -9,6 +9,7 @@
       "pl": "Sztanga, ławka płaska. Opuść sztangę do środka klatki piersiowej i wypchnij ją z powrotem."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_BENCH_PRESS",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -27,6 +28,7 @@
       "pl": "Hantle, ławka ustawiona pod kątem 30–45°. Ciężar to jeden hantel."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "INCLINE_DUMBBELL_BENCH_PRESS",
     "weightStep": 2,
     "perSide": false,
     "muscleGroups": [
@@ -45,6 +47,7 @@
       "pl": "Ciało w jednej linii, klatka piersiowa tuż nad podłogą."
     },
     "metrics": "REPS",
+    "stravaExerciseType": "PUSH_UP_GENERIC",
     "perSide": false,
     "muscleGroups": [
       "CHEST",
@@ -63,6 +66,7 @@
       "pl": "Poręcze. Opuszczaj się, aż ramiona będą równoległe do podłogi."
     },
     "metrics": "REPS",
+    "stravaExerciseType": "CHEST_DIP",
     "perSide": false,
     "muscleGroups": [
       "CHEST",
@@ -80,6 +84,7 @@
       "pl": "Sztanga na górnej części pleców. Schodź, aż biodra znajdą się co najmniej na wysokości kolan."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_BACK_SQUAT",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -97,6 +102,7 @@
       "pl": "Sztanga podnoszona z podłogi przy prostych plecach, do pełnego wyprostu."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_DEADLIFT",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -115,6 +121,7 @@
       "pl": "Sztanga, kolana lekko ugięte. Pochyl się w biodrach, aż poczujesz rozciąganie z tyłu ud."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_ROMANIAN_DEADLIFT",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -132,6 +139,7 @@
       "pl": "Suwnica. Opuszczaj platformę, aż kolana zegną się do około 90°."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "MACHINE_LEG_PRESS",
     "weightStep": 5,
     "perSide": false,
     "muscleGroups": [
@@ -148,6 +156,7 @@
       "pl": "Hantel w każdej ręce. Powtórzenia liczone na nogę, ciężar to jeden hantel."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "DUMBBELL_WALKING_LUNGES",
     "weightStep": 2,
     "perSide": true,
     "muscleGroups": [
@@ -164,6 +173,7 @@
       "pl": "Maszyna do uginania nóg, leżąc lub siedząc."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "LEG_CURL_GENERIC",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -180,6 +190,7 @@
       "pl": "Maszyna do prostowania nóg, siedząc. Wyprostuj kolana do końca."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "MACHINE_LEG_EXTENSION",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -196,6 +207,7 @@
       "pl": "Maszyna lub sztanga. Pełny zakres ruchu, zatrzymanie na górze."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "STANDING_CALF_RAISE",
     "weightStep": 5,
     "perSide": false,
     "muscleGroups": [
@@ -212,6 +224,7 @@
       "pl": "Górna część pleców na ławce, sztanga na biodrach. Wypchnij biodra w górę do wyprostu."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_HIP_THRUST_WITH_BENCH",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -228,6 +241,7 @@
       "pl": "Nachwyt, od pełnego zwisu, aż broda znajdzie się nad drążkiem."
     },
     "metrics": "REPS",
+    "stravaExerciseType": "PULL_UP_GENERIC",
     "perSide": false,
     "muscleGroups": [
       "BACK",
@@ -244,6 +258,7 @@
       "pl": "Wyciąg górny, szeroki chwyt. Ściągnij drążek do górnej części klatki piersiowej."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "LAT_PULLDOWN",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -261,6 +276,7 @@
       "pl": "Tułów pochylony, plecy proste. Przyciągnij sztangę do dolnej części klatki piersiowej."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BENT_OVER_BARBELL_ROW",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -278,6 +294,7 @@
       "pl": "Kolano i dłoń oparte na ławce. Powtórzenia liczone na rękę."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "DUMBBELL_ROW",
     "weightStep": 2,
     "perSide": true,
     "muscleGroups": [
@@ -295,6 +312,7 @@
       "pl": "Siedząc, plecy proste. Przyciągnij uchwyt do brzucha."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "SEATED_CABLE_ROW",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -312,6 +330,7 @@
       "pl": "Stojąc, sztanga wyciskana z barków do wyprostu rąk nad głową."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "OVERHEAD_BARBELL_PRESS",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -330,6 +349,7 @@
       "pl": "Hantle unoszone bokiem do wysokości barków. Ciężar to jeden hantel."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "LATERAL_RAISE_GENERIC",
     "weightStep": 2,
     "perSide": false,
     "muscleGroups": [
@@ -346,6 +366,7 @@
       "pl": "Wyciąg z liną na wysokości twarzy. Przyciągnij linę do twarzy, łokcie wysoko."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "FACE_PULL",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -363,6 +384,7 @@
       "pl": "Stojąc, łokcie przy tułowiu."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "BARBELL_BICEPS_CURL",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -379,6 +401,7 @@
       "pl": "Stojąc, obie ręce jednocześnie. Ciężar to jeden hantel."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "STANDING_DUMBBELL_BICEPS_CURL",
     "weightStep": 2,
     "perSide": false,
     "muscleGroups": [
@@ -395,6 +418,7 @@
       "pl": "Wyciąg górny z drążkiem lub liną. Łokcie przy tułowiu, wyprostuj ręce do końca."
     },
     "metrics": "WEIGHT_REPS",
+    "stravaExerciseType": "CABLE_TRICEPS_PUSHDOWN",
     "weightStep": 2.5,
     "perSide": false,
     "muscleGroups": [
@@ -411,6 +435,7 @@
       "pl": "Podpór na przedramionach, ciało w jednej linii."
     },
     "metrics": "TIME",
+    "stravaExerciseType": "PLANK_HOLD",
     "timeStepSeconds": 5,
     "perSide": false,
     "muscleGroups": [
@@ -427,6 +452,7 @@
       "pl": "Podpór bokiem na jednym przedramieniu, biodra w górze. Czas liczony na stronę."
     },
     "metrics": "TIME",
+    "stravaExerciseType": "SIDE_PLANK_HOLD",
     "timeStepSeconds": 5,
     "perSide": true,
     "muscleGroups": [
@@ -443,6 +469,7 @@
       "pl": "W zwisie na drążku unieś nogi co najmniej do wysokości bioder."
     },
     "metrics": "REPS",
+    "stravaExerciseType": "HANGING_LEG_RAISE",
     "perSide": false,
     "muscleGroups": [
       "CORE"

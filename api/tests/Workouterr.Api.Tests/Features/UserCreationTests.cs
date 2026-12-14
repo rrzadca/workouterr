@@ -54,6 +54,10 @@ public class UserCreationTests(ApiFactory factory)
         Assert.Equal(starterExercises[0].Description.In(language), benchPress.Description);
         Assert.Equal(starterExercises[0].WeightStep, benchPress.WeightStep);
         Assert.Equal(starterExercises[0].MuscleGroups, benchPress.MuscleGroups);
+        Assert.Equal("BARBELL_BENCH_PRESS", benchPress.StravaExerciseType);
+        Assert.Equal(
+            starterExercises.Select(starter => starter.StravaExerciseType).Order(),
+            exercises.Select(exercise => exercise.StravaExerciseType).Order());
         Assert.All(exercises, exercise => Assert.False(exercise.IsArchived));
     }
 

@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Exercises;
 
@@ -33,9 +35,35 @@ public record ExerciseRequest(
     public const double WeightStepMin = 0.01;
     public const double WeightStepMax = 100;
 
+    /// <summary>The Strava exercise type to link (<c>BARBELL_BENCH_PRESS</c>), one of
+    /// <c>GET /api/strava/exercise-types</c>; null unlinks. Added after the other fields, so it is a property, not a
+    /// constructor parameter: the JSON reader then calls its setter only when the body has the field, and
+    /// <see cref="HasStravaExerciseType"/> tells "left out" (keep the stored link, so an older client never clears
+    /// it) from null.</summary>
+    [MaxLength(Exercise.StravaExerciseTypeMaxLength)]
+    public string? StravaExerciseType
+    {
+        get;
+        init
+        {
+            field = value;
+            HasStravaExerciseType = true;
+        }
+    }
+
+    /// <summary>Whether the body had <see cref="StravaExerciseType"/>, null included.</summary>
+    [JsonIgnore]
+    public bool HasStravaExerciseType { get; private init; }
+
     // Runs only when every annotation above passed, so the steps are in range here.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (StravaExerciseType is not null
+            && !validationContext.GetRequiredService<StravaExerciseTypes>().IsKnown(StravaExerciseType))
+        {
+            yield return new ValidationResult(
+                $"'{StravaExerciseType}' is not a Strava exercise type.", [nameof(StravaExerciseType)]);
+        }
         if (Metrics == TrackedMetrics.WeightReps ^ WeightStep is not null)
         {
             yield return new ValidationResult(
@@ -65,6 +93,10 @@ public record ExerciseRequest(
         exercise.TimeStepSeconds = TimeStepSeconds;
         exercise.PerSide = PerSide;
         exercise.MuscleGroups = MuscleGroups.Distinct().ToList();
+        if (HasStravaExerciseType)
+        {
+            exercise.StravaExerciseType = StravaExerciseType;
+        }
     }
 }
 
@@ -80,11 +112,14 @@ public record ExerciseResponse(
     bool IsArchived,
     // Whether a session (in progress or finished) holds the exercise: its tracked metrics are then fixed. Optional, so
     // the field could be added without breaking a client that doesn't know it; left out means not known.
-    bool? IsUsed = null)
+    bool? IsUsed = null,
+    // The linked Strava exercise type, or null. Optional like IsUsed: added later.
+    string? StravaExerciseType = null)
 {
     public static ExerciseResponse From(Exercise exercise, bool isUsed) => new(
         exercise.Id, exercise.Name, exercise.Description, exercise.Metrics, exercise.WeightStep,
-        exercise.TimeStepSeconds, exercise.PerSide, exercise.MuscleGroups, exercise.IsArchived, isUsed);
+        exercise.TimeStepSeconds, exercise.PerSide, exercise.MuscleGroups, exercise.IsArchived, isUsed,
+        exercise.StravaExerciseType);
 }
 
 /// <summary>The 409 to archiving an exercise that is still in routines: the app lists them, to remove it from first.</summary>
