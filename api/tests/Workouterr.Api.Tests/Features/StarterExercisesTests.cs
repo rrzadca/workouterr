@@ -9,11 +9,13 @@ namespace Workouterr.Api.Tests.Features;
 
 /// <summary>The starter file against the exercise schema: it must parse strictly, and every entry, in every language,
 /// must pass the same limits as an exercise sent to the API.</summary>
-public class StarterExercisesTests
+public sealed class StarterExercisesTests : IDisposable
 {
     // What the request's validation reads the known Strava types from, as in the API.
-    private static readonly ServiceProvider Services =
+    private readonly ServiceProvider services =
         new ServiceCollection().AddSingleton<StravaExerciseTypes>().BuildServiceProvider();
+
+    public void Dispose() => services.Dispose();
 
     [Fact]
     public void TheFile_MeetsTheExerciseSchema_InEveryLanguage()
@@ -71,7 +73,7 @@ public class StarterExercisesTests
     }
 
     // What's wrong with the file: the parse error, or every entry that breaks a limit in some language.
-    private static List<string> Problems(string json)
+    private List<string> Problems(string json)
     {
         List<StarterExercise> exercises;
         try
@@ -91,7 +93,7 @@ public class StarterExercisesTests
                 var request = exercise.ToRequest(language);
                 var results = new List<ValidationResult>();
                 // Annotations first, then IValidatableObject (the cross-field steps), as the API checks a request.
-                if (!Validator.TryValidateObject(request, new ValidationContext(request, Services, null), results, true))
+                if (!Validator.TryValidateObject(request, new ValidationContext(request, services, null), results, true))
                 {
                     problems.AddRange(results.Select(result => $"{exercise.Name.In(Language.English)} ({language}): {result.ErrorMessage}"));
                 }
