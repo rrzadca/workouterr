@@ -579,6 +579,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("encrypted_refresh_token");
 
+                    b.Property<bool>("NeedsReconnect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_reconnect");
+
                     b.HasKey("UserId")
                         .HasName("pk_strava_connections");
 
@@ -587,6 +591,62 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_strava_connections_athlete_id");
 
                     b.ToTable("strava_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Strava.StravaUpload", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<long?>("ActivityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<DateTimeOffset?>("ProcessingSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processing_since");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<long?>("StravaUploadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("strava_upload_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("SessionId")
+                        .HasName("pk_strava_uploads");
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("ix_strava_uploads_next_attempt_at");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_strava_uploads_user_id_created_at");
+
+                    b.ToTable("strava_uploads", (string)null);
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Users.User", b =>
@@ -856,6 +916,23 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_strava_connections_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Strava.StravaUpload", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Sessions.Session", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Strava.StravaUpload", "SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_strava_uploads_sessions_session_id");
+
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_strava_uploads_users_user_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Routines.Routine", b =>

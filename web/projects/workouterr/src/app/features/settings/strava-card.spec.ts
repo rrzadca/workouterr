@@ -13,7 +13,7 @@ import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
 import { StravaCallback } from './strava-callback';
-import { StravaCard } from './strava-card';
+import { StravaCard, uploadStatusRefreshMs } from './strava-card';
 import { navigateAway } from './strava-connection';
 
 describe('Strava connection', () => {
@@ -22,8 +22,24 @@ describe('Strava connection', () => {
   const notConnected: StravaStatusResponse = { available: true, connection: null };
   const connected: StravaStatusResponse = {
     available: true,
-    connection: { athleteName: 'Rad R.', autoUpload: true, connectedAt: '2026-12-14T09:00:00Z' },
+    connection: {
+      athleteName: 'Rad R.',
+      autoUpload: true,
+      connectedAt: '2026-12-14T09:00:00Z',
+      needsReconnect: false,
+      lastUpload: null,
+    },
   };
+  const withLastUpload = (
+    status: 'PENDING' | 'PROCESSING' | 'UPLOADED' | 'NOTHING_TO_SEND' | 'FAILED',
+    activityId: number | null = null,
+  ): StravaStatusResponse => ({
+    available: true,
+    connection: {
+      ...connected.connection!,
+      lastUpload: { status, routineName: 'Push day', sessionStartedAt: '2026-12-14T17:00:00Z', activityId },
+    },
+  });
 
   beforeEach(() => {
     navigatedTo = [];
@@ -135,6 +151,62 @@ describe('Strava connection', () => {
 
       expect(element.textContent).toContain('Connected as Rad R.');
       expect(element.querySelector('[role="alert"]')?.textContent).toContain("Couldn't reach Strava");
+    });
+  });
+
+  describe('the last upload', () => {
+    it('links an uploaded session to its activity on Strava', async () => {
+      const { element } = await renderCard(withLastUpload('UPLOADED', 123));
+
+      const line = element.querySelector('[data-testid="strava-last-upload"]');
+      expect(line?.textContent).toContain('Push day (Dec 14, 2026) is on Strava.');
+      expect(line?.querySelector('a')?.getAttribute('href')).toBe('https://www.strava.com/activities/123');
+    });
+
+    it('says why a session was not uploaded', async () => {
+      const { element } = await renderCard(withLastUpload('NOTHING_TO_SEND'));
+
+      expect(element.textContent).toContain('none of its exercises is linked to a Strava exercise');
+    });
+
+    it('asks again while the upload is on its way, until it is done', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const { element } = await renderCard(withLastUpload('PROCESSING'));
+        expect(element.textContent).toContain('Uploading Push day (Dec 14, 2026)…');
+
+        // Fake timers hold whenStable's own timeout: change detection runs by hand.
+        vi.advanceTimersByTime(uploadStatusRefreshMs);
+        TestBed.tick();
+        httpTesting.expectOne('/api/strava/connection').flush(withLastUpload('UPLOADED', 123));
+        await vi.advanceTimersByTimeAsync(0);
+        TestBed.tick();
+        expect(element.textContent).toContain('is on Strava.');
+
+        vi.advanceTimersByTime(uploadStatusRefreshMs);
+        TestBed.tick();
+        httpTesting.expectNone('/api/strava/connection');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('asks to connect again when Strava revoked the app', async () => {
+      const { element, loader } = await renderCard({
+        available: true,
+        connection: { ...withLastUpload('PENDING').connection!, needsReconnect: true },
+      });
+
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('Connect again to send your sessions');
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Connect again' }))).click();
+      httpTesting
+        .expectOne({ method: 'POST', url: '/api/strava/authorize' })
+        .flush({ url: 'https://www.strava.com/oauth/authorize?state=abc' });
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(navigatedTo).toEqual(['https://www.strava.com/oauth/authorize?state=abc']);
+      // Waiting for the reconnect, it doesn't ask again.
+      httpTesting.expectNone('/api/strava/connection');
     });
   });
 

@@ -28,4 +28,8 @@ public class StravaConnection
     public bool AutoUpload { get; set; } = true;
 
     public DateTimeOffset ConnectedAt { get; set; }
+
+    /// <summary>Strava turned the tokens down (the athlete revoked the app on Strava's side): uploads wait, and the card
+    /// asks to connect again, which clears it.</summary>
+    public bool NeedsReconnect { get; set; }
 }

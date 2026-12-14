@@ -240,6 +240,16 @@
       "disconnect": "Disconnect",
       "autoUpload": "Upload finished sessions",
       "autoUploadDescription": "Each session is sent to Strava when you finish it.",
+      "needsReconnect": "Strava no longer accepts uploads from Workouterr. Connect again to send your sessions.",
+      "reconnect": "Connect again",
+      "viewOnStrava": "View on Strava",
+      "lastUpload": {
+        "PENDING": "Uploading {{routine}} ({{date}})…",
+        "PROCESSING": "Uploading {{routine}} ({{date}})…",
+        "UPLOADED": "{{routine}} ({{date}}) is on Strava.",
+        "NOTHING_TO_SEND": "{{routine}} ({{date}}) wasn't uploaded: none of its exercises is linked to a Strava exercise.",
+        "FAILED": "{{routine}} ({{date}}) couldn't be uploaded to Strava."
+      },
       "notices": {
         "connected": "Strava is connected.",
         "denied": "Strava wasn't connected: access wasn't allowed.",

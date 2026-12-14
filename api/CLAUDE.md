@@ -77,6 +77,24 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `sets` item per logged set of a linked exercise), or null when no such set exists (nothing is uploaded). The
   description is the total weight lifted in the user's number format, or null when it is 0. Unit tests only
   (`StravaActivityBuilderTests`), no database.
+- Strava upload (`Features/Strava/`): an outbox. The session save that finishes a session (a new one finished offline
+  included; never a history edit) adds a `StravaUpload` row (key: the session's ID) in its own transaction when the
+  user's connection has auto upload on (`StravaUploadOutbox`), and wakes the worker (`StravaUploadSignal`).
+  `StravaUploadWorker` (hosted service, idle without Strava configured) runs rounds: `RunDueAsync` takes each due row
+  in its own scope, then sleeps until the next is due, a wake, or 5 minutes. `StravaUploader` claims a row with one
+  `UPDATE … FOR UPDATE SKIP LOCKED` that leases it (moves `next_attempt_at` 10 minutes on), so two API instances never
+  take the same row and a crash mid-upload is retried; then builds the activity (`NOTHING_TO_SEND` when null), sends
+  it (`StravaClient.UploadAsync`, multipart) and polls (`GetUploadAsync`, every 5 s, failed after an hour of
+  "still processing" answers: `ProcessingSince` restarts after a failed poll, which uses up a retry instead). A 5xx,
+  429, timeout or unexpected error is retried after 1 m, 5 m, 15 m, 1 h, 3 h, 6 h, 12 h, then `FAILED`; another 4xx, or
+  an error in Strava's answer, fails at once; "duplicate of" (the session ID is the external ID) is `UPLOADED`, with
+  the earlier activity's ID when Strava names it. A rejected refresh token or a 401 sets the connection's
+  `NeedsReconnect`: its uploads wait without using retries, and connecting again clears it and wakes the worker.
+  Disconnecting deletes the user's uploads. `GET /api/strava/connection` answers `needsReconnect` and `lastUpload`
+  (the latest row, with the session's routine name and start). Logs carry IDs only (the worker adds the `UserId`
+  scope itself). API tests remove the hosted worker and drive `RunDueAsync` on a `FakeTimeProvider`; only
+  `StravaUploadTests` makes upload rows (one class, so its tests run one at a time), and `FakeStrava` answers uploads
+  by the activity's name (see the class).
 - Exercise link: `Exercise.StravaExerciseType` (nullable) must be a type `StravaExerciseTypes.IsKnown` accepts
   (`ExerciseRequest.Validate`, which gets the service from the `ValidationContext`). It was added to the request after
   the other fields, so it is an `init` property, not a constructor parameter: the JSON reader sets it only when the

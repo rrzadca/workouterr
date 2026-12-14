@@ -10,6 +10,18 @@
           <rad-button size="sm" [loading]="disconnecting()" (click)="disconnect()">{{ t('disconnect') }}</rad-button>
         </div>
 
+        @if (connection.needsReconnect) {
+          <div role="alert" class="flex flex-col gap-2 rounded-md bg-status-warn-soft px-3 py-2.5 text-text-strong">
+            <p class="flex items-center gap-2">
+              <rad-icon name="circle-alert" class="text-status-warn [--rad-icon-size:18px]" />
+              {{ t('needsReconnect') }}
+            </p>
+            <rad-button variant="primary" size="sm" class="self-start" [loading]="connecting()" (click)="connect()">
+              {{ t('reconnect') }}
+            </rad-button>
+          </div>
+        }
+
         <div class="flex flex-col gap-0.5">
           <rad-form-input-switch
             size="lg"
@@ -23,6 +35,38 @@
             {{ t('autoUploadDescription') }}
           </span>
         </div>
+
+        @if (lastUpload(); as upload) {
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-text-default" data-testid="strava-last-upload">
+            @switch (upload.status) {
+              @case ('UPLOADED') {
+                <rad-icon name="circle-check" class="text-status-success [--rad-icon-size:18px]" />
+              }
+              @case ('FAILED') {
+                <rad-icon name="circle-alert" class="text-status-danger [--rad-icon-size:18px]" />
+              }
+              @case ('NOTHING_TO_SEND') {
+                <rad-icon name="circle-alert" class="text-text-muted [--rad-icon-size:18px]" />
+              }
+              @default {
+                <rad-icon name="clock" class="text-text-muted [--rad-icon-size:18px]" />
+              }
+            }
+            <span class="flex-1">
+              {{ t('lastUpload.' + upload.status, { routine: upload.routineName, date: upload.date }) }}
+            </span>
+            @if (upload.status === 'UPLOADED' && upload.activityId) {
+              <a
+                class="font-semibold text-accent-hover underline"
+                target="_blank"
+                rel="noopener"
+                [href]="'https://www.strava.com/activities/' + upload.activityId"
+              >
+                {{ t('viewOnStrava') }}
+              </a>
+            }
+          </p>
+        }
       } @else {
         <p class="text-text-muted">{{ t('description') }}</p>
         <rad-button variant="primary" class="self-start" [loading]="connecting()" (click)="connect()">

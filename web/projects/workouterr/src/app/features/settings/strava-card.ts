@@ -1,13 +1,17 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { StravaConnectionService, stravaRequestFailure } from './strava-connection';
 
-// The Settings page's Strava card, in the preferences card's style: connect, the auto-upload switch, disconnect.
-// Shown only when the server has Strava configured.
+// While the last upload is on its way, the card asks again this often, so it shows the outcome without a reload.
+export const uploadStatusRefreshMs = 5000;
+
+// The Settings page's Strava card, in the preferences card's style: connect, the auto-upload switch, disconnect, the
+// last upload's status and, when Strava revoked the app, a request to connect again. Shown only when the server has
+// Strava configured.
 @Component({
   imports: [RadButton, RadCard, RadCardHeader, RadFormInputSwitch, RadIcon, TranslocoDirective],
   selector: 'app-strava-card',
@@ -15,6 +19,7 @@ import { StravaConnectionService, stravaRequestFailure } from './strava-connecti
 })
 export class StravaCard {
   private readonly stravaConnection = inject(StravaConnectionService);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly status = this.stravaConnection.status;
   // The callback's outcome or the last action's failure: one message at a time.
@@ -26,6 +31,31 @@ export class StravaCard {
   );
   protected readonly connecting = signal(false);
   protected readonly disconnecting = signal(false);
+
+  // The last upload, with its session's start as the user's language writes a date ("14 Dec 2026").
+  protected readonly lastUpload = computed(() => {
+    const upload = this.status.hasValue() ? this.status.value().connection?.lastUpload : null;
+    if (!upload) {
+      return null;
+    }
+    const date = new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: 'medium' }).format(
+      new Date(upload.sessionStartedAt),
+    );
+    return { ...upload, date };
+  });
+
+  constructor() {
+    // An upload on its way (and not waiting for a reconnect): ask again until it is done.
+    effect((onCleanup) => {
+      const connection = this.status.hasValue() ? this.status.value().connection : null;
+      const status = connection?.lastUpload?.status;
+      if (!connection || connection.needsReconnect || (status !== 'PENDING' && status !== 'PROCESSING')) {
+        return;
+      }
+      const timer = setTimeout(() => this.status.reload(), uploadStatusRefreshMs);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 
   // Leaves the app for Strava's page; the card is gone before the button could stop loading.
   protected async connect() {

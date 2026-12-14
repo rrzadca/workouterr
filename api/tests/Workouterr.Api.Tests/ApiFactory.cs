@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Net.Http.Headers;
@@ -51,7 +53,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Strava:ClientId", StravaClientId);
         builder.UseSetting("Strava:ClientSecret", StravaClientSecret);
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient<StravaClient>().ConfigurePrimaryHttpMessageHandler(() => Strava));
+        {
+            services.AddHttpClient<StravaClient>().ConfigurePrimaryHttpMessageHandler(() => Strava);
+            // Tests drive the uploads themselves, on their own clock (StravaUploadWorker.RunDueAsync); a test that
+            // needs the running worker adds it back.
+            services.RemoveAll<IHostedService>();
+        });
     }
 
     // Every client sends the Origin a browser on the app's own page would, so state-changing requests pass the CSRF

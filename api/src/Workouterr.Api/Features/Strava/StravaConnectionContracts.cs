@@ -9,11 +9,25 @@ namespace Workouterr.Api.Features.Strava;
 public record StravaStatusResponse(bool Available, StravaConnectionResponse? Connection);
 
 /// <param name="AthleteName">The Strava account's name when it was connected, e.g. "Rad R.".</param>
-public record StravaConnectionResponse(string AthleteName, bool AutoUpload, DateTimeOffset ConnectedAt)
+/// <param name="NeedsReconnect">Strava turned the tokens down (the app was revoked on Strava's side): uploads wait
+/// until the user connects again. Optional, like the next field: added after the others, so an older client isn't
+/// broken.</param>
+/// <param name="LastUpload">The latest finished session queued for Strava; null before the first.</param>
+public record StravaConnectionResponse(
+    string AthleteName, bool AutoUpload, DateTimeOffset ConnectedAt, bool? NeedsReconnect = null,
+    StravaLastUploadResponse? LastUpload = null)
 {
-    public static StravaConnectionResponse From(StravaConnection connection) =>
-        new(connection.AthleteName, connection.AutoUpload, connection.ConnectedAt);
+    public static StravaConnectionResponse From(StravaConnection connection, StravaLastUploadResponse? lastUpload) =>
+        new(connection.AthleteName, connection.AutoUpload, connection.ConnectedAt, connection.NeedsReconnect,
+            lastUpload);
 }
+
+/// <summary>The latest upload, for the card: which session, and where it is.</summary>
+/// <param name="RoutineName">The session's routine name, as the session stored it.</param>
+/// <param name="SessionStartedAt">When the session started.</param>
+/// <param name="ActivityId">The activity on Strava once uploaded (when Strava named it), for a link to it.</param>
+public record StravaLastUploadResponse(
+    StravaUploadStatus Status, string RoutineName, DateTimeOffset SessionStartedAt, long? ActivityId);
 
 /// <param name="Url">Strava's authorization page; the app sends the browser there.</param>
 public record StravaAuthorizationResponse(string Url);

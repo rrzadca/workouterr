@@ -11,6 +11,10 @@ public static class StravaServices
         services.AddHttpClient<StravaClient>(client => client.BaseAddress = StravaClient.BaseAddress);
         services.AddScoped<StravaConnectionService>();
         services.AddSingleton<StravaAuthorizationState>();
+        // Finished sessions go to Strava in the background: the session save queues them, the worker sends them.
+        services.AddScoped<StravaUploader>();
+        services.AddSingleton<StravaUploadSignal>();
+        services.AddHostedService<StravaUploadWorker>();
         return services;
     }
 }
