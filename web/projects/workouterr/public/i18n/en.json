@@ -230,7 +230,28 @@
     "restTimerSound": "Sound when rest ends",
     "restTimerSoundDescription": "The full-screen cue always shows.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
-    "serverError": "Something went wrong on our side. Try again in a moment."
+    "serverError": "Something went wrong on our side. Try again in a moment.",
+    "strava": {
+      "title": "Strava",
+      "description": "Upload finished sessions to Strava as Weight Training activities, with their sets.",
+      "connect": "Connect Strava",
+      "connecting": "Connecting Strava…",
+      "connectedAs": "Connected as {{name}}",
+      "disconnect": "Disconnect",
+      "autoUpload": "Upload finished sessions",
+      "autoUploadDescription": "Each session is sent to Strava when you finish it.",
+      "notices": {
+        "connected": "Strava is connected.",
+        "denied": "Strava wasn't connected: access wasn't allowed.",
+        "invalidState": "Connecting took too long or was started elsewhere. Try again.",
+        "missingScope": "Strava wasn't connected: uploading activities wasn't allowed. Connect again and allow it.",
+        "codeRejected": "Strava didn't accept the connection. Try again.",
+        "athleteTaken": "This Strava account is already connected to another Workouterr account.",
+        "stravaUnreachable": "Couldn't reach Strava. Try again in a moment.",
+        "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+        "serverError": "Something went wrong on our side. Try again in a moment."
+      }
+    }
   },
   "newVersion": {
     "title": "New version available",

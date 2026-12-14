@@ -6,6 +6,21 @@
  */
 import * as zod from 'zod';
 
+export const connectStravaRequestCodeMax = 1000;
+
+export const connectStravaRequestStateMax = 1000;
+
+export const connectStravaRequestScopeMax = 1000;
+
+export const ConnectStravaRequest = zod.object({
+  code: zod.string().max(connectStravaRequestCodeMax),
+  state: zod.string().max(connectStravaRequestStateMax),
+  scope: zod.string().max(connectStravaRequestScopeMax),
+});
+
+export type ConnectStravaRequest = zod.input<typeof ConnectStravaRequest>;
+export type ConnectStravaRequestOutput = zod.output<typeof ConnectStravaRequest>;
+
 export const CurrentUserResponse = zod.object({
   id: zod.uuid(),
   email: zod.string(),
@@ -468,6 +483,39 @@ export const SettingsResponse = zod.object({
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
 export type SettingsResponseOutput = zod.output<typeof SettingsResponse>;
 
+export const StravaAuthorizationResponse = zod.object({
+  url: zod.string(),
+});
+
+export type StravaAuthorizationResponse = zod.input<typeof StravaAuthorizationResponse>;
+export type StravaAuthorizationResponseOutput = zod.output<typeof StravaAuthorizationResponse>;
+
+export const StravaConnectFailure = zod.enum(['INVALID_STATE', 'MISSING_SCOPE', 'CODE_REJECTED', 'ATHLETE_TAKEN']);
+
+export type StravaConnectFailure = zod.input<typeof StravaConnectFailure>;
+export type StravaConnectFailureOutput = zod.output<typeof StravaConnectFailure>;
+
+export const StravaConnectionResponse = zod.object({
+  athleteName: zod.string(),
+  autoUpload: zod.boolean(),
+  connectedAt: zod.iso.datetime({ offset: true }),
+});
+
+export type StravaConnectionResponse = zod.input<typeof StravaConnectionResponse>;
+export type StravaConnectionResponseOutput = zod.output<typeof StravaConnectionResponse>;
+
+export const StravaConnectProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  reason: StravaConnectFailure,
+});
+
+export type StravaConnectProblem = zod.input<typeof StravaConnectProblem>;
+export type StravaConnectProblemOutput = zod.output<typeof StravaConnectProblem>;
+
 export const StravaExerciseTypeResponse = zod.object({
   type: zod.string(),
   label: zod.string(),
@@ -486,6 +534,14 @@ export const StravaExerciseFamilyResponse = zod.object({
 export type StravaExerciseFamilyResponse = zod.input<typeof StravaExerciseFamilyResponse>;
 export type StravaExerciseFamilyResponseOutput = zod.output<typeof StravaExerciseFamilyResponse>;
 
+export const StravaStatusResponse = zod.object({
+  available: zod.boolean(),
+  connection: zod.union([zod.null(), StravaConnectionResponse]),
+});
+
+export type StravaStatusResponse = zod.input<typeof StravaStatusResponse>;
+export type StravaStatusResponseOutput = zod.output<typeof StravaStatusResponse>;
+
 export const updateSettingsRequestDisplayNameMax = 50;
 
 export const UpdateSettingsRequest = zod.object({
@@ -496,6 +552,13 @@ export const UpdateSettingsRequest = zod.object({
 
 export type UpdateSettingsRequest = zod.input<typeof UpdateSettingsRequest>;
 export type UpdateSettingsRequestOutput = zod.output<typeof UpdateSettingsRequest>;
+
+export const UpdateStravaConnectionRequest = zod.object({
+  autoUpload: zod.boolean().nullish(),
+});
+
+export type UpdateStravaConnectionRequest = zod.input<typeof UpdateStravaConnectionRequest>;
+export type UpdateStravaConnectionRequestOutput = zod.output<typeof UpdateStravaConnectionRequest>;
 export const GetHealthHeader = zod.object({
   'X-Client-Version': zod
     .string()
@@ -791,3 +854,52 @@ export const ListStravaExerciseTypesHeader = zod.object({
 
 export const ListStravaExerciseTypesResponseItem = StravaExerciseFamilyResponse;
 export const ListStravaExerciseTypesResponse = zod.array(ListStravaExerciseTypesResponseItem);
+
+export const GetStravaStatusHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetStravaStatusResponse = StravaStatusResponse;
+
+export const ConnectStravaHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ConnectStravaBody = ConnectStravaRequest;
+
+export const ConnectStravaResponse = StravaStatusResponse;
+
+export const UpdateStravaConnectionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const UpdateStravaConnectionBody = UpdateStravaConnectionRequest;
+
+export const UpdateStravaConnectionResponse = StravaStatusResponse;
+
+export const DisconnectStravaHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DisconnectStravaResponse = zod.void();
+
+export const AuthorizeStravaHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const AuthorizeStravaResponse = StravaAuthorizationResponse;

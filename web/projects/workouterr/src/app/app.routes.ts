@@ -37,6 +37,11 @@ export const routes: Routes = [
         path: 'settings',
         loadComponent: () => import('./features/settings/settings').then((module) => module.Settings),
       },
+      // Strava's redirect back after its authorization page (the API builds the address from `/settings/strava`).
+      {
+        path: 'settings/strava',
+        loadComponent: () => import('./features/settings/strava-callback').then((module) => module.StravaCallback),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

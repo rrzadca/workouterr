@@ -11,8 +11,9 @@ import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workouterr/api-client';
 import { requestErrorKind } from '../../core/api/request-error';
 import { AccountSettingsService } from './account-settings';
+import { StravaCard } from './strava-card';
 
-// The account's settings. So far the profile (display name) and the preferences (rest-timer sound); email, password,
+// The account's settings. So far the profile (display name), the preferences (rest-timer sound) and Strava; email, password,
 // export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
 @Component({
   imports: [
@@ -26,6 +27,7 @@ import { AccountSettingsService } from './account-settings';
     RadFormInputText,
     RadIcon,
     RadSpinner,
+    StravaCard,
     TranslocoDirective,
   ],
   selector: 'app-settings',

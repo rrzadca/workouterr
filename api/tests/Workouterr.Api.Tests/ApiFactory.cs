@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Net.Http.Headers;
 using Testcontainers.PostgreSql;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Infrastructure.Persistence;
 
 [assembly: AssemblyFixture(typeof(Workouterr.Api.Tests.ApiFactory))]
@@ -21,11 +23,17 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // and port with the request's Host.
     public const string AppOrigin = "https://localhost";
 
+    public const string StravaClientId = "test-client";
+    public const string StravaClientSecret = "test-secret";
+
     // Same major version as deploy/compose.dev.yaml.
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:18").Build();
 
     // The login cookie is Secure, and the test client's cookie container sends a Secure cookie over HTTPS only.
     public ApiFactory() => ClientOptions.BaseAddress = new Uri(AppOrigin);
+
+    /// <summary>Stands in for strava.com: the API's StravaClient sends every request here.</summary>
+    public FakeStrava Strava { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -40,6 +48,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Workouterr", database.GetConnectionString());
         // Keeps every log record in memory, so tests can read what the API logged: `Services.GetFakeLogCollector()`.
         builder.ConfigureLogging(logging => logging.AddFakeLogging());
+        builder.UseSetting("Strava:ClientId", StravaClientId);
+        builder.UseSetting("Strava:ClientSecret", StravaClientSecret);
+        builder.ConfigureTestServices(services =>
+            services.AddHttpClient<StravaClient>().ConfigurePrimaryHttpMessageHandler(() => Strava));
     }
 
     // Every client sends the Origin a browser on the app's own page would, so state-changing requests pass the CSRF

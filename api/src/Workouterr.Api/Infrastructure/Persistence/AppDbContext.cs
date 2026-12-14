@@ -5,6 +5,7 @@ using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
 
 namespace Workouterr.Api.Infrastructure.Persistence;
@@ -25,6 +26,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SessionExercise> SessionExercises => Set<SessionExercise>();
 
     public DbSet<ExerciseSet> ExerciseSets => Set<ExerciseSet>();
+
+    public DbSet<StravaConnection> StravaConnections => Set<StravaConnection>();
 
     // Enums are stored by name; the longest name today is "WeightReps" (10).
     private const int EnumNameMaxLength = 16;
@@ -173,6 +176,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             setEntity.Property(set => set.Id).ValueGeneratedNever();
             setEntity.Property(set => set.Weight).HasPrecision(ExerciseSet.WeightPrecision, ExerciseSet.WeightScale);
+        });
+
+        builder.Entity<StravaConnection>(connectionEntity =>
+        {
+            // One connection per user: the user's ID is the key, and deleting the user deletes it.
+            connectionEntity.HasKey(connection => connection.UserId);
+            connectionEntity.HasOne<User>()
+                .WithOne()
+                .HasForeignKey<StravaConnection>(connection => connection.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // One user per athlete (see StravaConnection).
+            connectionEntity.HasIndex(connection => connection.AthleteId).IsUnique();
+            connectionEntity.Property(connection => connection.AthleteName)
+                .HasMaxLength(StravaConnection.AthleteNameMaxLength);
         });
     }
 }

@@ -315,8 +315,10 @@ the owner's Strava account (creating one needs a Strava subscription), at https:
 | Authorization Callback Domain  | `localhost` while building; `workouterr.app` from task S8          |
 | Mode                           | Single player: only the owner's Strava account can connect         |
 
-The Client ID and Client Secret are kept in the password manager; task S8 puts them in the server's `.env`. The
-callback domain is checked by host only, so any port on `localhost` passes.
+The Client ID and Client Secret are kept in the password manager; task S8 puts them in the server's `.env`. Locally
+they are .NET user secrets (`api/CLAUDE.md`, Commands). The callback domain is checked by host only, so any port on
+`localhost` passes: the app's callback is `/settings/strava` on the origin it runs on (`http://localhost:4200`
+under `npm start`).
 
 ### Testing an upload by hand
 

@@ -57,7 +57,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddAuth();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
-builder.Services.AddSingleton<StravaExerciseTypes>();
+builder.Services.AddStrava();
 
 var application = builder.Build();
 
