@@ -300,12 +300,25 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Scope: Session tracking (per exercise in a session, the note and mark dialog, the mark's pre-select).
   Design: the dialog is built from the existing dialogs (`finish-session-dialog`) and `kit.jsx`'s modal.
   Done when: the dialog opens and pre-selects as the scope describes in a manual run, and the tests pass.
-- [ ] **35c. Session navigation in the sidebar.** In landscape, previous / next (with "Exercise N of M") and "Add
+- [x] **35c. Session navigation in the sidebar.** In landscape, previous / next (with "Exercise N of M") and "Add
   exercise" move from the card's column to the sidebar, under the exercise list; portrait keeps them above and under
   the card. The sidebar stays within the screen, its exercise list scrolling.
   Scope: Session tracking (one exercise at a time).
   Done when: in landscape, a 10-exercise routine keeps previous / next and "Add exercise" on screen while scrolling
   the card, and the tests pass.
+- [x] **35d. Narrow sidebar.** A button in front of each page's title switches the main sidebar between full width
+  and a narrow one with icons only (the logo's mark, the links' icons, the footer's avatar and buttons stacked), so a
+  page gets more room. The choice is kept on this device. Tooltips (radinf-ui's `radTooltip`) name the narrow
+  sidebar's icons and the icon-only buttons.
+  Scope: Non-functional requirements (sidebar navigation).
+  Design: no mockup; the narrow sidebar is the full one without its text, built from the same components.
+  Done when: the sidebar switches both ways, a reload keeps the choice, and the tests pass.
+- [x] **35e. Sidebar panel in portrait.** In portrait the sidebar leaves the layout: a menu button in front of each
+  page's title (where landscape has the width button) slides it in over the page, always full width, over a dimmed
+  backdrop. The close button, the backdrop, Escape and opening a page close it.
+  Scope: Non-functional requirements (sidebar navigation).
+  Design: no mockup; the panel is the landscape sidebar, with the scrim and raised shadow from the tokens.
+  Done when: in portrait, the panel opens and closes each way, the page uses the whole width, and the tests pass.
 
 ### First gym session
 

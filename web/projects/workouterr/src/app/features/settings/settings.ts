@@ -12,11 +12,13 @@ import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workou
 import { requestErrorKind } from '../../core/api/request-error';
 import { AccountSettingsService } from './account-settings';
 import { StravaCard } from './strava-card';
+import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The account's settings. So far the profile (display name), the preferences (rest-timer sound) and Strava; email, password,
 // export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
 @Component({
   imports: [
+    SidebarToggle,
     FormField,
     FormRoot,
     RadButton,

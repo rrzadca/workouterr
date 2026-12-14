@@ -13,6 +13,7 @@ import {
 } from '@workouterr/api-client';
 import { pluralKey } from '../../shared/utils/plural';
 import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog';
+import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 type RoutineView = 'active' | 'archived';
 
@@ -20,7 +21,7 @@ type RoutineView = 'active' | 'archived';
 // the editor in a dialog. The editor names each entry's exercise, so the page also loads every exercise, archived ones
 // included (an archived routine may hold one); the picker offers only the active ones.
 @Component({
-  imports: [RadButton, RadFormInputRadio, RadFormInputRadioGroup, RadSpinner, TranslocoDirective],
+  imports: [SidebarToggle, RadButton, RadFormInputRadio, RadFormInputRadioGroup, RadSpinner, TranslocoDirective],
   selector: 'app-routines',
   templateUrl: './routines.html',
 })

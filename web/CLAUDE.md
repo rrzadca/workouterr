@@ -17,8 +17,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
   `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `new-version-dialog`,
-  `discard-changes-dialog`).
+  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `sidebar-toggle`,
+  `new-version-dialog`, `discard-changes-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
   `features/`.
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -34,7 +34,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   it answers) and logs in and out; `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
   call not marked `handlesUnauthorized` ends the login and shows the login page. Pages after login are children of
-  the `Shell` route (sidebar layout); every page is lazy-loaded (`loadComponent`).
+  the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
+  icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
+  in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
+  so every narrow-only class carries `landscape:`); every page is lazy-loaded (`loadComponent`).
 - Forms are Signal Forms (`@angular/forms/signals`): `form(model, (path) => validateStandardSchema(path, SomeBody))`
   with the generated zod schema, so the API's limits are the form's; `[formRoot]` on the `<form>`, `[formField]` on
   each control. radinf-ui's controls are Signal Forms controls (`FormValueControl`), so

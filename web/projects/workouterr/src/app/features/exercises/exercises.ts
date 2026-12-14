@@ -12,6 +12,7 @@ import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@work
 import { matchesSearch } from '../../shared/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
+import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 type ExerciseView = 'active' | 'archived';
 
@@ -19,6 +20,7 @@ type ExerciseView = 'active' | 'archived';
 // group. A row, or "New exercise", opens the form in a dialog.
 @Component({
   imports: [
+    SidebarToggle,
     RadBadge,
     RadButton,
     RadFormInputCheckbox,

@@ -28,7 +28,11 @@
     "noActivePlan": "No active plan",
     "lightTheme": "Light theme",
     "darkTheme": "Dark theme",
-    "logout": "Log out"
+    "logout": "Log out",
+    "narrowSidebar": "Narrow sidebar",
+    "widenSidebar": "Widen sidebar",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "home": {
     "title": "Home",
