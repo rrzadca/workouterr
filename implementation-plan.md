@@ -303,7 +303,7 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
 
 ### First gym session
 
-- [ ] **36. iPad checklist and first gym session.** `docs/ipad-checklist.md` (wake lock, sound at rest end, timer
+- [x] **36. iPad checklist and first gym session.** `docs/ipad-checklist.md` (wake lock, sound at rest end, timer
   after locking, touch targets); deploy the finished 1a.
   Scope: Tech stack and hosting → Tests (real iPad); Success criteria.
   Done when: you've logged a real gym session on the iPad.

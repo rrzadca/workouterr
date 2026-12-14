@@ -16,6 +16,9 @@ screen's file before building any UI.
 `docs/server-setup.md`: how the production server is built (Hetzner, OVH DNS, `deploy/cloud-init.yaml`). Update it
 with any change made on the server.
 
+`docs/ipad-checklist.md`: the manual checks on a real iPad, run after deploys that touch the session screen or the
+offline code. Record each run in its table.
+
 ## How we work
 
 - Work as a **lesson**: one plan task per turn. Do the task, then explain each command, file and concept and why,
