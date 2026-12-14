@@ -333,7 +333,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Strava → Exercise link; Exercises.
   Done when: API tests cover setting, clearing and rejecting an unknown type, and a new user's starter exercises are
   linked.
-- [ ] **S4. Editor picker.** A searchable, clearable Strava exercise field in the exercise editor, grouped by family
+- [x] **S4. Editor picker.** A searchable, clearable Strava exercise field in the exercise editor, grouped by family
   (from radinf-ui; an issue there first if it lacks a searchable select); on a new exercise, picking a type fills the
   empty fields from its defaults.
   Scope: Strava → Exercise link.

@@ -36,8 +36,8 @@ public class RoutineEndpointTests(ApiFactory factory)
         Assert.Equal([exercises.Squat, exercises.Plank, exercises.Squat],
             created.Entries.Select(entry => entry.ExerciseId));
         Assert.Equal([3, 2, 2], created.Entries.Select(entry => entry.Sets));
-        // A rest time left out is the default 90 s.
-        Assert.Equal([180, 90, 0], created.Entries.Select(entry => entry.RestSeconds));
+        // A rest time left out is the default 60 s.
+        Assert.Equal([180, 60, 0], created.Entries.Select(entry => entry.RestSeconds));
         Assert.Equal([5, 6, 8], created.Entries[0].RepLadder);
         Assert.Null(created.Entries[1].RepLadder);
         Assert.Equal(3, created.Entries.Select(entry => entry.Id).Distinct().Count());

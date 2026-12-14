@@ -2426,7 +2426,7 @@
             "minimum": 0,
             "type": "integer",
             "format": "int32",
-            "default": 90
+            "default": 60
           },
           "repLadder": {
             "maxItems": 10,

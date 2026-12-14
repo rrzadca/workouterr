@@ -1,0 +1,40 @@
+<app-picker-dialog-layout
+  *transloco="let t"
+  [title]="t('exercises.stravaPickerTitle')"
+  [subtitle]="t('exercises.stravaPickerSubtitle')"
+  [searchLabel]="t('exercises.stravaSearch')"
+  [listLabel]="t('exercises.stravaExercise')"
+  [noMatches]="t('exercises.stravaNoMatches')"
+  [empty]="shownFamilies().length === 0"
+  [(search)]="search"
+>
+  @for (family of shownFamilies(); track family.name) {
+    <!-- The family's heading names its list, like an option group. -->
+    <h3
+      [id]="'strava-family-' + $index"
+      class="sticky top-0 border-b border-border-hairline bg-surface-sunken px-3 py-1.5 text-caption font-medium text-text-muted"
+    >
+      {{ family.name }}
+    </h3>
+    <ul [attr.aria-labelledby]="'strava-family-' + $index">
+      @for (type of family.types; track type.type) {
+        @let selected = type.type === data.selectedType;
+        <li>
+          <button
+            appPickerRow
+            [class.bg-surface-selected]="selected"
+            [attr.aria-current]="selected ? 'true' : null"
+            (click)="pick({ family, type })"
+          >
+            <span class="flex-1" [class.font-medium]="selected" [class.text-text-strong]="selected">
+              {{ type.label }}
+            </span>
+            @if (selected) {
+              <rad-icon name="check" class="text-accent [--rad-icon-size:18px]" />
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</app-picker-dialog-layout>

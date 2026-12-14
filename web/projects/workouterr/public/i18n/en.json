@@ -126,7 +126,17 @@
     "limitReached": "You've reached the most exercises an account can have, archived ones included.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment.",
-    "metricsLocked": "Used in a session, so the tracked metrics are fixed. Create a new exercise to track something else."
+    "metricsLocked": "Used in a session, so the tracked metrics are fixed. Create a new exercise to track something else.",
+    "stravaExercise": "Strava exercise",
+    "stravaExerciseNone": "None",
+    "stravaExerciseClear": "Clear Strava exercise",
+    "stravaExerciseHint": "Strava gets this exercise's sets under the exercise picked here.",
+    "stravaExerciseNewHint": "Strava gets this exercise's sets under the exercise picked here. Picking one fills the fields you haven't changed.",
+    "stravaExercisesFailed": "Couldn't load Strava's exercises. Close the form and open it again to retry.",
+    "stravaPickerTitle": "Strava exercise",
+    "stravaPickerSubtitle": "Strava draws its muscle map from the exercise you pick.",
+    "stravaSearch": "Search Strava exercises",
+    "stravaNoMatches": "No Strava exercises match."
   },
   "routines": {
     "title": "Routines",

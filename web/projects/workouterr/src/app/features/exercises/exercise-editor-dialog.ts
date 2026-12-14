@@ -34,6 +34,8 @@ import {
   type ExerciseInRoutinesDialogData,
   exerciseInRoutinesDescriptionId,
 } from './exercise-in-routines-dialog';
+import { StravaExercisePickerDialog, type StravaExercisePickerDialogData } from './strava-exercise-picker-dialog';
+import { type StravaExerciseChoice, StravaExerciseTypes } from './strava-exercise-types';
 
 // What the form edits: the request's fields, with the steps as the text typed into them, so "1,25" or a half-typed
 // value stays as it is until it is sent. Both steps are kept while the metrics change, and only the one the metrics
@@ -46,6 +48,7 @@ interface ExerciseDraft {
   timeStepSeconds: string;
   perSide: boolean;
   muscleGroups: MuscleGroup[];
+  stravaExerciseType: string | null;
 }
 
 // The request's own field schemas, applied to what will be sent: the texts trimmed (the API trims them too, and the
@@ -65,6 +68,7 @@ const newExerciseDraft: ExerciseDraft = {
   timeStepSeconds: '5',
   perSide: false,
   muscleGroups: [],
+  stravaExerciseType: null,
 };
 
 export interface ExerciseEditorDialogData {
@@ -99,6 +103,7 @@ export class ExerciseEditorDialog {
   private readonly dialog = inject(RadDialog);
   private readonly dialogRef = inject<RadDialogRef<ExerciseResponse>>(RadDialogRef);
   private readonly exerciseApi = inject(ExerciseApi);
+  private readonly stravaExerciseTypes = inject(StravaExerciseTypes);
   private readonly toast = inject(RadToast);
   private readonly transloco = inject(TranslocoService);
 
@@ -171,6 +176,13 @@ export class ExerciseEditorDialog {
     };
   });
 
+  // The linked Strava exercise's label; the code until the list arrives (or for a type it no longer has).
+  protected readonly stravaExerciseLabel = computed(() => {
+    const type = this.draft().stravaExerciseType;
+    return type === null ? null : (this.stravaExerciseTypes.find(type)?.type.label ?? type);
+  });
+  protected readonly stravaFamilies = this.stravaExerciseTypes.families;
+
   // The last request's own error (a key under `exercises.`), cleared by the next one.
   protected readonly requestErrorKey = signal<string | null>(null);
   protected readonly archiving = signal(false);
@@ -180,15 +192,40 @@ export class ExerciseEditorDialog {
   private readonly openedWith = JSON.stringify(this.draft());
   private readonly requestClose = closeAskingAboutChanges(() => JSON.stringify(this.draft()) !== this.openedWith);
 
+  constructor() {
+    this.stravaExerciseTypes.retryIfFailed();
+  }
+
   // The chips' stand-in (checkboxes) isn't bound with [formField], so it touches the field itself.
   protected toggleMuscleGroup(group: MuscleGroup, checked: boolean) {
     this.exerciseForm.muscleGroups().markAsTouched();
+    this.exerciseForm.muscleGroups().markAsDirty();
     this.draft.update((draft) => ({
       ...draft,
       muscleGroups: checked
         ? MuscleGroup.options.filter((option) => option === group || draft.muscleGroups.includes(option))
         : draft.muscleGroups.filter((option) => option !== group),
     }));
+  }
+
+  protected pickStravaExercise() {
+    const families = this.stravaFamilies.hasValue() ? this.stravaFamilies.value() : null;
+    if (!families) {
+      return;
+    }
+    this.dialog
+      .open<StravaExerciseChoice, StravaExercisePickerDialogData>(StravaExercisePickerDialog, {
+        data: { families, selectedType: this.draft().stravaExerciseType },
+      })
+      .closed.subscribe((choice) => {
+        if (choice) {
+          this.linkStravaExercise(choice);
+        }
+      });
+  }
+
+  protected clearStravaExercise() {
+    this.draft.update((draft) => ({ ...draft, stravaExerciseType: null }));
   }
 
   protected cancel() {
@@ -227,6 +264,23 @@ export class ExerciseEditorDialog {
       this.dialogRef.close(await this.exerciseApi.restore(exercise.id));
       this.toast.show(this.transloco.translate('exercises.restored'), { variant: 'success' });
     });
+  }
+
+  // On a new exercise, the type's defaults fill each field the user hasn't changed, or has left empty (project scope,
+  // Strava → Exercise link): picking another type replaces what the previous pick filled, never what was typed.
+  private linkStravaExercise({ family, type }: StravaExerciseChoice) {
+    const fields = this.exerciseForm;
+    const fill = !this.exercise;
+    const fillName = fill && (!fields.name().dirty() || fields.name().value().trim() === '');
+    const fillMetrics = fill && !fields.metrics().dirty();
+    const fillMuscleGroups = fill && (!fields.muscleGroups().dirty() || fields.muscleGroups().value().length === 0);
+    this.draft.update((draft) => ({
+      ...draft,
+      stravaExerciseType: type.type,
+      name: fillName ? type.label : draft.name,
+      metrics: fillMetrics ? family.metrics : draft.metrics,
+      muscleGroups: fillMuscleGroups ? [...family.muscleGroups] : draft.muscleGroups,
+    }));
   }
 
   // Runs only when the form is valid.
@@ -276,10 +330,12 @@ function draftFrom(exercise: ExerciseResponse | null): ExerciseDraft {
       exercise.timeStepSeconds === null ? newExerciseDraft.timeStepSeconds : String(exercise.timeStepSeconds),
     perSide: exercise.perSide,
     muscleGroups: [...exercise.muscleGroups],
+    stravaExerciseType: exercise.stravaExerciseType ?? null,
   };
 }
 
-// What is sent: trimmed texts (an empty description is none), and only the step the metrics use.
+// What is sent: trimmed texts (an empty description is none), only the step the metrics use, and the Strava link
+// (null clears it).
 function requestFrom(draft: ExerciseDraft): ExerciseRequest {
   const description = draft.description.trim();
   return {
@@ -290,6 +346,7 @@ function requestFrom(draft: ExerciseDraft): ExerciseRequest {
     timeStepSeconds: draft.metrics === 'TIME' ? parseWholeNumber(draft.timeStepSeconds) : null,
     perSide: draft.perSide,
     muscleGroups: draft.muscleGroups,
+    stravaExerciseType: draft.stravaExerciseType,
   };
 }
 

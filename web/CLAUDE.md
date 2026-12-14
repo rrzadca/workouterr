@@ -87,8 +87,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `shared/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
   `shared/utils/format.ts` writes and reads decimals and durations; `core/api/request-error.ts` turns a failed
   request into the `unreachable` / `serverError` message every page shows. The editor disables the tracked metrics
-  of an exercise the API marks `isUsed`, with a hint saying why. Stand-ins wait on radinf-ui: segmented
-  control (#40), toggle chips (#41), selectable table rows (#42), date and time input (#43).
+  of an exercise the API marks `isUsed`, with a hint saying why. Its Strava exercise field opens
+  `StravaExercisePickerDialog` (search over the labels and family names, grouped by family); the list comes from
+  `StravaExerciseTypes` (root service, `/api/strava/exercise-types` once per page load). On a new exercise, a pick
+  fills the name, metrics and muscle groups the user hasn't changed (Signal Forms' `dirty()`) or left empty.
+  Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `shared/utils/search.ts`).
+  Both pickers (`ExercisePickerDialog`, `StravaExercisePickerDialog`) are framed by `PickerDialogLayout` (title,
+  search, a `[pickerFilters]` slot, the scrolling list, no-matches text, Cancel), with `button[appPickerRow]` rows.
+  Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
+  time input (#43), searchable select with groups (#44).
 - Routines (`src/app/features/routines/`): the page loads the routines of the view and every exercise (active and
   archived, so an entry's exercise always has a name), and opens `RoutineEditorDialog` from a row or "New routine".
   The editor holds the entries in a signal, each with its stored ID (null for a new one), and a save PUTs the whole

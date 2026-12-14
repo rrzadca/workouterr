@@ -12,10 +12,11 @@ import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/fo
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
-import type { ExerciseResponse } from '@workouterr/api-client';
+import type { ExerciseResponse, StravaExerciseFamilyResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
 import { Exercises } from './exercises';
+import { StravaExerciseTypes } from './strava-exercise-types';
 
 const benchPress: ExerciseResponse = {
   id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a01',
@@ -51,6 +52,27 @@ const lunge: ExerciseResponse = {
   isArchived: false,
 };
 
+const stravaFamilies: StravaExerciseFamilyResponse[] = [
+  {
+    name: 'Bench Press',
+    metrics: 'WEIGHT_REPS',
+    muscleGroups: ['CHEST', 'SHOULDERS', 'ARMS'],
+    types: [
+      { type: 'BARBELL_BENCH_PRESS', label: 'Barbell bench press' },
+      { type: 'DUMBBELL_BENCH_PRESS', label: 'Dumbbell bench press' },
+    ],
+  },
+  {
+    name: 'Plank',
+    metrics: 'TIME',
+    muscleGroups: ['CORE'],
+    types: [
+      { type: 'PLANK', label: 'Plank' },
+      { type: 'SIDE_PLANK', label: 'Side plank' },
+    ],
+  },
+];
+
 describe('Exercises', () => {
   let httpTesting: HttpTestingController;
 
@@ -77,6 +99,11 @@ describe('Exercises', () => {
   }
 
   async function render(exercises: ExerciseResponse[] = [benchPress, plank, lunge]) {
+    // Strava's list is answered up front: harnesses wait for the page to be stable, which it isn't while the editor's
+    // request is open.
+    TestBed.inject(StravaExerciseTypes);
+    TestBed.tick();
+    httpTesting.expectOne('/api/strava/exercise-types').flush(stravaFamilies);
     const fixture = TestBed.createComponent(Exercises);
     fixture.detectChanges();
     expectList(false).flush(exercises);
@@ -128,6 +155,38 @@ describe('Exercises', () => {
       await (await documentLoader.getHarness(RadButtonHarness.with({ text }))).click();
     }
 
+    // The editor's Strava exercise field: the button that opens the picker, and the clear button once linked.
+    function stravaButtons() {
+      return documentLoader.getAllHarnesses(
+        RadButtonHarness.with({ ancestor: '[aria-labelledby="strava-exercise-label"]' }),
+      );
+    }
+
+    async function stravaExerciseShown() {
+      return (await stravaButtons())[0].getText();
+    }
+
+    // Opens the picker, searches and taps the type with the given label.
+    async function pickStravaExercise(search: string, label: string) {
+      await (await stravaButtons())[0].click();
+      const picker = await documentLoader.getChildLoader('app-strava-exercise-picker-dialog');
+      await (await picker.getHarness(RadFormInputTextHarness)).setValue(search);
+      const shown = [...document.querySelectorAll<HTMLButtonElement>('app-strava-exercise-picker-dialog li button')];
+      shown.find((button) => button.textContent?.trim() === label)!.click();
+      await settle();
+    }
+
+    async function checkedMetrics() {
+      const radioGroup = await (await editor()).getHarness(RadFormInputRadioGroupHarness);
+      return (await radioGroup.getCheckedRadio())?.getLabel();
+    }
+
+    function stravaPickerLabels() {
+      return [...document.querySelectorAll('app-strava-exercise-picker-dialog li button')].map(
+        (button) => button.textContent?.trim() ?? '',
+      );
+    }
+
     return {
       fixture,
       element,
@@ -140,6 +199,11 @@ describe('Exercises', () => {
       editorElement,
       field,
       clickButton,
+      stravaButtons,
+      stravaExerciseShown,
+      pickStravaExercise,
+      stravaPickerLabels,
+      checkedMetrics,
     };
   }
 
@@ -191,6 +255,7 @@ describe('Exercises', () => {
       timeStepSeconds: null,
       perSide: false,
       muscleGroups: ['CHEST'],
+      stravaExerciseType: null,
     });
     create.flush({
       ...benchPress,
@@ -264,6 +329,94 @@ describe('Exercises', () => {
 
     expect(editorElement()).toBeNull();
     expect(rowNames()).toEqual(['Flat bench press', 'Plank', 'Walking lunge']);
+  });
+
+  it('fills a new exercise from the Strava type picked, then sends the link', async () => {
+    const { editor, field, clickButton, stravaExerciseShown, pickStravaExercise, checkedMetrics } = await render();
+
+    await clickButton('New exercise');
+    expect(await stravaExerciseShown()).toBe('None');
+    await pickStravaExercise('side', 'Side plank');
+
+    expect(await stravaExerciseShown()).toBe('Side plank');
+    expect(await (await field('Name')).input.getValue()).toBe('Side plank');
+    expect(await checkedMetrics()).toBe('Time');
+    expect(
+      await (await (await editor()).getHarness(RadFormInputCheckboxHarness.with({ label: 'Core' }))).isChecked(),
+    ).toBe(true);
+    await clickButton('Save');
+
+    const create = httpTesting.expectOne({ method: 'POST', url: '/api/exercises' });
+    expect(create.request.body).toMatchObject({
+      name: 'Side plank',
+      metrics: 'TIME',
+      timeStepSeconds: 5,
+      muscleGroups: ['CORE'],
+      stravaExerciseType: 'SIDE_PLANK',
+    });
+  });
+
+  it('fills only the fields left unchanged, and a second pick replaces what the first filled', async () => {
+    const { editor, field, clickButton, pickStravaExercise, checkedMetrics } = await render();
+    const checkbox = async (label: string) => (await editor()).getHarness(RadFormInputCheckboxHarness.with({ label }));
+
+    await clickButton('New exercise');
+    await (await field('Name')).input.setValue('Floor press');
+    await pickStravaExercise('plank', 'Plank');
+    expect(await (await field('Name')).input.getValue()).toBe('Floor press');
+    expect(await (await checkbox('Core')).isChecked()).toBe(true);
+
+    await (await checkbox('Legs')).check();
+    await pickStravaExercise('bench', 'Barbell bench press');
+
+    expect(await (await field('Name')).input.getValue()).toBe('Floor press');
+    expect(await checkedMetrics()).toBe('Weight + reps');
+    expect(await (await checkbox('Core')).isChecked()).toBe(true);
+    expect(await (await checkbox('Legs')).isChecked()).toBe(true);
+    expect(await (await checkbox('Chest')).isChecked()).toBe(false);
+  });
+
+  it('searches Strava types by label or family, under their families', async () => {
+    const { clickButton, stravaButtons, documentLoader, stravaPickerLabels } = await render();
+
+    await clickButton('New exercise');
+    await (await stravaButtons())[0].click();
+    const picker = await documentLoader.getChildLoader('app-strava-exercise-picker-dialog');
+    expect(stravaPickerLabels()).toEqual(['Barbell bench press', 'Dumbbell bench press', 'Plank', 'Side plank']);
+
+    await (await picker.getHarness(RadFormInputTextHarness)).setValue('DUMBBELL');
+    expect(stravaPickerLabels()).toEqual(['Dumbbell bench press']);
+    await (await picker.getHarness(RadFormInputTextHarness)).setValue('bench press');
+    expect(stravaPickerLabels()).toEqual(['Barbell bench press', 'Dumbbell bench press']);
+    const headings = [...document.querySelectorAll('app-strava-exercise-picker-dialog h3')];
+    expect(headings.map((heading) => heading.textContent?.trim())).toEqual(['Bench Press']);
+    await (await picker.getHarness(RadFormInputTextHarness)).setValue('deadlift');
+    expect(document.querySelector('app-strava-exercise-picker-dialog')?.textContent).toContain(
+      'No Strava exercises match.',
+    );
+  });
+
+  it('links an existing exercise without changing its fields, and clears the link', async () => {
+    const { openRow, field, clickButton, settle, stravaButtons, stravaExerciseShown, pickStravaExercise } =
+      await render([{ ...benchPress, stravaExerciseType: 'BARBELL_BENCH_PRESS' }, plank, lunge]);
+
+    await openRow('Plank');
+    await pickStravaExercise('side', 'Side plank');
+    expect(await (await field('Name')).input.getValue()).toBe('Plank');
+    await clickButton('Save');
+    const update = httpTesting.expectOne({ method: 'PUT', url: `/api/exercises/${plank.id}` });
+    expect(update.request.body).toMatchObject({ name: 'Plank', stravaExerciseType: 'SIDE_PLANK' });
+    update.flush({ ...plank, stravaExerciseType: 'SIDE_PLANK' });
+    await settle();
+
+    await openRow('Bench press');
+    expect(await stravaExerciseShown()).toBe('Barbell bench press');
+    await (await stravaButtons())[1].click();
+    expect(await stravaExerciseShown()).toBe('None');
+    await clickButton('Save');
+    expect(httpTesting.expectOne({ method: 'PUT', url: `/api/exercises/${benchPress.id}` }).request.body).toMatchObject(
+      { stravaExerciseType: null },
+    );
   });
 
   it('closes the dialog on Cancel at once when nothing changed', async () => {

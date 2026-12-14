@@ -1,0 +1,34 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ title() }}</h2>
+
+  <div class="flex flex-col gap-3">
+    @if (subtitle()) {
+      <p class="-mt-2 text-label text-text-muted">{{ subtitle() }}</p>
+    }
+    <rad-form-input-text
+      type="search"
+      size="lg"
+      icon="search"
+      autocomplete="off"
+      [ariaLabel]="searchLabel()"
+      [placeholder]="searchLabel()"
+      [(value)]="search"
+    />
+    <ng-content select="[pickerFilters]" />
+
+    <div
+      class="max-h-96 overflow-y-auto rounded-md border border-border-hairline bg-surface-card"
+      [attr.aria-label]="listLabel()"
+      role="region"
+    >
+      <ng-content />
+      @if (empty()) {
+        <p class="p-5 text-center text-text-muted">{{ noMatches() }}</p>
+      }
+    </div>
+  </div>
+
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="cancel()">{{ t('exercises.cancel') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>
