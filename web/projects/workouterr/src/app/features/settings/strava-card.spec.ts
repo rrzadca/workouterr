@@ -1,0 +1,190 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
+import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import type { StravaStatusResponse } from '@workouterr/api-client';
+import english from '../../../../public/i18n/en.json';
+import { AuthService } from '../../core/auth/auth';
+import { appIcons } from '../../shared/icons';
+import { StravaCallback } from './strava-callback';
+import { StravaCard } from './strava-card';
+import { navigateAway } from './strava-connection';
+
+describe('Strava connection', () => {
+  let httpTesting: HttpTestingController;
+  let navigatedTo: string[];
+  const notConnected: StravaStatusResponse = { available: true, connection: null };
+  const connected: StravaStatusResponse = {
+    available: true,
+    connection: { athleteName: 'Rad R.', autoUpload: true, connectedAt: '2026-12-14T09:00:00Z' },
+  };
+
+  beforeEach(() => {
+    navigatedTo = [];
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: english },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'settings', component: StravaCard },
+          { path: 'settings/strava', component: StravaCallback },
+        ]),
+        provideRadIcons(appIcons),
+        { provide: navigateAway, useValue: (url: string) => navigatedTo.push(url) },
+      ],
+    });
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpTesting.verify());
+
+  async function logIn() {
+    const loading = TestBed.inject(AuthService).loadCurrentUser();
+    httpTesting
+      .expectOne('/api/auth/me')
+      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+    await loading;
+  }
+
+  // Requests and their answers run over several promises.
+  async function settle(fixture: { whenStable(): Promise<unknown> }) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  async function renderCard(status: StravaStatusResponse) {
+    await logIn();
+    const fixture = TestBed.createComponent(StravaCard);
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/strava/connection').flush(status);
+    await fixture.whenStable();
+    return {
+      fixture,
+      element: fixture.nativeElement as HTMLElement,
+      loader: TestbedHarnessEnvironment.loader(fixture),
+    };
+  }
+
+  describe('the card', () => {
+    it('stays hidden when the server has no Strava', async () => {
+      const { element } = await renderCard({ available: false, connection: null });
+
+      expect(element.textContent?.trim()).toBe('');
+    });
+
+    it('sends the browser to the authorization page the API answers', async () => {
+      const { loader } = await renderCard(notConnected);
+
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Connect Strava' }))).click();
+      httpTesting
+        .expectOne({ method: 'POST', url: '/api/strava/authorize' })
+        .flush({ url: 'https://www.strava.com/oauth/authorize?state=abc' });
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(navigatedTo).toEqual(['https://www.strava.com/oauth/authorize?state=abc']);
+    });
+
+    it('shows the connected account and saves the auto-upload switch', async () => {
+      const { fixture, element, loader } = await renderCard(connected);
+      const autoUpload = await loader.getHarness(RadFormInputSwitchHarness.with({ label: 'Upload finished sessions' }));
+
+      expect(element.textContent).toContain('Connected as Rad R.');
+      await autoUpload.uncheck();
+      const save = httpTesting.expectOne({ method: 'PATCH', url: '/api/strava/connection' });
+      expect(save.request.body).toEqual({ autoUpload: false });
+      save.flush({ available: true, connection: { ...connected.connection!, autoUpload: false } });
+      await settle(fixture);
+
+      expect(await autoUpload.isChecked()).toBe(false);
+    });
+
+    it('disconnects', async () => {
+      const { fixture, loader } = await renderCard(connected);
+
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Disconnect' }))).click();
+      httpTesting
+        .expectOne({ method: 'DELETE', url: '/api/strava/connection' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+
+      expect(await loader.getHarness(RadButtonHarness.with({ text: 'Connect Strava' }))).toBeTruthy();
+    });
+
+    it('keeps the connection and says so when Strava cannot be reached to disconnect', async () => {
+      const { fixture, element } = await renderCard(connected);
+      const loader = TestbedHarnessEnvironment.loader(fixture);
+
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Disconnect' }))).click();
+      httpTesting
+        .expectOne({ method: 'DELETE', url: '/api/strava/connection' })
+        .flush({ status: 502, title: "Strava can't be reached" }, { status: 502, statusText: 'Bad Gateway' });
+      await settle(fixture);
+
+      expect(element.textContent).toContain('Connected as Rad R.');
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain("Couldn't reach Strava");
+    });
+  });
+
+  describe('the callback', () => {
+    // Arrives from strava.com at the callback, as the browser would: the page posts the query string, then goes on to
+    // Settings (the card, here). The status loads alongside.
+    async function arriveFromStrava(query: string) {
+      await logIn();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(`/settings/strava?${query}`);
+      httpTesting.expectOne({ method: 'GET', url: '/api/strava/connection' }).flush(notConnected);
+      return harness;
+    }
+
+    async function settleOnSettings(harness: RouterTestingHarness) {
+      await new Promise((resolve) => setTimeout(resolve));
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/settings');
+      return harness.routeNativeElement!;
+    }
+
+    it('posts what Strava sent, then shows Settings with the connection', async () => {
+      const harness = await arriveFromStrava('state=abc&code=xyz&scope=read,activity:write');
+      const connect = httpTesting.expectOne({ method: 'POST', url: '/api/strava/connection' });
+      expect(connect.request.body).toEqual({ code: 'xyz', state: 'abc', scope: 'read,activity:write' });
+      connect.flush(connected);
+
+      const page = await settleOnSettings(harness);
+      expect(page.textContent).toContain('Connected as Rad R.');
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('Strava is connected.');
+    });
+
+    it('sends nothing when the athlete declined', async () => {
+      const harness = await arriveFromStrava('state=abc&error=access_denied');
+
+      const page = await settleOnSettings(harness);
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain("access wasn't allowed");
+    });
+
+    it('shows why the API refused the connection', async () => {
+      const harness = await arriveFromStrava('state=abc&code=xyz&scope=read');
+      httpTesting
+        .expectOne({ method: 'POST', url: '/api/strava/connection' })
+        .flush(
+          { status: 400, title: "Uploading activities wasn't allowed.", reason: 'MISSING_SCOPE' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+
+      const page = await settleOnSettings(harness);
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain("uploading activities wasn't allowed");
+    });
+  });
+});

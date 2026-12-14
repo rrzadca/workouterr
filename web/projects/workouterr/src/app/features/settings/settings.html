@@ -4,7 +4,8 @@
   </div>
 
   @if (settings.hasValue()) {
-    <!-- Two columns, as in the mockup: the account (profile, later email and password) and the preferences. -->
+    <!-- Two columns, as in the mockup: the account (profile, later email and password), and the preferences with
+         Strava. -->
     <div class="grid grid-cols-1 items-start gap-4 p-gutter-screen md:grid-cols-2">
       <rad-card class="shadow-card">
         <rad-card-header>
@@ -36,41 +37,45 @@
         </form>
       </rad-card>
 
-      <rad-card class="shadow-card">
-        <rad-card-header>
-          <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.preferences') }}</h2>
-        </rad-card-header>
-        <div class="flex flex-col gap-3">
-          <div class="flex min-h-10 items-center gap-3">
-            <span class="flex-1 text-text-default">{{ t('settings.weightUnit') }}</span>
-            <span class="font-mono text-label font-medium text-text-muted">{{ t('settings.weightUnitValue') }}</span>
-          </div>
+      <div class="flex min-w-0 flex-col gap-4">
+        <rad-card class="shadow-card">
+          <rad-card-header>
+            <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.preferences') }}</h2>
+          </rad-card-header>
+          <div class="flex flex-col gap-3">
+            <div class="flex min-h-10 items-center gap-3">
+              <span class="flex-1 text-text-default">{{ t('settings.weightUnit') }}</span>
+              <span class="font-mono text-label font-medium text-text-muted">{{ t('settings.weightUnitValue') }}</span>
+            </div>
 
-          <div class="flex flex-col gap-0.5">
-            <rad-form-input-switch
-              size="lg"
-              ariaDescribedby="rest-timer-sound-description"
-              [(checked)]="restTimerSound"
-              (checkedChange)="saveRestTimerSound($event)"
-            >
-              {{ t('settings.restTimerSound') }}
-            </rad-form-input-switch>
-            <span id="rest-timer-sound-description" class="text-caption text-text-muted">
-              {{ t('settings.restTimerSoundDescription') }}
-            </span>
-          </div>
+            <div class="flex flex-col gap-0.5">
+              <rad-form-input-switch
+                size="lg"
+                ariaDescribedby="rest-timer-sound-description"
+                [(checked)]="restTimerSound"
+                (checkedChange)="saveRestTimerSound($event)"
+              >
+                {{ t('settings.restTimerSound') }}
+              </rad-form-input-switch>
+              <span id="rest-timer-sound-description" class="text-caption text-text-muted">
+                {{ t('settings.restTimerSoundDescription') }}
+              </span>
+            </div>
 
-          @if (restTimerSoundErrorKey(); as restTimerSoundError) {
-            <p
-              role="alert"
-              class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
-            >
-              <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-              {{ t(restTimerSoundError) }}
-            </p>
-          }
-        </div>
-      </rad-card>
+            @if (restTimerSoundErrorKey(); as restTimerSoundError) {
+              <p
+                role="alert"
+                class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+              >
+                <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+                {{ t(restTimerSoundError) }}
+              </p>
+            }
+          </div>
+        </rad-card>
+
+        <app-strava-card />
+      </div>
     </div>
   } @else if (settings.error()) {
     <div class="flex flex-col items-start gap-3 p-gutter-screen">

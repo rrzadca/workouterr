@@ -4,6 +4,7 @@
   <PropertyGroup>
     <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)../../../contracts/openapi</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name workouterr</OpenApiGenerateDocumentsOptions>
+    <UserSecretsId>210fdcd7-a99b-4052-8dd2-48187fb6007f</UserSecretsId>
   </PropertyGroup>
 
   <!-- Inside the assembly, so the file travels with the API wherever it runs (container included). -->

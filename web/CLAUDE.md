@@ -80,6 +80,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
   (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
   settings the API answers with. The sidebar's name and the settings page read it.
+- Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
+  whenever someone is logged in; `StravaCard` (in the preferences column, hidden when the server has no Strava)
+  connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
+  disconnects. Strava sends the browser back to `/settings/strava` (`StravaCallback`), which posts the query string
+  to the API (that request carries the `SameSite=Strict` login cookie; the redirect from strava.com doesn't), sets the
+  service's `notice` and replaces itself with `/settings`, where the card shows it.
 - Exercises (`src/app/features/exercises/`): the page loads every exercise of the view (active or archived) once and
   filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
   exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a

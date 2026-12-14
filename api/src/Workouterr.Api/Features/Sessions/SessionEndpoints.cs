@@ -351,8 +351,8 @@ public static class SessionEndpoints
             return errors;
         }
 
-        session.StartedAt = ToStored(request.StartedAt);
-        session.FinishedAt = request.FinishedAt is { } finishedAt ? ToStored(finishedAt) : null;
+        session.StartedAt = request.StartedAt.ToStored();
+        session.FinishedAt = request.FinishedAt is { } finishedAt ? finishedAt.ToStored() : null;
         if (isNew)
         {
             session.RoutineId = routine!.Id;
@@ -402,7 +402,7 @@ public static class SessionEndpoints
             target.Weight = requested.Weight;
             target.Reps = requested.Reps;
             target.TimeSeconds = requested.TimeSeconds;
-            target.LoggedAt = requested.LoggedAt is { } loggedAt ? ToStored(loggedAt) : null;
+            target.LoggedAt = requested.LoggedAt is { } loggedAt ? loggedAt.ToStored() : null;
         }
         var keptSetIds = sets.Select(set => set.Id).ToHashSet();
         // Removed from the collection, the set is an orphan, which EF deletes (its key to the exercise is required).
@@ -444,9 +444,4 @@ public static class SessionEndpoints
         }
         return null;
     }
-
-    /// <summary>In UTC (Npgsql writes only that to a timestamptz) and to the microsecond (what PostgreSQL keeps), so a
-    /// retry of the same save compares equal to what was stored.</summary>
-    private static DateTimeOffset ToStored(DateTimeOffset value) =>
-        new(value.UtcTicks - value.UtcTicks % TimeSpan.TicksPerMicrosecond, TimeSpan.Zero);
 }

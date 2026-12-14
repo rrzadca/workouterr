@@ -55,6 +55,22 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   types; `StravaExerciseTypesTests` checks it (unique `UPPER_SNAKE` types, every family with its defaults, the family
   count). `GET /api/strava/exercise-types` answers the families in the page's order; the types are strings, not an
   enum in the document.
+- Strava connection (`Features/Strava/`): `StravaOptions` (`Strava:ClientId`, `Strava:ClientSecret`; without both,
+  `GET /api/strava/connection` answers `available: false`, and an endpoint filter on the group of the other
+  connection endpoints answers 404). `StravaClient` is a typed `HttpClient` for Strava's OAuth endpoints (code
+  exchange, refresh, deauthorize); a 400 from the token endpoint is `StravaRejectedException` (the code or the grant is
+  gone), anything else, 401 and 429 included, an `HttpRequestException` (502 to the app). `StravaConnection` (key: the
+  user's ID; one user per athlete, unique index) keeps the tokens encrypted with Data Protection;
+  `StravaConnectionService` owns it: `ConnectAsync` (the athlete check, backed by the index for a race; connecting
+  another athlete revokes the previous one first), `DisconnectAsync` and `GetAccessTokenAsync`, which refreshes a
+  token within 5 minutes of expiry under a row lock (`SELECT … FOR UPDATE`, so one refresh runs at a time per
+  connection) and saves the rotated refresh token at once. `POST /api/strava/authorize` answers Strava's page,
+  its `redirect_uri` the request's Origin + `/settings/strava` (checked by the CSRF guard) and its `state` the user's
+  ID, time-limited by Data Protection (`StravaAuthorizationState`, 15 minutes, nothing stored). `POST
+  /api/strava/connection` checks the state and the granted `activity:write` before exchanging the code, and answers
+  `StravaConnectProblem` (`reason`) when it can't connect; `DELETE` revokes at Strava first (a rejected refresh token
+  counts as already revoked) and keeps the connection when Strava can't be reached. API tests run against
+  `FakeStrava` (`factory.Strava`), whose answers follow from the request alone (see the class).
 - Exercise link: `Exercise.StravaExerciseType` (nullable) must be a type `StravaExerciseTypes.IsKnown` accepts
   (`ExerciseRequest.Validate`, which gets the service from the `ValidationContext`). It was added to the request after
   the other fields, so it is an `init` property, not a constructor parameter: the JSON reader sets it only when the
@@ -122,6 +138,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   default) with the starter exercises in their language, in the database the API's configuration points at; asks for
   the password twice with hidden input, or reads one line from a pipe. Exit code 1 with Identity's messages when the
   email is taken or the password breaks the rules.
+- `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
+  Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
+  the Settings card stays hidden.
 - `curl http://localhost:5080/api/health`: `{"status":"Healthy"}` (200), or Problem Details (503) when the database is
   down.
 - `http://localhost:5080/api/doc`: Swagger UI over the live OpenAPI document (`/api/openapi/v1.json`), Development

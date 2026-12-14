@@ -285,6 +285,11 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   (the token is revoked at Strava). Built per user, but the Strava API app is in single-player mode, so only the
   owner's Strava account can connect for now; more athletes need Strava's upgrade or review of the app. Without
   Strava configured on the server, the card is hidden
+  - A Strava account connects to one Workouterr account only (Strava keeps one refresh token per athlete and app).
+    The card names the connected Strava account (the athlete's first and last name, stored when connecting), so the
+    user can tell which account it is. Connecting without allowing uploads on Strava's page is refused. Connecting
+    another Strava account revokes the previous one first. If Strava can't be reached to revoke the token,
+    disconnecting fails and the connection stays
 - **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
   `BARBELL_BENCH_PRESS`). Strava publishes that list only in its docs, so it is bundled with the API and refreshed by
   hand. The docs list only the codes, so the labels are made from them in English ("Barbell bench press"), not

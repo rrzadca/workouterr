@@ -340,7 +340,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Design: built from the editor's existing fields.
   Done when: you can link your existing exercises on an iPad-sized viewport, and a new exercise made from a Strava
   type has its fields filled.
-- [ ] **S5. Connect Strava.** `Strava:*` configuration (no client ID: the feature reports itself unavailable);
+- [x] **S5. Connect Strava.** `Strava:*` configuration (no client ID: the feature reports itself unavailable);
   `StravaConnection` with tokens encrypted by Data Protection; a typed `StravaClient` (code exchange, refresh with
   rotated refresh tokens, revoke); `POST /api/strava/authorize`, `POST / GET / PATCH / DELETE
   /api/strava/connection`; the Settings card and the `/settings/strava` callback route, which posts the code to the

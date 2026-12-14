@@ -1,0 +1,49 @@
+@if (status.hasValue() && status.value().available) {
+  <rad-card *transloco="let t; prefix: 'settings.strava'" class="shadow-card">
+    <rad-card-header>
+      <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('title') }}</h2>
+    </rad-card-header>
+    <div class="flex flex-col gap-3">
+      @if (status.value().connection; as connection) {
+        <div class="flex min-h-10 items-center gap-3">
+          <span class="flex-1 text-text-default">{{ t('connectedAs', { name: connection.athleteName }) }}</span>
+          <rad-button size="sm" [loading]="disconnecting()" (click)="disconnect()">{{ t('disconnect') }}</rad-button>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <rad-form-input-switch
+            size="lg"
+            ariaDescribedby="strava-auto-upload-description"
+            [(checked)]="autoUpload"
+            (checkedChange)="saveAutoUpload($event)"
+          >
+            {{ t('autoUpload') }}
+          </rad-form-input-switch>
+          <span id="strava-auto-upload-description" class="text-caption text-text-muted">
+            {{ t('autoUploadDescription') }}
+          </span>
+        </div>
+      } @else {
+        <p class="text-text-muted">{{ t('description') }}</p>
+        <rad-button variant="primary" class="self-start" [loading]="connecting()" (click)="connect()">
+          {{ t('connect') }}
+        </rad-button>
+      }
+
+      @if (notice() === 'connected') {
+        <p
+          role="status"
+          class="flex items-center gap-2 rounded-md bg-status-success-soft px-3 py-2.5 text-status-success"
+        >
+          <rad-icon name="circle-check" class="[--rad-icon-size:18px]" />
+          {{ t('notices.connected') }}
+        </p>
+      } @else if (notice(); as failure) {
+        <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+          <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+          {{ t('notices.' + failure) }}
+        </p>
+      }
+    </div>
+  </rad-card>
+}

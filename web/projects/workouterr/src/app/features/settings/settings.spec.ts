@@ -53,6 +53,11 @@ describe('Settings', () => {
     const fixture = TestBed.createComponent(Settings);
     fixture.detectChanges();
     httpTesting.expectOne('/api/settings').flush(settings);
+    // Not `whenStable()`: the card's request, still open, keeps the app from being stable.
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    // The Strava card has its own spec; here the server has no Strava, so it stays hidden.
+    httpTesting.expectOne('/api/strava/connection').flush({ available: false, connection: null });
     await fixture.whenStable();
 
     const loader = TestbedHarnessEnvironment.loader(fixture);
