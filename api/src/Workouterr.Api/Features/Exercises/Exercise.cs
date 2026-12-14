@@ -9,6 +9,9 @@ public class Exercise
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
 
+    /// <summary>Room for the longest Strava exercise type (46 characters today).</summary>
+    public const int StravaExerciseTypeMaxLength = 64;
+
     /// <summary>Per user, archived ones included.</summary>
     public const int MaxPerUser = 500;
 
@@ -39,6 +42,10 @@ public class Exercise
 
     /// <summary>One or more, no duplicates. Editable at any time; past sessions are not affected.</summary>
     public List<MuscleGroup> MuscleGroups { get; set; } = [];
+
+    /// <summary>The Strava exercise type an upload sends for it (<c>BARBELL_BENCH_PRESS</c>), one of
+    /// <c>strava-exercise-types.json</c>; null when not linked.</summary>
+    public string? StravaExerciseType { get; set; }
 
     public bool IsArchived { get; set; }
 }

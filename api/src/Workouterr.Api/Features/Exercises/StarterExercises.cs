@@ -29,6 +29,8 @@ public record StarterExercise(
     TranslatedText Description,
     TrackedMetrics Metrics,
     List<MuscleGroup> MuscleGroups,
+    // Every starter exercise comes linked to Strava (required: the strict reader fails a missing one).
+    string StravaExerciseType,
     decimal? WeightStep = null,
     int? TimeStepSeconds = null,
     bool PerSide = false)
@@ -36,7 +38,10 @@ public record StarterExercise(
     /// <summary>The request a user would send to create it, so the copy goes through the same limits (its test checks
     /// them) and the same trimming as an exercise made in the app.</summary>
     public ExerciseRequest ToRequest(Language language) => new(
-        Name.In(language), Metrics, MuscleGroups, Description.In(language), WeightStep, TimeStepSeconds, PerSide);
+        Name.In(language), Metrics, MuscleGroups, Description.In(language), WeightStep, TimeStepSeconds, PerSide)
+    {
+        StravaExerciseType = StravaExerciseType,
+    };
 }
 
 /// <summary>A text in every language an account can have, keyed by the language's wire name (<c>en</c>, <c>pl</c>).

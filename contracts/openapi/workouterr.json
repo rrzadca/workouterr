@@ -1990,6 +1990,13 @@
           "perSide": {
             "type": "boolean",
             "default": false
+          },
+          "stravaExerciseType": {
+            "maxLength": 64,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2053,6 +2060,12 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "stravaExerciseType": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

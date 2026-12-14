@@ -46,7 +46,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - Every account is created by `UserCreationService` (CLI now, registration later): the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
   transaction.
-  `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language.
+  `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language; every entry has a
+  known `stravaExerciseType`, so new accounts start linked.
 - Strava (`Features/Strava/`): `strava-exercise-types.json` (embedded) is a copy of Strava's exercise types from its
   uploads docs page ("Supported Exercises"; Strava has no endpoint for them), grouped by the page's families, each with
   the tracked metrics and muscle groups a new exercise made from one of its types starts with. `StravaExerciseTypes`
@@ -54,6 +55,12 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   types; `StravaExerciseTypesTests` checks it (unique `UPPER_SNAKE` types, every family with its defaults, the family
   count). `GET /api/strava/exercise-types` answers the families in the page's order; the types are strings, not an
   enum in the document.
+- Exercise link: `Exercise.StravaExerciseType` (nullable) must be a type `StravaExerciseTypes.IsKnown` accepts
+  (`ExerciseRequest.Validate`, which gets the service from the `ValidationContext`). It was added to the request after
+  the other fields, so it is an `init` property, not a constructor parameter: the JSON reader sets it only when the
+  body has the field, and `HasStravaExerciseType` tells a field left out (update keeps the stored link, so an older
+  client never clears it) from `null` (unlinks). A later optional field that update must keep follows the same
+  pattern.
 - Routines (`Features/Routines/`): create and update send the whole routine, its entries in order, so reordering is
   an update. An entry with an ID keeps its row (and history), one without is new, a stored entry left out is
   soft-deleted (`IsRemoved`) and can't come back. Rules that need the database (the entry belongs to the routine,

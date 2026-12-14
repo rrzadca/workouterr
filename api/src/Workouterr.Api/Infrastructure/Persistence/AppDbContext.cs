@@ -65,6 +65,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             exerciseEntity.Property(exercise => exercise.Name).HasMaxLength(Exercise.NameMaxLength);
             exerciseEntity.Property(exercise => exercise.Description).HasMaxLength(Exercise.DescriptionMaxLength);
+            exerciseEntity.Property(exercise => exercise.StravaExerciseType)
+                .HasMaxLength(Exercise.StravaExerciseTypeMaxLength);
             // Enums stored by name, like the theme, so the columns read "WeightReps" and {Chest,Legs}.
             exerciseEntity.Property(exercise => exercise.Metrics).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
             exerciseEntity.Property(exercise => exercise.WeightStep)
