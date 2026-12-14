@@ -465,6 +465,24 @@ export const SettingsResponse = zod.object({
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
 export type SettingsResponseOutput = zod.output<typeof SettingsResponse>;
 
+export const StravaExerciseTypeResponse = zod.object({
+  type: zod.string(),
+  label: zod.string(),
+});
+
+export type StravaExerciseTypeResponse = zod.input<typeof StravaExerciseTypeResponse>;
+export type StravaExerciseTypeResponseOutput = zod.output<typeof StravaExerciseTypeResponse>;
+
+export const StravaExerciseFamilyResponse = zod.object({
+  name: zod.string(),
+  metrics: TrackedMetrics,
+  muscleGroups: zod.array(MuscleGroup),
+  types: zod.array(StravaExerciseTypeResponse),
+});
+
+export type StravaExerciseFamilyResponse = zod.input<typeof StravaExerciseFamilyResponse>;
+export type StravaExerciseFamilyResponseOutput = zod.output<typeof StravaExerciseFamilyResponse>;
+
 export const updateSettingsRequestDisplayNameMax = 50;
 
 export const UpdateSettingsRequest = zod.object({
@@ -760,3 +778,13 @@ export const DeleteSessionHeader = zod.object({
 });
 
 export const DeleteSessionResponse = zod.void();
+
+export const ListStravaExerciseTypesHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListStravaExerciseTypesResponseItem = StravaExerciseFamilyResponse;
+export const ListStravaExerciseTypesResponse = zod.array(ListStravaExerciseTypesResponseItem);

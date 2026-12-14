@@ -287,7 +287,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   Strava configured on the server, the card is hidden
 - **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
   `BARBELL_BENCH_PRESS`). Strava publishes that list only in its docs, so it is bundled with the API and refreshed by
-  hand. The labels are Strava's English names, not translated
+  hand. The docs list only the codes, so the labels are made from them in English ("Barbell bench press"), not
+  translated; uploads send only the code, and Strava names it in the athlete's language
   - Picked in the exercise editor (searchable, grouped by Strava's families). On a new exercise, picking one fills the
     empty fields with defaults (name, tracked metrics, muscle groups)
   - The starter set comes linked; exercises that existed before are linked by hand

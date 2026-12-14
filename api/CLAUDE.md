@@ -4,10 +4,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature
   owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Sessions`,
-  `Settings`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`, migrations),
-  `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers), `Json`
-  (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
-  folders.
+  `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
+  migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
+  `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files) and `Cli` (command mode). A new
+  feature gets its own folder under `Features/`; namespaces follow the folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
   `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
   routine entry if any, finished sessions → target and the session exercise it comes from, or null) and
@@ -47,6 +47,13 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
   transaction.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language.
+- Strava (`Features/Strava/`): `strava-exercise-types.json` (embedded) is a copy of Strava's exercise types from its
+  uploads docs page ("Supported Exercises"; Strava has no endpoint for them), grouped by the page's families, each with
+  the tracked metrics and muscle groups a new exercise made from one of its types starts with. `StravaExerciseTypes`
+  reads it strictly and makes each type's English label from its code (`Label`). Refresh it by hand when Strava adds
+  types; `StravaExerciseTypesTests` checks it (unique `UPPER_SNAKE` types, every family with its defaults, the family
+  count). `GET /api/strava/exercise-types` answers the families in the page's order; the types are strings, not an
+  enum in the document.
 - Routines (`Features/Routines/`): create and update send the whole routine, its entries in order, so reordering is
   an update. An entry with an ID keeps its row (and history), one without is new, a stored entry left out is
   soft-deleted (`IsRemoved`) and can't come back. Rules that need the database (the entry belongs to the routine,

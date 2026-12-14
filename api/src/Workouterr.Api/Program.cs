@@ -6,6 +6,7 @@ using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Cli;
 using Workouterr.Api.Infrastructure.Compatibility;
@@ -56,6 +57,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddAuth();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
+builder.Services.AddSingleton<StravaExerciseTypes>();
 
 var application = builder.Build();
 
@@ -92,6 +94,7 @@ application.MapExerciseEndpoints();
 application.MapRoutineEndpoints();
 application.MapSessionEndpoints();
 application.MapSessionStartEndpoint();
+application.MapStravaEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();
