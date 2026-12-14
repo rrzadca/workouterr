@@ -179,6 +179,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   with `read:packages`) in the environment, for `@rrzadca/radinf-ui`.
 - `npm start`: serve the app on `http://localhost:4200`, proxying `/api` to the API on `http://localhost:5080` (start
   the API first, see `api/CLAUDE.md`).
+- `npm run start:prod-api`: the same app against the production API (`proxy.prod.conf.json`): it sets `Host` and
+  `Origin` to `workouterr.app`, as the CSRF guard needs. Real data: a finished session uploads to Strava, and
+  connecting Strava sends you back to the production site. Safari keeps the `Secure` login cookie only over https:
+  add `-- --ssl` and open `https://localhost:4200`.
 - `npm run lint`: ESLint over every project and `e2e/`, plus the type check of `e2e/`.
 - `npm run format:check`: fail on unformatted files; `npm run format` fixes them.
 - `npm run build`: production build into `dist/workouterr` (also the type check).

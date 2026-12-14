@@ -1,0 +1,10 @@
+{
+  "/api": {
+    "target": "https://workouterr.app",
+    "secure": true,
+    "changeOrigin": true,
+    "headers": {
+      "Origin": "https://workouterr.app"
+    }
+  }
+}
