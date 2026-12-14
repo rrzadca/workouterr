@@ -164,7 +164,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   email is taken or the password breaks the rules.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
-  the Settings card stays hidden.
+  the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in
+  `deploy/.env` (`Strava__ClientId`, `Strava__ClientSecret`; see `docs/server-setup.md`, Strava).
 - `curl http://localhost:5080/api/health`: `{"status":"Healthy"}` (200), or Problem Details (503) when the database is
   down.
 - `http://localhost:5080/api/doc`: Swagger UI over the live OpenAPI document (`/api/openapi/v1.json`), Development

@@ -139,7 +139,7 @@ If cloud-init reports an error, `ssh workouterr 'sudo cat /var/log/cloud-init-ou
 ## 6. Secrets
 
 `~/workouterr/.env` (in `deploy`'s home) holds the values from `deploy/.env.example`. It is created on the server, so
-the database password never passes through the Mac:
+the database password never passes through the Mac (the Strava credentials are added in section 11):
 
 ```sh
 ssh workouterr 'mkdir -p ~/workouterr && umask 077 \
@@ -312,13 +312,30 @@ the owner's Strava account (creating one needs a Strava subscription), at https:
 | Application name               | Workouterr                                                         |
 | Category                       | Training                                                           |
 | Website                        | https://workouterr.app                                             |
-| Authorization Callback Domain  | `localhost` while building; `workouterr.app` from task S8          |
+| Authorization Callback Domain  | `workouterr.app` (Strava also always accepts `localhost`)          |
 | Mode                           | Single player: only the owner's Strava account can connect         |
 
-The Client ID and Client Secret are kept in the password manager; task S8 puts them in the server's `.env`. Locally
-they are .NET user secrets (`api/CLAUDE.md`, Commands). The callback domain is checked by host only, so any port on
-`localhost` passes: the app's callback is `/settings/strava` on the origin it runs on (`http://localhost:4200`
-under `npm start`).
+The Client ID and Client Secret are kept in the password manager. The app's callback is `/settings/strava` on the
+origin it runs on, and Strava checks only its host against the callback domain: `https://workouterr.app` in production;
+`localhost` (any port: `http://localhost:4200` under `npm start`, `https://localhost` for the local stack) is accepted
+whatever the domain is set to, so local runs keep working.
+
+Locally the credentials are .NET user secrets (`api/CLAUDE.md`, Commands). On the server they are `STRAVA_CLIENT_ID`
+and `STRAVA_CLIENT_SECRET` in `~/workouterr/.env`, which `compose.yaml` hands to the API as `Strava__ClientId` and
+`Strava__ClientSecret`; left out, the API runs without Strava and the Settings card stays hidden. Add them once,
+from the Mac (zsh; `read -s` keeps the secret off the screen, and `printf`, a shell builtin, keeps it out of the
+process list; `>>` appends, so the file stays `600`):
+
+```zsh
+read "STRAVA_CLIENT_ID?Client ID: "; read -s "STRAVA_CLIENT_SECRET?Client secret: "; echo
+printf "STRAVA_CLIENT_ID=%s\nSTRAVA_CLIENT_SECRET=%s\n" "$STRAVA_CLIENT_ID" "$STRAVA_CLIENT_SECRET" \
+  | ssh workouterr 'cat >> ~/workouterr/.env && ls -l ~/workouterr/.env'   # -rw------- 1 deploy deploy …
+unset STRAVA_CLIENT_SECRET
+ssh workouterr 'cd ~/workouterr && docker compose up -d --wait'   # recreates the API with the new environment
+```
+
+Then connect Strava in the app's Settings on the iPad. The tokens are encrypted with the API's Data Protection keys,
+kept in the `data-protection-keys` volume: losing the volume (a rebuilt server) only means connecting again.
 
 ### Testing an upload by hand
 
