@@ -362,7 +362,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Strava → Upload.
   Done when: API tests with the fake Strava and `FakeTimeProvider` cover success, a 5xx retried to success, giving
   up, "duplicate of", auto upload off and a session finished offline, and the logs hold no token or workout value.
-- [ ] **S8. Strava in production.** Strava settings in `.env.example`, the server's `.env` and `compose.yaml`; the
+- [x] **S8. Strava in production.** Strava settings in `.env.example`, the server's `.env` and `compose.yaml`; the
   app's callback domain set to production; `docs/server-setup.md`, `api/CLAUDE.md` and `web/CLAUDE.md` updated;
   deploy.
   Scope: Strava; Tech stack and hosting → Hosting.
