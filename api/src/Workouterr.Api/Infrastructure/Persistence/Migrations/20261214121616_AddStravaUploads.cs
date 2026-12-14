@@ -29,7 +29,7 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     next_attempt_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     strava_upload_id = table.Column<long>(type: "bigint", nullable: true),
-                    sent_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    processing_since = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     activity_id = table.Column<long>(type: "bigint", nullable: true),
                     completed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },

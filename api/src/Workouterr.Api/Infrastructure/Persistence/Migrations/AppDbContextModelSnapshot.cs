@@ -619,9 +619,9 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_attempt_at");
 
-                    b.Property<DateTimeOffset?>("SentAt")
+                    b.Property<DateTimeOffset?>("ProcessingSince")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sent_at");
+                        .HasColumnName("processing_since");
 
                     b.Property<string>("Status")
                         .IsRequired()

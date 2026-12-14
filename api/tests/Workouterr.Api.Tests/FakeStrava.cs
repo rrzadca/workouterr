@@ -16,9 +16,12 @@ namespace Workouterr.Api.Tests;
 /// <see cref="Unreachable"/> → 503;</item>
 /// <item>uploads, with a bearer token containing <see cref="Revoked"/> → 401. Otherwise an upload is kept in
 /// <see cref="Uploads"/> and, by its activity name: one containing <see cref="FailTimes"/><c>(n)</c> → 503 for the
-/// first n uploads of its external ID; one containing <see cref="Duplicate"/> → Strava's "duplicate of" error, naming
-/// activity <see cref="DuplicateActivityId"/>; anything else → still processing, and ready (activity ID 100000 +
-/// the upload's ID) at the first poll.</item>
+/// first n uploads of its external ID, one containing <see cref="RateLimitedTimes"/><c>(n)</c> → 429 for the first n;
+/// one containing <see cref="Duplicate"/> → Strava's "duplicate of" error, naming
+/// activity <see cref="DuplicateActivityId"/>; anything else → still processing. Its polls, by the same name: one
+/// containing <see cref="PollDownTimes"/><c>(n)</c> → 503 for the first n polls, then still processing once; one
+/// containing <see cref="Stuck"/> → still processing at every poll; anything else → ready (activity ID 100000 + the
+/// upload's ID).</item>
 /// </list>
 /// Tokens expire six hours after the request, like Strava's.
 /// </summary>
@@ -30,9 +33,11 @@ public class FakeStrava : HttpMessageHandler
     public const string Unreachable = "unreachable";
     public const string Duplicate = "duplicate";
     public const long DuplicateActivityId = 4242;
+    public const string Stuck = "stuck";
 
     private long lastUploadId;
     private readonly ConcurrentDictionary<string, int> uploadTriesByExternalId = new();
+    private readonly ConcurrentDictionary<long, int> pollsByUploadId = new();
 
     public ConcurrentBag<string> UsedRefreshTokens { get; } = [];
 
@@ -43,6 +48,14 @@ public class FakeStrava : HttpMessageHandler
 
     /// <summary>A name part that makes the first <paramref name="times"/> uploads of a session answer 503.</summary>
     public static string FailTimes(int times) => $"fail-{times}x";
+
+    /// <summary>A name part that makes the first <paramref name="times"/> uploads of a session answer 429 (over the
+    /// rate limit).</summary>
+    public static string RateLimitedTimes(int times) => $"rate-limited-{times}x";
+
+    /// <summary>A name part that makes the first <paramref name="times"/> polls of an upload answer 503, and the next
+    /// one still processing.</summary>
+    public static string PollDownTimes(int times) => $"poll-down-{times}x";
 
     /// <summary>How many times a session was sent, accepted or not.</summary>
     public int UploadTries(Guid sessionId) => uploadTriesByExternalId.GetValueOrDefault(sessionId.ToString());
@@ -149,6 +162,11 @@ public class FakeStrava : HttpMessageHandler
         {
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
         }
+        var rateLimitedTimes = System.Text.RegularExpressions.Regex.Match(activityName, @"rate-limited-(\d+)x");
+        if (rateLimitedTimes.Success && tries <= int.Parse(rateLimitedTimes.Groups[1].Value))
+        {
+            return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        }
 
         var uploadId = Interlocked.Increment(ref lastUploadId);
         Uploads[externalId] = new ReceivedUpload(uploadId, request.Headers.Authorization!.Parameter!, fields);
@@ -182,16 +200,30 @@ public class FakeStrava : HttpMessageHandler
         }
         var uploadId = long.Parse(path["/api/v3/uploads/".Length..]);
         var upload = Uploads.Values.SingleOrDefault(upload => upload.Id == uploadId);
-        return upload is null
-            ? new HttpResponseMessage(HttpStatusCode.NotFound)
-            : JsonContent(new
-            {
-                id = uploadId,
-                external_id = upload.Fields["external_id"],
-                error = (string?)null,
-                status = "Your activity is ready.",
-                activity_id = 100000 + uploadId,
-            });
+        if (upload is null)
+        {
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        var activityName = upload.Fields["name"];
+        var polls = pollsByUploadId.AddOrUpdate(uploadId, 1, (_, count) => count + 1);
+        var downTimes = System.Text.RegularExpressions.Regex.Match(activityName, @"poll-down-(\d+)x");
+        var down = downTimes.Success ? int.Parse(downTimes.Groups[1].Value) : 0;
+        if (polls <= down)
+        {
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        }
+        // After the polls that fail, one more answers still processing.
+        var ready = !activityName.Contains(Stuck, StringComparison.Ordinal)
+            && !(downTimes.Success && polls == down + 1);
+        return JsonContent(new
+        {
+            id = uploadId,
+            external_id = upload.Fields["external_id"],
+            error = (string?)null,
+            status = ready ? "Your activity is ready." : "Your activity is still being processed.",
+            activity_id = ready ? 100000 + uploadId : (long?)null,
+        });
     }
 
     private static bool IsRevoked(HttpRequestMessage request) =>

@@ -10,11 +10,12 @@ public record StravaStatusResponse(bool Available, StravaConnectionResponse? Con
 
 /// <param name="AthleteName">The Strava account's name when it was connected, e.g. "Rad R.".</param>
 /// <param name="NeedsReconnect">Strava turned the tokens down (the app was revoked on Strava's side): uploads wait
-/// until the user connects again.</param>
+/// until the user connects again. Optional, like the next field: added after the others, so an older client isn't
+/// broken.</param>
 /// <param name="LastUpload">The latest finished session queued for Strava; null before the first.</param>
 public record StravaConnectionResponse(
-    string AthleteName, bool AutoUpload, DateTimeOffset ConnectedAt, bool NeedsReconnect,
-    StravaLastUploadResponse? LastUpload)
+    string AthleteName, bool AutoUpload, DateTimeOffset ConnectedAt, bool? NeedsReconnect = null,
+    StravaLastUploadResponse? LastUpload = null)
 {
     public static StravaConnectionResponse From(StravaConnection connection, StravaLastUploadResponse? lastUpload) =>
         new(connection.AthleteName, connection.AutoUpload, connection.ConnectedAt, connection.NeedsReconnect,

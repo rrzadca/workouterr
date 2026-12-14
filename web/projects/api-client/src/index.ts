@@ -514,8 +514,8 @@ export const StravaConnectionResponse = zod.object({
   athleteName: zod.string(),
   autoUpload: zod.boolean(),
   connectedAt: zod.iso.datetime({ offset: true }),
-  needsReconnect: zod.boolean(),
-  lastUpload: zod.union([zod.null(), StravaLastUploadResponse]),
+  needsReconnect: zod.boolean().nullish(),
+  lastUpload: zod.union([zod.null(), StravaLastUploadResponse]).optional(),
 });
 
 export type StravaConnectionResponse = zod.input<typeof StravaConnectionResponse>;

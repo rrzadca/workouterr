@@ -74,18 +74,8 @@ public class StravaUploadTests(ApiFactory factory)
         Assert.Equal(1, await CountUploadsAsync(application, gym.UserId));
         Assert.Equal(1, factory.Strava.UploadTries(gym.SessionId));
 
-        // Nothing the worker logged holds a token, the activity's texts or a set's values.
-        var records = application.Services.GetFakeLogCollector().GetSnapshot();
-        Assert.Contains(records, record => record.Message.Contains($"Strava upload {gym.SessionId}: activity"));
-        Assert.All(records, record =>
-        {
-            var line = Describe(record);
-            Assert.DoesNotContain("access:", line);
-            Assert.DoesNotContain("refresh:", line);
-            Assert.DoesNotContain(Weight.ToString(System.Globalization.CultureInfo.InvariantCulture), line);
-            Assert.DoesNotContain("1,237.5", line);
-            Assert.DoesNotContain("Push day", line);
-        });
+        AssertLogged(application, $"Strava upload {gym.SessionId}: activity");
+        AssertLogsHoldNoSecret(application, gym);
     }
 
     [Fact]
@@ -139,6 +129,34 @@ public class StravaUploadTests(ApiFactory factory)
         var uploaded = await FindUploadAsync(application, gym.SessionId);
         Assert.Equal(StravaUploadStatus.Uploaded, uploaded.Status);
         Assert.Equal(3, factory.Strava.UploadTries(gym.SessionId));
+        AssertLogged(application, $"Strava upload {gym.SessionId}: attempt 2 failed, retrying");
+        AssertLogsHoldNoSecret(application, gym);
+    }
+
+    [Fact]
+    public async Task RateLimited_IsRetriedWithBackOff_UntilItSucceeds()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var application = WithTime(time);
+        var gym = await GymAsync(application, "upload-rate-limited@example.com",
+            $"Legs {FakeStrava.RateLimitedTimes(1)}", athleteId: 2013);
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+
+        // A 429 may pass: retried like a 5xx, not failed like another 4xx.
+        await RunDueAsync(application);
+        var limited = await FindUploadAsync(application, gym.SessionId);
+        Assert.Equal((StravaUploadStatus.Pending, 1), (limited.Status, limited.FailedAttempts));
+        Assert.Equal(time.GetUtcNow() + StravaUploader.RetryDelays[0], limited.NextAttemptAt);
+
+        time.Advance(StravaUploader.RetryDelays[0]);
+        await RunDueAsync(application);
+        time.Advance(StravaUploader.PollInterval);
+        await RunDueAsync(application);
+
+        Assert.Equal(StravaUploadStatus.Uploaded, (await FindUploadAsync(application, gym.SessionId)).Status);
+        Assert.Equal(2, factory.Strava.UploadTries(gym.SessionId));
+        AssertLogged(application, $"Strava upload {gym.SessionId}: attempt 1 failed, retrying");
+        AssertLogsHoldNoSecret(application, gym);
     }
 
     [Fact]
@@ -164,6 +182,63 @@ public class StravaUploadTests(ApiFactory factory)
         Assert.Equal(StravaUploader.RetryDelays.Count + 1, factory.Strava.UploadTries(gym.SessionId));
         Assert.Null(await RunDueAsync(application));
         Assert.Equal(StravaUploadStatus.Failed, (await GetStatusAsync(gym.Client)).Connection?.LastUpload?.Status);
+        AssertLogged(application,
+            $"Strava upload {gym.SessionId}: attempt {StravaUploader.RetryDelays.Count + 1} failed, giving up");
+        AssertLogsHoldNoSecret(application, gym);
+    }
+
+    [Fact]
+    public async Task FailedPolls_DontCountAsProcessingTime()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var application = WithTime(time);
+        var gym = await GymAsync(application, "upload-poll-down@example.com", $"Legs {FakeStrava.PollDownTimes(4)}",
+            athleteId: 2011);
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+        await RunDueAsync(application);
+        var sentAt = time.GetUtcNow();
+
+        // Strava is down while it processes the file: four polls fail, backing off.
+        time.Advance(StravaUploader.PollInterval);
+        foreach (var delay in StravaUploader.RetryDelays.Take(4))
+        {
+            await RunDueAsync(application);
+            time.Advance(delay);
+        }
+
+        // Its first answer, over an hour after it took the file, is "still processing": the clock starts then.
+        Assert.True(time.GetUtcNow() - sentAt > StravaUploader.MaxProcessingTime);
+        await RunDueAsync(application);
+        var processing = await FindUploadAsync(application, gym.SessionId);
+        Assert.Equal((StravaUploadStatus.Processing, 4), (processing.Status, processing.FailedAttempts));
+
+        time.Advance(StravaUploader.PollInterval);
+        await RunDueAsync(application);
+        Assert.Equal(StravaUploadStatus.Uploaded, (await FindUploadAsync(application, gym.SessionId)).Status);
+        AssertLogged(application, $"Strava upload {gym.SessionId}: attempt 4 failed, retrying");
+        AssertLogsHoldNoSecret(application, gym);
+    }
+
+    [Fact]
+    public async Task UploadStillProcessing_Fails_AfterTheProcessingTime()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var application = WithTime(time);
+        var gym = await GymAsync(application, "upload-stuck@example.com", $"Legs {FakeStrava.Stuck}", athleteId: 2012);
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+        await RunDueAsync(application);
+
+        // One poll short of the processing time, still waiting…
+        time.Advance(StravaUploader.MaxProcessingTime - StravaUploader.PollInterval);
+        await RunDueAsync(application);
+        Assert.Equal(StravaUploadStatus.Processing, (await FindUploadAsync(application, gym.SessionId)).Status);
+
+        // … then failed.
+        time.Advance(StravaUploader.PollInterval);
+        await RunDueAsync(application);
+        Assert.Equal(StravaUploadStatus.Failed, (await FindUploadAsync(application, gym.SessionId)).Status);
+        AssertLogged(application, $"Strava upload {gym.SessionId}: still processing after an hour, failed");
+        AssertLogsHoldNoSecret(application, gym);
     }
 
     [Fact]
@@ -354,6 +429,23 @@ public class StravaUploadTests(ApiFactory factory)
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<T>(CancellationToken)
         ?? throw new InvalidOperationException($"No {typeof(T).Name} in the response.");
+
+    private static void AssertLogged(WebApplicationFactory<Program> application, string message) =>
+        Assert.Contains(application.Services.GetFakeLogCollector().GetSnapshot(),
+            record => record.Message.Contains(message, StringComparison.Ordinal));
+
+    /// <summary>Nothing logged, exceptions and scopes included, holds a token, the activity's texts or a set's
+    /// values.</summary>
+    private static void AssertLogsHoldNoSecret(WebApplicationFactory<Program> application, Gym gym) =>
+        Assert.All(application.Services.GetFakeLogCollector().GetSnapshot(), record =>
+        {
+            var line = Describe(record);
+            Assert.DoesNotContain("access:", line);
+            Assert.DoesNotContain("refresh:", line);
+            Assert.DoesNotContain(Weight.ToString(System.Globalization.CultureInfo.InvariantCulture), line);
+            Assert.DoesNotContain("1,237.5", line);
+            Assert.DoesNotContain(gym.Routine.Name, line);
+        });
 
     // Everything a log line could carry: the message, the exception, the structured values and the scopes.
     private static string Describe(FakeLogRecord record) => string.Join('\n', [

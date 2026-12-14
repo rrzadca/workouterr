@@ -84,8 +84,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   in its own scope, then sleeps until the next is due, a wake, or 5 minutes. `StravaUploader` claims a row with one
   `UPDATE … FOR UPDATE SKIP LOCKED` that leases it (moves `next_attempt_at` 10 minutes on), so two API instances never
   take the same row and a crash mid-upload is retried; then builds the activity (`NOTHING_TO_SEND` when null), sends
-  it (`StravaClient.UploadAsync`, multipart) and polls (`GetUploadAsync`, every 5 s, failed after an hour). A 5xx, 429,
-  timeout or unexpected error is retried after 1 m, 5 m, 15 m, 1 h, 3 h, 6 h, 12 h, then `FAILED`; another 4xx, or
+  it (`StravaClient.UploadAsync`, multipart) and polls (`GetUploadAsync`, every 5 s, failed after an hour of
+  "still processing" answers: `ProcessingSince` restarts after a failed poll, which uses up a retry instead). A 5xx,
+  429, timeout or unexpected error is retried after 1 m, 5 m, 15 m, 1 h, 3 h, 6 h, 12 h, then `FAILED`; another 4xx, or
   an error in Strava's answer, fails at once; "duplicate of" (the session ID is the external ID) is `UPLOADED`, with
   the earlier activity's ID when Strava names it. A rejected refresh token or a 401 sets the connection's
   `NeedsReconnect`: its uploads wait without using retries, and connecting again clears it and wakes the worker.

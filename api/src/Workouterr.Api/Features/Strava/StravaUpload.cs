@@ -30,9 +30,11 @@ public class StravaUpload
     /// ready.</summary>
     public long? StravaUploadId { get; set; }
 
-    /// <summary>When Strava accepted the file: polling gives up <see cref="StravaUploadWorker.MaxProcessingTime"/>
-    /// later.</summary>
-    public DateTimeOffset? SentAt { get; set; }
+    /// <summary>Since when Strava has been processing the file with every poll answered: set when Strava accepts the
+    /// file, cleared by a poll that fails (Strava down, rate limited, a revoked connection), set again by the next
+    /// answer. Polling gives up <see cref="StravaUploader.MaxProcessingTime"/> after it, so time Strava couldn't be
+    /// asked doesn't count; the failed polls use up the retries instead.</summary>
+    public DateTimeOffset? ProcessingSince { get; set; }
 
     /// <summary>The Strava activity, once it is ready (or the one this session duplicates, when Strava names
     /// it).</summary>

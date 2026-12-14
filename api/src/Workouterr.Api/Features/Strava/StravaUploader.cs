@@ -24,7 +24,8 @@ public sealed partial class StravaUploader(
     /// <summary>Strava processes an upload in a few seconds, and asks for polls at most once a second.</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
-    /// <summary>An upload still processing this long after it was sent has failed.</summary>
+    /// <summary>An upload Strava has answered "still processing" for this long, without a failed poll between, has
+    /// failed.</summary>
     public static readonly TimeSpan MaxProcessingTime = TimeSpan.FromHours(1);
 
     /// <summary>The wait after each failure that may pass; the failure after the last one gives up (about a day after
@@ -112,6 +113,7 @@ public sealed partial class StravaUploader(
             // waits, due at once when the user connects again.
             connection.NeedsReconnect = true;
             upload.NextAttemptAt = now;
+            upload.ProcessingSince = null;
             LogNeedsReconnect(logger, upload.SessionId);
         }
         catch (StravaUploadRejectedException exception)
@@ -143,7 +145,7 @@ public sealed partial class StravaUploader(
         var response = await stravaClient.UploadAsync(accessToken, activity, cancellationToken);
         upload.Status = StravaUploadStatus.Processing;
         upload.StravaUploadId = response.Id;
-        upload.SentAt = now;
+        upload.ProcessingSince = now;
         LogSent(logger, upload.SessionId, response.Id);
         Apply(upload, response, now);
     }
@@ -191,7 +193,8 @@ public sealed partial class StravaUploader(
             LogUploaded(logger, upload.SessionId, activityId);
             return;
         }
-        if (now - upload.SentAt >= MaxProcessingTime)
+        upload.ProcessingSince ??= now;
+        if (now - upload.ProcessingSince >= MaxProcessingTime)
         {
             Complete(upload, StravaUploadStatus.Failed, now);
             LogProcessingTimedOut(logger, upload.SessionId);
@@ -203,6 +206,7 @@ public sealed partial class StravaUploader(
     private void Retry(StravaUpload upload, DateTimeOffset now, Exception exception)
     {
         upload.FailedAttempts++;
+        upload.ProcessingSince = null;
         if (upload.FailedAttempts > RetryDelays.Count)
         {
             Complete(upload, StravaUploadStatus.Failed, now);

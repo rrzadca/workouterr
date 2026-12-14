@@ -3489,9 +3489,7 @@
         "required": [
           "athleteName",
           "autoUpload",
-          "connectedAt",
-          "needsReconnect",
-          "lastUpload"
+          "connectedAt"
         ],
         "type": "object",
         "properties": {
@@ -3506,7 +3504,10 @@
             "format": "date-time"
           },
           "needsReconnect": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "lastUpload": {
             "oneOf": [

@@ -13,7 +13,7 @@ using Workouterr.Api.Infrastructure.Persistence;
 namespace Workouterr.Api.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261214113243_AddStravaUploads")]
+    [Migration("20261214121616_AddStravaUploads")]
     partial class AddStravaUploads
     {
         /// <inheritdoc />
@@ -622,9 +622,9 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_attempt_at");
 
-                    b.Property<DateTimeOffset?>("SentAt")
+                    b.Property<DateTimeOffset?>("ProcessingSince")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sent_at");
+                        .HasColumnName("processing_since");
 
                     b.Property<string>("Status")
                         .IsRequired()
