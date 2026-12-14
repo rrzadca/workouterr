@@ -307,6 +307,67 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   after locking, touch targets); deploy the finished 1a.
   Scope: Tech stack and hosting → Tests (real iPad); Success criteria.
   Done when: you've logged a real gym session on the iPad.
+
+### Strava
+
+Finished sessions upload to Strava as Weight Training activities with structured sets, so Strava draws its muscle
+map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
+
+- [x] **S1. Strava app and spike.** Create the Strava API app (single-player mode, callback domain `localhost` for
+  now). Get a token with `activity:write` by hand (authorize URL, then the code exchange with `curl`), and upload a
+  hand-written strength-training JSON (bench press, squat, plank) to `POST /api/v3/uploads` with `data_type=json`.
+  Write the app's setup down in `docs/server-setup.md`.
+  Scope: Strava.
+  Done when: the activity shows its sets and the muscle map in the Strava iPhone app. If it doesn't, stop and rethink
+  the format (e.g. FIT set messages) before building anything.
+- [ ] **S2. Strava exercise types.** Strava's exercise types (copied from its uploads docs) as an embedded JSON file
+  with their docs family, and family defaults (tracked metrics, muscle groups) for "create from"; a test checks the
+  file (unique `UPPER_SNAKE` types, every family has defaults); `GET /api/strava/exercise-types` (type, English label,
+  family, defaults). Not an OpenAPI enum: several hundred values would bloat the zod schema.
+  Scope: Strava → Exercise link.
+  Done when: the test catches a duplicate type or a family without defaults, and the endpoint is in the OpenAPI
+  document.
+- [ ] **S3. Exercise link.** Optional `stravaExerciseType` on the exercise (migration, optional request and response
+  field, must be a known type); the starter set pre-linked and checked by `StarterExercisesTests`; contracts
+  regenerated.
+  Scope: Strava → Exercise link; Exercises.
+  Done when: API tests cover setting, clearing and rejecting an unknown type, and a new user's starter exercises are
+  linked.
+- [ ] **S4. Editor picker.** A searchable, clearable Strava exercise field in the exercise editor, grouped by family
+  (from radinf-ui; an issue there first if it lacks a searchable select); on a new exercise, picking a type fills the
+  empty fields from its defaults.
+  Scope: Strava → Exercise link.
+  Design: built from the editor's existing fields.
+  Done when: you can link your existing exercises on an iPad-sized viewport, and a new exercise made from a Strava
+  type has its fields filled.
+- [ ] **S5. Connect Strava.** `Strava:*` configuration (no client ID: the feature reports itself unavailable);
+  `StravaConnection` with tokens encrypted by Data Protection; a typed `StravaClient` (code exchange, refresh with
+  rotated refresh tokens, revoke); `POST /api/strava/authorize`, `POST / GET / PATCH / DELETE
+  /api/strava/connection`; the Settings card and the `/settings/strava` callback route, which posts the code to the
+  API (the redirect from strava.com carries no `SameSite=Strict` cookie).
+  Scope: Strava → Connection.
+  Design: `docs/design/screens/SettingsScreen.jsx` (a card in the preferences card's style).
+  Done when: API tests with a fake Strava `HttpMessageHandler` cover a good connect, a bad state, a missing
+  `activity:write` scope, refresh-token rotation and disconnect, and you connect your real account locally.
+- [ ] **S6. Activity builder.** `StravaActivityBuilder`: finished session, its exercises' links and the user's
+  language → the strength-training JSON and the form fields, with the total weight lifted as the description, as a
+  pure function with unit tests.
+  Scope: Strava → What is sent.
+  Done when: tests cover each metric type, per side, weighted bodyweight, skipped and unlinked exercises, a session
+  with nothing to send, the description's total (exact decimals, unlinked sets counted, REPS and TIME sets not, none
+  when 0, in both languages) and `utc_offset` across a DST change.
+- [ ] **S7. Upload outbox and worker.** A `strava_uploads` row added in the same transaction as the save that
+  finishes a session (auto upload on); `StravaUploadWorker` uploads, polls, retries with back-off, treats "duplicate
+  of" as done and marks a revoked connection for reconnect; the last upload's status in the Settings card.
+  Scope: Strava → Upload.
+  Done when: API tests with the fake Strava and `FakeTimeProvider` cover success, a 5xx retried to success, giving
+  up, "duplicate of", auto upload off and a session finished offline, and the logs hold no token or workout value.
+- [ ] **S8. Strava in production.** Strava settings in `.env.example`, the server's `.env` and `compose.yaml`; the
+  app's callback domain set to production; `docs/server-setup.md`, `api/CLAUDE.md` and `web/CLAUDE.md` updated;
+  deploy.
+  Scope: Strava; Tech stack and hosting → Hosting.
+  Done when: a real gym session finished on the iPad appears on Strava with its muscle map.
+
 ## Milestone 1b — Private beta
 
 - [ ] **37. Email.** Mailpit in `compose.dev.yaml`; `IEmailSender` with MailKit over SMTP; translated templates; Brevo

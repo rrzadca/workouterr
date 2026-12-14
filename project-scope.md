@@ -276,6 +276,39 @@ Public product, free to use. Anyone can register.
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
 
+### Strava
+
+Finished sessions are uploaded to the user's Strava account as Weight Training activities with their sets, so Strava
+shows the exercises and its muscle map (drawn by Strava from each set's exercise type, in its mobile app).
+
+- **Connection**: a Strava card in Settings connects the account (OAuth, `activity:write` scope) and disconnects it
+  (the token is revoked at Strava). Built per user, but the Strava API app is in single-player mode, so only the
+  owner's Strava account can connect for now; more athletes need Strava's upgrade or review of the app. Without
+  Strava configured on the server, the card is hidden
+- **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
+  `BARBELL_BENCH_PRESS`). Strava publishes that list only in its docs, so it is bundled with the API and refreshed by
+  hand. The labels are Strava's English names, not translated
+  - Picked in the exercise editor (searchable, grouped by Strava's families). On a new exercise, picking one fills the
+    empty fields with defaults (name, tracked metrics, muscle groups)
+  - The starter set comes linked; exercises that existed before are linked by hand
+- **Upload**: automatic when a session is finished, including one finished offline and synced later, unless the
+  card's auto-upload switch is off. Sent from the API in the background, retried on failure; the card shows the last
+  upload's status, and a revoked connection asks to reconnect
+  - One-shot: editing or deleting the session later doesn't change the Strava activity (Strava's API can't replace its
+    sets)
+  - The activity's visibility follows the athlete's Strava settings
+- **What is sent**: sport type Weight Training, start time, time-zone offset and duration, the routine's name as the
+  activity name, and the logged sets of linked exercises (WEIGHT + REPS: reps and weight in kg; REPS: reps; TIME:
+  duration). Per-side sets are sent once, as logged; weighted bodyweight exercises send the added weight
+  - Skipped exercises and sets not logged are not sent. Sets of exercises without a link are left out of the sets. A
+    session with no linked logged set is not uploaded
+  - The activity description is only the total weight lifted in the session: Σ weight × reps over every logged
+    WEIGHT + REPS set, linked or not (as logged: per side and the added weight of bodyweight exercises count once, like
+    the volume chart). REPS and TIME sets don't count. Written in the user's language with its number format (e.g.
+    "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
+    description and the duration (its strength view is in the mobile app only), so this is what the website shows
+  - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
+
 ## Non-functional requirements
 
 - Used **live in the gym on an iPad browser**: tablet-first layout, large touch targets
@@ -331,7 +364,8 @@ Public product, free to use. Anyone can register.
 - Privacy:
   - User data hosted in the EU
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner
-  - Privacy policy and terms of service published before launch (workout data is health-related)
+  - Privacy policy and terms of service published before launch (workout data is health-related). The policy
+    mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request
 
 ## Tech stack and hosting
 
@@ -468,7 +502,6 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Ad-hoc sessions without a routine
 - Assisted exercises (e.g. assisted pull-up, where more weight means easier)
 - Per-session and per-set notes (only per-exercise notes in V1)
-- Strava integration
 - Statistics per muscle group (e.g. weekly sets per group) and primary / secondary muscle groups
 
 ## Success criteria

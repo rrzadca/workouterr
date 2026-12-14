@@ -302,6 +302,57 @@ ssh workouterr 'sudo apt-get install -y jq && sudo usermod -aG systemd-journal d
 
 The group applies from the next SSH login. Then the two log checks under "Check the server".
 
+## 11. Strava
+
+Finished sessions upload to the owner's Strava account (`project-scope.md`, Strava). The Strava API app belongs to
+the owner's Strava account (creating one needs a Strava subscription), at https://www.strava.com/settings/api:
+
+| Field                          | Value                                                              |
+|--------------------------------|--------------------------------------------------------------------|
+| Application name               | Workouterr                                                         |
+| Category                       | Training                                                           |
+| Website                        | https://workouterr.app                                             |
+| Authorization Callback Domain  | `localhost` while building; `workouterr.app` from task S8          |
+| Mode                           | Single player: only the owner's Strava account can connect         |
+
+The Client ID and Client Secret are kept in the password manager; task S8 puts them in the server's `.env`. The
+callback domain is checked by host only, so any port on `localhost` passes.
+
+### Testing an upload by hand
+
+Without the app, with `curl` (zsh; `read -s` keeps the secret off the screen and out of the history):
+
+```zsh
+# 1. In a browser; approve, then copy `code` from the address bar of the page that fails to load (nothing listens
+#    on port 9999, so the URL stays; plain localhost would reach the local stack and lose the code)
+#    https://www.strava.com/oauth/authorize?client_id=<id>&response_type=code&redirect_uri=http://localhost:9999/exchange_token&approval_prompt=force&scope=activity:write
+
+# 2. The code for an access token (6 hours)
+read "STRAVA_CLIENT_ID?Client ID: "; read -s "STRAVA_CLIENT_SECRET?Client secret: "; echo; read "STRAVA_CODE?Code: "
+STRAVA_TOKENS=$(curl -s -X POST https://www.strava.com/oauth/token --form-string client_id="$STRAVA_CLIENT_ID" \
+  --form-string client_secret="$STRAVA_CLIENT_SECRET" --form-string code="$STRAVA_CODE" \
+  --form-string grant_type=authorization_code)
+STRAVA_ACCESS_TOKEN=$(jq -r .access_token <<< "$STRAVA_TOKENS")
+
+# 3. Upload a strength-training JSON file, then poll until "Your activity is ready."
+STRAVA_UPLOAD=$(curl -s -X POST https://www.strava.com/api/v3/uploads -H "Authorization: Bearer $STRAVA_ACCESS_TOKEN" \
+  --form-string data_type=json --form-string sport_type=WeightTraining --form-string name="Test" \
+  --form-string external_id=<unique> -F file=@session.json)
+curl -s -H "Authorization: Bearer $STRAVA_ACCESS_TOKEN" \
+  https://www.strava.com/api/v3/uploads/$(jq -r .id_str <<< "$STRAVA_UPLOAD") | jq
+```
+
+What the first test (14 December 2026) showed:
+- The iPhone app shows the sets per exercise, total sets, reps and volume, and the muscle map drawn from the
+  `exercise_type` values. Exercise names come from Strava, in the athlete's language (Polish here); the upload carries
+  no names.
+- Volume counts only sets with a `weight`: pull-ups without one add reps, not volume. `duration` sets show as time
+  ("Plank, 2 sets, 1 min 45 s").
+- The start time shows as `start_time` + `utc_offset` (16:00Z + 3600 → 17:00).
+- A `start_time` in the future fails processing with only `"Error Processing Data"`.
+- Uploading again with the same `external_id` returns the earlier upload (same `id`, its status), not a new one.
+- The activity follows the athlete's privacy settings: followers see it in their feed.
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself (see
