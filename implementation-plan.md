@@ -356,7 +356,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Done when: tests cover each metric type, per side, weighted bodyweight, skipped and unlinked exercises, a session
   with nothing to send, the description's total (exact decimals, unlinked sets counted, REPS and TIME sets not, none
   when 0, in both languages) and `utc_offset` across a DST change.
-- [ ] **S7. Upload outbox and worker.** A `strava_uploads` row added in the same transaction as the save that
+- [x] **S7. Upload outbox and worker.** A `strava_uploads` row added in the same transaction as the save that
   finishes a session (auto upload on); `StravaUploadWorker` uploads, polls, retries with back-off, treats "duplicate
   of" as done and marks a revoked connection for reconnect; the last upload's status in the Settings card.
   Scope: Strava → Upload.
