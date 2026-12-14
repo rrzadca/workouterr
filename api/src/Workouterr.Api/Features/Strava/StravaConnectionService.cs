@@ -57,7 +57,7 @@ public partial class StravaConnectionService(
 
         connection.AthleteId = athlete.Id;
         connection.AthleteName = AthleteName(athlete);
-        connection.ConnectedAt = timeProvider.GetUtcNow();
+        connection.ConnectedAt = timeProvider.GetUtcNow().ToStored();
         StoreTokens(connection, tokens);
         try
         {
