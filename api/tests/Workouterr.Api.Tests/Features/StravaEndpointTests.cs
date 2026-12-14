@@ -17,7 +17,7 @@ public class StravaEndpointTests(ApiFactory factory)
             "/api/strava/exercise-types", TestContext.Current.CancellationToken);
 
         Assert.NotNull(families);
-        Assert.Equal(34, families.Count);
+        Assert.Equal(StravaExerciseTypesTests.DocsPageFamilyCount, families.Count);
         var benchPress = families[0];
         Assert.Equal("Bench Press", benchPress.Name);
         Assert.Equal(TrackedMetrics.WeightReps, benchPress.Metrics);

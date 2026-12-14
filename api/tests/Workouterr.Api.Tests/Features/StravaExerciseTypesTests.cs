@@ -15,35 +15,37 @@ public partial class StravaExerciseTypesTests
     }
 
     // Strava's page listed 656 types in 34 families when the file was copied (December 2026); far fewer means a
-    // family or a list was lost on the way.
+    // family or a list was lost on the way. Change it when the file is refreshed.
+    internal const int DocsPageFamilyCount = 34;
+
     [Fact]
     public void TheFile_HasEveryFamilyOfTheDocsPage()
     {
         var families = StravaExerciseTypes.Parse(StravaExerciseTypes.ReadResource());
 
-        Assert.Equal(34, families.Count);
+        Assert.Equal(DocsPageFamilyCount, families.Count);
         Assert.InRange(families.Sum(family => family.Types.Count), 650, 800);
     }
 
     // Each file breaks one rule; the valid one it starts from is the last case.
     public static TheoryData<string> BrokenFiles => new()
     {
-        File(types: """["SQUAT_GENERIC","SQUAT_GENERIC"]"""),
-        File(second: Family(name: "Lunge", types: """["BARBELL_BACK_SQUAT"]""")),
-        File(second: Family(name: "Squat", types: """["LUNGE_GENERIC"]""")),
-        File(types: "[]"),
-        File(types: """["barbell_back_squat"]"""),
-        File(types: """["BARBELL BACK SQUAT"]"""),
-        File(types: """["BARBELL__SQUAT"]"""),
-        File(types: """["_SQUAT"]"""),
-        File(name: "\"  \""),
-        File(muscleGroups: "[]"),
-        File(muscleGroups: """["LEGS","LEGS"]"""),
-        File(muscleGroups: """["FULL_BODY"]"""),
-        File(metrics: "\"WEIGHT\""),
-        File(metrics: null),
-        File(muscleGroups: null),
-        File(extra: ",\"timeStep\":5"),
+        FamiliesJson(types: """["SQUAT_GENERIC","SQUAT_GENERIC"]"""),
+        FamiliesJson(second: FamilyJson(name: "Lunge", types: """["BARBELL_BACK_SQUAT"]""")),
+        FamiliesJson(second: FamilyJson(name: "Squat", types: """["LUNGE_GENERIC"]""")),
+        FamiliesJson(types: "[]"),
+        FamiliesJson(types: """["barbell_back_squat"]"""),
+        FamiliesJson(types: """["BARBELL BACK SQUAT"]"""),
+        FamiliesJson(types: """["BARBELL__SQUAT"]"""),
+        FamiliesJson(types: """["_SQUAT"]"""),
+        FamiliesJson(name: "\"  \""),
+        FamiliesJson(muscleGroups: "[]"),
+        FamiliesJson(muscleGroups: """["LEGS","LEGS"]"""),
+        FamiliesJson(muscleGroups: """["FULL_BODY"]"""),
+        FamiliesJson(metrics: "\"WEIGHT\""),
+        FamiliesJson(metrics: null),
+        FamiliesJson(muscleGroups: null),
+        FamiliesJson(extra: ",\"timeStep\":5"),
     };
 
     [Theory]
@@ -56,7 +58,7 @@ public partial class StravaExerciseTypesTests
     [Fact]
     public void TheValidFile_PassesTheCheck()
     {
-        Assert.Empty(Problems(File()));
+        Assert.Empty(Problems(FamiliesJson()));
     }
 
     [Theory]
@@ -115,7 +117,7 @@ public partial class StravaExerciseTypesTests
     [GeneratedRegex("^[A-Z0-9]+(_[A-Z0-9]+)*$")]
     private static partial Regex StravaCode();
 
-    private static string Family(
+    private static string FamilyJson(
         string name = "\"Squat\"",
         string? metrics = "\"WEIGHT_REPS\"",
         string? muscleGroups = """["LEGS"]""",
@@ -135,12 +137,12 @@ public partial class StravaExerciseTypesTests
         return "{" + string.Join(",", fields) + extra + "}";
     }
 
-    private static string File(
+    private static string FamiliesJson(
         string name = "\"Squat\"",
         string? metrics = "\"WEIGHT_REPS\"",
         string? muscleGroups = """["LEGS"]""",
         string types = """["SQUAT_GENERIC","BARBELL_BACK_SQUAT"]""",
         string extra = "",
         string? second = null) =>
-        "[" + Family(name, metrics, muscleGroups, types, extra) + (second is null ? "" : "," + second) + "]";
+        "[" + FamilyJson(name, metrics, muscleGroups, types, extra) + (second is null ? "" : "," + second) + "]";
 }
