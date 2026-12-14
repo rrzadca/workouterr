@@ -105,12 +105,17 @@ public static class StravaActivityBuilder
         var exerciseType = exercise.StravaExerciseType!;
         return exercise.Metrics switch
         {
-            TrackedMetrics.WeightReps => new(exerciseType, Required(set.Reps), Required(set.Weight), null),
+            TrackedMetrics.WeightReps => new(exerciseType, Required(set.Reps), WithoutTrailingZeros(Required(set.Weight)), null),
             TrackedMetrics.Reps => new(exerciseType, Required(set.Reps), null, null),
             TrackedMetrics.Time => new(exerciseType, null, null, Required(set.TimeSeconds)),
             _ => throw new ArgumentOutOfRangeException(nameof(exercise), exercise.Metrics, "Unknown tracked metrics."),
         };
     }
+
+    /// <summary>The same value with its trailing zeros dropped (100.00 → 100, 62.50 → 62.5). A decimal keeps the scale
+    /// it was read with, and numeric(6, 2) reads as 2 decimals, which the JSON would repeat; dividing by 1 written with
+    /// 28 decimals gives the smallest scale that holds the value exactly.</summary>
+    private static decimal WithoutTrailingZeros(decimal value) => value / 1.0000000000000000000000000000m;
 
     /// <summary>The time zone's offset when the session started, in seconds (+3600 in Warsaw in winter, +7200 in
     /// summer). The session's time zone was checked to be a known IANA one when it was saved.</summary>

@@ -91,6 +91,25 @@ public class StravaActivityBuilderTests
     }
 
     [Fact]
+    public void Build_SendsWeightsLoadedFromTheDatabaseWithoutTrailingZeros()
+    {
+        // numeric(6, 2) comes back with scale 2 (12.00, not 12), and a decimal keeps its scale when serialized.
+        var session = NewSession([
+            NewSessionExercise(BenchPress, LoggedWeightReps(100.00m, 5), LoggedWeightReps(62.50m, 8)),
+        ]);
+
+        var activity = Build(session, BenchPress);
+
+        Assert.Equal(
+            [
+                """{"exercise_type":"BARBELL_BENCH_PRESS","repetitions":5,"weight":100}""",
+                """{"exercise_type":"BARBELL_BENCH_PRESS","repetitions":8,"weight":62.5}""",
+            ],
+            Sets(activity));
+        Assert.Equal("Total weight lifted: 1,000 kg", activity.Description);
+    }
+
+    [Fact]
     public void Build_LeavesOutSkippedExercisesAndSetsNotLogged_InSessionOrder()
     {
         var squat = NewExercise(TrackedMetrics.WeightReps, "BARBELL_BACK_SQUAT");
