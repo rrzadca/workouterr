@@ -320,10 +320,10 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Strava.
   Done when: the activity shows its sets and the muscle map in the Strava iPhone app. If it doesn't, stop and rethink
   the format (e.g. FIT set messages) before building anything.
-- [ ] **S2. Strava exercise types.** Strava's exercise types (copied from its uploads docs) as an embedded JSON file
+- [x] **S2. Strava exercise types.** Strava's exercise types (copied from its uploads docs) as an embedded JSON file
   with their docs family, and family defaults (tracked metrics, muscle groups) for "create from"; a test checks the
-  file (unique `UPPER_SNAKE` types, every family has defaults); `GET /api/strava/exercise-types` (type, English label,
-  family, defaults). Not an OpenAPI enum: several hundred values would bloat the zod schema.
+  file (unique `UPPER_SNAKE` types, every family has defaults); `GET /api/strava/exercise-types` (the families with
+  their defaults, each type with its English label). Not an OpenAPI enum: several hundred values would bloat the zod schema.
   Scope: Strava → Exercise link.
   Done when: the test catches a duplicate type or a family without defaults, and the endpoint is in the OpenAPI
   document.
