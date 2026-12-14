@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
-import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
+import { RAD_DIALOG_DATA, RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import type { StravaExerciseFamilyResponse } from '@workouterr/api-client';
+import { matchesSearch } from '../../shared/utils/search';
+import { PickerDialogLayout, PickerRow } from './picker-dialog-layout';
 import type { StravaExerciseChoice } from './strava-exercise-types';
 
 export interface StravaExercisePickerDialogData {
@@ -17,7 +17,7 @@ export interface StravaExercisePickerDialogData {
 // listed under their families. The search matches a type's label or its family's name, so "squat" lists the whole
 // Squat family. Closes with the type tapped, or with nothing on Cancel, Escape or the backdrop.
 @Component({
-  imports: [RadButton, RadDialogFooter, RadDialogTitle, RadFormInputText, RadIcon, TranslocoDirective],
+  imports: [PickerDialogLayout, PickerRow, RadIcon, TranslocoDirective],
   selector: 'app-strava-exercise-picker-dialog',
   templateUrl: './strava-exercise-picker-dialog.html',
 })
@@ -29,12 +29,12 @@ export class StravaExercisePickerDialog {
   protected readonly search = signal('');
   // The families with a match, each with only its matching types.
   protected readonly shownFamilies = computed(() => {
-    const search = searchable(this.search().trim());
+    const search = this.search();
     return this.data.families
       .map((family) =>
-        searchable(family.name).includes(search)
+        matchesSearch(family.name, search)
           ? family
-          : { ...family, types: family.types.filter((type) => searchable(type.label).includes(search)) },
+          : { ...family, types: family.types.filter((type) => matchesSearch(type.label, search)) },
       )
       .filter((family) => family.types.length > 0);
   });
@@ -42,17 +42,4 @@ export class StravaExercisePickerDialog {
   protected pick(choice: StravaExerciseChoice) {
     this.dialogRef.close(choice);
   }
-
-  protected cancel() {
-    this.dialogRef.close();
-  }
-}
-
-// Lower case without accents, so "Bench" finds "bench" (the labels are English, but the search may be typed on a
-// Polish keyboard).
-function searchable(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase();
 }

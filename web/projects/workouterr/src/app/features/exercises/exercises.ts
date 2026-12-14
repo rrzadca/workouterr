@@ -9,6 +9,7 @@ import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/fo
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@workouterr/api-client';
+import { matchesSearch } from '../../shared/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
 
@@ -47,18 +48,17 @@ export class Exercises {
     () => ({ url: '/api/exercises', params: { archived: this.view() === 'archived' } }),
     { parse: ListExercisesResponse.parse },
   );
-  // An exercise matches when its name contains the search (ignoring case) and it has any of the chosen groups.
+  // An exercise matches when its name contains the search (ignoring case and accents) and it has any of the chosen groups.
   protected readonly shownExercises = computed(() => {
     if (!this.exercises.hasValue()) {
       return [];
     }
-    const search = this.search().trim().toLocaleLowerCase();
     const groups = this.muscleGroupFilter();
     return this.exercises
       .value()
       .filter(
         (exercise) =>
-          exercise.name.toLocaleLowerCase().includes(search) &&
+          matchesSearch(exercise.name, this.search()) &&
           (groups.length === 0 || exercise.muscleGroups.some((group) => groups.includes(group))),
       );
   });

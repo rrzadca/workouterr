@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
-import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
+import { RAD_DIALOG_DATA, RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadFormInputCheckbox } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox';
-import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { type ExerciseResponse, MuscleGroup } from '@workouterr/api-client';
+import { matchesSearch } from '../../shared/utils/search';
+import { PickerDialogLayout, PickerRow } from './picker-dialog-layout';
 
 export interface ExercisePickerDialogData {
   // The title's and the subtitle's translation keys.
@@ -20,15 +20,7 @@ export interface ExercisePickerDialogData {
 // Picks one exercise, filtered by name and muscle group like the library (project scope, Exercises → Muscle groups).
 // Closes with the exercise tapped, or with nothing on Cancel, Escape or the backdrop.
 @Component({
-  imports: [
-    RadBadge,
-    RadButton,
-    RadDialogFooter,
-    RadDialogTitle,
-    RadFormInputCheckbox,
-    RadFormInputText,
-    TranslocoDirective,
-  ],
+  imports: [PickerDialogLayout, PickerRow, RadBadge, RadFormInputCheckbox, TranslocoDirective],
   selector: 'app-exercise-picker-dialog',
   templateUrl: './exercise-picker-dialog.html',
 })
@@ -41,11 +33,10 @@ export class ExercisePickerDialog {
   protected readonly search = signal('');
   protected readonly muscleGroupFilter = signal<readonly MuscleGroup[]>(this.data.muscleGroups ?? []);
   protected readonly shownExercises = computed(() => {
-    const search = this.search().trim().toLocaleLowerCase();
     const groups = this.muscleGroupFilter();
     return this.data.exercises.filter(
       (exercise) =>
-        exercise.name.toLocaleLowerCase().includes(search) &&
+        matchesSearch(exercise.name, this.search()) &&
         (groups.length === 0 || exercise.muscleGroups.some((group) => groups.includes(group))),
     );
   });
@@ -60,9 +51,5 @@ export class ExercisePickerDialog {
 
   protected pick(exercise: ExerciseResponse) {
     this.dialogRef.close(exercise);
-  }
-
-  protected cancel() {
-    this.dialogRef.close();
   }
 }

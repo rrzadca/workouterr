@@ -91,6 +91,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `StravaExercisePickerDialog` (search over the labels and family names, grouped by family); the list comes from
   `StravaExerciseTypes` (root service, `/api/strava/exercise-types` once per page load). On a new exercise, a pick
   fills the name, metrics and muscle groups the user hasn't changed (Signal Forms' `dirty()`) or left empty.
+  Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `shared/utils/search.ts`).
+  Both pickers (`ExercisePickerDialog`, `StravaExercisePickerDialog`) are framed by `PickerDialogLayout` (title,
+  search, a `[pickerFilters]` slot, the scrolling list, no-matches text, Cancel), with `button[appPickerRow]` rows.
   Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
   time input (#43), searchable select with groups (#44).
 - Routines (`src/app/features/routines/`): the page loads the routines of the view and every exercise (active and
