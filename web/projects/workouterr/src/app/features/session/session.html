@@ -54,19 +54,37 @@
     </div>
   } @else if (loaded() && session(); as session) {
     @let shownPosition = shownIndex() ?? 0;
+    <!-- Previous / next and "Add exercise" sit above and below the card in portrait, in the sidebar in landscape. -->
+    <ng-template #previousButton>
+      <rad-button
+        size="lg"
+        icon="chevron-left"
+        [ariaLabel]="t('session.previousExercise')"
+        [disabled]="shownPosition === 0"
+        (click)="openBy(-1)"
+      />
+    </ng-template>
+    <ng-template #nextButton>
+      <rad-button
+        size="lg"
+        icon="chevron-right"
+        [ariaLabel]="t('session.nextExercise')"
+        [disabled]="shownPosition === session.exercises.length - 1"
+        (click)="openBy(1)"
+      />
+    </ng-template>
+    <ng-template #addExerciseButton>
+      <rad-button size="lg" icon="plus" [fullWidth]="true" [disabled]="!canAddExercise()" (click)="addExercise()">
+        {{ t('session.addExercise') }}
+      </rad-button>
+    </ng-template>
     <div class="grid items-start gap-4 p-gutter-screen landscape:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
         }
         <nav class="flex items-center gap-2 landscape:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
-          <rad-button
-            size="lg"
-            icon="chevron-left"
-            [ariaLabel]="t('session.previousExercise')"
-            [disabled]="shownPosition === 0"
-            (click)="openBy(-1)"
-          />
+          <ng-container *ngTemplateOutlet="previousButton" />
           <rad-form-input-select
             class="min-w-0 flex-1"
             size="lg"
@@ -75,13 +93,7 @@
             [value]="shownPosition"
             (valueChange)="open($event)"
           />
-          <rad-button
-            size="lg"
-            icon="chevron-right"
-            [ariaLabel]="t('session.nextExercise')"
-            [disabled]="shownPosition === session.exercises.length - 1"
-            (click)="openBy(1)"
-          />
+          <ng-container *ngTemplateOutlet="nextButton" />
         </nav>
         @if (shown(); as exercise) {
           @if (exercises()?.get(exercise.exerciseId); as details) {
@@ -96,21 +108,17 @@
             />
           }
         }
-        <rad-button
-          class="self-start landscape:hidden"
-          size="lg"
-          icon="plus"
-          [disabled]="!canAddExercise()"
-          (click)="addExercise()"
-        >
-          {{ t('session.addExercise') }}
-        </rad-button>
+        <div class="self-start landscape:hidden">
+          <ng-container *ngTemplateOutlet="addExerciseButton" />
+        </div>
       </div>
 
-      <aside class="sticky top-0 z-10 flex flex-col gap-3.5 portrait:order-first landscape:top-4">
+      <aside
+        class="sticky top-0 z-10 flex flex-col gap-3.5 portrait:order-first landscape:top-4 landscape:max-h-[calc(100dvh-2rem)]"
+      >
         <app-rest-timer-card />
         <section
-          class="rounded-xl border portrait:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
+          class="min-h-0 overflow-y-auto rounded-xl border portrait:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
           [attr.aria-label]="t('session.exercises')"
         >
           <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
@@ -154,33 +162,15 @@
           </ul>
         </section>
         <nav class="flex items-center gap-2 portrait:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
-          <rad-button
-            size="lg"
-            icon="chevron-left"
-            [ariaLabel]="t('session.previousExercise')"
-            [disabled]="shownPosition === 0"
-            (click)="openBy(-1)"
-          />
+          <ng-container *ngTemplateOutlet="previousButton" />
           <span class="flex-1 text-center text-label text-text-muted">
             {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
           </span>
-          <rad-button
-            size="lg"
-            icon="chevron-right"
-            [ariaLabel]="t('session.nextExercise')"
-            [disabled]="shownPosition === session.exercises.length - 1"
-            (click)="openBy(1)"
-          />
+          <ng-container *ngTemplateOutlet="nextButton" />
         </nav>
-        <rad-button
-          class="self-end portrait:hidden"
-          size="lg"
-          icon="plus"
-          [disabled]="!canAddExercise()"
-          (click)="addExercise()"
-        >
-          {{ t('session.addExercise') }}
-        </rad-button>
+        <div class="w-full portrait:hidden">
+          <ng-container *ngTemplateOutlet="addExerciseButton" />
+        </div>
       </aside>
     </div>
 

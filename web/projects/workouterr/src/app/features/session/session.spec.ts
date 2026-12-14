@@ -139,6 +139,7 @@ describe('Session', () => {
       [...rows].find((row) => text(row).includes(name))?.click();
       await fixture.whenStable();
     };
+    // Previous / next above the card (portrait): the first of the two copies, since jsdom applies no orientation.
     const navigation = (ariaLabel: string) => loader.getHarness(RadButtonHarness.with({ ariaLabel }));
     const lastSave = () => {
       TestBed.inject(LiveSession).saveNow();
@@ -254,7 +255,7 @@ describe('Session', () => {
   });
 
   it('opens the exercise of the next set, then moves with previous / next and the select', async () => {
-    const { fixture, element, loader, card, text, navigation } = await render();
+    const { fixture, element, loader, card, navigation } = await render();
     expect(card('Bench press')).not.toBeNull();
     expect(element.querySelector('[aria-current="true"]')?.textContent).toContain('Bench press');
     expect(await (await navigation('Previous exercise')).isDisabled()).toBe(true);
@@ -262,7 +263,6 @@ describe('Session', () => {
     await (await navigation('Next exercise')).click();
     await fixture.whenStable();
     expect(card('Plank')).not.toBeNull();
-    expect(text(element)).toContain('Exercise 2 of 2');
     expect(await (await navigation('Next exercise')).isDisabled()).toBe(true);
 
     const select = await loader.getHarness(RadFormInputSelectHarness);
@@ -274,6 +274,29 @@ describe('Session', () => {
     // Opening an exercise changes nothing in the session: there is nothing to save.
     TestBed.inject(LiveSession).saveNow();
     httpTesting.expectNone((request) => request.method === 'PUT');
+  });
+
+  it("moves with the sidebar's previous / next, which landscape shows under the exercise list", async () => {
+    const { fixture, loader, card, text } = await render();
+    // jsdom applies no orientation, so both copies render: these are the sidebar's.
+    const sidebarNavigation = (ariaLabel: string) =>
+      loader.getHarness(RadButtonHarness.with({ ariaLabel, ancestor: 'aside' }));
+    const position = () => text(fixture.nativeElement.querySelector('aside nav'));
+    expect(position()).toBe('Exercise 1 of 2');
+    expect(await (await sidebarNavigation('Previous exercise')).isDisabled()).toBe(true);
+
+    await (await sidebarNavigation('Next exercise')).click();
+    await fixture.whenStable();
+    expect(card('Plank')).not.toBeNull();
+    expect(position()).toBe('Exercise 2 of 2');
+    expect(await (await sidebarNavigation('Next exercise')).isDisabled()).toBe(true);
+
+    await (await sidebarNavigation('Previous exercise')).click();
+    await fixture.whenStable();
+    expect(card('Bench press')).not.toBeNull();
+    expect(
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Add exercise', ancestor: 'aside' }))).isDisabled(),
+    ).toBe(false);
   });
 
   it("opens the exercise of the next set when the rest's cue closes", async () => {

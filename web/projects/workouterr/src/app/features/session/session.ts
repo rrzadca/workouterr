@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -33,10 +34,11 @@ import { formatClock, formatSet } from './session-format';
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
 // time, and beside it how far each one is. The card shown is the opened one: on load the exercise holding the next set
 // to log, then whichever the user opens from the exercise list (a tappable list beside the card in landscape, a
-// select above it in portrait) or with previous / next. It is kept by position, since a swap gives the exercise a
-// new ID in the same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it
-// names, closing the note and mark dialog (which comes up when an exercise's last set to log is logged) opens the
-// exercise of the next set, and an added exercise opens at once. The session comes from `LiveSession` (just started,
+// select above it in portrait) or with previous / next (above the card in portrait, under the list in landscape, with
+// "Add exercise"). It is kept by position, since a swap gives the exercise a new ID in the same place; logging a set
+// never moves it, closing the rest's end cue opens the exercise of the set it names, closing the note and mark dialog
+// (which comes up when an exercise's last set to log is logged) opens the exercise of the next set, and an added
+// exercise opens at once. The session comes from `LiveSession` (just started,
 // or the one in progress after a reload); without one the start page shows instead. Every exercise is loaded,
 // archived ones included, for each one's metrics and steps. The rest timer sits above the progress list (above the
 // card in portrait), and its cue covers the page when a rest ends. The header shows the elapsed time and the way
@@ -44,6 +46,7 @@ import { formatClock, formatSet } from './session-format';
 // forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [
+    NgTemplateOutlet,
     RadBadge,
     RadButton,
     RadFormInputSelect,

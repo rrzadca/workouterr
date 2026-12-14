@@ -300,6 +300,12 @@ focus ring width: rrzadca/radinf-ui#38, icon sizes: rrzadca/radinf-ui#39).
   Scope: Session tracking (per exercise in a session, the note and mark dialog, the mark's pre-select).
   Design: the dialog is built from the existing dialogs (`finish-session-dialog`) and `kit.jsx`'s modal.
   Done when: the dialog opens and pre-selects as the scope describes in a manual run, and the tests pass.
+- [ ] **35c. Session navigation in the sidebar.** In landscape, previous / next (with "Exercise N of M") and "Add
+  exercise" move from the card's column to the sidebar, under the exercise list; portrait keeps them above and under
+  the card. The sidebar stays within the screen, its exercise list scrolling.
+  Scope: Session tracking (one exercise at a time).
+  Done when: in landscape, a 10-exercise routine keeps previous / next and "Add exercise" on screen while scrolling
+  the card, and the tests pass.
 
 ### First gym session
 

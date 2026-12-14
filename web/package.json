@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:prod-api": "ng serve --proxy-config projects/workouterr/proxy.prod.conf.json",
     "build": "ng build workouterr",
     "watch": "ng build workouterr --watch --configuration development",
     "test": "ng test",
