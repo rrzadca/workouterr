@@ -130,7 +130,7 @@ Public product, free to use. Anyone can register.
   - Reps 1–100 (logged sets 0–100); weight 0–1000 kg, weight step 0.01–100 kg, both with at most 2 decimals
   - Time in whole seconds: values 1 s – 1 h (logged sets from 0 s), time step 1 s – 10 min. Shown as `45 s`
     below a minute, `1:30` from a minute up
-  - Rest time 0 s – 10 min in whole seconds (0 = no rest timer for that entry), default 90 s; the editor's stepper
+  - Rest time 0 s – 10 min in whole seconds (0 = no rest timer for that entry), default 60 s; the editor's stepper
     moves by 15 s and typed values are accepted
   - Names (exercise, routine, plan): 1–100 characters, trimmed, not blank. Duplicate names are allowed
   - Descriptions up to 2,000 characters; notes (per exercise in a session) up to 1,000

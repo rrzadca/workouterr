@@ -245,7 +245,7 @@ export type ReportClientErrorRequestOutput = zod.output<typeof ReportClientError
 
 export const routineEntryRequestSetsMax = 20;
 
-export const routineEntryRequestRestSecondsDefault = 90;
+export const routineEntryRequestRestSecondsDefault = 60;
 export const routineEntryRequestRestSecondsMin = 0;
 export const routineEntryRequestRestSecondsMax = 600;
 

@@ -47,7 +47,7 @@ public record RoutineEntryRequest(
     public const int MinSets = 1;
     public const int MaxSets = 20;
     public const int MaxRestSeconds = 600;
-    public const int DefaultRestSeconds = 90;
+    public const int DefaultRestSeconds = 60;
     public const int MaxRungs = 10;
     public const int MinReps = 1;
     public const int MaxReps = 100;

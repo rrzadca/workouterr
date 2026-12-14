@@ -520,7 +520,7 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(gym.Routine.Entries.Select(entry => entry.Id), start.Entries.Select(entry => entry.RoutineEntryId));
         Assert.Equal(["Squat", "Plank"], start.Entries.Select(entry => entry.ExerciseName));
         Assert.Equal([TrackedMetrics.WeightReps, TrackedMetrics.Time], start.Entries.Select(entry => entry.Metrics));
-        Assert.Equal([(3, 90), (1, 90)], start.Entries.Select(entry => (entry.Sets, entry.RestSeconds)));
+        Assert.Equal([(3, 60), (1, 60)], start.Entries.Select(entry => (entry.Sets, entry.RestSeconds)));
         Assert.All(start.Entries, entry =>
         {
             Assert.Equal((null, null, null), (entry.TargetWeight, entry.TargetReps, entry.TargetTimeSeconds));
