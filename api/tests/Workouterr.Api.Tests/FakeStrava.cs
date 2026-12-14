@@ -11,7 +11,7 @@ namespace Workouterr.Api.Tests;
 /// <item>code <c>athlete-{id}-{anything}</c> → athlete <c>{id}</c>, access token <c>access:{code}</c>, refresh token
 /// <c>refresh:{code}</c>; code <see cref="RejectedCode"/> → 400;</item>
 /// <item>refresh token <c>{token}</c> → access token <c>access:{token}+</c>, refresh token <c>{token}+</c> (rotated);
-/// a token starting <see cref="RevokedPrefix"/> → 400;</item>
+/// one containing <see cref="Revoked"/> → 400, one containing <see cref="RateLimited"/> → 429;</item>
 /// <item>deauthorize → 200, its bearer token kept in <see cref="DeauthorizedAccessTokens"/>; one containing
 /// <see cref="Unreachable"/> → 503.</item>
 /// </list>
@@ -20,7 +20,8 @@ namespace Workouterr.Api.Tests;
 public class FakeStrava : HttpMessageHandler
 {
     public const string RejectedCode = "rejected";
-    public const string RevokedPrefix = "revoked";
+    public const string Revoked = "revoked";
+    public const string RateLimited = "rate-limited";
     public const string Unreachable = "unreachable";
 
     public ConcurrentBag<string> UsedRefreshTokens { get; } = [];
@@ -74,9 +75,13 @@ public class FakeStrava : HttpMessageHandler
             case "refresh_token":
                 var refreshToken = form["refresh_token"];
                 UsedRefreshTokens.Add(refreshToken);
-                if (refreshToken.StartsWith(RevokedPrefix, StringComparison.Ordinal))
+                if (refreshToken.Contains(Revoked, StringComparison.Ordinal))
                 {
                     return new HttpResponseMessage(HttpStatusCode.BadRequest);
+                }
+                if (refreshToken.Contains(RateLimited, StringComparison.Ordinal))
+                {
+                    return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
                 }
                 return JsonContent(new
                 {

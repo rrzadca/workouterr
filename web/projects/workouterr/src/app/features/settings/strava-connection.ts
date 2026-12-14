@@ -21,7 +21,8 @@ export const navigateAway = new InjectionToken<(url: string) => void>('navigateA
   },
 });
 
-// What the Strava card says after the callback: connected, or why not, as a key under `settings.strava`.
+// What the Strava card says: connected (after the callback), or why the last action failed, as a key under
+// `settings.strava.notices`.
 export type StravaNotice =
   | 'connected'
   | 'denied'
@@ -53,7 +54,7 @@ export class StravaConnectionService {
     parse: GetStravaStatusResponse.parse,
   });
 
-  // Set by the callback, shown once by the card when Settings opens.
+  // Set by the callback (shown once by the card when Settings opens) and by the card's own actions.
   readonly notice = signal<StravaNotice | null>(null);
 
   // Strava's page for this user (with a state only this user can bring back); the browser leaves the app.
@@ -93,15 +94,21 @@ export class StravaConnectionService {
   }
 }
 
+// A failed Strava request: the API's 502 means Strava itself couldn't be reached; anything else is any request's
+// failure (null: nothing to show).
+export function stravaRequestFailure(error: unknown): StravaNotice | null {
+  if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadGateway) {
+    return 'stravaUnreachable';
+  }
+  return requestErrorKind(error);
+}
+
 function connectFailure(error: unknown): StravaNotice {
   if (error instanceof HttpErrorResponse) {
     const problem = StravaConnectProblem.safeParse(error.error);
     if (problem.success) {
       return noticeByReason[problem.data.reason];
     }
-    if (error.status === HttpStatusCode.BadGateway) {
-      return 'stravaUnreachable';
-    }
   }
-  return requestErrorKind(error) ?? 'serverError';
+  return stravaRequestFailure(error) ?? 'serverError';
 }

@@ -1,12 +1,10 @@
 import { Component, inject, linkedSignal, signal } from '@angular/core';
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import { requestErrorKind } from '../../core/api/request-error';
-import { StravaConnectionService } from './strava-connection';
+import { StravaConnectionService, stravaRequestFailure } from './strava-connection';
 
 // The Settings page's Strava card, in the preferences card's style: connect, the auto-upload switch, disconnect.
 // Shown only when the server has Strava configured.
@@ -19,6 +17,7 @@ export class StravaCard {
   private readonly stravaConnection = inject(StravaConnectionService);
 
   protected readonly status = this.stravaConnection.status;
+  // The callback's outcome or the last action's failure: one message at a time.
   protected readonly notice = this.stravaConnection.notice;
 
   // The switch's own copy, so a failed save can flip it back.
@@ -27,12 +26,10 @@ export class StravaCard {
   );
   protected readonly connecting = signal(false);
   protected readonly disconnecting = signal(false);
-  // The last action's failure, as a key under `settings.strava`.
-  protected readonly errorKey = signal<string | null>(null);
 
   // Leaves the app for Strava's page; the card is gone before the button could stop loading.
   protected async connect() {
-    this.clearMessages();
+    this.notice.set(null);
     this.connecting.set(true);
     try {
       await this.stravaConnection.connect();
@@ -43,7 +40,7 @@ export class StravaCard {
   }
 
   protected async saveAutoUpload(autoUpload: boolean) {
-    this.clearMessages();
+    this.notice.set(null);
     try {
       await this.stravaConnection.setAutoUpload(autoUpload);
     } catch (error) {
@@ -53,7 +50,7 @@ export class StravaCard {
   }
 
   protected async disconnect() {
-    this.clearMessages();
+    this.notice.set(null);
     this.disconnecting.set(true);
     try {
       await this.stravaConnection.disconnect();
@@ -64,16 +61,7 @@ export class StravaCard {
     }
   }
 
-  private clearMessages() {
-    this.errorKey.set(null);
-    this.notice.set(null);
-  }
-
   private showError(error: unknown) {
-    if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadGateway) {
-      this.errorKey.set('stravaUnreachable');
-      return;
-    }
-    this.errorKey.set(requestErrorKind(error));
+    this.notice.set(stravaRequestFailure(error));
   }
 }

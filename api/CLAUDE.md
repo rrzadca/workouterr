@@ -56,12 +56,15 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   count). `GET /api/strava/exercise-types` answers the families in the page's order; the types are strings, not an
   enum in the document.
 - Strava connection (`Features/Strava/`): `StravaOptions` (`Strava:ClientId`, `Strava:ClientSecret`; without both,
-  `GET /api/strava/connection` answers `available: false` and the other connection endpoints 404). `StravaClient` is a
-  typed `HttpClient` for Strava's OAuth endpoints (code exchange, refresh, deauthorize); a 4xx from the token endpoint
-  is `StravaRejectedException`, anything else an `HttpRequestException` (502 to the app). `StravaConnection` (key: the
-  user's ID; one user per athlete, unique index) keeps the tokens encrypted with Data Protection
-  (`StravaConnectionService`, purpose `Workouterr.Strava.Tokens`); `GetAccessTokenAsync` refreshes a token within 5
-  minutes of expiry and saves the rotated refresh token at once. `POST /api/strava/authorize` answers Strava's page,
+  `GET /api/strava/connection` answers `available: false`, and an endpoint filter on the group of the other
+  connection endpoints answers 404). `StravaClient` is a typed `HttpClient` for Strava's OAuth endpoints (code
+  exchange, refresh, deauthorize); a 400 from the token endpoint is `StravaRejectedException` (the code or the grant is
+  gone), anything else, 401 and 429 included, an `HttpRequestException` (502 to the app). `StravaConnection` (key: the
+  user's ID; one user per athlete, unique index) keeps the tokens encrypted with Data Protection;
+  `StravaConnectionService` owns it: `ConnectAsync` (the athlete check, backed by the index for a race; connecting
+  another athlete revokes the previous one first), `DisconnectAsync` and `GetAccessTokenAsync`, which refreshes a
+  token within 5 minutes of expiry under a row lock (`SELECT … FOR UPDATE`, so one refresh runs at a time per
+  connection) and saves the rotated refresh token at once. `POST /api/strava/authorize` answers Strava's page,
   its `redirect_uri` the request's Origin + `/settings/strava` (checked by the CSRF guard) and its `state` the user's
   ID, time-limited by Data Protection (`StravaAuthorizationState`, 15 minutes, nothing stored). `POST
   /api/strava/connection` checks the state and the granted `activity:write` before exchanging the code, and answers

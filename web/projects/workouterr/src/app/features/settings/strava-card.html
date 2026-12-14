@@ -38,17 +38,10 @@
           <rad-icon name="circle-check" class="[--rad-icon-size:18px]" />
           {{ t('notices.connected') }}
         </p>
-      } @else if (notice(); as failedNotice) {
+      } @else if (notice(); as failure) {
         <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
           <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-          {{ t('notices.' + failedNotice) }}
-        </p>
-      }
-
-      @if (errorKey(); as error) {
-        <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
-          <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-          {{ t('notices.' + error) }}
+          {{ t('notices.' + failure) }}
         </p>
       }
     </div>

@@ -1,16 +1,19 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Features.Strava;
 
 /// <summary>
 /// Keeps a user's Strava tokens: stores them encrypted with Data Protection (the keys that encrypt the login cookie,
-/// in their own volume in production) and hands out a working access token, refreshing it when it is about to expire.
+/// in their own volume in production), hands out a working access token, refreshing it when it is about to expire, and
+/// revokes them at Strava.
 /// </summary>
-public class StravaConnectionService(
-    AppDbContext database, StravaClient stravaClient, IDataProtectionProvider dataProtection, TimeProvider timeProvider)
+public partial class StravaConnectionService(
+    AppDbContext database, StravaClient stravaClient, IDataProtectionProvider dataProtection, TimeProvider timeProvider,
+    ILogger<StravaConnectionService> logger)
 {
     // Refreshed a little before it expires, so a token handed out doesn't expire on its way to Strava.
     public static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(5);
@@ -18,37 +21,119 @@ public class StravaConnectionService(
     // The purpose keeps these ciphertexts apart from the cookie's and the state's: one can't be read as another.
     public const string TokenProtectionPurpose = "Workouterr.Strava.Tokens";
 
+    // The unique index on the athlete (AppDbContext): one user per athlete.
+    private const string AthleteIndex = "ix_strava_connections_athlete_id";
+
     private readonly IDataProtector tokenProtector = dataProtection.CreateProtector(TokenProtectionPurpose);
 
     public Task<StravaConnection?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
         database.StravaConnections.SingleOrDefaultAsync(connection => connection.UserId == userId, cancellationToken);
 
-    /// <summary>Points the connection at the athlete Strava just authorized, with their first tokens (not saved: the
-    /// caller saves). A connection made again (another Strava account, or after Strava revoked the app) keeps its
-    /// auto-upload choice.</summary>
-    public void Connect(StravaConnection connection, StravaAthlete athlete, StravaTokenResponse tokens)
+    /// <summary>
+    /// Connects the user to the athlete Strava just authorized, with their first tokens, and saves it. Null when the
+    /// athlete is connected to another user. A connection made again keeps its auto-upload choice; one made to another
+    /// Strava account revokes the previous account's tokens first, so no grant is left open at Strava. Throws
+    /// <see cref="HttpRequestException"/> when that revoke can't reach Strava: the old connection then stays.
+    /// </summary>
+    public async Task<StravaConnection?> ConnectAsync(
+        Guid userId, StravaAthlete athlete, StravaTokenResponse tokens, CancellationToken cancellationToken)
     {
+        if (await database.StravaConnections.AnyAsync(
+                connection => connection.AthleteId == athlete.Id && connection.UserId != userId, cancellationToken))
+        {
+            return null;
+        }
+
+        var connection = await FindAsync(userId, cancellationToken);
+        if (connection is null)
+        {
+            connection = new StravaConnection { UserId = userId };
+            database.StravaConnections.Add(connection);
+        }
+        else if (connection.AthleteId != athlete.Id)
+        {
+            await RevokeAsync(connection, cancellationToken);
+        }
+
         connection.AthleteId = athlete.Id;
         connection.AthleteName = AthleteName(athlete);
         connection.ConnectedAt = timeProvider.GetUtcNow();
         StoreTokens(connection, tokens);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: AthleteIndex,
+        })
+        {
+            // Another user connected the same athlete between the check above and this save.
+            database.ChangeTracker.Clear();
+            return null;
+        }
+        LogConnected(logger);
+        return connection;
     }
 
-    /// <summary>An access token that works for at least <see cref="RefreshMargin"/>. An older one is refreshed first,
-    /// and the rotated refresh token is saved at once: Strava stops accepting the old one as soon as it is used.</summary>
+    /// <summary>Revokes the app at Strava, then forgets the connection. Throws <see cref="HttpRequestException"/> when
+    /// Strava can't be reached: the connection stays, so the user can try again, since deleting it alone would leave
+    /// Workouterr's access open on Strava's side.</summary>
+    public async Task DisconnectAsync(StravaConnection connection, CancellationToken cancellationToken)
+    {
+        await RevokeAsync(connection, cancellationToken);
+        database.StravaConnections.Remove(connection);
+        await database.SaveChangesAsync(cancellationToken);
+        LogDisconnected(logger);
+    }
+
+    /// <summary>
+    /// An access token that works for at least <see cref="RefreshMargin"/>. An older one is refreshed first, and the
+    /// rotated refresh token is saved at once: Strava stops accepting the old one as soon as it is used. One refresh
+    /// runs at a time per connection (a row lock): a second caller waits, then finds the token the first one stored,
+    /// instead of sending a refresh token that is no longer the newest.
+    /// </summary>
     public async Task<string> GetAccessTokenAsync(StravaConnection connection, CancellationToken cancellationToken)
     {
-        if (connection.AccessTokenExpiresAt - timeProvider.GetUtcNow() > RefreshMargin)
+        if (!NeedsRefresh(connection))
         {
             return tokenProtector.Unprotect(connection.EncryptedAccessToken);
         }
 
-        var tokens = await stravaClient.RefreshAsync(
-            tokenProtector.Unprotect(connection.EncryptedRefreshToken), cancellationToken);
-        StoreTokens(connection, tokens);
-        await database.SaveChangesAsync(cancellationToken);
-        return tokens.AccessToken;
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await database.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM strava_connections WHERE user_id = {connection.UserId} FOR UPDATE", cancellationToken);
+        await database.Entry(connection).ReloadAsync(cancellationToken);
+        if (NeedsRefresh(connection))
+        {
+            var tokens = await stravaClient.RefreshAsync(
+                tokenProtector.Unprotect(connection.EncryptedRefreshToken), cancellationToken);
+            StoreTokens(connection, tokens);
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return tokenProtector.Unprotect(connection.EncryptedAccessToken);
     }
+
+    // A refresh token Strava rejects (400) means the athlete already revoked the app on Strava's side: nothing is left
+    // to revoke. Any other failure is thrown, and the grant is assumed to be still open.
+    private async Task RevokeAsync(StravaConnection connection, CancellationToken cancellationToken)
+    {
+        string accessToken;
+        try
+        {
+            accessToken = await GetAccessTokenAsync(connection, cancellationToken);
+        }
+        catch (StravaRejectedException exception)
+        {
+            LogRefreshRejected(logger, (int)exception.StatusCode);
+            return;
+        }
+        await stravaClient.DeauthorizeAsync(accessToken, cancellationToken);
+    }
+
+    private bool NeedsRefresh(StravaConnection connection) =>
+        connection.AccessTokenExpiresAt - timeProvider.GetUtcNow() <= RefreshMargin;
 
     private void StoreTokens(StravaConnection connection, StravaTokenResponse tokens)
     {
@@ -64,6 +149,17 @@ public class StravaConnectionService(
             ? name
             : name[..StravaConnection.AthleteNameMaxLength];
     }
+
+    // The request's log scope adds the user's ID; nothing about the athlete or the tokens is logged.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Strava connected")]
+    private static partial void LogConnected(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Strava disconnected")]
+    private static partial void LogDisconnected(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Strava rejected the refresh token ({StatusCode}): already revoked, so nothing to revoke")]
+    private static partial void LogRefreshRejected(ILogger logger, int statusCode);
 }
 
 /// <summary>
@@ -76,8 +172,10 @@ public class StravaAuthorizationState(IDataProtectionProvider dataProtection)
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
+    public const string ProtectionPurpose = "Workouterr.Strava.AuthorizationState";
+
     private readonly ITimeLimitedDataProtector protector = dataProtection
-        .CreateProtector("Workouterr.Strava.AuthorizationState")
+        .CreateProtector(ProtectionPurpose)
         .ToTimeLimitedDataProtector();
 
     public string Create(Guid userId) => protector.Protect(userId.ToString(), Lifetime);

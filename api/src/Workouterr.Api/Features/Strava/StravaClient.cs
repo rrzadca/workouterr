@@ -8,9 +8,10 @@ namespace Workouterr.Api.Features.Strava;
 
 /// <summary>
 /// Strava's OAuth endpoints (https://developers.strava.com/docs/authentication/), as a typed <see cref="HttpClient"/>:
-/// the code exchange, the refresh and the revoke. A 4xx answer to the token endpoint is
-/// <see cref="StravaRejectedException"/> (a used or wrong code, a revoked refresh token); anything else that goes wrong
-/// (no answer, a 5xx) is the <see cref="HttpRequestException"/> it throws.
+/// the code exchange, the refresh and the revoke. A 400 from the token endpoint is <see cref="StravaRejectedException"/>
+/// (a used or wrong code, a revoked refresh token); anything else that goes wrong (no answer, a 5xx, a 401 for wrong
+/// credentials, a 429 when the app is over its rate limit) is the <see cref="HttpRequestException"/> it throws: the
+/// grant may still be good, so nothing may be forgotten because of it.
 /// </summary>
 public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options)
 {
@@ -62,11 +63,11 @@ public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options
     {
         var form = new Dictionary<string, string>(grant)
         {
-            ["client_id"] = options.Value.ClientId!,
-            ["client_secret"] = options.Value.ClientSecret!,
+            ["client_id"] = options.Value.ClientId ?? throw NotConfigured(),
+            ["client_secret"] = options.Value.ClientSecret ?? throw NotConfigured(),
         };
         using var response = await httpClient.PostAsync("oauth/token", new FormUrlEncodedContent(form), cancellationToken);
-        if (response.StatusCode is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
+        if (response.StatusCode == HttpStatusCode.BadRequest)
         {
             throw new StravaRejectedException(response.StatusCode);
         }
@@ -74,6 +75,9 @@ public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options
         return await response.Content.ReadFromJsonAsync<StravaTokenResponse>(JsonOptions, cancellationToken)
             ?? throw new HttpRequestException("Strava's token endpoint answered with an empty body.");
     }
+
+    // The endpoints check StravaOptions.IsConfigured before anything reaches the client.
+    private static InvalidOperationException NotConfigured() => new("Strava isn't configured.");
 }
 
 /// <param name="ExpiresAt">When the access token expires, in Unix seconds (six hours after it was issued).</param>
@@ -82,7 +86,7 @@ public record StravaTokenResponse(string AccessToken, string RefreshToken, long 
 
 public record StravaAthlete(long Id, string? Firstname, string? Lastname);
 
-/// <summary>Strava's token endpoint turned the request down (4xx): the code was wrong, used or expired, or the refresh
+/// <summary>Strava's token endpoint turned the grant down (400): the code was wrong, used or expired, or the refresh
 /// token was revoked.</summary>
 public class StravaRejectedException(HttpStatusCode statusCode)
     : Exception($"Strava's token endpoint answered {(int)statusCode}.")

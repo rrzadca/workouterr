@@ -93,6 +93,26 @@ public class StravaConnectionTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Connect_RejectsAnAlteredOrExpiredState()
+    {
+        var user = await factory.CreateUserAsync("strava-state-expired@example.com");
+        using var client = await factory.LogInAsync("strava-state-expired@example.com");
+        var state = await StateAsync(client);
+        var altered = state[..^2] + (state[^2] == 'A' ? 'B' : 'A') + state[^1];
+        var expired = factory.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector(StravaAuthorizationState.ProtectionPurpose)
+            .ToTimeLimitedDataProtector()
+            .Protect(user.Id.ToString(), DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        using var alteredResponse = await ConnectAsync(client, FakeStrava.CodeFor(1012), altered);
+        using var expiredResponse = await ConnectAsync(client, FakeStrava.CodeFor(1012), expired);
+
+        await AssertConnectProblemAsync(alteredResponse, HttpStatusCode.BadRequest, "INVALID_STATE");
+        await AssertConnectProblemAsync(expiredResponse, HttpStatusCode.BadRequest, "INVALID_STATE");
+        Assert.Null((await GetStatusAsync(client)).Connection);
+    }
+
+    [Fact]
     public async Task Connect_RejectsAGrantWithoutUploads()
     {
         using var client = await LoggedInClientAsync("strava-scope@example.com");
@@ -123,6 +143,44 @@ public class StravaConnectionTests(ApiFactory factory)
         using var response = await ConnectAsync(client, FakeStrava.CodeFor(1004), await StateAsync(client));
 
         await AssertConnectProblemAsync(response, HttpStatusCode.Conflict, "ATHLETE_TAKEN");
+    }
+
+    // The unique index decides when the check before the save can't: one user gets the athlete, the other the 409.
+    [Fact]
+    public async Task ConnectingOneAthleteFromTwoUsersAtOnce_ConnectsOnlyOne()
+    {
+        using var firstClient = await LoggedInClientAsync("strava-race-first@example.com");
+        using var secondClient = await LoggedInClientAsync("strava-race-second@example.com");
+        var firstState = await StateAsync(firstClient);
+        var secondState = await StateAsync(secondClient);
+
+        var responses = await Task.WhenAll(
+            ConnectAsync(firstClient, FakeStrava.CodeFor(1013), firstState),
+            ConnectAsync(secondClient, FakeStrava.CodeFor(1013), secondState));
+
+        Assert.Equal(
+            [HttpStatusCode.OK, HttpStatusCode.Conflict],
+            responses.Select(response => response.StatusCode).Order());
+        await AssertConnectProblemAsync(
+            responses.Single(response => response.StatusCode == HttpStatusCode.Conflict),
+            HttpStatusCode.Conflict, "ATHLETE_TAKEN");
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task ConnectingAnotherAthlete_RevokesThePreviousOne()
+    {
+        using var client = await LoggedInClientAsync("strava-switch@example.com");
+        var firstCode = FakeStrava.CodeFor(1014);
+        using var first = await ConnectAsync(client, firstCode, await StateAsync(client));
+
+        using var second = await ConnectAsync(client, FakeStrava.CodeFor(1015), await StateAsync(client));
+
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Contains($"access:{firstCode}", factory.Strava.DeauthorizedAccessTokens);
     }
 
     [Fact]
@@ -181,6 +239,23 @@ public class StravaConnectionTests(ApiFactory factory)
         Assert.DoesNotContain($"refresh:{code}++", factory.Strava.UsedRefreshTokens);
     }
 
+    // Two callers finding the same expired token (later: the upload worker and a disconnect) refresh it once: the
+    // second waits for the first and uses the token it stored.
+    [Fact]
+    public async Task AnExpiredAccessToken_IsRefreshedOnce_WhenTwoCallersNeedItAtOnce()
+    {
+        var user = await factory.CreateUserAsync("strava-refresh-race@example.com");
+        using var client = await factory.LogInAsync("strava-refresh-race@example.com");
+        var code = FakeStrava.CodeFor(1016);
+        using var connected = await ConnectAsync(client, code, await StateAsync(client));
+        await ExpireAccessTokenAsync(user.Id);
+
+        var tokens = await Task.WhenAll(GetAccessTokenAsync(user.Id), GetAccessTokenAsync(user.Id));
+
+        Assert.Equal([$"access:refresh:{code}+", $"access:refresh:{code}+"], tokens);
+        Assert.Single(factory.Strava.UsedRefreshTokens, token => token == $"refresh:{code}");
+    }
+
     [Fact]
     public async Task Disconnect_RevokesTheAppAtStrava_AndForgetsTheTokens()
     {
@@ -222,6 +297,38 @@ public class StravaConnectionTests(ApiFactory factory)
         using var client = await LoggedInClientAsync("strava-disconnect-down@example.com");
         using var connected = await ConnectAsync(
             client, FakeStrava.CodeFor(1010, FakeStrava.Unreachable), await StateAsync(client));
+
+        using var response = await client.DeleteAsync("/api/strava/connection", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.NotNull((await GetStatusAsync(client)).Connection);
+    }
+
+    [Fact]
+    public async Task Disconnect_ForgetsTheConnection_WhenStravaRejectsTheRefreshToken()
+    {
+        var user = await factory.CreateUserAsync("strava-disconnect-revoked@example.com");
+        using var client = await factory.LogInAsync("strava-disconnect-revoked@example.com");
+        var code = FakeStrava.CodeFor(1017, FakeStrava.Revoked);
+        using var connected = await ConnectAsync(client, code, await StateAsync(client));
+        await ExpireAccessTokenAsync(user.Id);
+
+        using var response = await client.DeleteAsync("/api/strava/connection", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.DoesNotContain(factory.Strava.DeauthorizedAccessTokens, token => token.Contains(code));
+        Assert.Null((await GetStatusAsync(client)).Connection);
+    }
+
+    // Only a 400 means the grant is gone: a 429 (or a 401 for wrong credentials) says nothing about it.
+    [Fact]
+    public async Task Disconnect_KeepsTheConnection_WhenStravaRateLimitsTheRefresh()
+    {
+        var user = await factory.CreateUserAsync("strava-disconnect-limited@example.com");
+        using var client = await factory.LogInAsync("strava-disconnect-limited@example.com");
+        using var connected = await ConnectAsync(
+            client, FakeStrava.CodeFor(1018, FakeStrava.RateLimited), await StateAsync(client));
+        await ExpireAccessTokenAsync(user.Id);
 
         using var response = await client.DeleteAsync("/api/strava/connection", CancellationToken);
 

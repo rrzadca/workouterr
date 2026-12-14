@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!-- Every build writes the OpenAPI document to contracts/, where the web app reads it. -->
   <PropertyGroup>

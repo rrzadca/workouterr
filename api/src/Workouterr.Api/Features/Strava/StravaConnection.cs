@@ -13,12 +13,14 @@ public class StravaConnection
 
     public long AthleteId { get; set; }
 
+    // The athlete and token fields are all set together, by StravaConnectionService.ConnectAsync.
+
     /// <summary>The athlete's first and last name at the time of connecting, so the card says which account it is.</summary>
-    public required string AthleteName { get; set; }
+    public string AthleteName { get; set; } = "";
 
-    public required string EncryptedAccessToken { get; set; }
+    public string EncryptedAccessToken { get; set; } = "";
 
-    public required string EncryptedRefreshToken { get; set; }
+    public string EncryptedRefreshToken { get; set; } = "";
 
     public DateTimeOffset AccessTokenExpiresAt { get; set; }
 

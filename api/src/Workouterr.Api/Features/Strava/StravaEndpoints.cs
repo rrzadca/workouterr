@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
@@ -29,27 +28,30 @@ public static partial class StravaEndpoints
         strava.MapGet("/connection", GetStravaStatus)
             .WithName("GetStravaStatus");
 
-        // Everything below answers 404 when Strava isn't configured on the server.
-        strava.MapPost("/authorize", AuthorizeStrava)
-            .WithName("AuthorizeStrava")
+        // Everything else answers 404 when Strava isn't configured on the server.
+        var configured = strava.MapGroup("")
+            .AddEndpointFilter(async (context, next) =>
+                context.HttpContext.RequestServices.GetRequiredService<IOptions<StravaOptions>>().Value.IsConfigured
+                    ? await next(context)
+                    : NotConfigured())
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        strava.MapPost("/connection", ConnectStrava)
+        configured.MapPost("/authorize", AuthorizeStrava)
+            .WithName("AuthorizeStrava");
+
+        configured.MapPost("/connection", ConnectStrava)
             .WithName("ConnectStrava")
             // One schema per status in the document: the 400 the app reads is the reason. A body the request type's
             // validation rejects (only a broken client sends one) is a validation problem, also 400.
             .Produces<StravaConnectProblem>(StatusCodes.Status400BadRequest, "application/problem+json")
-            .ProducesProblem(StatusCodes.Status404NotFound)
             .Produces<StravaConnectProblem>(StatusCodes.Status409Conflict, "application/problem+json")
             .ProducesProblem(StatusCodes.Status502BadGateway);
 
-        strava.MapPatch("/connection", UpdateStravaConnection)
-            .WithName("UpdateStravaConnection")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        configured.MapPatch("/connection", UpdateStravaConnection)
+            .WithName("UpdateStravaConnection");
 
-        strava.MapDelete("/connection", DisconnectStrava)
+        configured.MapDelete("/connection", DisconnectStrava)
             .WithName("DisconnectStrava")
-            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status502BadGateway);
     }
 
@@ -73,15 +75,10 @@ public static partial class StravaEndpoints
     // A POST, though it changes nothing: it hands out a state for this user, and the CSRF guard has already checked
     // the Origin it builds the callback address from (the app's own: localhost:4200 in development, the domain in
     // production).
-    private static Results<Ok<StravaAuthorizationResponse>, ProblemHttpResult> AuthorizeStrava(
+    private static Ok<StravaAuthorizationResponse> AuthorizeStrava(
         HttpRequest request, ClaimsPrincipal principal, IOptions<StravaOptions> options,
         StravaAuthorizationState authorizationState)
     {
-        if (!options.Value.IsConfigured)
-        {
-            return NotConfigured();
-        }
-
         var url = QueryHelpers.AddQueryString(new Uri(StravaClient.BaseAddress, "oauth/authorize").ToString(),
             new Dictionary<string, string?>
             {
@@ -97,14 +94,10 @@ public static partial class StravaEndpoints
     }
 
     private static async Task<Results<Ok<StravaStatusResponse>, ProblemHttpResult>> ConnectStrava(
-        ConnectStravaRequest request, ClaimsPrincipal principal, IOptions<StravaOptions> options,
-        StravaAuthorizationState authorizationState, StravaClient stravaClient, StravaConnectionService connections,
-        AppDbContext database, ILogger<StravaClient> logger, CancellationToken cancellationToken)
+        ConnectStravaRequest request, ClaimsPrincipal principal, StravaAuthorizationState authorizationState,
+        StravaClient stravaClient, StravaConnectionService connections, ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
     {
-        if (!options.Value.IsConfigured)
-        {
-            return NotConfigured();
-        }
         var userId = principal.UserId();
         if (!authorizationState.IsValid(request.State, userId))
         {
@@ -116,10 +109,13 @@ public static partial class StravaEndpoints
             return ConnectProblem(StravaConnectFailure.MissingScope);
         }
 
-        StravaTokenResponse tokens;
+        var logger = Logger(loggerFactory);
         try
         {
-            tokens = await stravaClient.ExchangeCodeAsync(request.Code, cancellationToken);
+            var tokens = await stravaClient.ExchangeCodeAsync(request.Code, cancellationToken);
+            return await connections.ConnectAsync(userId, tokens.Athlete!, tokens, cancellationToken) is { } connection
+                ? TypedResults.Ok(new StravaStatusResponse(Available: true, StravaConnectionResponse.From(connection)))
+                : ConnectProblem(StravaConnectFailure.AthleteTaken);
         }
         catch (StravaRejectedException exception)
         {
@@ -131,41 +127,12 @@ public static partial class StravaEndpoints
             LogStravaUnreachable(logger, exception);
             return StravaUnreachable();
         }
-        var athlete = tokens.Athlete!;
-
-        if (await database.StravaConnections.AnyAsync(
-                connection => connection.AthleteId == athlete.Id && connection.UserId != userId, cancellationToken))
-        {
-            return ConnectProblem(StravaConnectFailure.AthleteTaken);
-        }
-
-        var connection = await connections.FindAsync(userId, cancellationToken);
-        if (connection is null)
-        {
-            connection = new StravaConnection
-            {
-                UserId = userId,
-                AthleteName = "",
-                EncryptedAccessToken = "",
-                EncryptedRefreshToken = "",
-            };
-            database.StravaConnections.Add(connection);
-        }
-        connections.Connect(connection, athlete, tokens);
-        await database.SaveChangesAsync(cancellationToken);
-        LogConnected(logger);
-
-        return TypedResults.Ok(new StravaStatusResponse(Available: true, StravaConnectionResponse.From(connection)));
     }
 
     private static async Task<Results<Ok<StravaStatusResponse>, ProblemHttpResult>> UpdateStravaConnection(
-        UpdateStravaConnectionRequest request, ClaimsPrincipal principal, IOptions<StravaOptions> options,
-        StravaConnectionService connections, AppDbContext database, CancellationToken cancellationToken)
+        UpdateStravaConnectionRequest request, ClaimsPrincipal principal, StravaConnectionService connections,
+        AppDbContext database, CancellationToken cancellationToken)
     {
-        if (!options.Value.IsConfigured)
-        {
-            return NotConfigured();
-        }
         var connection = await connections.FindAsync(principal.UserId(), cancellationToken);
         if (connection is null)
         {
@@ -180,17 +147,10 @@ public static partial class StravaEndpoints
         return TypedResults.Ok(new StravaStatusResponse(Available: true, StravaConnectionResponse.From(connection)));
     }
 
-    // Revokes the app at Strava, then forgets the tokens. If Strava can't be reached the connection stays, so the
-    // user can try again: deleting it alone would leave Workouterr's access open on Strava's side.
     private static async Task<Results<NoContent, ProblemHttpResult>> DisconnectStrava(
-        ClaimsPrincipal principal, IOptions<StravaOptions> options, StravaClient stravaClient,
-        StravaConnectionService connections, AppDbContext database, ILogger<StravaClient> logger,
+        ClaimsPrincipal principal, StravaConnectionService connections, ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
-        if (!options.Value.IsConfigured)
-        {
-            return NotConfigured();
-        }
         var connection = await connections.FindAsync(principal.UserId(), cancellationToken);
         if (connection is null)
         {
@@ -200,23 +160,13 @@ public static partial class StravaEndpoints
 
         try
         {
-            var accessToken = await connections.GetAccessTokenAsync(connection, cancellationToken);
-            await stravaClient.DeauthorizeAsync(accessToken, cancellationToken);
-        }
-        catch (StravaRejectedException exception)
-        {
-            // The refresh token no longer works: the athlete revoked the app on Strava already.
-            LogRefreshRejected(logger, (int)exception.StatusCode);
+            await connections.DisconnectAsync(connection, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
-            LogStravaUnreachable(logger, exception);
+            LogStravaUnreachable(Logger(loggerFactory), exception);
             return StravaUnreachable();
         }
-
-        database.StravaConnections.Remove(connection);
-        await database.SaveChangesAsync(cancellationToken);
-        LogDisconnected(logger);
         return TypedResults.NoContent();
     }
 
@@ -245,19 +195,12 @@ public static partial class StravaEndpoints
             Reason = reason,
         });
 
+    // A static class can't be a logger's type argument; the category still names it.
+    private static ILogger Logger(ILoggerFactory loggerFactory) => loggerFactory.CreateLogger(typeof(StravaEndpoints));
+
     // The request's log scope adds the user's ID; nothing about the athlete or the tokens is logged.
-    [LoggerMessage(Level = LogLevel.Information, Message = "Strava connected")]
-    private static partial void LogConnected(ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Strava disconnected")]
-    private static partial void LogDisconnected(ILogger logger);
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "Strava rejected the authorization code ({StatusCode})")]
     private static partial void LogCodeRejected(ILogger logger, int statusCode);
-
-    [LoggerMessage(Level = LogLevel.Warning,
-        Message = "Strava rejected the refresh token ({StatusCode}); disconnecting without a revoke")]
-    private static partial void LogRefreshRejected(ILogger logger, int statusCode);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Strava can't be reached")]
     private static partial void LogStravaUnreachable(ILogger logger, Exception exception);
