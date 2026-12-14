@@ -53,13 +53,13 @@
       <rad-button icon="refresh-cw" (click)="retry()">{{ t('session.tryAgain') }}</rad-button>
     </div>
   } @else if (loaded() && session(); as session) {
+    @let shownPosition = shownIndex() ?? 0;
     <div class="grid items-start gap-4 p-gutter-screen landscape:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
         }
-        @let shownPosition = shownIndex() ?? 0;
-        <nav class="flex items-center gap-2" [attr.aria-label]="t('session.exerciseNavigation')">
+        <nav class="flex items-center gap-2 landscape:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
           <rad-button
             size="lg"
             icon="chevron-left"
@@ -68,16 +68,13 @@
             (click)="openBy(-1)"
           />
           <rad-form-input-select
-            class="min-w-0 flex-1 landscape:hidden"
+            class="min-w-0 flex-1"
             size="lg"
             [ariaLabel]="t('session.openExercise')"
             [options]="exerciseOptions()"
             [value]="shownPosition"
             (valueChange)="open($event)"
           />
-          <span class="flex-1 text-center text-label text-text-muted portrait:hidden">
-            {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
-          </span>
           <rad-button
             size="lg"
             icon="chevron-right"
@@ -99,7 +96,13 @@
             />
           }
         }
-        <rad-button class="self-start" size="lg" icon="plus" [disabled]="!canAddExercise()" (click)="addExercise()">
+        <rad-button
+          class="self-start landscape:hidden"
+          size="lg"
+          icon="plus"
+          [disabled]="!canAddExercise()"
+          (click)="addExercise()"
+        >
           {{ t('session.addExercise') }}
         </rad-button>
       </div>
@@ -150,6 +153,34 @@
             }
           </ul>
         </section>
+        <nav class="flex items-center gap-2 portrait:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
+          <rad-button
+            size="lg"
+            icon="chevron-left"
+            [ariaLabel]="t('session.previousExercise')"
+            [disabled]="shownPosition === 0"
+            (click)="openBy(-1)"
+          />
+          <span class="flex-1 text-center text-label text-text-muted">
+            {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
+          </span>
+          <rad-button
+            size="lg"
+            icon="chevron-right"
+            [ariaLabel]="t('session.nextExercise')"
+            [disabled]="shownPosition === session.exercises.length - 1"
+            (click)="openBy(1)"
+          />
+        </nav>
+        <rad-button
+          class="self-end portrait:hidden"
+          size="lg"
+          icon="plus"
+          [disabled]="!canAddExercise()"
+          (click)="addExercise()"
+        >
+          {{ t('session.addExercise') }}
+        </rad-button>
       </aside>
     </div>
 
