@@ -68,21 +68,6 @@
         }
       </div>
 
-      <div class="flex flex-wrap items-center gap-3 px-2">
-        <span class="w-14 text-caption font-semibold tracking-caps text-text-faint uppercase">
-          {{ t('session.target') }}
-        </span>
-        <app-metric-steppers
-          limits="target"
-          [label]="t('session.target')"
-          [values]="target()"
-          [metrics]="details().metrics"
-          [weightStep]="weightStep()"
-          [timeStep]="timeStep()"
-          (valuesChange)="changeTarget($event)"
-        />
-      </div>
-
       <ol class="flex flex-col gap-0.5" [attr.aria-label]="t('session.sets')">
         @for (set of exercise().sets; track set.id; let index = $index) {
           <li>
@@ -90,6 +75,7 @@
               [set]="set"
               [position]="index + 1"
               [isNext]="set.id === nextSetId()"
+              [limits]="set.id === targetSetId() ? 'target' : 'set'"
               [metrics]="details().metrics"
               [weightStep]="weightStep()"
               [timeStep]="timeStep()"

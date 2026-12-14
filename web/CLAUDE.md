@@ -123,7 +123,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the dialogs come with sync). Starting a session saves it at once; starting one while another is in progress asks
   (`SessionInProgressDialog`, in `home`): back to it, or `discard()` it (DELETE on its version, after any save on its
   way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
-  until the target is entered and copied to them.
+  until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
+  data, or a swap's or an extra's prefill) and no set is logged, the first set is the target's (`targetSetId`), and
+  `changeSetOrTarget` makes its change the target's, so every set not logged copies it.
   `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
   exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the

@@ -128,7 +128,7 @@ describe('Session', () => {
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const card = (name: string) => element.querySelector<HTMLElement>(`article[aria-label="${name}"]`);
     const text = (node: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    // The values shown in a card's stepper fields, in order (target first, then each set not logged).
+    // The values shown in a card's stepper fields, in order (each set not logged).
     const fieldValues = (name: string) =>
       [...(card(name)?.querySelectorAll('app-stepper input') ?? [])].map((input) => (input as HTMLInputElement).value);
     const button = (ariaLabel: string, name: string) =>
@@ -160,32 +160,87 @@ describe('Session', () => {
     expect(bench).toContain('Previously · 6 days ago');
     expect(bench).toContain('10 · 10 · 9 @ 37.5 kg');
     expect(bench).toContain('“Elbows in”');
-    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '10']);
+    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10']);
 
     // An archived exercise still shows; no history: no target and empty sets, to set once.
     await openFromList('Plank');
     expect(card('Bench press')).toBeNull();
     expect(text(card('Plank'))).toContain('No history yet');
     expect(text(card('Plank'))).toContain('Target: not set yet');
-    expect(fieldValues('Plank')).toEqual(['', '', '']);
+    expect(fieldValues('Plank')).toEqual(['', '']);
   });
 
-  it("can't log a set without history until the target is entered, which every set copies", async () => {
+  it("can't log a set without history until the first set is filled in, which every set copies", async () => {
     const { fixture, card, text, fieldValues, button, openFromList, lastSave } = await render();
     await openFromList('Plank');
     expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(true);
-    expect(await (await button('Less: Target, time', 'Plank')).isDisabled()).toBe(true);
+    expect(await (await button('Less: Set 1, time', 'Plank')).isDisabled()).toBe(true);
 
-    // + from empty starts at one step.
-    await (await button('More: Target, time', 'Plank')).click();
+    // + from empty starts at one step; the first set is the target, so the second copies it.
+    await (await button('More: Set 1, time', 'Plank')).click();
     await fixture.whenStable();
 
-    expect(fieldValues('Plank')).toEqual(['5 s', '5 s', '5 s']);
+    expect(fieldValues('Plank')).toEqual(['5 s', '5 s']);
     expect(text(card('Plank'))).toContain('Target: 2 × 5 s');
     expect(await (await button('Log set 1', 'Plank')).isDisabled()).toBe(false);
     const saved = lastSave();
     expect(saved.exercises[1].targetTimeSeconds).toBe(5);
     expect(saved.exercises[1].sets.map((set) => set.timeSeconds)).toEqual([5, 5]);
+  });
+
+  it('changes only its own set once a set without history is logged', async () => {
+    const { fixture, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await (await button('Log set 1', 'Plank')).click();
+    await fixture.whenStable();
+    expect(fieldValues('Plank')).toEqual(['5 s']);
+
+    await (await button('More: Set 2, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Plank')).toEqual(['10 s']);
+    const saved = lastSave();
+    expect(saved.exercises[1].targetTimeSeconds).toBe(5);
+    expect(saved.exercises[1].sets.map((set) => set.timeSeconds)).toEqual([5, 10]);
+    expect(new Set(saved.exercises[1].sets.map((set) => set.id)).size).toBe(2);
+  });
+
+  it("keeps the first set without history at a target's minimum until a set is logged", async () => {
+    const { fixture, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await (await button('Less: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    // 5 s − 5 s stops at a target's 1 s.
+    expect(fieldValues('Plank')).toEqual(['1 s', '1 s']);
+    expect(await (await button('Less: Set 1, time', 'Plank')).isDisabled()).toBe(true);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(1);
+
+    // Once a set is logged, a set's own 0 s (a failed attempt) is allowed.
+    await (await button('Log set 2', 'Plank')).click();
+    await (await button('Less: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+    expect(fieldValues('Plank')).toEqual(['0 s']);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(1);
+  });
+
+  it('sets the target from the first set again once every set without history is undone', async () => {
+    const { fixture, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await (await button('Log set 1', 'Plank')).click();
+    await (await button('More: Set 2, time', 'Plank')).click();
+    await (await button('Undo set 1', 'Plank')).click();
+    await fixture.whenStable();
+    expect(fieldValues('Plank')).toEqual(['5 s', '10 s']);
+
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Plank')).toEqual(['10 s', '10 s']);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(10);
   });
 
   it('logs a prefilled set with one tap and saves it', async () => {
@@ -230,27 +285,13 @@ describe('Session', () => {
     lastSave();
   });
 
-  it('moves the sets not yet logged when the target changes, by the exercise step', async () => {
-    const { fixture, fieldValues, button, lastSave } = await render();
-    await (await button('Log set 1', 'Bench press')).click();
-
-    await (await button('More: Target, weight', 'Bench press')).click();
-    await fixture.whenStable();
-
-    // Target and the two sets left; the logged set keeps 40 kg.
-    expect(fieldValues('Bench press')).toEqual(['42.5', '10', '42.5', '10', '42.5', '10']);
-    const saved = lastSave();
-    expect(saved.exercises[0].targetWeight).toBe(42.5);
-    expect(saved.exercises[0].sets.map((set) => set.weight)).toEqual([40, 42.5, 42.5]);
-  });
-
   it('changes a single set only', async () => {
     const { fixture, fieldValues, button, lastSave } = await render();
 
     await (await button('Less: Set 3, reps', 'Bench press')).click();
     await fixture.whenStable();
 
-    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '10', '40', '9']);
+    expect(fieldValues('Bench press')).toEqual(['40', '10', '40', '10', '40', '9']);
     expect(lastSave().exercises[0].targetReps).toBe(10);
   });
 

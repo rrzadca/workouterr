@@ -9,7 +9,7 @@ import { hasValues, type SetValues } from './session-changes';
 // One set of an exercise (docs/design/screens/kit.jsx: SetLine). Not logged yet, it shows its values with steppers
 // and a log button: a prefilled set is logged with one tap. Logged, it shows what was done, with an undo button that
 // makes it editable again. The next set to do is highlighted and its log button is the primary one. A set missing a
-// value (its exercise's target not entered yet) can't be logged.
+// value (its exercise's target not entered yet, through the first set) can't be logged.
 @Component({
   imports: [MetricSteppers, RadButton, RadIcon, TranslocoDirective],
   selector: 'app-set-line',
@@ -19,6 +19,8 @@ export class SetLine {
   readonly set = input.required<ExerciseSetResponse>();
   readonly position = input.required<number>();
   readonly isNext = input.required<boolean>();
+  // A set's limits, or a target's for the first set while it sets the target (at least 1 rep or second).
+  readonly limits = input.required<'set' | 'target'>();
   readonly metrics = input.required<TrackedMetrics>();
   readonly weightStep = input.required<number>();
   readonly timeStep = input.required<number>();

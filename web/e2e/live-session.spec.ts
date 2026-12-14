@@ -14,14 +14,15 @@ test('a finished session progresses the target of the next one', async ({ page, 
   });
   await page.reload(); // the start page listed the routines before this one existed
 
-  // The first session: no history, so the target is typed in and every set copies it. One exercise shows at a time.
+  // The first session: no history, so the first set is typed in and every set copies it. One exercise shows at a time.
   await startRoutine(page, 'Push day');
   let card = page.getByRole('article', { name: 'Bench press' });
   await expect(page.getByRole('article', { name: 'Push-up' })).toBeHidden();
   await expect(card.getByText('Target: not set yet')).toBeVisible();
-  await typeInto(card.getByRole('textbox', { name: 'Target, weight', exact: true }), '40');
-  await typeInto(card.getByRole('textbox', { name: 'Target, reps', exact: true }), '8');
+  await typeInto(card.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '40');
+  await typeInto(card.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '8');
   await expect(card.getByRole('textbox', { name: 'Set 2, reps', exact: true })).toHaveValue('8');
+  await expect(card.getByText('Target: 2 × 8 @ 40 kg')).toBeVisible();
 
   await card.getByRole('button', { name: 'Log set 1' }).click();
   await expect(page.getByRole('timer')).toBeVisible(); // logging a set starts the rest
@@ -37,7 +38,7 @@ test('a finished session progresses the target of the next one', async ({ page, 
   // Closing it opens the exercise of the next set.
   await expect(card).toBeHidden();
   const pushUpCard = page.getByRole('article', { name: 'Push-up' });
-  await typeInto(pushUpCard.getByRole('textbox', { name: 'Target, reps', exact: true }), '12');
+  await typeInto(pushUpCard.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '12');
   await pushUpCard.getByRole('button', { name: 'Log set 1' }).click();
   await page.getByRole('dialog', { name: 'Push-up: note and mark' }).getByRole('button', { name: 'Done' }).click();
   await expect(pushUpCard.getByRole('button', { name: 'Undo set 1' })).toBeVisible(); // no set left: it stays
@@ -60,8 +61,8 @@ test('a finished session progresses the target of the next one', async ({ page, 
   // The next session: the rep ladder moved the target one rung up, 8 → 10 reps at the same weight.
   await startRoutine(page, 'Push day');
   card = page.getByRole('article', { name: 'Bench press' });
-  await expect(card.getByRole('textbox', { name: 'Target, weight', exact: true })).toHaveValue('40');
-  await expect(card.getByRole('textbox', { name: 'Target, reps', exact: true })).toHaveValue('10');
+  await expect(card.getByText('Target: 2 × 10 @ 40 kg')).toBeVisible();
+  await expect(card.getByRole('textbox', { name: 'Set 1, weight', exact: true })).toHaveValue('40');
   await expect(card.getByRole('textbox', { name: 'Set 1, reps', exact: true })).toHaveValue('10');
   await expect(card.getByText(/Previously · today/)).toBeVisible();
 });

@@ -203,12 +203,18 @@ export class Session {
     return isSkipped(exercise);
   }
 
+  // What the exercise started from: its routine entry's start data, or a swap's or an extra's prefill. Undefined for a
+  // routine exercise whose entry is gone from the routine since.
+  protected prefillOf(exercise: SessionExerciseResponse) {
+    if (exercise.kind === 'ROUTINE') {
+      return exercise.routineEntryId ? this.entries().get(exercise.routineEntryId) : undefined;
+    }
+    return this.liveSession.prefills().get(exercise.exerciseId);
+  }
+
   // The numbers of the session the target came from: the routine entry's, or a swap's or an extra's own last time.
   protected previousOf(exercise: SessionExerciseResponse): PreviousNumbersResponse | null {
-    if (exercise.kind === 'ROUTINE') {
-      return (exercise.routineEntryId && this.entries().get(exercise.routineEntryId)?.previous) || null;
-    }
-    return this.liveSession.prefills().get(exercise.exerciseId)?.previous ?? null;
+    return this.prefillOf(exercise)?.previous ?? null;
   }
 
   // The note and mark of an exercise, asked for or offered after its last set to log. Closing it goes on to the

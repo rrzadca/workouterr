@@ -17,6 +17,7 @@ import {
   swapExercise,
   undoSwap,
   changeSet,
+  changeSetOrTarget,
   changeTarget,
   hasValues,
   logSet,
@@ -24,6 +25,7 @@ import {
   nextSet,
   setCount,
   startSession,
+  targetSetId,
   toSessionRequest,
   unlogSet,
 } from './session-changes';
@@ -90,7 +92,7 @@ describe('startSession', () => {
     }
   });
 
-  it('leaves an entry without history with no target and empty sets, for the user to enter once', () => {
+  it('leaves an entry without history with no target and empty sets, for the first set to fill in', () => {
     const plank = started().exercises[1];
 
     expect(plank).toMatchObject({ targetWeight: null, targetReps: null, targetTimeSeconds: null });
@@ -154,6 +156,63 @@ describe('changes', () => {
     logSet(session, bench.id, bench.sets[0].id, '2026-11-28T17:05:00.000Z');
 
     expect(session.exercises[0].sets[0].loggedAt).toBeNull();
+  });
+});
+
+describe('the first set without history', () => {
+  const [benchEntry, plankEntry] = pushDay.entries;
+
+  it('is the target set until a set of the exercise is logged, and again once none is', () => {
+    let session = started();
+    const plank = session.exercises[1];
+    expect(targetSetId(plank, plankEntry)).toBe(plank.sets[0].id);
+
+    session = logSet(session, plank.id, plank.sets[1].id, '2026-11-28T17:05:00.000Z');
+    expect(targetSetId(session.exercises[1], plankEntry)).toBeNull();
+
+    session = unlogSet(session, plank.id, plank.sets[1].id);
+    expect(targetSetId(session.exercises[1], plankEntry)).toBe(plank.sets[0].id);
+  });
+
+  it('is never the target set when the exercise started from a target, previous numbers or not', () => {
+    const bench = started().exercises[0];
+
+    expect(benchEntry.previous).toBeNull();
+    expect(targetSetId(bench, benchEntry)).toBeNull();
+  });
+
+  it("judges by the exercise's own target when the start data is gone", () => {
+    const [bench, plank] = started().exercises;
+
+    expect(targetSetId(plank, undefined)).toBe(plank.sets[0].id);
+    expect(targetSetId(bench, undefined)).toBeNull();
+  });
+
+  it('changes the target and every set not logged, copying no ID or log time', () => {
+    let session = started();
+    const plank = session.exercises[1];
+
+    session = changeSetOrTarget(session, plank.id, plank.sets[0].id, { ...plank.sets[0], timeSeconds: 30 }, plankEntry);
+
+    const changed = session.exercises[1];
+    expect(changed.targetTimeSeconds).toBe(30);
+    expect(changed.sets.map((set) => [set.id, set.timeSeconds, set.loggedAt])).toEqual([
+      [plank.sets[0].id, 30, null],
+      [plank.sets[1].id, 30, null],
+    ]);
+  });
+
+  it('changes only the set itself otherwise', () => {
+    let session = started();
+    const [bench, plank] = session.exercises;
+
+    session = changeSetOrTarget(session, plank.id, plank.sets[1].id, { ...plank.sets[1], timeSeconds: 30 }, plankEntry);
+    session = changeSetOrTarget(session, bench.id, bench.sets[0].id, { ...bench.sets[0], reps: 8 }, benchEntry);
+
+    expect(session.exercises[1].targetTimeSeconds).toBeNull();
+    expect(session.exercises[1].sets.map((set) => set.timeSeconds)).toEqual([null, 30]);
+    expect(session.exercises[0].targetReps).toBe(10);
+    expect(session.exercises[0].sets.map((set) => set.reps)).toEqual([8, 10, 10]);
   });
 });
 

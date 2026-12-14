@@ -11,9 +11,6 @@
       [parse]="parseWeight"
       (valueChange)="change({ weight: $event })"
     />
-    @if (limits() === 'target') {
-      <span class="mr-1 text-label text-text-muted" aria-hidden="true">{{ t('session.weightUnit') }}</span>
-    }
   }
   @if (metrics() === 'WEIGHT_REPS' || metrics() === 'REPS') {
     <app-stepper
@@ -23,9 +20,6 @@
       [max]="repsLimits().max"
       (valueChange)="change({ reps: $event })"
     />
-    @if (limits() === 'target') {
-      <span class="mr-1 text-label text-text-muted" aria-hidden="true">{{ t('session.repsUnit') }}</span>
-    }
   }
   @if (metrics() === 'TIME') {
     <app-stepper
