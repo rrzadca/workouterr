@@ -140,8 +140,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
   exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
   (sidebar rows in landscape, a `rad-form-input-select` in portrait: Tailwind's `landscape:` / `portrait:` variants,
-  not a width breakpoint), previous / next, the rest cue's "Next", closing the note and mark dialog and an added extra
-  exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
+  not a width breakpoint), previous / next (above the card in portrait, under the sidebar's list in landscape, with
+  "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
+  both: scope a harness with `ancestor: 'aside'` for the sidebar's), the rest cue's "Next", closing the note and
+  mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
   (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
   its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),
   and the page then opens the exercise of the next set, if any.
