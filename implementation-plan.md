@@ -349,7 +349,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Design: `docs/design/screens/SettingsScreen.jsx` (a card in the preferences card's style).
   Done when: API tests with a fake Strava `HttpMessageHandler` cover a good connect, a bad state, a missing
   `activity:write` scope, refresh-token rotation and disconnect, and you connect your real account locally.
-- [ ] **S6. Activity builder.** `StravaActivityBuilder`: finished session, its exercises' links and the user's
+- [x] **S6. Activity builder.** `StravaActivityBuilder`: finished session, its exercises' links and the user's
   language → the strength-training JSON and the form fields, with the total weight lifted as the description, as a
   pure function with unit tests.
   Scope: Strava → What is sent.
