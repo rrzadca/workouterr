@@ -19,7 +19,7 @@
       }}</span>
     } @else {
       <app-metric-steppers
-        limits="set"
+        [limits]="limits()"
         [label]="t('session.setNumber', { number: position() })"
         [values]="set()"
         [metrics]="metrics()"
