@@ -74,7 +74,7 @@
       />
     </ng-template>
     <ng-template #addExerciseButton>
-      <rad-button size="lg" icon="plus" [disabled]="!canAddExercise()" (click)="addExercise()">
+      <rad-button size="lg" icon="plus" [fullWidth]="true" [disabled]="!canAddExercise()" (click)="addExercise()">
         {{ t('session.addExercise') }}
       </rad-button>
     </ng-template>
@@ -168,7 +168,7 @@
           </span>
           <ng-container *ngTemplateOutlet="nextButton" />
         </nav>
-        <div class="self-end portrait:hidden">
+        <div class="self-end w-full portrait:hidden">
           <ng-container *ngTemplateOutlet="addExerciseButton" />
         </div>
       </aside>
