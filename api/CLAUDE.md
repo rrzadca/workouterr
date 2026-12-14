@@ -71,6 +71,12 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `StravaConnectProblem` (`reason`) when it can't connect; `DELETE` revokes at Strava first (a rejected refresh token
   counts as already revoked) and keeps the connection when Strava can't be reached. API tests run against
   `FakeStrava` (`factory.Strava`), whose answers follow from the request alone (see the class).
+- Strava activity (`Features/Strava/StravaActivityBuilder`): a pure function, finished session + its exercises + the
+  user's language → `StravaActivity` (the upload's form fields and the strength-training JSON, in the format task S1
+  checked by hand: `start_time` in UTC, `utc_offset` of the session's time zone at the start, `elapsed_time`, one
+  `sets` item per logged set of a linked exercise), or null when no such set exists (nothing is uploaded). The
+  description is the total weight lifted in the user's number format, or null when it is 0. Unit tests only
+  (`StravaActivityBuilderTests`), no database.
 - Exercise link: `Exercise.StravaExerciseType` (nullable) must be a type `StravaExerciseTypes.IsKnown` accepts
   (`ExerciseRequest.Validate`, which gets the service from the `ValidationContext`). It was added to the request after
   the other fields, so it is an `init` property, not a constructor parameter: the JSON reader sets it only when the
