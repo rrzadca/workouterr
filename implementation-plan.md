@@ -327,7 +327,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Strava → Exercise link.
   Done when: the test catches a duplicate type or a family without defaults, and the endpoint is in the OpenAPI
   document.
-- [ ] **S3. Exercise link.** Optional `stravaExerciseType` on the exercise (migration, optional request and response
+- [x] **S3. Exercise link.** Optional `stravaExerciseType` on the exercise (migration, optional request and response
   field, must be a known type); the starter set pre-linked and checked by `StarterExercisesTests`; contracts
   regenerated.
   Scope: Strava → Exercise link; Exercises.
