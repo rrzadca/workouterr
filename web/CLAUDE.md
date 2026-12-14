@@ -87,7 +87,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
   `needsReconnect`. Strava sends the browser back to `/settings/strava` (`StravaCallback`), which posts the query string
   to the API (that request carries the `SameSite=Strict` login cookie; the redirect from strava.com doesn't), sets the
-  service's `notice` and replaces itself with `/settings`, where the card shows it.
+  service's `notice` and replaces itself with `/settings`, where the card shows it. The callback URL is the page's own
+  origin, so it works under `npm start`, on the local stack and in production alike (Strava accepts `localhost` and
+  the production domain; `docs/server-setup.md`, Strava).
 - Exercises (`src/app/features/exercises/`): the page loads every exercise of the view (active or archived) once and
   filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
   exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
