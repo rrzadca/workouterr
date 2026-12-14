@@ -17,6 +17,7 @@ import {
   type SessionInProgressChoice,
   type SessionInProgressDialogData,
 } from './session-in-progress-dialog';
+import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to;
 // and a routine to start. Starting saves the new session straight away and opens it; with a session in progress it asks
@@ -24,7 +25,7 @@ import {
 // its own page, which offers to finish it. The plan's suggestion
 // comes with training plans (plan task 44).
 @Component({
-  imports: [RadButton, RadSpinner, TranslocoDirective],
+  imports: [SidebarToggle, RadButton, RadSpinner, TranslocoDirective],
   selector: 'app-home',
   templateUrl: './home.html',
 })

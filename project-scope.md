@@ -333,6 +333,14 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Visual design from the mockups in `docs/design/` (colours, fonts, layout, components), scaled for touch:
     controls at least 44 px tall (about 56 px on the live session screen), body text 15–16 px, set values larger
   - Sidebar navigation in iPad landscape; no desktop window chrome
+    - A button in front of each page's title narrows the sidebar to icons only (links keep their names for screen
+      readers) and widens it again; the choice is kept on the device (`localStorage`), not on the account, as it
+      depends on the screen. In the narrow sidebar, a tooltip names each icon (and the avatar's user) on hover or
+      keyboard focus; the icon-only buttons (theme, log out, the width button) have one at every width. A touch
+      shows none (it would press the link), so on the iPad the icons stand alone
+    - In portrait the sidebar is hidden and the page takes the whole width: a menu button in front of the page's
+      title slides the sidebar in over the page (always full width, the page dimmed behind it). Its close button, a
+      tap on the dimmed page, Escape or opening a page closes it
 - Tolerant of flaky connectivity: an in-progress session is saved in browser storage and synced when the
   connection is back
   - App shell cached by a service worker (`@angular/service-worker`), so a reload while offline (e.g. Safari

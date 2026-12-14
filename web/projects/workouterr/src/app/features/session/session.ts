@@ -30,6 +30,7 @@ import { ScreenWakeLock } from './screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
 import { SessionExercise } from './session-exercise';
 import { formatClock, formatSet } from './session-format';
+import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
 // time, and beside it how far each one is. The card shown is the opened one: on load the exercise holding the next set
@@ -46,6 +47,7 @@ import { formatClock, formatSet } from './session-format';
 // forgotten). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [
+    SidebarToggle,
     NgTemplateOutlet,
     RadBadge,
     RadButton,

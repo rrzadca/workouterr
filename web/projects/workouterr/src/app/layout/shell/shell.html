@@ -1,15 +1,41 @@
 <div class="flex h-dvh" *transloco="let t">
-  <nav
-    class="flex w-sidebar shrink-0 flex-col gap-4 overflow-y-auto border-r border-border-hairline bg-surface-sidebar px-2 pt-3"
-    [attr.aria-label]="t('nav.label')"
-  >
-    <a routerLink="/" class="flex items-center gap-2 px-2.5 pb-1.5">
-      <img [src]="'brand/logo-mark-' + themeChoice().logoColour + '.png'" alt="" class="h-7.5" />
-      <img [src]="'brand/logo-word-' + themeChoice().logoColour + '.png'" [alt]="t('app.name')" class="h-3.75" />
-    </a>
+  @if (sidebar.drawerOpen()) {
+    <!-- Portrait only: dims the page under the open panel, and a tap on it closes the panel. -->
+    <div class="fixed inset-0 z-30 bg-scrim landscape:hidden" aria-hidden="true" (click)="sidebar.closeDrawer()"></div>
+  }
+
+  <nav [class]="sidebarClasses()" [attr.aria-label]="t('nav.label')">
+    <div class="flex items-center pb-1.5" [class]="narrow() ? 'landscape:justify-center' : ''">
+      <a
+        routerLink="/"
+        class="flex items-center gap-2"
+        [class]="narrow() ? 'portrait:px-2.5' : 'px-2.5'"
+        [attr.aria-label]="t('app.name')"
+      >
+        <img [src]="'brand/logo-mark-' + themeChoice().logoColour + '.png'" alt="" class="h-7.5" />
+        <img
+          [src]="'brand/logo-word-' + themeChoice().logoColour + '.png'"
+          alt=""
+          class="h-3.75"
+          [class]="hiddenWhenNarrow()"
+        />
+      </a>
+      <span class="ml-auto landscape:hidden">
+        <rad-button
+          variant="ghost"
+          size="sm"
+          icon="close"
+          [ariaLabel]="t('nav.closeMenu')"
+          (click)="sidebar.closeDrawer()"
+        />
+      </span>
+    </div>
 
     <div class="flex flex-col gap-px">
-      <span class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
+      <span
+        class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase"
+        [class]="hiddenWhenNarrow()"
+      >
         {{ t('nav.training') }}
       </span>
       <a
@@ -17,45 +43,85 @@
         routerLinkActive
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: true }"
-        [class]="navLinkClasses"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.home') : ''"
+        radTooltipPosition="end"
       >
         <rad-icon name="house" class="[--rad-icon-size:20px]" />
-        <span class="min-w-0 flex-1 truncate">{{ t('nav.home') }}</span>
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{ t('nav.home') }}</span>
       </a>
     </div>
 
     <div class="flex flex-col gap-px">
-      <span class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
+      <span
+        class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase"
+        [class]="hiddenWhenNarrow()"
+      >
         {{ t('nav.library') }}
       </span>
-      <a routerLink="/exercises" routerLinkActive ariaCurrentWhenActive="page" [class]="navLinkClasses">
+      <a
+        routerLink="/exercises"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.exercises') : ''"
+        radTooltipPosition="end"
+      >
         <rad-icon name="dumbbell" class="[--rad-icon-size:20px]" />
-        <span class="min-w-0 flex-1 truncate">{{ t('nav.exercises') }}</span>
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{
+          t('nav.exercises')
+        }}</span>
       </a>
-      <a routerLink="/routines" routerLinkActive ariaCurrentWhenActive="page" [class]="navLinkClasses">
+      <a
+        routerLink="/routines"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.routines') : ''"
+        radTooltipPosition="end"
+      >
         <rad-icon name="list-checks" class="[--rad-icon-size:20px]" />
-        <span class="min-w-0 flex-1 truncate">{{ t('nav.routines') }}</span>
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{
+          t('nav.routines')
+        }}</span>
       </a>
     </div>
 
     <div class="flex flex-col gap-px">
-      <span class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
+      <span
+        class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase"
+        [class]="hiddenWhenNarrow()"
+      >
         {{ t('nav.account') }}
       </span>
-      <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page" [class]="navLinkClasses">
+      <a
+        routerLink="/settings"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.settings') : ''"
+        radTooltipPosition="end"
+      >
         <rad-icon name="settings" class="[--rad-icon-size:20px]" />
-        <span class="min-w-0 flex-1 truncate">{{ t('nav.settings') }}</span>
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{
+          t('nav.settings')
+        }}</span>
       </a>
     </div>
 
-    <div class="mt-auto flex items-center gap-2 border-t border-border-hairline py-2 pl-1.5">
+    <div
+      class="mt-auto flex items-center gap-2 border-t border-border-hairline py-2"
+      [class]="narrow() ? 'portrait:pl-1.5 landscape:flex-col' : 'pl-1.5'"
+    >
       <span
         class="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-semibold text-text-on-accent"
         aria-hidden="true"
+        [radTooltip]="narrow() ? (userName() ?? '') : ''"
+        radTooltipPosition="end"
       >
         {{ initial() }}
       </span>
-      <span class="min-w-0 flex-1">
+      <span class="min-w-0 flex-1" [class]="hiddenWhenNarrow()">
         <span class="block truncate text-label font-semibold text-text-strong">{{ userName() }}</span>
         <span class="block truncate text-caption text-text-muted">{{ t('nav.noActivePlan') }}</span>
       </span>
@@ -64,6 +130,8 @@
         size="sm"
         [icon]="themeChoice().toggleIcon"
         [ariaLabel]="t(themeChoice().toggleLabelKey)"
+        [radTooltip]="t(themeChoice().toggleLabelKey)"
+        [radTooltipPosition]="narrow() ? 'end' : 'top'"
         (click)="toggleTheme()"
       />
       <rad-button
@@ -71,6 +139,8 @@
         size="sm"
         icon="log-out"
         [ariaLabel]="t('nav.logout')"
+        [radTooltip]="t('nav.logout')"
+        [radTooltipPosition]="narrow() ? 'end' : 'top'"
         [loading]="loggingOut()"
         (click)="logout()"
       />

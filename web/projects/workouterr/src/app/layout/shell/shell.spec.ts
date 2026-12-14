@@ -6,12 +6,14 @@ import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import type { SettingsResponse } from '@workouterr/api-client';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadTooltipHarness } from '@rrzadca/radinf-ui/tooltip/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
 import { ThemeService } from '../../core/theme/theme';
+import { SidebarState } from '../sidebar-toggle/sidebar-state';
 import { Shell } from './shell';
 
 @Component({ template: '' })
@@ -38,7 +40,10 @@ describe('Shell', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: '', component: EmptyPage }]),
+        provideRouter([
+          { path: '', component: EmptyPage },
+          { path: 'exercises', component: EmptyPage },
+        ]),
         provideRadIcons(appIcons),
       ],
     });
@@ -70,7 +75,7 @@ describe('Shell', () => {
       await new Promise((resolve) => setTimeout(resolve));
       await fixture.whenStable();
     }
-    return { fixture, element, button, settle, settingsRequest: httpTesting.expectOne('/api/settings') };
+    return { fixture, element, loader, button, settle, settingsRequest: httpTesting.expectOne('/api/settings') };
   }
 
   // The shell once the account's settings have arrived.
@@ -177,6 +182,99 @@ describe('Shell', () => {
 
     expect(document.documentElement.dataset['theme']).toBe('light');
     expect(localStorage.getItem('workouterr.theme')).toBe('light');
+  });
+
+  // jsdom applies no media queries: these check the classes that Tailwind's landscape: / portrait: variants switch on.
+  it('shows icons only while the sidebar is narrow in landscape, keeping the links named', async () => {
+    const { fixture, element } = await render();
+    const nav = () => element.querySelector('nav')!;
+    const libraryHeading = () =>
+      Array.from(nav().querySelectorAll('span')).find((span) => span.textContent?.trim() === 'Library')!;
+    const exercisesLabel = () => element.querySelector('a[href="/exercises"] span')!;
+    expect(nav().classList).not.toContain('landscape:w-sidebar-narrow');
+
+    TestBed.inject(SidebarState).toggleWidth();
+    await fixture.whenStable();
+
+    expect(nav().classList).toContain('landscape:w-sidebar-narrow');
+    expect(libraryHeading().classList).toContain('landscape:hidden');
+    // The label is only hidden from sight: a screen reader still reads the link's name.
+    expect(exercisesLabel().textContent).toContain('Exercises');
+    expect(exercisesLabel().classList).toContain('landscape:sr-only');
+    // The portrait panel stays full width.
+    expect(nav().classList).toContain('w-sidebar');
+
+    TestBed.inject(SidebarState).toggleWidth();
+    await fixture.whenStable();
+
+    expect(nav().classList).not.toContain('landscape:w-sidebar-narrow');
+    expect(libraryHeading().classList).not.toContain('landscape:hidden');
+    expect(exercisesLabel().classList).not.toContain('landscape:sr-only');
+  });
+
+  it('slides the sidebar in over the page in portrait, and closes it', async () => {
+    const { fixture, element, button } = await render();
+    const sidebar = TestBed.inject(SidebarState);
+    const nav = () => element.querySelector('nav')!;
+    const backdrop = () => element.querySelector<HTMLElement>('.bg-scrim');
+    const open = async () => {
+      sidebar.openDrawer();
+      await fixture.whenStable();
+      expect(nav().classList).not.toContain('portrait:-translate-x-full');
+      expect(backdrop()).not.toBeNull();
+    };
+    const expectClosed = () => {
+      expect(sidebar.drawerOpen()).toBe(false);
+      expect(nav().classList).toContain('portrait:-translate-x-full');
+      expect(nav().classList).toContain('portrait:invisible');
+      expect(backdrop()).toBeNull();
+    };
+    expectClosed();
+
+    await open();
+    await (await button('Close menu')).click();
+    expectClosed();
+
+    await open();
+    backdrop()!.click();
+    await fixture.whenStable();
+    expectClosed();
+
+    await open();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expectClosed();
+
+    // A link opens its page, which the panel would otherwise cover.
+    await open();
+    element.querySelector<HTMLElement>('a[href="/exercises"]')!.click();
+    await fixture.whenStable();
+    expectClosed();
+  });
+
+  it('names each icon in a tooltip while the sidebar is narrow', async () => {
+    const { fixture, loader } = await render();
+    const tooltip = (text: string) => loader.getHarness(RadTooltipHarness.with({ text }));
+    const linkTooltips = async () =>
+      Promise.all(
+        (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'a' }))).map((link) => link.getText()),
+      );
+    // Wide, the links' labels show: no tooltip repeats them.
+    expect(await linkTooltips()).toEqual(['', '', '', '']);
+
+    TestBed.inject(SidebarState).toggleWidth();
+    await fixture.whenStable();
+
+    expect(await linkTooltips()).toEqual(['Home', 'Exercises', 'Routines', 'Settings']);
+    const exercises = await tooltip('Exercises');
+    await exercises.show();
+    expect(await exercises.isOpen()).toBe(true);
+    await exercises.hide();
+    expect(await (await tooltip('me@example.com')).getText()).toBe('me@example.com');
+    // A button's tooltip repeats its label, so it adds no description: read the panel instead.
+    const logOut = (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'rad-button' }))).at(-1)!;
+    await logOut.show();
+    expect(document.querySelector('rad-tooltip-panel')?.textContent?.trim()).toBe('Log out');
   });
 
   it('logs out with the log-out button', async () => {

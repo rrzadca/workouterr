@@ -1,0 +1,25 @@
+<ng-container *transloco="let t">
+  <!-- Both are always rendered; the orientation shows one (Tailwind's portrait: / landscape: variants). -->
+  <span class="contents portrait:hidden">
+    <rad-button
+      variant="ghost"
+      size="sm"
+      [icon]="sidebar.narrow() ? 'panel-left-open' : 'panel-left-close'"
+      [ariaLabel]="t(sidebar.narrow() ? 'nav.widenSidebar' : 'nav.narrowSidebar')"
+      [radTooltip]="t(sidebar.narrow() ? 'nav.widenSidebar' : 'nav.narrowSidebar')"
+      radTooltipPosition="bottom"
+      (click)="sidebar.toggleWidth()"
+    />
+  </span>
+  <span class="contents landscape:hidden">
+    <rad-button
+      variant="ghost"
+      size="sm"
+      icon="menu"
+      [ariaLabel]="t('nav.openMenu')"
+      [radTooltip]="t('nav.openMenu')"
+      radTooltipPosition="bottom"
+      (click)="sidebar.openDrawer()"
+    />
+  </span>
+</ng-container>
