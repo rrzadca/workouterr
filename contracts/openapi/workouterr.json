@@ -3489,7 +3489,9 @@
         "required": [
           "athleteName",
           "autoUpload",
-          "connectedAt"
+          "connectedAt",
+          "needsReconnect",
+          "lastUpload"
         ],
         "type": "object",
         "properties": {
@@ -3502,6 +3504,19 @@
           "connectedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          },
+          "lastUpload": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StravaLastUploadResponse"
+              }
+            ]
           }
         }
       },
@@ -3591,6 +3606,34 @@
           }
         }
       },
+      "StravaLastUploadResponse": {
+        "required": [
+          "status",
+          "routineName",
+          "sessionStartedAt",
+          "activityId"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StravaUploadStatus"
+          },
+          "routineName": {
+            "type": "string"
+          },
+          "sessionStartedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activityId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "StravaStatusResponse": {
         "required": [
           "available",
@@ -3612,6 +3655,15 @@
             ]
           }
         }
+      },
+      "StravaUploadStatus": {
+        "enum": [
+          "PENDING",
+          "PROCESSING",
+          "UPLOADED",
+          "NOTHING_TO_SEND",
+          "FAILED"
+        ]
       },
       "Theme": {
         "enum": [

@@ -299,8 +299,12 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     another type replaces what the first pick filled; on an existing exercise it only sets the link
   - The starter set comes linked; exercises that existed before are linked by hand
 - **Upload**: automatic when a session is finished, including one finished offline and synced later, unless the
-  card's auto-upload switch is off. Sent from the API in the background, retried on failure; the card shows the last
-  upload's status, and a revoked connection asks to reconnect
+  card's auto-upload switch is off (when the session is finished). Sent from the API in the background, retried on
+  failure; the card shows the last upload's status, and a revoked connection asks to reconnect
+  - Retries back off for about a day (Strava down, rate limited), then the upload fails; a file Strava turns down
+    fails at once. Strava answering that it already has the session counts as uploaded
+  - While a revoked connection waits to be reconnected, its uploads wait too and go once it is; disconnecting drops
+    the uploads still waiting
   - One-shot: editing or deleting the session later doesn't change the Strava activity (Strava's API can't replace its
     sets)
   - The activity's visibility follows the athlete's Strava settings

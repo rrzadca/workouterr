@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Exercises;
@@ -54,12 +55,21 @@ public static class SessionEndpoints
     /// the stored version, and is answered with the next one; otherwise it is a 409 with the stored session. So is a
     /// save that would leave a second session in progress, with that other session.
     /// </summary>
-    private static Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveSession(
-        Guid id, SessionRequest request, ClaimsPrincipal user, AppDbContext database) =>
-        SaveAsync(id, request, user.UserId(), database, isRetry: false);
+    private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveSession(
+        Guid id, SessionRequest request, ClaimsPrincipal user, AppDbContext database, TimeProvider timeProvider,
+        StravaUploadSignal stravaUploadSignal)
+    {
+        var result = await SaveAsync(id, request, user.UserId(), database, timeProvider, isRetry: false);
+        // The upload the save may have queued is stored: the worker can take it now.
+        if (database.ChangeTracker.Entries<StravaUpload>().Any())
+        {
+            stravaUploadSignal.Wake();
+        }
+        return result;
+    }
 
     private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> SaveAsync(
-        Guid id, SessionRequest request, Guid userId, AppDbContext database, bool isRetry)
+        Guid id, SessionRequest request, Guid userId, AppDbContext database, TimeProvider timeProvider, bool isRetry)
     {
         var session = await LoadAsync(database.Sessions, id, userId);
 
@@ -100,6 +110,13 @@ public static class SessionEndpoints
             return Conflict(SessionConflictReason.AnotherInProgress, SessionResponse.From(other));
         }
 
+        // The save that finishes the session (a new one finished offline included) queues its Strava upload, stored
+        // in the same transaction. Later saves of a finished session are history edits: they don't upload again.
+        if (stored?.FinishedAt is null && session.FinishedAt is not null)
+        {
+            await StravaUploadOutbox.AddAsync(database, userId, id, timeProvider.GetUtcNow(), CancellationToken.None);
+        }
+
         // The concurrency token: the UPDATE matches the row only if it still has the version this save read.
         session.Version++;
         try
@@ -124,7 +141,7 @@ public static class SessionEndpoints
             // user's session has it, saving again collides again, and that session is "not found", never
             // "forbidden": the answer doesn't reveal that the ID exists.
             database.ChangeTracker.Clear();
-            return isRetry ? NotFound() : await SaveAsync(id, request, userId, database, isRetry: true);
+            return isRetry ? NotFound() : await SaveAsync(id, request, userId, database, timeProvider, isRetry: true);
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException
         {
@@ -143,7 +160,7 @@ public static class SessionEndpoints
             {
                 throw;
             }
-            return await SaveAsync(id, request, userId, database, isRetry: true);
+            return await SaveAsync(id, request, userId, database, timeProvider, isRetry: true);
         }
         return TypedResults.Ok(SessionResponse.From(session));
     }

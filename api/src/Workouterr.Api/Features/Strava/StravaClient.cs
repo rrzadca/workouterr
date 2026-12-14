@@ -7,11 +7,13 @@ using Microsoft.Extensions.Options;
 namespace Workouterr.Api.Features.Strava;
 
 /// <summary>
-/// Strava's OAuth endpoints (https://developers.strava.com/docs/authentication/), as a typed <see cref="HttpClient"/>:
-/// the code exchange, the refresh and the revoke. A 400 from the token endpoint is <see cref="StravaRejectedException"/>
+/// Strava's API as a typed <see cref="HttpClient"/>: the OAuth endpoints
+/// (https://developers.strava.com/docs/authentication/: the code exchange, the refresh and the revoke) and the uploads
+/// (https://developers.strava.com/docs/uploads/). A 400 from the token endpoint is <see cref="StravaRejectedException"/>
 /// (a used or wrong code, a revoked refresh token); anything else that goes wrong (no answer, a 5xx, a 401 for wrong
 /// credentials, a 429 when the app is over its rate limit) is the <see cref="HttpRequestException"/> it throws: the
-/// grant may still be good, so nothing may be forgotten because of it.
+/// grant may still be good, so nothing may be forgotten because of it. The uploads have their own exceptions (see
+/// <see cref="UploadAsync"/>).
 /// </summary>
 public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options)
 {
@@ -58,6 +60,62 @@ public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options
         }
     }
 
+    /// <summary>
+    /// Sends the activity: Strava answers at once with an upload it is still processing, which <see
+    /// cref="GetUploadAsync"/> polls. A 401 is <see cref="StravaUnauthorizedException"/> (the athlete revoked the app);
+    /// another 4xx but 429 is <see cref="StravaUploadRejectedException"/> (sending it again won't help); a 429 or 5xx is
+    /// an <see cref="HttpRequestException"/> (it may pass).
+    /// </summary>
+    public async Task<StravaUploadResponse> UploadAsync(
+        string accessToken, StravaActivity activity, CancellationToken cancellationToken)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(StravaActivity.DataType), "data_type" },
+            { new StringContent(StravaActivity.SportType), "sport_type" },
+            { new StringContent(activity.Name), "name" },
+            { new StringContent(activity.ExternalId), "external_id" },
+        };
+        if (activity.Description is not null)
+        {
+            form.Add(new StringContent(activity.Description), "description");
+        }
+        var file = new StringContent(activity.File);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        form.Add(file, "file", $"{activity.ExternalId}.json");
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/v3/uploads") { Content = form };
+        return await SendUploadRequestAsync(request, accessToken, cancellationToken);
+    }
+
+    /// <summary>Where Strava is with an upload: still processing, an error, or the activity's ID. Fails like <see
+    /// cref="UploadAsync"/>.</summary>
+    public async Task<StravaUploadResponse> GetUploadAsync(
+        string accessToken, long uploadId, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"api/v3/uploads/{uploadId}");
+        return await SendUploadRequestAsync(request, accessToken, cancellationToken);
+    }
+
+    private async Task<StravaUploadResponse> SendUploadRequestAsync(
+        HttpRequestMessage request, string accessToken, CancellationToken cancellationToken)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        var statusCode = (int)response.StatusCode;
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            throw new StravaUnauthorizedException();
+        }
+        if (statusCode is >= 400 and < 500 && response.StatusCode != HttpStatusCode.TooManyRequests)
+        {
+            throw new StravaUploadRejectedException(response.StatusCode);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<StravaUploadResponse>(JsonOptions, cancellationToken)
+            ?? throw new HttpRequestException("Strava's uploads endpoint answered with an empty body.");
+    }
+
     private async Task<StravaTokenResponse> RequestTokensAsync(
         Dictionary<string, string> grant, CancellationToken cancellationToken)
     {
@@ -85,6 +143,25 @@ public class StravaClient(HttpClient httpClient, IOptions<StravaOptions> options
 public record StravaTokenResponse(string AccessToken, string RefreshToken, long ExpiresAt, StravaAthlete? Athlete);
 
 public record StravaAthlete(long Id, string? Firstname, string? Lastname);
+
+/// <summary>Strava's answer about an upload (the same shape from the upload and from each poll).</summary>
+/// <param name="Error">Why Strava couldn't make the activity, such as a file that duplicates an earlier upload
+/// ("… duplicate of activity 123"); null otherwise.</param>
+/// <param name="Status">Strava's words for where it is ("Your activity is still being processed.").</param>
+/// <param name="ActivityId">Set once the activity is ready.</param>
+public record StravaUploadResponse(long Id, string? Error, string? Status, long? ActivityId);
+
+/// <summary>Strava answered 401 to an upload: the athlete revoked the app (the token is refreshed before it expires),
+/// so only connecting again helps.</summary>
+public class StravaUnauthorizedException() : Exception("Strava answered 401: the app's access was revoked.");
+
+/// <summary>Strava's uploads endpoint turned the request down with a 4xx other than 401 and 429: the same request would
+/// be turned down again.</summary>
+public class StravaUploadRejectedException(HttpStatusCode statusCode)
+    : Exception($"Strava's uploads endpoint answered {(int)statusCode}.")
+{
+    public HttpStatusCode StatusCode { get; } = statusCode;
+}
 
 /// <summary>Strava's token endpoint turned the grant down (400): the code was wrong, used or expired, or the refresh
 /// token was revoked.</summary>

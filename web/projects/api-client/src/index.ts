@@ -495,10 +495,27 @@ export const StravaConnectFailure = zod.enum(['INVALID_STATE', 'MISSING_SCOPE', 
 export type StravaConnectFailure = zod.input<typeof StravaConnectFailure>;
 export type StravaConnectFailureOutput = zod.output<typeof StravaConnectFailure>;
 
+export const StravaUploadStatus = zod.enum(['PENDING', 'PROCESSING', 'UPLOADED', 'NOTHING_TO_SEND', 'FAILED']);
+
+export type StravaUploadStatus = zod.input<typeof StravaUploadStatus>;
+export type StravaUploadStatusOutput = zod.output<typeof StravaUploadStatus>;
+
+export const StravaLastUploadResponse = zod.object({
+  status: StravaUploadStatus,
+  routineName: zod.string(),
+  sessionStartedAt: zod.iso.datetime({ offset: true }),
+  activityId: zod.int().nullable(),
+});
+
+export type StravaLastUploadResponse = zod.input<typeof StravaLastUploadResponse>;
+export type StravaLastUploadResponseOutput = zod.output<typeof StravaLastUploadResponse>;
+
 export const StravaConnectionResponse = zod.object({
   athleteName: zod.string(),
   autoUpload: zod.boolean(),
   connectedAt: zod.iso.datetime({ offset: true }),
+  needsReconnect: zod.boolean(),
+  lastUpload: zod.union([zod.null(), StravaLastUploadResponse]),
 });
 
 export type StravaConnectionResponse = zod.input<typeof StravaConnectionResponse>;

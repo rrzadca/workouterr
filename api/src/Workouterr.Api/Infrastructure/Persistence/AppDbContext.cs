@@ -29,7 +29,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<StravaConnection> StravaConnections => Set<StravaConnection>();
 
-    // Enums are stored by name; the longest name today is "WeightReps" (10).
+    public DbSet<StravaUpload> StravaUploads => Set<StravaUpload>();
+
+    // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -190,6 +192,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             connectionEntity.HasIndex(connection => connection.AthleteId).IsUnique();
             connectionEntity.Property(connection => connection.AthleteName)
                 .HasMaxLength(StravaConnection.AthleteNameMaxLength);
+        });
+
+        builder.Entity<StravaUpload>(uploadEntity =>
+        {
+            // One upload per session; deleting the session (from history) drops an upload that hasn't happened yet.
+            uploadEntity.HasKey(upload => upload.SessionId);
+            uploadEntity.HasOne<Session>()
+                .WithOne()
+                .HasForeignKey<StravaUpload>(upload => upload.SessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            uploadEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(upload => upload.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            uploadEntity.Property(upload => upload.Status).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            // The worker's query: the rows due next.
+            uploadEntity.HasIndex(upload => upload.NextAttemptAt);
+            // The card's: the user's latest upload.
+            uploadEntity.HasIndex(upload => new { upload.UserId, upload.CreatedAt });
         });
     }
 }

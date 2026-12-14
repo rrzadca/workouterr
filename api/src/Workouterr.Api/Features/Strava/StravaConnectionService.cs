@@ -58,6 +58,7 @@ public partial class StravaConnectionService(
         connection.AthleteId = athlete.Id;
         connection.AthleteName = AthleteName(athlete);
         connection.ConnectedAt = timeProvider.GetUtcNow().ToStored();
+        connection.NeedsReconnect = false;
         StoreTokens(connection, tokens);
         try
         {
@@ -76,14 +77,19 @@ public partial class StravaConnectionService(
         return connection;
     }
 
-    /// <summary>Revokes the app at Strava, then forgets the connection. Throws <see cref="HttpRequestException"/> when
-    /// Strava can't be reached: the connection stays, so the user can try again, since deleting it alone would leave
-    /// Workouterr's access open on Strava's side.</summary>
+    /// <summary>Revokes the app at Strava, then forgets the connection and its uploads (those still waiting have
+    /// nowhere to go). Throws <see cref="HttpRequestException"/> when Strava can't be reached: the connection stays, so
+    /// the user can try again, since deleting it alone would leave Workouterr's access open on Strava's side.</summary>
     public async Task DisconnectAsync(StravaConnection connection, CancellationToken cancellationToken)
     {
         await RevokeAsync(connection, cancellationToken);
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await database.StravaUploads
+            .Where(upload => upload.UserId == connection.UserId)
+            .ExecuteDeleteAsync(cancellationToken);
         database.StravaConnections.Remove(connection);
         await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         LogDisconnected(logger);
     }
 

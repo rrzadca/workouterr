@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
@@ -61,7 +62,7 @@ public static partial class StravaEndpoints
 
     private static async Task<Ok<StravaStatusResponse>> GetStravaStatus(
         ClaimsPrincipal principal, IOptions<StravaOptions> options, StravaConnectionService connections,
-        CancellationToken cancellationToken)
+        AppDbContext database, CancellationToken cancellationToken)
     {
         if (!options.Value.IsConfigured)
         {
@@ -69,7 +70,7 @@ public static partial class StravaEndpoints
         }
         var connection = await connections.FindAsync(principal.UserId(), cancellationToken);
         return TypedResults.Ok(new StravaStatusResponse(
-            Available: true, connection is null ? null : StravaConnectionResponse.From(connection)));
+            Available: true, connection is null ? null : await ConnectionResponseAsync(database, connection, cancellationToken)));
     }
 
     // A POST, though it changes nothing: it hands out a state for this user, and the CSRF guard has already checked
@@ -95,8 +96,8 @@ public static partial class StravaEndpoints
 
     private static async Task<Results<Ok<StravaStatusResponse>, ProblemHttpResult>> ConnectStrava(
         ConnectStravaRequest request, ClaimsPrincipal principal, StravaAuthorizationState authorizationState,
-        StravaClient stravaClient, StravaConnectionService connections, ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken)
+        StravaClient stravaClient, StravaConnectionService connections, AppDbContext database,
+        StravaUploadSignal stravaUploadSignal, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
     {
         var userId = principal.UserId();
         if (!authorizationState.IsValid(request.State, userId))
@@ -113,9 +114,14 @@ public static partial class StravaEndpoints
         try
         {
             var tokens = await stravaClient.ExchangeCodeAsync(request.Code, cancellationToken);
-            return await connections.ConnectAsync(userId, tokens.Athlete!, tokens, cancellationToken) is { } connection
-                ? TypedResults.Ok(new StravaStatusResponse(Available: true, StravaConnectionResponse.From(connection)))
-                : ConnectProblem(StravaConnectFailure.AthleteTaken);
+            if (await connections.ConnectAsync(userId, tokens.Athlete!, tokens, cancellationToken) is not { } connection)
+            {
+                return ConnectProblem(StravaConnectFailure.AthleteTaken);
+            }
+            // Uploads that waited for a reconnect can go now.
+            stravaUploadSignal.Wake();
+            return TypedResults.Ok(new StravaStatusResponse(
+                Available: true, await ConnectionResponseAsync(database, connection, cancellationToken)));
         }
         catch (StravaRejectedException exception)
         {
@@ -144,7 +150,8 @@ public static partial class StravaEndpoints
             connection.AutoUpload = autoUpload;
         }
         await database.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(new StravaStatusResponse(Available: true, StravaConnectionResponse.From(connection)));
+        return TypedResults.Ok(new StravaStatusResponse(
+            Available: true, await ConnectionResponseAsync(database, connection, cancellationToken)));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DisconnectStrava(
@@ -168,6 +175,20 @@ public static partial class StravaEndpoints
             return StravaUnreachable();
         }
         return TypedResults.NoContent();
+    }
+
+    private static async Task<StravaConnectionResponse> ConnectionResponseAsync(
+        AppDbContext database, StravaConnection connection, CancellationToken cancellationToken)
+    {
+        var lastUpload = await database.StravaUploads
+            .Where(upload => upload.UserId == connection.UserId)
+            .Join(database.Sessions, upload => upload.SessionId, session => session.Id,
+                (upload, session) => new { upload, session })
+            .OrderByDescending(row => row.upload.CreatedAt)
+            .Select(row => new StravaLastUploadResponse(
+                row.upload.Status, row.session.RoutineName, row.session.StartedAt, row.upload.ActivityId))
+            .FirstOrDefaultAsync(cancellationToken);
+        return StravaConnectionResponse.From(connection, lastUpload);
     }
 
     private static ProblemHttpResult NotConfigured() =>
