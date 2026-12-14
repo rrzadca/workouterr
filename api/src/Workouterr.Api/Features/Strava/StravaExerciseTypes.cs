@@ -1,5 +1,4 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Domain.Exercises;
 
 namespace Workouterr.Api.Features.Strava;
@@ -14,17 +13,6 @@ public class StravaExerciseTypes
 {
     private const string ResourceName = "strava-exercise-types.json";
 
-    // Strict, like the starter exercises: a typo in the file fails its test instead of quietly dropping a field, and
-    // a family without its defaults doesn't parse.
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNameCaseInsensitive = false,
-        NumberHandling = JsonNumberHandling.Strict,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
     // Short forms Strava uses inside its codes, kept upper case in the label ("SL_DB_RDL_KNEE_DRIVE" → "SL DB RDL
     // knee drive"). Single letters are kept too: "T bar row", "Z press", "V up".
     private static readonly HashSet<string> Abbreviations = ["DB", "EZ", "GHD", "JM", "KB", "LL", "RDL", "SL"];
@@ -34,16 +22,9 @@ public class StravaExerciseTypes
     public IReadOnlyList<StravaExerciseFamily> Families { get; } = Parse(ReadResource());
 
     public static List<StravaExerciseFamily> Parse(string json) =>
-        JsonSerializer.Deserialize<List<StravaExerciseFamily>>(json, JsonOptions)
-        ?? throw new JsonException("The Strava exercise types are null.");
+        EmbeddedJson.ParseList<StravaExerciseFamily>(json, "Strava exercise types");
 
-    public static string ReadResource()
-    {
-        using var stream = typeof(StravaExerciseTypes).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"The embedded resource '{ResourceName}' is missing.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
+    public static string ReadResource() => EmbeddedJson.Read(ResourceName);
 
     /// <summary>The English name shown in the picker, made from the code: "BARBELL_BENCH_PRESS" → "Barbell bench
     /// press", "PULL_UP_GENERIC" → "Pull up (generic)". Strava shows its own names on the activity, in the athlete's

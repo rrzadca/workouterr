@@ -6,8 +6,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Sessions`,
   `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
-  `Json` (`WireNames`) and `Cli` (command mode). A new feature gets its own folder under `Features/`; namespaces follow the
-  folders.
+  `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files) and `Cli` (command mode). A new
+  feature gets its own folder under `Features/`; namespaces follow the folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
   `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
   routine entry if any, finished sessions → target and the session exercise it comes from, or null) and

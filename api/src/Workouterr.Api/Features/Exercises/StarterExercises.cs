@@ -15,31 +15,12 @@ public class StarterExercises
 {
     private const string ResourceName = "starter-exercises.json";
 
-    // Strict, so a typo in the file fails its test instead of quietly dropping a field: an unknown or wrongly cased
-    // property, a missing one, or null where the record doesn't allow it are all errors. Enums by their wire names
-    // (their own converters).
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNameCaseInsensitive = false,
-        NumberHandling = JsonNumberHandling.Strict,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
     public IReadOnlyList<StarterExercise> All { get; } = Parse(ReadResource());
 
     public static List<StarterExercise> Parse(string json) =>
-        JsonSerializer.Deserialize<List<StarterExercise>>(json, JsonOptions)
-        ?? throw new JsonException("The starter exercises are null.");
+        EmbeddedJson.ParseList<StarterExercise>(json, "starter exercises");
 
-    public static string ReadResource()
-    {
-        using var stream = typeof(StarterExercises).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"The embedded resource '{ResourceName}' is missing.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
+    public static string ReadResource() => EmbeddedJson.Read(ResourceName);
 }
 
 /// <summary>One entry of the file: the fields of an exercise, with the texts in every language.</summary>

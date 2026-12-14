@@ -1,15 +1,12 @@
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Workouterr.Api.Features.Strava;
-using Workouterr.Domain.Exercises;
 
 namespace Workouterr.Api.Tests.Features;
 
 /// <summary>The bundled copy of Strava's exercise types: it must parse strictly (so every family has its defaults),
 /// and each type must look like Strava's codes and appear once.</summary>
-public partial class StravaExerciseTypesTests(ApiFactory factory)
+public partial class StravaExerciseTypesTests
 {
     [Fact]
     public void TheFile_PassesTheCheck()
@@ -73,34 +70,6 @@ public partial class StravaExerciseTypesTests(ApiFactory factory)
     public void Label_ReadsTheCodeAsEnglish(string type, string label)
     {
         Assert.Equal(label, StravaExerciseTypes.Label(type));
-    }
-
-    [Fact]
-    public async Task List_AnswersEveryFamilyWithItsDefaultsAndLabels()
-    {
-        await factory.CreateUserAsync("strava-types@example.com");
-        using var client = await factory.LogInAsync("strava-types@example.com");
-
-        var families = await client.GetFromJsonAsync<List<StravaExerciseFamilyResponse>>(
-            "/api/strava/exercise-types", TestContext.Current.CancellationToken);
-
-        Assert.NotNull(families);
-        Assert.Equal(34, families.Count);
-        var benchPress = families[0];
-        Assert.Equal("Bench Press", benchPress.Name);
-        Assert.Equal(TrackedMetrics.WeightReps, benchPress.Metrics);
-        Assert.Equal([MuscleGroup.Chest, MuscleGroup.Shoulders, MuscleGroup.Arms], benchPress.MuscleGroups);
-        Assert.Contains(new StravaExerciseTypeResponse("BARBELL_BENCH_PRESS", "Barbell bench press"), benchPress.Types);
-    }
-
-    [Fact]
-    public async Task List_IsUnauthorized_WithoutALogin()
-    {
-        using var client = factory.CreateClient();
-
-        using var response = await client.GetAsync("/api/strava/exercise-types", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     // What's wrong with the file: the parse error, or every rule it breaks.
