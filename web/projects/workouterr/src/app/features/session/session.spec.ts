@@ -206,6 +206,43 @@ describe('Session', () => {
     expect(new Set(saved.exercises[1].sets.map((set) => set.id)).size).toBe(2);
   });
 
+  it("keeps the first set without history at a target's minimum until a set is logged", async () => {
+    const { fixture, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await (await button('Less: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    // 5 s − 5 s stops at a target's 1 s.
+    expect(fieldValues('Plank')).toEqual(['1 s', '1 s']);
+    expect(await (await button('Less: Set 1, time', 'Plank')).isDisabled()).toBe(true);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(1);
+
+    // Once a set is logged, a set's own 0 s (a failed attempt) is allowed.
+    await (await button('Log set 2', 'Plank')).click();
+    await (await button('Less: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+    expect(fieldValues('Plank')).toEqual(['0 s']);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(1);
+  });
+
+  it('sets the target from the first set again once every set without history is undone', async () => {
+    const { fixture, fieldValues, button, openFromList, lastSave } = await render();
+    await openFromList('Plank');
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await (await button('Log set 1', 'Plank')).click();
+    await (await button('More: Set 2, time', 'Plank')).click();
+    await (await button('Undo set 1', 'Plank')).click();
+    await fixture.whenStable();
+    expect(fieldValues('Plank')).toEqual(['5 s', '10 s']);
+
+    await (await button('More: Set 1, time', 'Plank')).click();
+    await fixture.whenStable();
+
+    expect(fieldValues('Plank')).toEqual(['10 s', '10 s']);
+    expect(lastSave().exercises[1].targetTimeSeconds).toBe(10);
+  });
+
   it('logs a prefilled set with one tap and saves it', async () => {
     const { fixture, card, text, button, lastSave } = await render();
 

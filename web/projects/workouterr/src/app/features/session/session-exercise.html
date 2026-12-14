@@ -75,7 +75,7 @@
               [set]="set"
               [position]="index + 1"
               [isNext]="set.id === nextSetId()"
-              [limits]="setsTarget() && index === 0 ? 'target' : 'set'"
+              [limits]="set.id === targetSetId() ? 'target' : 'set'"
               [metrics]="details().metrics"
               [weightStep]="weightStep()"
               [timeStep]="timeStep()"

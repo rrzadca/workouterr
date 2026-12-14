@@ -102,6 +102,7 @@
               [details]="details"
               [entry]="exercise.routineEntryId ? entries().get(exercise.routineEntryId) : undefined"
               [previousNumbers]="previousOf(exercise)"
+              [prefill]="prefillOf(exercise)"
               [nextSetId]="nextSetIdOf(exercise)"
               (swapRequested)="swap(exercise)"
               (noteAndMarkRequested)="openNoteAndMark(exercise)"

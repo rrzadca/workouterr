@@ -27,9 +27,9 @@ const metricFields: Record<TrackedMetrics, readonly (keyof SetValues)[]> = {
 };
 
 // A new session of the routine, in its entries' order: each entry's target is the prefill the API worked out, and
-// every set starts from it. An entry without history has no target and empty sets: the user enters the target once
-// and every set copies it (project scope, Session tracking → Prefill), so no set is logged from a guessed value. Every ID is made here, so retried saves never create
-// duplicates. Version 0: never saved.
+// every set starts from it. An entry without history has no target and empty sets: the user fills in the first set and
+// every set copies it (`targetSetId`), so no set is logged from a guessed value. Every ID is made here, so retried
+// saves never create duplicates. Version 0: never saved.
 export function startSession(
   start: SessionStartResponse,
   startedAt: string,
@@ -51,7 +51,7 @@ export function startSession(
 
 // A routine entry's exercise as a session starts it: the prefilled target, and the entry's sets copying it.
 function routineExercise(entry: SessionStartEntryResponse, newId: () => string): SessionExerciseResponse {
-  const target = { weight: entry.targetWeight, reps: entry.targetReps, timeSeconds: entry.targetTimeSeconds };
+  const target = targetOf(entry);
   return {
     id: newId(),
     exerciseId: entry.exerciseId,
@@ -76,18 +76,38 @@ export function hasValues(values: SetValues, metrics: TrackedMetrics) {
   return metricFields[metrics].every((field) => values[field] !== null);
 }
 
-export function targetOf(exercise: SessionExerciseResponse): SetValues {
-  return { weight: exercise.targetWeight, reps: exercise.targetReps, timeSeconds: exercise.targetTimeSeconds };
+// What holds a target: a session exercise, or what one starts from (a routine entry's start data, the prefill of a
+// swapped or extra exercise).
+export type TargetSource = Pick<SessionExerciseResponse, 'targetWeight' | 'targetReps' | 'targetTimeSeconds'>;
+
+export function targetOf(source: TargetSource): SetValues {
+  return { weight: source.targetWeight, reps: source.targetReps, timeSeconds: source.targetTimeSeconds };
+}
+
+// Only the values: a set passed in carries its ID and log time, which no other set may copy.
+function valuesOf(values: SetValues): SetValues {
+  return { weight: values.weight, reps: values.reps, timeSeconds: values.timeSeconds };
+}
+
+// The set whose values are the target (project scope, Session tracking → Prefill): without history (what the exercise
+// started from had no target) the first set, until a set of the exercise is logged; null otherwise. `prefill` is
+// undefined when the start data is gone (an entry removed from the routine since): the exercise's own target stands in
+// for it then, so only an empty one is set from the first set.
+export function targetSetId(exercise: SessionExerciseResponse, prefill: TargetSource | undefined): string | null {
+  const prefilled = targetOf(prefill ?? exercise);
+  const hasHistory = prefilled.weight !== null || prefilled.reps !== null || prefilled.timeSeconds !== null;
+  return hasHistory || hasLoggedSet(exercise) ? null : (exercise.sets[0]?.id ?? null);
 }
 
 // A new target changes the sets not yet logged; logged ones keep what was done (project scope, Session tracking).
 export function changeTarget(session: SessionResponse, exerciseId: string, target: SetValues): SessionResponse {
+  const values = valuesOf(target);
   return changeExercise(session, exerciseId, (exercise) => ({
     ...exercise,
-    targetWeight: target.weight,
-    targetReps: target.reps,
-    targetTimeSeconds: target.timeSeconds,
-    sets: exercise.sets.map((set) => (set.loggedAt === null ? { ...set, ...target } : set)),
+    targetWeight: values.weight,
+    targetReps: values.reps,
+    targetTimeSeconds: values.timeSeconds,
+    sets: exercise.sets.map((set) => (set.loggedAt === null ? { ...set, ...values } : set)),
   }));
 }
 
@@ -98,7 +118,22 @@ export function changeSet(
   setId: string,
   values: SetValues,
 ): SessionResponse {
-  return changeSets(session, exerciseId, setId, (set) => ({ ...set, ...values }));
+  return changeSets(session, exerciseId, setId, (set) => ({ ...set, ...valuesOf(values) }));
+}
+
+// A set changed on the card: the target's, which every set not logged copies, while it is the target's set
+// (`targetSetId`); otherwise that set's alone.
+export function changeSetOrTarget(
+  session: SessionResponse,
+  exerciseId: string,
+  setId: string,
+  values: SetValues,
+  prefill: TargetSource | undefined,
+): SessionResponse {
+  const exercise = session.exercises.find((candidate) => candidate.id === exerciseId);
+  return exercise && setId === targetSetId(exercise, prefill)
+    ? changeTarget(session, exerciseId, values)
+    : changeSet(session, exerciseId, setId, values);
 }
 
 // Logging keeps the set's values as what was done, at the given moment.

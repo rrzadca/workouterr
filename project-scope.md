@@ -194,9 +194,10 @@ Public product, free to use. Anyone can register.
   - Later sessions: the target is the **last session of the same routine entry**'s target, already adjusted by
     the increase / decrease mark set in that session (see Progression rules); all sets are prefilled with it
   - A routine entry without history uses the last time that exercise was done in any session (see Routines)
-  - No history at all: the user fills in the first set and the other sets copy it. Until a set of the exercise is
-    logged, the first set's values are the target (at least 1 rep or 1 s): changing them changes the target and
-    every set not logged. Once a set is logged, each set changes on its own
+  - No history at all (the prefill has no target, whether or not there are previous numbers): the user fills in the
+    first set and the other sets copy it. Until a set of the exercise is logged, the first set's values are the
+    target (at least 1 rep or 1 s): changing them changes the target and every set not logged. Once a set is logged,
+    each set changes on its own; undoing every logged set makes the first set the target's again
   - A mark is applied with its routine entry's progression strategy as the routine holds it now, when the prefill is
     worked out (from session history each time, so editing a past session's target or mark corrects it)
   - When the exercise appears more than once in the session the prefill comes from, the first one done in that

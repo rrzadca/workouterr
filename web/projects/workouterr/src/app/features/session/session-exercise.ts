@@ -22,8 +22,7 @@ import {
   canSkip,
   canSwap,
   canUndoSwap,
-  changeSet,
-  changeTarget,
+  changeSetOrTarget,
   hasValues,
   isSkipped,
   loggedSetCount,
@@ -33,17 +32,19 @@ import {
   restoreExercise,
   skipExercise,
   targetOf,
+  targetSetId,
   undoSwap,
   unlogSet,
   type SetValues,
+  type TargetSource,
 } from './session-changes';
 import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './session-format';
 import { SetLine } from './set-line';
 
 // One exercise of the live session (docs/design/screens/SessionExercise.jsx): its name and target, the numbers from
-// the previous session (the one the prefill came from) and its sets. Without history the first set sets the target:
-// until a set is logged, a change to it is the target's and every set not logged copies it. Below them "Note and mark" (the note only for a swapped or extra exercise) and the
-// mid-session changes: a set more or less, swap, and skip (a routine entry's), undo the swap (a swapped one's) or
+// the previous session (the one the prefill came from) and its sets. Without history the first set sets the target
+// (`targetSetId`): until a set is logged, every set not logged copies it. Below them "Note and mark" (the note only for
+// a swapped or extra exercise) and the mid-session changes: a set more or less, swap, and skip (a routine entry's), undo the swap (a swapped one's) or
 // remove (an extra one's); those that would throw logged sets away are off while one is. A skipped exercise shows as a
 // single line with "Restore". The card of the exercise being done is highlighted. Changes go straight to the live
 // session, which saves them; a swap asks the page, which picks the exercise, and so does the note and mark dialog:
@@ -67,6 +68,9 @@ export class SessionExercise {
   // The numbers of the session the target came from: the entry's, or for a swapped or extra exercise its own last
   // time anywhere.
   readonly previousNumbers = input.required<PreviousNumbersResponse | null>();
+  // What the exercise started from (its routine entry's start data, or a swapped or extra one's prefill): whether its
+  // target had history. Undefined when the start data is gone (an entry removed from the routine since).
+  readonly prefill = input.required<TargetSource | undefined>();
   // The set to do next, when it is one of this exercise's.
   readonly nextSetId = input.required<string | null>();
   readonly swapRequested = output();
@@ -76,11 +80,8 @@ export class SessionExercise {
   protected readonly weightStep = computed(() => this.details().weightStep ?? 1);
   protected readonly timeStep = computed(() => this.details().timeStepSeconds ?? 1);
   protected readonly skipped = computed(() => isSkipped(this.exercise()));
-  // Without history and before any set is logged, the first set's values are the target (project scope, Session
-  // tracking): its steppers then keep a target's limits.
-  protected readonly setsTarget = computed(
-    () => this.previousNumbers() === null && loggedSetCount([this.exercise()]) === 0,
-  );
+  // The set whose values are the target, if any: its steppers keep a target's limits.
+  protected readonly targetSetId = computed(() => targetSetId(this.exercise(), this.prefill()));
   protected readonly can = computed(() => {
     const exercise = this.exercise();
     return {
@@ -123,13 +124,8 @@ export class SessionExercise {
 
   protected changeSet(setId: string, values: SetValues) {
     const exerciseId = this.exercise().id;
-    if (this.setsTarget() && setId === this.exercise().sets[0]?.id) {
-      // Only the values: the steppers send back the whole set, whose ID and log time the others must not copy.
-      const target = { weight: values.weight, reps: values.reps, timeSeconds: values.timeSeconds };
-      this.liveSession.change((session) => changeTarget(session, exerciseId, target));
-    } else {
-      this.liveSession.change((session) => changeSet(session, exerciseId, setId, values));
-    }
+    const prefill = this.prefill();
+    this.liveSession.change((session) => changeSetOrTarget(session, exerciseId, setId, values, prefill));
   }
 
   // Logging a set starts the rest after it, with the entry's rest time (again, when a rest is running); an extra
