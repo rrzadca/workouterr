@@ -398,7 +398,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   unexpected status reads "Something went wrong on our side").
   Scope: Tech stack and hosting → Auth (rate limiting).
   Done when: API tests show the limit kicks in and survives an API restart.
-- [ ] **39. Scheduled jobs.** `BackgroundService` with a daily `PeriodicTimer`; each job a class with its own test
+- [x] **39. Scheduled jobs.** `BackgroundService` with a daily `PeriodicTimer`; each job a class with its own test
   and a CLI command. First jobs: expired logins, old rate-limit records.
   Scope: Tech stack and hosting → Scheduled jobs.
   Done when: running a job from the CLI deletes only expired rows.

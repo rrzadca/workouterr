@@ -12,6 +12,7 @@ using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Cli;
 using Workouterr.Api.Infrastructure.Compatibility;
 using Workouterr.Api.Infrastructure.Diagnostics;
+using Workouterr.Api.Infrastructure.Jobs;
 using Workouterr.Api.Infrastructure.OpenApi;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Api.Infrastructure.Validation;
@@ -60,6 +61,7 @@ builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
 builder.Services.AddStrava();
 builder.Services.AddEmail();
+builder.Services.AddScheduledJobs();
 
 var application = builder.Build();
 

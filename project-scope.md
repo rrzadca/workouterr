@@ -479,8 +479,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     timer after locking, airplane mode mid-session and sync, touch targets, decimal comma input) before deploys
     that touch the session screen or offline code
 - Future mobile app: undecided (backend stays API-first)
-- Scheduled jobs: a `BackgroundService` in the API with a `PeriodicTimer`, once a day (one API instance, so no
-  locks). Jobs are idempotent (`DELETE ... WHERE expires_at < now()`), so a missed or doubled run does no harm.
+- Scheduled jobs: a `BackgroundService` in the API with a `PeriodicTimer`, once a day and once at every start, so
+  frequent deploys never postpone them (one API instance, so no locks). Jobs are idempotent (`DELETE ... WHERE expires_at < now()`), so a missed or doubled run does no harm.
   Each job is a plain class with its own test and is also available as a CLI command. Jobs: unverified accounts
   older than 7 days, expired logins in the ticket store, old rate-limit records, expired invites, expired demo
   users
