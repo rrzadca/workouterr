@@ -20,6 +20,7 @@
         [formField]="loginForm.password"
       />
     </rad-form-field>
+    <a routerLink="/forgot-password" class="-mt-2 self-end text-label">{{ t('login.forgotPassword') }}</a>
 
     @if (loginErrorKey(); as loginError) {
       <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">

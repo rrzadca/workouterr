@@ -22,6 +22,16 @@ public enum EmailTemplate
     /// <summary>Sent to a verified account's address when someone registers with it: the login page (<c>{link}</c>).
     /// </summary>
     [JsonStringEnumMemberName("REGISTRATION_ATTEMPT")] RegistrationAttempt,
+
+    /// <summary>Sent on request from the login page: the password reset link (<c>{link}</c>).</summary>
+    [JsonStringEnumMemberName("PASSWORD_RESET")] PasswordReset,
+
+    /// <summary>Sent to the new address of an email change asked for in Settings: the link that confirms it
+    /// (<c>{link}</c>).</summary>
+    [JsonStringEnumMemberName("CONFIRM_EMAIL_CHANGE")] ConfirmEmailChange,
+
+    /// <summary>Sent to the old address once an email change is confirmed: the new address (<c>{email}</c>).</summary>
+    [JsonStringEnumMemberName("EMAIL_CHANGED")] EmailChanged,
 }
 
 /// <summary>
@@ -54,8 +64,8 @@ public class EmailTemplates(IEnumerable<EmailTemplateText> texts)
         IReadOnlyDictionary<string, string>? values = null) =>
         byTemplate[template].Compose(language, to, values);
 
-    /// <summary>The email of a template whose one placeholder is <c>{link}</c> (an invite, a verification link, the
-    /// login page).</summary>
+    /// <summary>The email of a template whose one placeholder is <c>{link}</c> (an invite, a verification or reset link,
+    /// the login page).</summary>
     public EmailMessage ComposeWithLink(EmailTemplate template, Language language, string to, string link) =>
         Compose(template, language, to, new Dictionary<string, string> { [LinkPlaceholder] = link });
 }

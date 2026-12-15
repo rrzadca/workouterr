@@ -20,7 +20,7 @@
       "en": "Hello,\n\nyou're invited to Workouterr, an app for logging your gym sessions. Create your account here:\n\n{link}\n\nThe link works once, for 7 days. If you weren't expecting this invite, you can ignore this email.\n\nWorkouterr",
       "pl": "Cześć,\n\nzapraszamy Cię do Workouterr, aplikacji do zapisywania treningów na siłowni. Załóż konto tutaj:\n\n{link}\n\nLink działa jeden raz, przez 7 dni. Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość.\n\nWorkouterr"
     }
-    },
+  },
   {
     "template": "VERIFY_EMAIL",
     "subject": {
@@ -41,6 +41,39 @@
     "body": {
       "en": "Hello,\n\nsomeone tried to create a Workouterr account with your email address, which already has one. If it was you, log in here, or reset your password from the login page if you've forgotten it:\n\n{link}\n\nIf it wasn't you, you can ignore this email: nothing has changed in your account.\n\nWorkouterr",
       "pl": "Cześć,\n\nktoś próbował założyć konto w Workouterr na Twój adres e-mail, który ma już konto. Jeśli to Ty, zaloguj się tutaj, a jeśli nie pamiętasz hasła, zresetuj je na stronie logowania:\n\n{link}\n\nJeśli to nie Ty, zignoruj tę wiadomość: w Twoim koncie nic się nie zmieniło.\n\nWorkouterr"
+    }
+  },
+  {
+    "template": "PASSWORD_RESET",
+    "subject": {
+      "en": "Reset your Workouterr password",
+      "pl": "Zresetuj hasło do Workouterr"
+    },
+    "body": {
+      "en": "Hello,\n\nset a new password for your Workouterr account here:\n\n{link}\n\nThe link works once, for 1 hour. Setting a new password logs you out on every device. If you didn't ask for this, you can ignore this email: your password stays as it is.\n\nWorkouterr",
+      "pl": "Cześć,\n\nustaw nowe hasło do swojego konta w Workouterr tutaj:\n\n{link}\n\nLink działa jeden raz, przez 1 godzinę. Ustawienie nowego hasła wyloguje Cię na wszystkich urządzeniach. Jeśli to nie Ty prosisz o zmianę, zignoruj tę wiadomość: Twoje hasło się nie zmieni.\n\nWorkouterr"
+    }
+  },
+  {
+    "template": "CONFIRM_EMAIL_CHANGE",
+    "subject": {
+      "en": "Confirm your new email for Workouterr",
+      "pl": "Potwierdź nowy e-mail w Workouterr"
+    },
+    "body": {
+      "en": "Hello,\n\nconfirm this address as the new email of your Workouterr account:\n\n{link}\n\nThe link works for 24 hours; you can send a new one from Settings. Once confirmed, you log in with this address on every device. If you didn't ask for this, you can ignore this email.\n\nWorkouterr",
+      "pl": "Cześć,\n\npotwierdź ten adres jako nowy e-mail swojego konta w Workouterr:\n\n{link}\n\nLink działa przez 24 godziny; nowy możesz wysłać w Ustawieniach. Po potwierdzeniu logujesz się tym adresem na wszystkich urządzeniach. Jeśli to nie Ty prosisz o zmianę, zignoruj tę wiadomość.\n\nWorkouterr"
+    }
+  },
+  {
+    "template": "EMAIL_CHANGED",
+    "subject": {
+      "en": "Your Workouterr email was changed",
+      "pl": "E-mail Twojego konta w Workouterr został zmieniony"
+    },
+    "body": {
+      "en": "Hello,\n\nthe email of your Workouterr account was changed from this address to {email}, and every device was logged out.\n\nIf you didn't make this change, someone else knows your password: reply to this email right away.\n\nWorkouterr",
+      "pl": "Cześć,\n\ne-mail Twojego konta w Workouterr został zmieniony z tego adresu na {email}, a wszystkie urządzenia zostały wylogowane.\n\nJeśli to nie Ty, ktoś inny zna Twoje hasło: od razu odpowiedz na tę wiadomość.\n\nWorkouterr"
     }
   }
 ]

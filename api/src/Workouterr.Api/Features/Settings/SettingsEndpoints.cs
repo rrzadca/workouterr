@@ -74,7 +74,9 @@ public record UpdateSettingsRequest(
     Theme? Theme = null,
     bool? RestTimerSound = null);
 
-public record SettingsResponse(string? DisplayName, Theme? Theme, bool RestTimerSound)
+/// <param name="PendingEmail">The address an email change waits to confirm (Settings' email card), or null.</param>
+public record SettingsResponse(string? DisplayName, Theme? Theme, bool RestTimerSound, string? PendingEmail = null)
 {
-    public static SettingsResponse From(User user) => new(user.DisplayName, user.Theme, user.RestTimerSound);
+    public static SettingsResponse From(User user) =>
+        new(user.DisplayName, user.Theme, user.RestTimerSound, user.PendingEmail);
 }

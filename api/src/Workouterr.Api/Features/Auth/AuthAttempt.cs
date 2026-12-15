@@ -23,8 +23,7 @@ public class AuthAttempt
     public DateTimeOffset AttemptedAt { get; set; }
 }
 
-/// <summary>The rate-limited auth actions; each counts its own attempts. Password reset joins when it arrives.
-/// </summary>
+/// <summary>The rate-limited auth actions; each counts its own attempts.</summary>
 public enum AuthAction
 {
     Login,
@@ -34,4 +33,18 @@ public enum AuthAction
 
     /// <summary>Asking for the verification email again. Every one counts, as each can send an email.</summary>
     ResendVerification,
+
+    /// <summary>Asking for a password reset link. Every one counts, as each can send an email.</summary>
+    PasswordReset,
+
+    /// <summary>Changing the password in Settings: the current password is checked, so failures count, like a login's.
+    /// </summary>
+    ChangePassword,
+
+    /// <summary>Asking to change the email in Settings. Every one counts: each checks the password and sends an email.
+    /// </summary>
+    ChangeEmail,
+
+    /// <summary>Sending the pending email change's link again. Every one counts, as each sends an email.</summary>
+    ResendEmailChange,
 }

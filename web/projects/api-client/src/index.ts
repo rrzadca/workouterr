@@ -6,6 +6,38 @@
  */
 import * as zod from 'zod';
 
+export const changeEmailRequestNewEmailMax = 256;
+
+export const changeEmailRequestNewEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
+
+export const ChangeEmailRequest = zod.object({
+  newEmail: zod.string().min(1).max(changeEmailRequestNewEmailMax).regex(changeEmailRequestNewEmailRegExp),
+  password: zod.string().min(1),
+});
+
+export type ChangeEmailRequest = zod.input<typeof ChangeEmailRequest>;
+export type ChangeEmailRequestOutput = zod.output<typeof ChangeEmailRequest>;
+
+export const changePasswordRequestNewPasswordMin = 12;
+
+export const ChangePasswordRequest = zod.object({
+  currentPassword: zod.string().min(1),
+  newPassword: zod.string().min(changePasswordRequestNewPasswordMin),
+});
+
+export type ChangePasswordRequest = zod.input<typeof ChangePasswordRequest>;
+export type ChangePasswordRequestOutput = zod.output<typeof ChangePasswordRequest>;
+
+export const confirmEmailChangeRequestTokenMax = 1024;
+
+export const ConfirmEmailChangeRequest = zod.object({
+  userId: zod.uuid(),
+  token: zod.string().min(1).max(confirmEmailChangeRequestTokenMax),
+});
+
+export type ConfirmEmailChangeRequest = zod.input<typeof ConfirmEmailChangeRequest>;
+export type ConfirmEmailChangeRequestOutput = zod.output<typeof ConfirmEmailChangeRequest>;
+
 export const connectStravaRequestCodeMax = 1000;
 
 export const connectStravaRequestStateMax = 1000;
@@ -284,6 +316,17 @@ export const ReportClientErrorRequest = zod.object({
 export type ReportClientErrorRequest = zod.input<typeof ReportClientErrorRequest>;
 export type ReportClientErrorRequestOutput = zod.output<typeof ReportClientErrorRequest>;
 
+export const requestPasswordResetRequestEmailMax = 256;
+
+export const requestPasswordResetRequestEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
+
+export const RequestPasswordResetRequest = zod.object({
+  email: zod.string().min(1).max(requestPasswordResetRequestEmailMax).regex(requestPasswordResetRequestEmailRegExp),
+});
+
+export type RequestPasswordResetRequest = zod.input<typeof RequestPasswordResetRequest>;
+export type RequestPasswordResetRequestOutput = zod.output<typeof RequestPasswordResetRequest>;
+
 export const resendVerificationRequestEmailMax = 256;
 
 export const ResendVerificationRequest = zod.object({
@@ -292,6 +335,19 @@ export const ResendVerificationRequest = zod.object({
 
 export type ResendVerificationRequest = zod.input<typeof ResendVerificationRequest>;
 export type ResendVerificationRequestOutput = zod.output<typeof ResendVerificationRequest>;
+
+export const resetPasswordRequestTokenMax = 1024;
+
+export const resetPasswordRequestNewPasswordMin = 12;
+
+export const ResetPasswordRequest = zod.object({
+  userId: zod.uuid(),
+  token: zod.string().min(1).max(resetPasswordRequestTokenMax),
+  newPassword: zod.string().min(resetPasswordRequestNewPasswordMin),
+});
+
+export type ResetPasswordRequest = zod.input<typeof ResetPasswordRequest>;
+export type ResetPasswordRequestOutput = zod.output<typeof ResetPasswordRequest>;
 
 export const routineEntryRequestSetsMax = 20;
 
@@ -513,6 +569,7 @@ export const SettingsResponse = zod.object({
   displayName: zod.string().nullable(),
   theme: zod.union([zod.null(), Theme]),
   restTimerSound: zod.boolean(),
+  pendingEmail: zod.string().nullish(),
 });
 
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
@@ -741,6 +798,79 @@ export const ResendVerificationHeader = zod.object({
 export const ResendVerificationBody = ResendVerificationRequest;
 
 export const ResendVerificationResponse = zod.void();
+
+export const RequestPasswordResetHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const RequestPasswordResetBody = RequestPasswordResetRequest;
+
+export const RequestPasswordResetResponse = zod.void();
+
+export const ResetPasswordHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ResetPasswordBody = ResetPasswordRequest;
+
+export const ResetPasswordResponse = zod.void();
+
+export const ConfirmEmailChangeHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ConfirmEmailChangeBody = ConfirmEmailChangeRequest;
+
+export const ConfirmEmailChangeResponse = zod.void();
+
+export const ChangePasswordHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ChangePasswordBody = ChangePasswordRequest;
+
+export const ChangePasswordResponse = zod.void();
+
+export const ChangeEmailHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ChangeEmailBody = ChangeEmailRequest;
+
+export const ChangeEmailResponse = SettingsResponse;
+
+export const CancelEmailChangeHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const CancelEmailChangeResponse = SettingsResponse;
+
+export const ResendEmailChangeHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ResendEmailChangeResponse = zod.void();
 
 export const GetSettingsHeader = zod.object({
   'X-Client-Version': zod

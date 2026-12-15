@@ -15,6 +15,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/register/register').then((module) => module.Register),
     canActivate: [requireLoggedOut],
   },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/password-reset/forgot-password').then((module) => module.ForgotPassword),
+    canActivate: [requireLoggedOut],
+  },
+  // The emails' links: no guard, as they may be opened on a device that is logged in (and log it out).
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./features/password-reset/reset-password').then((module) => module.ResetPassword),
+  },
+  {
+    path: 'confirm-email-change',
+    loadComponent: () =>
+      import('./features/confirm-email-change/confirm-email-change').then((module) => module.ConfirmEmailChange),
+  },
   // Shown when the API can't say who is logged in; no guard, so it never asks.
   {
     path: 'unreachable',

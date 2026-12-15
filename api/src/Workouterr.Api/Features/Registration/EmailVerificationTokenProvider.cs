@@ -8,7 +8,7 @@ namespace Workouterr.Api.Features.Registration;
 /// <summary>
 /// Makes and checks the token in a verification link: Identity's Data Protection token (the user's ID, the security
 /// stamp and the time it was made, encrypted with the API's keys; nothing stored), under its own name, so its lifespan
-/// is its own and the password reset (task 42) can get another.
+/// is its own (the password reset and the email change have theirs).
 /// </summary>
 public class EmailVerificationTokenProvider(
     IDataProtectionProvider dataProtectionProvider,

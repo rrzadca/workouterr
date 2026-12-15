@@ -1,6 +1,4 @@
-using System.Text;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Email;
@@ -82,7 +80,7 @@ public partial class OpenRegistrationService(
     public async Task<bool> VerifyEmailAsync(Guid userId, string linkToken)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || DecodeLinkToken(linkToken) is not { } token)
+        if (user is null || LinkToken.Decode(linkToken) is not { } token)
         {
             return false;
         }
@@ -109,25 +107,10 @@ public partial class OpenRegistrationService(
 
     private async Task QueueVerificationEmailAsync(User user)
     {
-        // Identity's token is standard base64 (with `+`, `/` and `=`); the link carries it base64url-encoded again,
-        // as MapIdentityApi does, so nothing in it needs escaping.
-        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        var linkToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var linkToken = LinkToken.Encode(await userManager.GenerateEmailConfirmationTokenAsync(user));
         // Email options are read on use, like the invites': missing email configuration fails the request that needs it.
         emailQueue.Enqueue(emailTemplates.ComposeWithLink(EmailTemplate.VerifyEmail, user.Language, user.Email!,
             emailOptions.Value.AppLink($"verify-email?user={user.Id}&token={linkToken}")));
-    }
-
-    private static string? DecodeLinkToken(string linkToken)
-    {
-        try
-        {
-            return Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(linkToken));
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
     }
 
     [LoggerMessage(Level = LogLevel.Information,

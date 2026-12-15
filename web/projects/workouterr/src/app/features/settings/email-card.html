@@ -1,0 +1,88 @@
+<rad-card *transloco="let t" class="shadow-card">
+  <rad-card-header>
+    <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.email.title') }}</h2>
+  </rad-card-header>
+  <div class="flex flex-col gap-3">
+    <div class="flex min-h-10 items-center gap-3">
+      <rad-icon name="mail" class="text-text-muted [--rad-icon-size:15px]" />
+      <span class="min-w-0 flex-1 truncate text-text-strong" data-testid="current-email">{{ email() }}</span>
+      @if (!formOpen() && !pendingEmail()) {
+        <rad-button size="sm" (click)="openForm()">{{ t('settings.email.change') }}</rad-button>
+      }
+    </div>
+
+    @if (formOpen()) {
+      <form [formRoot]="changeForm" class="flex flex-col gap-3">
+        @let newEmailError = newEmailErrorKey();
+        <rad-form-field [label]="t('settings.email.newEmail')" [error]="newEmailError ? t(newEmailError) : undefined">
+          <rad-form-input-text type="email" autocomplete="email" size="lg" [formField]="changeForm.newEmail" />
+        </rad-form-field>
+        @let passwordError = passwordErrorKey();
+        <rad-form-field [label]="t('settings.email.password')" [error]="passwordError ? t(passwordError) : undefined">
+          <rad-form-input-text
+            type="password"
+            autocomplete="current-password"
+            size="lg"
+            [formField]="changeForm.password"
+          />
+        </rad-form-field>
+
+        @if (changeErrorKey(); as changeError) {
+          <p
+            role="alert"
+            class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+          >
+            <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+            {{ t(changeError) }}
+          </p>
+        }
+
+        <div class="flex flex-wrap gap-2">
+          <rad-button type="submit" variant="primary" [loading]="changeForm().submitting()">
+            {{ t('settings.email.sendLink') }}
+          </rad-button>
+          <rad-button type="button" variant="ghost" (click)="closeForm()">{{ t('settings.email.cancel') }}</rad-button>
+        </div>
+      </form>
+    }
+
+    @if (pendingEmail(); as pending) {
+      <div class="flex flex-col gap-2 rounded-md border border-border-hairline bg-surface-sunken p-3">
+        <rad-badge variant="warning" size="sm" class="self-start">
+          <rad-icon name="clock" class="[--rad-icon-size:12px]" />
+          {{ t('settings.email.pendingBadge') }}
+        </rad-badge>
+        <span class="text-label text-text-muted" data-testid="pending-email">
+          {{ t('settings.email.pendingBefore') }}
+          <b class="text-text-strong">{{ pending }}</b>
+          {{ t('settings.email.pendingAfter') }}
+        </span>
+        <div class="flex flex-wrap gap-2">
+          <rad-button size="sm" [loading]="pendingAction() === 'resend'" (click)="resend()">
+            {{ t('settings.email.resend') }}
+          </rad-button>
+          <rad-button size="sm" variant="ghost" [loading]="pendingAction() === 'cancel'" (click)="cancelChange()">
+            {{ t('settings.email.cancelChange') }}
+          </rad-button>
+        </div>
+      </div>
+    }
+
+    @if (pendingNoticeKey(); as notice) {
+      @if (notice === 'settings.email.resent') {
+        <p
+          role="status"
+          class="flex items-center gap-2 rounded-md bg-status-success-soft px-3 py-2.5 text-status-success"
+        >
+          <rad-icon name="circle-check" class="[--rad-icon-size:18px]" />
+          {{ t(notice) }}
+        </p>
+      } @else {
+        <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+          <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+          {{ t(notice) }}
+        </p>
+      }
+    }
+  </div>
+</rad-card>

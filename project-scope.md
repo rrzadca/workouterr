@@ -60,8 +60,18 @@ Public product, free to use. Anyone can register.
 - Passwords: at least 12 characters; letters and digits are enough (no required uppercase, digit or symbol). The
   same rule applies everywhere a password is set (CLI, registration, reset, change password)
 - Login, logout, password reset (a reset logs out all devices)
-- Change password: requires the current password and logs out all other devices
-- Change email: the new address must be verified before it replaces the old one; the old address is notified
+  - "Forgot password?" on the login page always answers "if an account uses this address, we've sent a link"; the
+    link works once, for 1 hour, and is rate limited like the other auth endpoints
+  - Resetting from the link also verifies an unverified account (the link proved the inbox)
+- Change password: requires the current password and logs out all other devices (this one stays logged in)
+- Change email: requires the password; the new address must be verified before it replaces the old one; the old
+  address is notified
+  - The new address is stored as pending (shown in Settings, with "send again" and "cancel"); its link works for 24
+    hours, and only while that address is still the pending one
+  - Confirming the link logs out every device: everyone logs in again with the new address
+  - An address that already has an account gets no link, and Settings answers the same, so it never shows whether an
+    address is registered
+  - A password change or reset ends any link sent before it (the security stamp)
 - Delete account (and all its data), confirmed with the password. Deletion is immediate and removes everything
   linked to the user; once backups exist (milestone 3), deleted data disappears from them within 30 days
 - Export all data (exercises, routines, training plans, sessions) as a ZIP download, streamed by the API:

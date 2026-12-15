@@ -413,7 +413,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   reading `Registration:RequireInvite` (until now only checked at startup) and the startup check goes.
   Scope: Accounts (register, verification).
   Done when: API tests cover each case, with responses that never reveal whether an email exists.
-- [ ] **42. Password and email changes.** Password reset (logs out all devices), change password (current password
+- [x] **42. Password and email changes.** Password reset (logs out all devices), change password (current password
   required, logs out others), change email (verify new address, notify old).
   Scope: Accounts (password reset, change password, change email).
   Design: `docs/design/screens/SettingsScreen.jsx` (email and password cards).

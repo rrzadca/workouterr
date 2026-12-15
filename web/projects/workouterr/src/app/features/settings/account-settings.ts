@@ -1,11 +1,20 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { effect, inject, Injectable } from '@angular/core';
-import { GetSettingsResponse, type UpdateSettingsRequest, UpdateSettingsResponse } from '@workouterr/api-client';
+import {
+  CancelEmailChangeResponse,
+  type ChangeEmailRequest,
+  ChangeEmailResponse,
+  type ChangePasswordRequest,
+  GetSettingsResponse,
+  type UpdateSettingsRequest,
+  UpdateSettingsResponse,
+} from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth';
 import { type Theme, ThemeService } from '../../core/theme/theme';
 
-// The logged-in account's settings (display name, theme, rest-timer sound), the same on every device. Loaded when
+// The logged-in account's settings (display name, theme, rest-timer sound, pending email change), the same on every
+// device. Loaded when
 // someone logs in, and again when someone else does; every change goes to the API and comes back as the new settings.
 @Injectable({ providedIn: 'root' })
 export class AccountSettingsService {
@@ -40,6 +49,31 @@ export class AccountSettingsService {
   async update(changes: UpdateSettingsRequest) {
     const response = await firstValueFrom(this.http.patch('/api/settings', changes));
     this.settings.set(UpdateSettingsResponse.parse(response));
+  }
+
+  // Asks to change the email: the API keeps the new address as pending and sends it a link. Rejects with the
+  // HttpErrorResponse: 400 for a wrong password (on `password`) or an address it refuses (on `newEmail`), 429 after too
+  // many attempts.
+  async changeEmail(change: ChangeEmailRequest) {
+    const response = await firstValueFrom(this.http.post('/api/account/email', change));
+    this.settings.set(ChangeEmailResponse.parse(response));
+  }
+
+  // Sends the pending address a new link. Rejects with the HttpErrorResponse: 429 after too many.
+  async resendEmailChange() {
+    await firstValueFrom(this.http.post('/api/account/email/resend', null));
+  }
+
+  // Drops the pending address; its links stop working.
+  async cancelEmailChange() {
+    const response = await firstValueFrom(this.http.delete('/api/account/email'));
+    this.settings.set(CancelEmailChangeResponse.parse(response));
+  }
+
+  // This device stays logged in, every other one is logged out. Rejects with the HttpErrorResponse: 400 for a wrong
+  // current password (on `currentPassword`), 429 after too many failed attempts.
+  async changePassword(change: ChangePasswordRequest) {
+    await firstValueFrom(this.http.post('/api/account/password', change));
   }
 
   // The theme button's choice, already applied on this device. One save at a time: taps during a save only change what

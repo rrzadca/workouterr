@@ -26,3 +26,17 @@ export function requestErrorKind(error: unknown): RequestErrorKind | null {
       return 'serverError';
   }
 }
+
+// Whether a 400 Problem Details names the given request field: for the checks only the API can make (a wrong password,
+// an address it refuses). Its keys are the request's property names, compared ignoring case (`Password`, `password`).
+export function isFieldRejected(error: unknown, field: string): boolean {
+  if (!isStatus(error, HttpStatusCode.BadRequest)) {
+    return false;
+  }
+  const errors: unknown = (error.error as { errors?: unknown } | null)?.errors;
+  return (
+    typeof errors === 'object' &&
+    errors !== null &&
+    Object.keys(errors).some((key) => key.toLowerCase() === field.toLowerCase())
+  );
+}
