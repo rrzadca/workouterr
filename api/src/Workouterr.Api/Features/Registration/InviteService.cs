@@ -12,14 +12,17 @@ using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Features.Registration;
 
-/// <summary>Makes invites (the CLI's <c>invite create</c>) and finds the one a link's token names.</summary>
-public class InviteService(
+/// <summary>Makes invites (the CLI's <c>invite create</c>), finds the one a link's token names and redeems it.
+/// </summary>
+public partial class InviteService(
     AppDbContext database,
     UserManager<User> userManager,
+    UserCreationService userCreation,
     EmailTemplates emailTemplates,
     IEmailSender emailSender,
     IOptions<EmailOptions> emailOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<InviteService> logger)
 {
     // 256 random bits: past guessing, so the link is the proof that the address is the invitee's.
     private const int TokenByteCount = 32;
@@ -43,9 +46,9 @@ public class InviteService(
             return InviteCreation.AlreadyRegistered;
         }
 
-        // Read before anything is stored: missing email configuration fails here, leaving nothing behind.
-        var appUrl = emailOptions.Value.AppUrl.TrimEnd('/');
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenByteCount));
+        // Read before anything is stored: missing email configuration fails here, leaving nothing behind.
+        var link = emailOptions.Value.AppLink($"register?invite={token}");
         var now = timeProvider.GetUtcNow();
         var normalizedEmail = userManager.NormalizeEmail(email);
         var invite = new Invite
@@ -81,11 +84,8 @@ public class InviteService(
             return InviteCreation.ConcurrentInvite;
         }
 
-        var message = emailTemplates.Compose(EmailTemplate.Invite, language, email, new Dictionary<string, string>
-        {
-            ["link"] = $"{appUrl}/register?invite={token}",
-        });
-        await emailSender.SendAsync(message, cancellationToken);
+        await emailSender.SendAsync(
+            emailTemplates.ComposeWithLink(EmailTemplate.Invite, language, email, link), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return new InviteCreation.Created(invite);
@@ -102,9 +102,69 @@ public class InviteService(
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    /// <summary>Redeems the invite the token names: deletes it and creates its account, verified and in the invite's
+    /// language, in one transaction.</summary>
+    /// <param name="normalizedEmail">The email the registration sent, as Identity normalizes it: it must be the
+    /// invite's. The token alone would do, but an email that doesn't match is a client bug or someone else's link.
+    /// </param>
+    public async Task<InviteRedemption> RedeemAsync(
+        string token, string normalizedEmail, string password, string? displayName,
+        CancellationToken cancellationToken)
+    {
+        var invite = await FindAsync(token, cancellationToken);
+        if (invite is null || invite.NormalizedEmail != normalizedEmail)
+        {
+            return new InviteRedemption.NotFound();
+        }
+
+        // Deleting the invite comes first and decides who redeems it: a second registration at the same moment waits
+        // on the row's lock, then deletes nothing.
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (await database.Invites.Where(stored => stored.Id == invite.Id).ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            return new InviteRedemption.NotFound();
+        }
+
+        var (result, user) = await userCreation.CreateAsync(invite.Email, password, invite.Language, displayName);
+        if (!result.Succeeded)
+        {
+            // Disposing the transaction without a commit keeps the invite. An account with the address can only have
+            // come after the invite (creating one refuses a registered address): the invite is of no use any more.
+            return UserCreationService.IsAddressTaken(result)
+                ? new InviteRedemption.NotFound()
+                : new InviteRedemption.Refused(result);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        LogRegistered(logger, user.Id);
+        return new InviteRedemption.Redeemed(user);
+    }
+
     // The token's text, not its decoded bytes: any string a link can carry hashes, so a mangled token is simply not
     // found.
     private static byte[] HashToken(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "User {UserId} registered with an invite")]
+    private static partial void LogRegistered(ILogger logger, Guid userId);
+}
+
+/// <summary>What <see cref="InviteService.RedeemAsync"/> did.</summary>
+public abstract record InviteRedemption
+{
+    // Closed: only the three cases below.
+    private InviteRedemption()
+    {
+    }
+
+    /// <summary>The account it created.</summary>
+    public sealed record Redeemed(User User) : InviteRedemption;
+
+    /// <summary>Identity refused the account (its user name or password rules).</summary>
+    public sealed record Refused(IdentityResult Result) : InviteRedemption;
+
+    /// <summary>An unknown, used, replaced or expired invite, or one sent with another email: one answer for all.
+    /// </summary>
+    public sealed record NotFound : InviteRedemption;
 }
 
 /// <summary>What <see cref="InviteService.CreateAsync"/> did: <see cref="Created"/> carries the invite it made, the

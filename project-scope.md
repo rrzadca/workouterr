@@ -26,6 +26,16 @@ Public product, free to use. Anyone can register.
   - Unverified accounts are deleted after 7 days (daily cleanup job)
   - Registering an email that already exists shows the same "check your inbox" screen; the existing owner gets
     an email ("someone tried to register with your address; if it was you, log in or reset your password")
+  - Registering an email whose account is still unverified replaces that account (new password, display name and
+    link), so someone who registers another person's address first can't take the account over once its owner
+    verifies it
+  - Registration and resending the link answer before their email is sent (the API sends it in the background), so
+    not even the time an answer takes shows whether an email is registered; every attempt counts towards the rate
+    limit, as each can send an email
+    - Known trade-off: the rest of the answer isn't timed to match. Registering an address with a verified account
+      only hashes the password, while a new or unverified one also stores the account and its starter exercises, so
+      it answers a few database round trips later. Accepted for now, reviewed with the other limits in production
+      hardening
 - **Invites** (private beta, until public launch):
   - Only the owner creates invites, with the CLI script (`invite create <email>`); no admin UI in V1
   - An invite is a single-use token tied to one email address, sent in a translated email (the invitee's
@@ -36,8 +46,8 @@ Public product, free to use. Anyone can register.
     away, since the invite proved the address, and the new user is logged in at once. The account takes the
     invite's language (its starter exercises are copied in it)
   - The terms and privacy policy checkbox joins the registration form with the legal pages (milestone 3)
-  - At public launch the invite check is turned off by configuration (the invite table stays). Until open
-    registration and email verification exist, the API refuses to start with it off
+  - At public launch the invite check is turned off by configuration (the invite table stays, and an invite still
+    works)
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without registering
   - Each click creates a separate, temporary demo user and logs the visitor straight in; visitors never share data
   - The new user gets a copy of a demo template (exercises, routines, a training plan and a few weeks of session

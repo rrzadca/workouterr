@@ -14,6 +14,14 @@ public enum EmailTemplate
 
     /// <summary>Sent by the `invite create` command: the registration link (<c>{link}</c>).</summary>
     [JsonStringEnumMemberName("INVITE")] Invite,
+
+    /// <summary>Sent after registering without an invite, and on request from the login form: the verification link
+    /// (<c>{link}</c>).</summary>
+    [JsonStringEnumMemberName("VERIFY_EMAIL")] VerifyEmail,
+
+    /// <summary>Sent to a verified account's address when someone registers with it: the login page (<c>{link}</c>).
+    /// </summary>
+    [JsonStringEnumMemberName("REGISTRATION_ATTEMPT")] RegistrationAttempt,
 }
 
 /// <summary>
@@ -24,6 +32,8 @@ public enum EmailTemplate
 public class EmailTemplates(IEnumerable<EmailTemplateText> texts)
 {
     private const string ResourceName = "email-templates.json";
+
+    private const string LinkPlaceholder = "link";
 
     private readonly Dictionary<EmailTemplate, EmailTemplateText> byTemplate =
         texts.ToDictionary(text => text.Template);
@@ -43,6 +53,11 @@ public class EmailTemplates(IEnumerable<EmailTemplateText> texts)
         string to,
         IReadOnlyDictionary<string, string>? values = null) =>
         byTemplate[template].Compose(language, to, values);
+
+    /// <summary>The email of a template whose one placeholder is <c>{link}</c> (an invite, a verification link, the
+    /// login page).</summary>
+    public EmailMessage ComposeWithLink(EmailTemplate template, Language language, string to, string link) =>
+        Compose(template, language, to, new Dictionary<string, string> { [LinkPlaceholder] = link });
 }
 
 /// <summary>One entry of the file: a template's subject and plain-text body in every language. A text holds

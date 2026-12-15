@@ -252,6 +252,7 @@ export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
 
 export const registerRequestEmailMax = 256;
 
+export const registerRequestEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
 export const registerRequestPasswordMin = 12;
 
 export const registerRequestDisplayNameMax = 50;
@@ -259,7 +260,7 @@ export const registerRequestDisplayNameMax = 50;
 export const registerRequestInviteTokenMax = 64;
 
 export const RegisterRequest = zod.object({
-  email: zod.string().min(1).max(registerRequestEmailMax),
+  email: zod.string().min(1).max(registerRequestEmailMax).regex(registerRequestEmailRegExp),
   password: zod.string().min(registerRequestPasswordMin),
   displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
   inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),
@@ -282,6 +283,15 @@ export const ReportClientErrorRequest = zod.object({
 
 export type ReportClientErrorRequest = zod.input<typeof ReportClientErrorRequest>;
 export type ReportClientErrorRequestOutput = zod.output<typeof ReportClientErrorRequest>;
+
+export const resendVerificationRequestEmailMax = 256;
+
+export const ResendVerificationRequest = zod.object({
+  email: zod.string().min(1).max(resendVerificationRequestEmailMax),
+});
+
+export type ResendVerificationRequest = zod.input<typeof ResendVerificationRequest>;
+export type ResendVerificationRequestOutput = zod.output<typeof ResendVerificationRequest>;
 
 export const routineEntryRequestSetsMax = 20;
 
@@ -601,6 +611,16 @@ export const UpdateStravaConnectionRequest = zod.object({
 
 export type UpdateStravaConnectionRequest = zod.input<typeof UpdateStravaConnectionRequest>;
 export type UpdateStravaConnectionRequestOutput = zod.output<typeof UpdateStravaConnectionRequest>;
+
+export const verifyEmailRequestTokenMax = 1024;
+
+export const VerifyEmailRequest = zod.object({
+  userId: zod.uuid(),
+  token: zod.string().min(1).max(verifyEmailRequestTokenMax),
+});
+
+export type VerifyEmailRequest = zod.input<typeof VerifyEmailRequest>;
+export type VerifyEmailRequestOutput = zod.output<typeof VerifyEmailRequest>;
 export const GetHealthHeader = zod.object({
   'X-Client-Version': zod
     .string()
@@ -699,6 +719,28 @@ export const RegisterHeader = zod.object({
 export const RegisterBody = RegisterRequest;
 
 export const RegisterResponse = CurrentUserResponse;
+
+export const VerifyEmailHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const VerifyEmailBody = VerifyEmailRequest;
+
+export const VerifyEmailResponse = zod.void();
+
+export const ResendVerificationHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ResendVerificationBody = ResendVerificationRequest;
+
+export const ResendVerificationResponse = zod.void();
 
 export const GetSettingsHeader = zod.object({
   'X-Client-Version': zod

@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Infrastructure.Persistence;
 
@@ -9,21 +11,36 @@ namespace Workouterr.Api.Features.Users;
 /// user and their copy of the starter exercises, saved together or not at all.
 /// </summary>
 public class UserCreationService(
-    UserManager<User> userManager, AppDbContext database, StarterExercises starterExercises)
+    UserManager<User> userManager, AppDbContext database, StarterExercises starterExercises,
+    TimeProvider timeProvider)
 {
+    // Identity's unique index on the user name, which is the email.
+    private const string UserNameIndex = "UserNameIndex";
+
+    /// <summary>Whether <see cref="CreateAsync"/> failed because the address already has an account, taken earlier or
+    /// at the same moment.</summary>
+    public static bool IsAddressTaken(IdentityResult result) =>
+        result.Errors.Any(error => error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+            or nameof(IdentityErrorDescriber.DuplicateUserName));
+
     /// <param name="displayName">Already trimmed; null for none.</param>
+    /// <param name="emailConfirmed">Whether the address is already proven: true for the owner's CLI and an invite,
+    /// false for open registration, which sends a verification link.</param>
+    /// <returns>Identity's result; an address taken by an account created at the same moment fails as
+    /// <c>DuplicateUserName</c>, like one taken earlier.</returns>
     public async Task<(IdentityResult Result, User User)> CreateAsync(
-        string email, string password, Language language = Language.English, string? displayName = null)
+        string email, string password, Language language = Language.English, string? displayName = null,
+        bool emailConfirmed = true)
     {
-        // The email doubles as the user name, the field Identity looks users up by. Created by the owner or through an
-        // invite, so the address counts as verified.
+        // The email doubles as the user name, the field Identity looks users up by.
         var user = new User
         {
             UserName = email,
             Email = email,
-            EmailConfirmed = true,
+            EmailConfirmed = emailConfirmed,
             Language = language,
             DisplayName = displayName,
+            CreatedAt = timeProvider.GetUtcNow(),
         };
 
         // UserManager saves through this same scoped AppDbContext, so its insert joins the transaction: if copying the
@@ -33,8 +50,22 @@ public class UserCreationService(
             ? await database.Database.BeginTransactionAsync()
             : null;
 
-        // Validates the email and the password rules, then stores the user with a hashed password.
-        var result = await userManager.CreateAsync(user, password);
+        // Validates the email and the password rules, then stores the user with a hashed password. Its uniqueness
+        // check reads first, so two creations at once both pass it and the index stops the second.
+        IdentityResult result;
+        try
+        {
+            result = await userManager.CreateAsync(user, password);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: UserNameIndex,
+        })
+        {
+            database.ChangeTracker.Clear();
+            return (IdentityResult.Failed(userManager.ErrorDescriber.DuplicateUserName(email)), user);
+        }
+
         if (!result.Succeeded)
         {
             return (result, user);

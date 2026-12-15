@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Net.Http.Headers;
 using Testcontainers.PostgreSql;
+using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Infrastructure.Persistence;
 
@@ -66,6 +67,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // Tests drive the uploads themselves, on their own clock (StravaUploadWorker.RunDueAsync); a test that
             // needs the running worker adds it back.
             services.RemoveAll<IHostedService>();
+            // Queued emails are sent as in production: tests wait for them in Mailpit (WaitForMessagesToAsync).
+            services.AddHostedService<EmailQueueWorker>();
         });
     }
 

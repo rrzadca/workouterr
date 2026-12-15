@@ -1,6 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Workouterr.Api.Infrastructure.Compatibility;
 using Workouterr.Api.Infrastructure.OpenApi;
+using Workouterr.Api.Infrastructure.Validation;
 
 namespace Workouterr.Api.Tests.Infrastructure;
 
@@ -75,6 +78,34 @@ public class OpenApiDocumentTests(ApiFactory factory)
             .GetProperty("ExerciseRequest").GetProperty("properties").GetProperty("weightStep");
         Assert.Equal(0.01m, weightStep.GetProperty("multipleOf").GetDecimal());
         Assert.Equal(0.01m, weightStep.GetProperty("minimum").GetDecimal());
+    }
+
+    // The browser's zod schema gets the email rule from here.
+    [Fact]
+    public async Task RegisterEmail_PublishesTheEmailAddressRule()
+    {
+        using var document = await GetDocumentAsync();
+
+        var email = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("RegisterRequest").GetProperty("properties").GetProperty("email");
+        Assert.Equal(EmailAddressTransformer.Pattern, email.GetProperty("pattern").GetString());
+    }
+
+    // The pattern must accept and refuse exactly what the attribute does, or the form and the API disagree.
+    [Theory]
+    [InlineData("someone@example.com")]
+    [InlineData("a@b")]
+    [InlineData(" spaced@example.com ")]
+    [InlineData("not-an-email")]
+    [InlineData("@example.com")]
+    [InlineData("someone@")]
+    [InlineData("two@at@example.com")]
+    [InlineData("line\n@example.com")]
+    [InlineData("")]
+    public void EmailAddressPattern_AgreesWithTheAttribute(string candidate)
+    {
+        Assert.Equal(new EmailAddressAttribute().IsValid(candidate),
+            Regex.IsMatch(candidate, EmailAddressTransformer.Pattern));
     }
 
     // The app's "used in routines" message reads this shape.

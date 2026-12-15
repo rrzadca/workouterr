@@ -29,6 +29,9 @@ public enum AuthAction
 {
     Login,
 
-    /// <summary>Registration, which redeems an invite.</summary>
+    /// <summary>Registration, with an invite or (open registration) without one.</summary>
     Register,
+
+    /// <summary>Asking for the verification email again. Every one counts, as each can send an email.</summary>
+    ResendVerification,
 }

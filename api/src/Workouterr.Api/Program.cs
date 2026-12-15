@@ -46,7 +46,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddOpenApi(options => options
     .AddDocumentTransformer<MiddlewareResponsesTransformer>()
     .AddSchemaTransformer<DecimalPlacesTransformer>()
-    .AddSchemaTransformer<EachInRangeTransformer>());
+    .AddSchemaTransformer<EachInRangeTransformer>()
+    .AddSchemaTransformer<EmailAddressTransformer>());
 builder.Services.AddProblemDetails();
 // Exception handlers run in the order they're added, until one handles the exception.
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
