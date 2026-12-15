@@ -177,9 +177,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   deletes invites past their expiry.
 - Open registration and email verification (`Features/Registration/OpenRegistrationService`): with `RequireInvite` off,
   `Register` without a token answers 202 with no body whatever the address: a new one gets an unverified account
-  (English for now) and the `VERIFY_EMAIL` email; a verified account's address gets `REGISTRATION_ATTEMPT` (the account
-  is untouched, the password hashed anyway for the timing); an unverified account is deleted and registered again in
-  one transaction, so whoever reads the inbox sets the password. A malformed address is a 400 on `Email` (before
+  (in the request's `language`, English when left out) and the `VERIFY_EMAIL` email; a verified account's address
+  gets `REGISTRATION_ATTEMPT` (the account is untouched, the password hashed anyway for the timing); an unverified
+  account is deleted and registered again in one transaction, so whoever reads the inbox sets the password. A malformed address is a 400 on `Email` (before
   anything is looked up: `[EmailAddress]` on `RegisterRequest`, published as a `pattern` by `EmailAddressTransformer`).
   The answer's timing still differs between a verified address and a new one (`project-scope.md`, a known
   trade-off). Every attempt counts towards the limit (`AuthAction.Register`, no `SucceededAsync`), as each
@@ -231,6 +231,13 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `ExpiredInvitesJob` (`expired-invites`), `UnverifiedAccountsJob` (`unverified-accounts`).
   Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
   tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
+- Language (`Features/Users/Language`, `en` / `pl` on the wire): the account's, set at creation (the CLI's
+  `--language`, the invite's, or for open registration `RegisterRequest.language`, the browser's, English when left
+  out) and changed through `PATCH /api/settings` (`SettingsResponse.language`). Every email and the Strava description
+  use it; the starter exercises stay in the language they were copied in.
+- OpenAPI enums: `NonNullEnumsTransformer` takes `null` out of the enums in the document's components, which the
+  generator adds as soon as one property somewhere is nullable; a nullable property says so itself (`oneOf` with
+  `null`).
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

@@ -418,7 +418,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Accounts (password reset, change password, change email).
   Design: `docs/design/screens/SettingsScreen.jsx` (email and password cards).
   Done when: API tests cover each flow, including logouts through the security stamp.
-- [ ] **43. Polish.** Transloco `pl`, language setting (browser default at registration), number and date formatting,
+- [x] **43. Polish.** Transloco `pl`, language setting (browser default at registration), number and date formatting,
   number input accepting `,` and `.`, Polish emails.
   Scope: Accounts → Language setting; Non-functional requirements → Multilanguage.
   Done when: the whole app and every email work in Polish, and `1,25` is accepted as 1.25 kg.

@@ -1,7 +1,8 @@
 // How the app writes numbers and durations. Weights and steps are exact to 2 decimals (the API's limit), so a
-// number never shows more than 2; the language picks the separator (2.5 in English, 2,5 in Polish).
+// number never shows more than 2; the language picks the separator (2.5 in English, 2,5 in Polish). No thousands
+// separator: a stepper reads its own text back, and `1,000` (English for 1000 kg, the limit) would read as a decimal.
 export function formatDecimal(value: number, language: string) {
-  return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(language, { maximumFractionDigits: 2, useGrouping: false }).format(value);
 }
 
 // `45 s` below a minute, `1:30` from a minute up (project scope, Routines → Limits).

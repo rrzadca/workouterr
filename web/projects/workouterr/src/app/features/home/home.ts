@@ -7,6 +7,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../shared/utils/plural';
 import { LiveSession } from '../session/live-session';
@@ -31,6 +32,7 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 })
 export class Home {
   private readonly router = inject(Router);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
   private readonly dialog = inject(RadDialog);
@@ -50,7 +52,7 @@ export class Home {
     if (!session) {
       return null;
     }
-    const startedAt = new Intl.DateTimeFormat(this.transloco.getActiveLang(), { timeStyle: 'short' }).format(
+    const startedAt = new Intl.DateTimeFormat(this.languages.language(), { timeStyle: 'short' }).format(
       new Date(session.startedAt),
     );
     return {
@@ -79,7 +81,7 @@ export class Home {
   // "3 exercises", in the language's plural form.
   protected entryCount(routine: RoutineResponse) {
     const count = routine.entries.length;
-    return this.transloco.translate(pluralKey('routines.exerciseCount', count, this.transloco.getActiveLang()), {
+    return this.transloco.translate(pluralKey('routines.exerciseCount', count, this.languages.language()), {
       count,
     });
   }

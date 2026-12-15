@@ -56,6 +56,10 @@ public static class SettingsEndpoints
         {
             user.RestTimerSound = restTimerSound;
         }
+        if (request.Language is { } language)
+        {
+            user.Language = language;
+        }
 
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
@@ -72,11 +76,19 @@ public record UpdateSettingsRequest(
     // An empty string removes the display name.
     [property: MaxLength(User.DisplayNameMaxLength)] string? DisplayName = null,
     Theme? Theme = null,
-    bool? RestTimerSound = null);
+    bool? RestTimerSound = null,
+    // The app's text and the emails; the starter exercises stay in the language they were copied in.
+    Language? Language = null);
 
+/// <param name="Language">The account's language: the app's text and the emails.</param>
 /// <param name="PendingEmail">The address an email change waits to confirm (Settings' email card), or null.</param>
-public record SettingsResponse(string? DisplayName, Theme? Theme, bool RestTimerSound, string? PendingEmail = null)
+public record SettingsResponse(
+    string? DisplayName,
+    Theme? Theme,
+    bool RestTimerSound,
+    Language Language,
+    string? PendingEmail = null)
 {
     public static SettingsResponse From(User user) =>
-        new(user.DisplayName, user.Theme, user.RestTimerSound, user.PendingEmail);
+        new(user.DisplayName, user.Theme, user.RestTimerSound, user.Language, user.PendingEmail);
 }

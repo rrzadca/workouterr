@@ -10,6 +10,7 @@ import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { isStatus, requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
+import { LanguageService } from '../../core/i18n/language';
 import { AuthService } from '../../core/auth/auth';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 
@@ -49,6 +50,7 @@ type RegisterView =
 })
 export class Register {
   private readonly auth = inject(AuthService);
+  private readonly languages = inject(LanguageService);
   private readonly router = inject(Router);
 
   private readonly inviteToken = inject(ActivatedRoute).snapshot.queryParamMap.get('invite');
@@ -124,7 +126,8 @@ export class Register {
   // Runs only when the form is valid. A returned error goes on the form, where `registerErrorKey` shows it.
   private async register() {
     try {
-      await this.auth.register(this.registration());
+      // The language on screen, for a registration without an invite; an invite's own language wins.
+      await this.auth.register({ ...this.registration(), language: this.languages.language() });
     } catch (error) {
       if (isStatus(error, HttpStatusCode.NotFound)) {
         this.inviteGoneOnSubmit.set(true);

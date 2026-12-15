@@ -144,6 +144,8 @@ describe('Register', () => {
       password: 'correct-horse-battery',
       displayName: 'Ola',
       inviteToken,
+      // The language on screen (jsdom's browser speaks English), for a registration without an invite.
+      language: 'en',
     });
     request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'invited@example.com' });
     await settle();

@@ -3568,6 +3568,12 @@
           }
         }
       },
+      "Language": {
+        "enum": [
+          "en",
+          "pl"
+        ]
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -3710,8 +3716,7 @@
         "enum": [
           "KEEP",
           "INCREASE",
-          "DECREASE",
-          null
+          "DECREASE"
         ]
       },
       "RegisterRequest": {
@@ -3743,6 +3748,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "language": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Language"
+              }
             ]
           }
         }
@@ -4454,7 +4469,8 @@
         "required": [
           "displayName",
           "theme",
-          "restTimerSound"
+          "restTimerSound",
+          "language"
         ],
         "type": "object",
         "properties": {
@@ -4476,6 +4492,9 @@
           },
           "restTimerSound": {
             "type": "boolean"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
           },
           "pendingEmail": {
             "type": [
@@ -4688,8 +4707,7 @@
       "Theme": {
         "enum": [
           "light",
-          "dark",
-          null
+          "dark"
         ]
       },
       "TrackedMetrics": {
@@ -4723,6 +4741,16 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "language": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Language"
+              }
             ]
           }
         }

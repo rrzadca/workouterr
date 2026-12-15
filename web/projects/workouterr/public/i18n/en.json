@@ -293,6 +293,11 @@
     "displayNameTooLong": "Use at most {{max}} characters.",
     "save": "Save",
     "preferences": "Preferences",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "pl": "Polski"
+    },
     "weightUnit": "Weight unit",
     "weightUnitValue": "kg · 2 decimal places",
     "restTimerSound": "Sound when rest ends",

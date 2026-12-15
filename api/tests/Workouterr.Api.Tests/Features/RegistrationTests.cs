@@ -45,8 +45,10 @@ public partial class RegistrationTests(ApiFactory factory)
             $"/api/auth/invites/{token}", TestContext.Current.CancellationToken);
         Assert.Equal(email, invite!.Email);
 
+        // An English browser: the invite's language wins.
         using var registration = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(email, NewPassword, "  Ola  ", token), TestContext.Current.CancellationToken);
+            new RegisterRequest(email, NewPassword, "  Ola  ", token, Language.English),
+            TestContext.Current.CancellationToken);
 
         // Logged in straight away, on the same client.
         Assert.Equal(HttpStatusCode.OK, registration.StatusCode);

@@ -24,6 +24,7 @@ import {
   MuscleGroup,
   TrackedMetrics,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../shared/utils/format';
@@ -105,6 +106,7 @@ export class ExerciseEditorDialog {
   private readonly exerciseApi = inject(ExerciseApi);
   private readonly stravaExerciseTypes = inject(StravaExerciseTypes);
   private readonly toast = inject(RadToast);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly exercise = inject<ExerciseEditorDialogData>(RAD_DIALOG_DATA).exercise;
@@ -169,7 +171,7 @@ export class ExerciseEditorDialog {
   );
   // The weight step's limits as the language writes them (0.01 or 0,01).
   protected readonly weightStepLimits = computed(() => {
-    const language = this.transloco.getActiveLang();
+    const language = this.languages.language();
     return {
       min: formatDecimal(exerciseRequestWeightStepMin, language),
       max: formatDecimal(exerciseRequestWeightStepMax, language),

@@ -11,6 +11,7 @@ import {
   ListRoutinesResponse,
   type RoutineResponse,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../shared/utils/plural';
 import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
@@ -27,6 +28,7 @@ type RoutineView = 'active' | 'archived';
 })
 export class Routines {
   private readonly dialog = inject(RadDialog);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly views: readonly RoutineView[] = ['active', 'archived'];
@@ -75,7 +77,7 @@ export class Routines {
   // "3 exercises", in the language's plural form.
   protected entryCount(routine: RoutineResponse) {
     const count = routine.entries.length;
-    return this.transloco.translate(pluralKey('routines.exerciseCount', count, this.transloco.getActiveLang()), {
+    return this.transloco.translate(pluralKey('routines.exerciseCount', count, this.languages.language()), {
       count,
     });
   }

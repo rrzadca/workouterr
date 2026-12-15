@@ -12,6 +12,7 @@ import {
   type ExerciseResponse,
   type SessionExerciseResponse,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { formatSeconds, parseSeconds } from '../../shared/utils/format';
 import { RepLadderEditor } from '../routines/rep-ladder-editor';
@@ -64,6 +65,7 @@ export class FinishSessionDialog {
   private readonly dialogRef = inject<RadDialogRef<boolean>>(RadDialogRef);
   private readonly liveSession = inject(LiveSession);
   private readonly routineApi = inject(RoutineApi);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly data = inject<FinishSessionDialogData>(RAD_DIALOG_DATA);
@@ -84,7 +86,7 @@ export class FinishSessionDialog {
   protected readonly earliest = this.session ? toDateTimeLocal(this.session.startedAt) : '';
   protected readonly latest = toDateTimeLocal(new Date().toISOString());
   protected readonly forgottenAt = this.data.forgottenSince
-    ? new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+    ? new Intl.DateTimeFormat(this.languages.language(), { dateStyle: 'medium', timeStyle: 'short' }).format(
         new Date(this.data.forgottenSince),
       )
     : null;

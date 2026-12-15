@@ -49,6 +49,34 @@
           </rad-card-header>
           <div class="flex flex-col gap-3">
             <div class="flex min-h-10 items-center gap-3">
+              <span id="language-label" class="flex-1 text-text-default">{{ t('settings.language') }}</span>
+              <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). Each language is named in itself. -->
+              <rad-form-input-radio-group
+                size="lg"
+                orientation="horizontal"
+                ariaLabelledby="language-label"
+                [(value)]="language"
+                (valueChange)="saveLanguage($event)"
+              >
+                @for (option of languageOptions; track option) {
+                  <rad-form-input-radio [value]="option" [attr.lang]="option">
+                    {{ t('settings.languages.' + option) }}
+                  </rad-form-input-radio>
+                }
+              </rad-form-input-radio-group>
+            </div>
+
+            @if (languageErrorKey(); as languageError) {
+              <p
+                role="alert"
+                class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+              >
+                <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+                {{ t(languageError) }}
+              </p>
+            }
+
+            <div class="flex min-h-10 items-center gap-3">
               <span class="flex-1 text-text-default">{{ t('settings.weightUnit') }}</span>
               <span class="font-mono text-label font-medium text-text-muted">{{ t('settings.weightUnitValue') }}</span>
             </div>

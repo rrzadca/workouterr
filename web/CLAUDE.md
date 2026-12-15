@@ -68,8 +68,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Class members in this order: injected services (`inject(...)`), plain fields, signals (`signal`, `computed`,
   resources), constructor, methods. A field initializer can only read fields declared above it, so injections go
   first.
-- UI text lives in `projects/workouterr/public/i18n/<lang>.json` (Transloco, loaded over HTTP before the first
-  render); templates use `*transloco="let t"`, specs provide the same JSON through `TranslocoTestingModule`.
+- UI text lives in `projects/workouterr/public/i18n/<lang>.json` (`en`, `pl`: Transloco, loaded over HTTP before the
+  first render); templates use `*transloco="let t"`, specs provide the same JSON through `TranslocoTestingModule`.
+  `translations.spec.ts` (`core/i18n/`) checks every file against English (same keys, same placeholders, every plural
+  form the language's `Intl.PluralRules` picks) and that a file exists for each language of the contract's `Language`.
+- Language (`core/i18n/language.ts`): `LanguageService.language()` is the language on screen, a signal: the account's
+  once its settings arrive (`AccountSettingsService`), else this device's copy (`localStorage['workouterr.language']`),
+  else the browser's first language the app has, else English. `use()` loads the language's text first, then switches
+  Transloco and `<html lang>` and keeps the copy (the latest call wins). Code that formats numbers and dates
+  (`Intl`, `formatDecimal`, `formatDaysAgo`) reads `language()`, never Transloco's `getActiveLang()`, so a `computed`
+  follows a switch. Settings' language choice switches the page at once and saves it on the account (turning both
+  back when either fails); a registration sends the language on screen (the API uses it only without an invite).
+  Specs that reach `AccountSettingsService` also import `TranslocoTestingModule`, for `LanguageService`.
 - UI components: generic ones (buttons, inputs, dialogs, …) come from radinf-ui, one entry point per family
   (`@rrzadca/radinf-ui/button`); a missing feature becomes an issue in `rrzadca/radinf-ui`, not a local copy.
   Workout-specific components (rest timer, set steppers) live in the app, beside the screens that use them, built
@@ -114,7 +124,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
   step) is checked with the request field's zod schema through a string schema (`sentAs` in
   `shared/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
-  `shared/utils/format.ts` writes and reads decimals and durations; `core/api/request-error.ts` turns a failed
+  `shared/utils/format.ts` writes and reads decimals and durations (written in the language's format without a
+  thousands separator, read with a point or a comma); `core/api/request-error.ts` turns a failed
   request into the `unreachable` / `serverError` message every page shows. The editor disables the tracked metrics
   of an exercise the API marks `isUsed`, with a hint saying why. Its Strava exercise field opens
   `StravaExercisePickerDialog` (search over the labels and family names, grouped by family); the list comes from

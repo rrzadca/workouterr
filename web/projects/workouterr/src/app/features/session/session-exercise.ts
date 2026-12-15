@@ -11,6 +11,7 @@ import {
   type SessionExerciseResponse,
   type SessionStartEntryResponse,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { formatDaysAgo } from '../../shared/utils/format';
 import { LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
@@ -57,6 +58,7 @@ import { SetLine } from './set-line';
 export class SessionExercise {
   private readonly liveSession = inject(LiveSession);
   private readonly restTimer = inject(RestTimer);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   readonly exercise = input.required<SessionExerciseResponse>();
@@ -96,7 +98,7 @@ export class SessionExercise {
   protected readonly valueFormat = computed<ValueFormat>(() => ({
     metrics: this.details().metrics,
     perSide: this.details().perSide,
-    language: this.transloco.getActiveLang(),
+    language: this.languages.language(),
     translate: (key, params) => this.transloco.translate(key, params),
   }));
   // Null until every tracked metric of the target has a value.
@@ -111,7 +113,7 @@ export class SessionExercise {
       return null;
     }
     return {
-      ago: formatDaysAgo(previous.startedAt, previous.timeZone, new Date(), this.transloco.getActiveLang()),
+      ago: formatDaysAgo(previous.startedAt, previous.timeZone, new Date(), this.languages.language()),
       routineName: previous.isFromThisEntry ? null : previous.routineName,
       sets: formatLoggedSets(previous.sets, this.valueFormat()),
       note: previous.note,

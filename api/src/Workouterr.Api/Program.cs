@@ -46,6 +46,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddOpenApi(options => options
     .AddDocumentTransformer<MiddlewareResponsesTransformer>()
+    .AddDocumentTransformer<NonNullEnumsTransformer>()
     .AddSchemaTransformer<DecimalPlacesTransformer>()
     .AddSchemaTransformer<EachInRangeTransformer>()
     .AddSchemaTransformer<EmailAddressTransformer>());

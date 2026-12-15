@@ -7,7 +7,7 @@
       [step]="weightStep()"
       [min]="weightLimits().min"
       [max]="weightLimits().max"
-      [format]="formatWeight"
+      [format]="formatWeight()"
       [parse]="parseWeight"
       (valueChange)="change({ weight: $event })"
     />
