@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -17,7 +18,8 @@ public static class AuthEndpoints
             .WithName("Login")
             .WithMetadata(new ReplacesCurrentLogin())
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         // Anonymous, so logging out twice (or with an expired login) still succeeds.
         auth.MapPost("/logout", Logout)
@@ -31,9 +33,19 @@ public static class AuthEndpoints
     }
 
     private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> Login(
-        LoginRequest request, UserManager<User> userManager, SignInManager<User> signInManager,
-        IPasswordHasher<User> passwordHasher)
+        LoginRequest request, HttpContext httpContext, UserManager<User> userManager,
+        SignInManager<User> signInManager, IPasswordHasher<User> passwordHasher, AuthRateLimiter rateLimiter,
+        CancellationToken cancellationToken)
     {
+        // Before the password is checked: a blocked attempt answers 429 even with the right password, so guessing on
+        // learns nothing.
+        var start = await rateLimiter.StartAsync(AuthAction.Login, userManager.NormalizeEmail(request.Email),
+            httpContext.Connection.RemoteIpAddress, cancellationToken);
+        if (start.Attempt is not { } attempt)
+        {
+            return TooManyAttempts(httpContext, start.RetryAfter!.Value);
+        }
+
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user is null)
         {
@@ -44,12 +56,13 @@ public static class AuthEndpoints
 
         // Password first, so every login hashes once: PasswordSignInAsync checks the sign-in rules (RequireConfirmedEmail)
         // before the password, and an unverified email would answer faster. No lockout: it locks per account, which
-        // would show the email is registered.
+        // would show the email is registered; AuthRateLimiter covers it.
         if (!await userManager.CheckPasswordAsync(user, request.Password) || !await signInManager.CanSignInAsync(user))
         {
             return InvalidLogin();
         }
 
+        await rateLimiter.SucceededAsync(attempt, cancellationToken);
         await signInManager.SignInAsync(user, isPersistent: true);
         return TypedResults.Ok(CurrentUserResponse.From(user));
     }
@@ -68,6 +81,14 @@ public static class AuthEndpoints
         return user is null
             ? TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized)
             : TypedResults.Ok(CurrentUserResponse.From(user));
+    }
+
+    // Retry-After in whole seconds, rounded up, so a retry at that time gets through.
+    private static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        httpContext.Response.Headers.RetryAfter =
+            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        return TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed attempts");
     }
 
     // One response for every failure, so it never reveals whether the email is registered.

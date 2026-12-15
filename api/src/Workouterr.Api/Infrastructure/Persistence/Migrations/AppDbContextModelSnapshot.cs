@@ -185,6 +185,46 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Auth.AuthAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("AttemptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attempted_at");
+
+                    b.Property<byte[]>("EmailHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("email_hash");
+
+                    b.Property<byte[]>("NetworkHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("network_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_auth_attempts");
+
+                    b.HasIndex("Action", "EmailHash", "AttemptedAt")
+                        .HasDatabaseName("ix_auth_attempts_action_email_hash_attempted_at");
+
+                    b.HasIndex("Action", "NetworkHash", "AttemptedAt")
+                        .HasDatabaseName("ix_auth_attempts_action_network_hash_attempted_at");
+
+                    b.ToTable("auth_attempts", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Auth.Login", b =>
                 {
                     b.Property<Guid>("Id")

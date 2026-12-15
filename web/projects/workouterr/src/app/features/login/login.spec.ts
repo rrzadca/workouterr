@@ -147,6 +147,17 @@ describe('Login', () => {
     expect(await loginAnswering((login) => login.error(new ProgressEvent('error')))).toContain('Check your connection');
   });
 
+  it('asks to wait after too many failed attempts', async () => {
+    expect(
+      await loginAnswering((login) =>
+        login.flush(
+          { title: 'Too many failed attempts' },
+          { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '840' } },
+        ),
+      ),
+    ).toContain('Too many failed attempts. Wait a few minutes and try again.');
+  });
+
   it('blames the server, not the connection, when the API answers with an error', async () => {
     expect(
       await loginAnswering((login) => login.flush(null, { status: 503, statusText: 'Service Unavailable' })),

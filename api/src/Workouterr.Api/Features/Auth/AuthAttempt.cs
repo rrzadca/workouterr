@@ -1,0 +1,31 @@
+namespace Workouterr.Api.Features.Auth;
+
+/// <summary>
+/// One attempt at a rate-limited auth action (<see cref="AuthRateLimiter"/>). Stored when the attempt starts and
+/// removed unless it fails, so the rows left are the failed attempts.
+/// </summary>
+public class AuthAttempt
+{
+    // SHA-256 of the email or the client's address: the table never lists who tried what in plain text.
+    public const int KeyHashLength = 32;
+
+    public Guid Id { get; set; }
+
+    public AuthAction Action { get; set; }
+
+    /// <summary>SHA-256 of the normalized email the attempt was for, registered or not.</summary>
+    public required byte[] EmailHash { get; set; }
+
+    /// <summary>SHA-256 of the client's address (an IPv6 address by its /64 network), or null when the request had
+    /// none.</summary>
+    public byte[]? NetworkHash { get; set; }
+
+    public DateTimeOffset AttemptedAt { get; set; }
+}
+
+/// <summary>The rate-limited auth actions; each counts its own attempts. Registration, password reset and invite
+/// redemption join as they arrive.</summary>
+public enum AuthAction
+{
+    Login,
+}
