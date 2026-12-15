@@ -6,7 +6,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (endpoints, requests and responses, entity, services): `Auth`, `Email`, `Exercises`, `Health`, `Routines`, `Sessions`,
   `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
-  `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files) and `Cli` (command mode). A new
+  `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
+  (scheduled jobs). A new
   feature gets its own folder under `Features/`; namespaces follow the folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
   `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
@@ -157,11 +158,18 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
   `NetworkLimit`, `Window`). Past either limit the attempt's row is removed and the endpoint answers 429 Problem
-  Details with `Retry-After`; `SucceededAsync` removes the email's rows. The rows left are the failures (old ones
-  stay until the cleanup job). An endpoint starts the attempt before checking anything, so a blocked attempt never
+  Details with `Retry-After`; `SucceededAsync` removes the email's rows. The rows left are the failures (`OldAuthAttemptsJob`
+  deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked attempt never
   learns whether the password was right. The client's address comes from `X-Forwarded-For` (`UseForwardedHeaders`,
   first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send that header, each test
   its own address.
+- Scheduled jobs (`Infrastructure/Jobs/`): a job is a class implementing `IScheduledJob` (`RunAsync` deletes what is
+  past its time as of the `TimeProvider`'s now and answers the row count; idempotent), registered by its feature with
+  `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)
+  runs every job when the API starts and then daily (`PeriodicTimer`), each in its own scope; a failing job is logged
+  and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`).
+  Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
+  tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
@@ -185,6 +193,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   email is taken or the password breaks the rules.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
+- `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
+  `old-auth-attempts`); prints how many rows it deleted.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

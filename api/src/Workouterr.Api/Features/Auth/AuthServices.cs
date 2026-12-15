@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Jobs;
 using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Features.Auth;
@@ -55,6 +56,8 @@ public static class AuthServices
         services.AddScoped<LoginCookieEvents>();
         services.AddSingleton<LoginStore>();
         services.AddScoped<AuthRateLimiter>();
+        services.AddScheduledJob<ExpiredLoginsJob>(ExpiredLoginsJob.Name);
+        services.AddScheduledJob<OldAuthAttemptsJob>(OldAuthAttemptsJob.Name);
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
             .Configure<LoginStore>((options, loginStore) => options.SessionStore = loginStore);
         services.TryAddSingleton(TimeProvider.System);
