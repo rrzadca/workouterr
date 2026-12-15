@@ -62,7 +62,7 @@ export class Login {
 }
 
 // The form's own errors, each a key under `login.` in the translations.
-type LoginErrorKind = 'invalidCredentials' | 'unreachable' | 'serverError';
+type LoginErrorKind = 'invalidCredentials' | 'tooManyAttempts' | 'unreachable' | 'serverError';
 
 // What a failed login shows on the form. A 426 shows nothing: the "new version" dialog already covers the page. A
 // response that isn't an HttpErrorResponse failed the contract's schema, a bug like a 403 or 415 from the CSRF guard:
@@ -77,6 +77,10 @@ function loginErrorKind(error: unknown): LoginErrorKind | null {
       return 'unreachable';
     case HttpStatusCode.Unauthorized:
       return 'invalidCredentials';
+    // Too many failed attempts for this email or from this network: the API answers 429 until some leave its window,
+    // even to the right password.
+    case HttpStatusCode.TooManyRequests:
+      return 'tooManyAttempts';
     case HttpStatusCode.UpgradeRequired:
       return null;
     default:

@@ -450,6 +450,12 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - Login, registration, password reset and invite redemption are rate limited (failed attempts per email and per
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered
+    - Limits: 5 failed attempts per email and 20 per client network (the IPv4 address, or the IPv6 /64) in a
+      sliding 15-minute window, each action counted on its own. Past either, the action answers `429` with
+      `Retry-After`, even to the right password. A success clears the email's failures, not the network's. Unknown
+      emails are counted like registered ones. Emails and addresses are stored as SHA-256 hashes
+    - Known trade-off: someone failing on purpose can block an email for 15 minutes; accepted for a private beta,
+      reviewed with the other limits in production hardening
 - Weight values are never handled as floating point (PostgreSQL `numeric`, C# `decimal`, exact handling in
   TypeScript). A TypeScript rule that only compares weights may keep them as plain numbers: two-decimal values keep
   their order and equality as doubles. Any rule that computes with weights uses exact decimals

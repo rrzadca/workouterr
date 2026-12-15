@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Workouterr.Api.Features.Users;
@@ -53,10 +54,22 @@ public static class AuthServices
             });
         services.AddScoped<LoginCookieEvents>();
         services.AddSingleton<LoginStore>();
+        services.AddScoped<AuthRateLimiter>();
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
             .Configure<LoginStore>((options, loginStore) => options.SessionStore = loginStore);
         services.TryAddSingleton(TimeProvider.System);
         services.AddAuthorization();
+
+        // The client's address for AuthRateLimiter comes from X-Forwarded-For: the API sees Caddy's address. Caddy is
+        // the only way in (the API publishes no port), sets the header itself and drops a client's own; its address on
+        // the Compose network isn't known in advance, so no proxy is listed. ForwardLimit stays 1: only the last entry,
+        // the one Caddy added, is read.
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
 
         return services;
     }

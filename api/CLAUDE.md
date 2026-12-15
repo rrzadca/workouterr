@@ -153,6 +153,15 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   redacted message, without the original (an SMTP refusal can quote the address, and a logged exception writes out
   its inner ones). API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own address, and read
   the emails back with `MessagesToAsync`; Mailpit refuses `Mailpit.RefusedAddress` (it accepts example.com only).
+- Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
+  the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
+  network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
+  `NetworkLimit`, `Window`). Past either limit the attempt's row is removed and the endpoint answers 429 Problem
+  Details with `Retry-After`; `SucceededAsync` removes the email's rows. The rows left are the failures (old ones
+  stay until the cleanup job). An endpoint starts the attempt before checking anything, so a blocked attempt never
+  learns whether the password was right. The client's address comes from `X-Forwarded-For` (`UseForwardedHeaders`,
+  first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send that header, each test
+  its own address.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client

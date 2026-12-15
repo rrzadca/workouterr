@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Login> Logins => Set<Login>();
 
+    public DbSet<AuthAttempt> AuthAttempts => Set<AuthAttempt>();
+
     public DbSet<Exercise> Exercises => Set<Exercise>();
 
     public DbSet<Routine> Routines => Set<Routine>();
@@ -178,6 +180,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             setEntity.Property(set => set.Id).ValueGeneratedNever();
             setEntity.Property(set => set.Weight).HasPrecision(ExerciseSet.WeightPrecision, ExerciseSet.WeightScale);
+        });
+
+        builder.Entity<AuthAttempt>(attemptEntity =>
+        {
+            attemptEntity.Property(attempt => attempt.Action).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            attemptEntity.Property(attempt => attempt.EmailHash).HasMaxLength(AuthAttempt.KeyHashLength);
+            attemptEntity.Property(attempt => attempt.NetworkHash).HasMaxLength(AuthAttempt.KeyHashLength);
+            // AuthRateLimiter's counts: one key's attempts in the window.
+            attemptEntity.HasIndex(attempt => new { attempt.Action, attempt.EmailHash, attempt.AttemptedAt });
+            attemptEntity.HasIndex(attempt => new { attempt.Action, attempt.NetworkHash, attempt.AttemptedAt });
         });
 
         builder.Entity<StravaConnection>(connectionEntity =>

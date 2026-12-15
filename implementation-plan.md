@@ -389,7 +389,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 
 ## Milestone 1b — Private beta
 
-- [ ] **37. Email.** Mailpit in `compose.dev.yaml`; `IEmailSender` with MailKit over SMTP; translated templates; Brevo
+- [x] **37. Email.** Mailpit in `compose.dev.yaml`; `IEmailSender` with MailKit over SMTP; translated templates; Brevo
   account with tracking off; SPF, DKIM and DMARC records in the OVH DNS zone.
   Scope: Tech stack and hosting → Transactional email.
   Done when: an API test reads a sent email from Mailpit, and a real email from production lands in the inbox.

@@ -68,6 +68,8 @@ if (CommandLineInterface.IsCommand(args))
     return await CommandLineInterface.InvokeAsync(application.Services, args);
 }
 
+// First, so everything after it sees the client's address, not Caddy's (see AddAuth).
+application.UseForwardedHeaders();
 application.UseExceptionHandler();
 application.UseStatusCodePages();
 // Both answer before authentication, so a rejected request never touches the login store.
