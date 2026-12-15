@@ -53,8 +53,15 @@ public class Mailpit : IAsyncDisposable
         // Mailpit lists the newest first.
         foreach (var summary in search!.Messages.AsEnumerable().Reverse())
         {
-            messages.Add((await Api.GetFromJsonAsync<MailpitMessage>(
-                $"api/v1/message/{summary.Id}", TestContext.Current.CancellationToken))!);
+            var message = (await Api.GetFromJsonAsync<MailpitMessage>(
+                $"api/v1/message/{summary.Id}", TestContext.Current.CancellationToken))!;
+            // Mailpit's to: search matches part of an address (invited@ finds open-invited@ too), so only an exact
+            // recipient counts.
+            if (message.To.Any(recipient =>
+                    string.Equals(recipient.Address, address, StringComparison.OrdinalIgnoreCase)))
+            {
+                messages.Add(message);
+            }
         }
         return messages;
     }
