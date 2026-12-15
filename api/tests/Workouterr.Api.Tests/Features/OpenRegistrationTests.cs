@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Cli;
 using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Tests.Features;
@@ -118,6 +119,28 @@ public partial class OpenRegistrationTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, withSquatterPassword.StatusCode);
         using var withNewPassword = await LogInAsync(browser, email, NewPassword);
         Assert.Equal(HttpStatusCode.OK, withNewPassword.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_WithAnInvite_StillRegistersAVerifiedUser_AndLogsThemIn()
+    {
+        const string email = "open-invited@example.com";
+        await using var application = OpenRegistration();
+        Assert.Equal(0, await CommandLineInterface.InvokeAsync(application.Services, ["invite", "create", email]));
+        var inviteToken = InviteLink().Match(Assert.Single(await factory.Mailpit.MessagesToAsync(email)).Body)
+            .Groups["token"].Value;
+        using var browser = ClientFrom(application, "203.0.113.10");
+
+        using var registration = await browser.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest(email, NewPassword, InviteToken: inviteToken), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, registration.StatusCode);
+        using var me = await browser.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+        using var scope = application.Services.CreateScope();
+        var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync(
+            candidate => candidate.Email == email, TestContext.Current.CancellationToken);
+        Assert.True(user.EmailConfirmed);
     }
 
     [Fact]
@@ -308,6 +331,9 @@ public partial class OpenRegistrationTests(ApiFactory factory)
         Assert.StartsWith($"{ApiFactory.AppOrigin}/verify-email?", link.Value);
         return (Guid.Parse(link.Groups["user"].Value), link.Groups["token"].Value);
     }
+
+    [GeneratedRegex(@"https?://\S+/register\?invite=(?<token>[A-Za-z0-9_-]+)")]
+    private static partial Regex InviteLink();
 
     [GeneratedRegex(@"https?://\S+/verify-email\?user=(?<user>[0-9a-f-]+)&token=(?<token>[A-Za-z0-9_-]+)")]
     private static partial Regex VerificationLink();

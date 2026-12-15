@@ -32,6 +32,10 @@ Public product, free to use. Anyone can register.
   - Registration and resending the link answer before their email is sent (the API sends it in the background), so
     not even the time an answer takes shows whether an email is registered; every attempt counts towards the rate
     limit, as each can send an email
+    - Known trade-off: the rest of the answer isn't timed to match. Registering an address with a verified account
+      only hashes the password, while a new or unverified one also stores the account and its starter exercises, so
+      it answers a few database round trips later. Accepted for now, reviewed with the other limits in production
+      hardening
 - **Invites** (private beta, until public launch):
   - Only the owner creates invites, with the CLI script (`invite create <email>`); no admin UI in V1
   - An invite is a single-use token tied to one email address, sent in a translated email (the invitee's

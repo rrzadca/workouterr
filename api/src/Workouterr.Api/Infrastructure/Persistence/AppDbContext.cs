@@ -39,6 +39,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
 
+    // Longer than the other enums: AuthAction.ResendVerification is 18 characters.
+    private const int AuthActionNameMaxLength = 32;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -191,8 +194,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<AuthAttempt>(attemptEntity =>
         {
-            // Longer than the other enums: "ResendVerification" is 18.
-            attemptEntity.Property(attempt => attempt.Action).HasConversion<string>().HasMaxLength(32);
+            attemptEntity.Property(attempt => attempt.Action).HasConversion<string>()
+                .HasMaxLength(AuthActionNameMaxLength);
             attemptEntity.Property(attempt => attempt.EmailHash).HasMaxLength(AuthAttempt.KeyHashLength);
             attemptEntity.Property(attempt => attempt.NetworkHash).HasMaxLength(AuthAttempt.KeyHashLength);
             // AuthRateLimiter's counts: one key's attempts in the window.

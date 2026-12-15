@@ -36,4 +36,8 @@ public class EmailOptions
     /// domain, or the local one in development and tests. No trailing slash.</summary>
     [Required, Url]
     public string AppUrl { get; set; } = "";
+
+    /// <summary>A link into the app for an email: <paramref name="pathAndQuery"/> (no leading slash) on
+    /// <see cref="AppUrl"/>.</summary>
+    public string AppLink(string pathAndQuery) => $"{AppUrl.TrimEnd('/')}/{pathAndQuery}";
 }

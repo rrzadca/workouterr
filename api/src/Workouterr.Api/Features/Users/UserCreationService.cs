@@ -17,6 +17,12 @@ public class UserCreationService(
     // Identity's unique index on the user name, which is the email.
     private const string UserNameIndex = "UserNameIndex";
 
+    /// <summary>Whether <see cref="CreateAsync"/> failed because the address already has an account, taken earlier or
+    /// at the same moment.</summary>
+    public static bool IsAddressTaken(IdentityResult result) =>
+        result.Errors.Any(error => error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+            or nameof(IdentityErrorDescriber.DuplicateUserName));
+
     /// <param name="displayName">Already trimmed; null for none.</param>
     /// <param name="emailConfirmed">Whether the address is already proven: true for the owner's CLI and an invite,
     /// false for open registration, which sends a verification link.</param>

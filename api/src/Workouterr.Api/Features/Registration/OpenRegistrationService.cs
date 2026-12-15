@@ -11,9 +11,13 @@ namespace Workouterr.Api.Features.Registration;
 
 /// <summary>
 /// Registration without an invite and the email verification it needs. Nothing here answers differently for a
-/// registered address: every email goes through the <see cref="EmailQueue"/>, after the response, so even the time an
-/// answer takes doesn't show whether one was sent.
+/// registered address, and every email goes through the <see cref="EmailQueue"/>, after the response, so the time an
+/// email takes to send doesn't show whether one was sent.
 /// </summary>
+/// <remarks>
+/// Known trade-off (project-scope.md, Accounts): registering a verified account's address still answers sooner than
+/// a new or unverified one, which also stores an account and its starter exercises before answering.
+/// </remarks>
 public partial class OpenRegistrationService(
     AppDbContext database,
     UserManager<User> userManager,
@@ -36,10 +40,10 @@ public partial class OpenRegistrationService(
         var existing = await userManager.FindByEmailAsync(email);
         if (existing is { EmailConfirmed: true })
         {
-            // Hash anyway, so this answer takes as long as creating an account (which hashes the password).
+            // Hash anyway, so the password's hashing, the slowest part of creating an account, is in this answer too.
             passwordHasher.HashPassword(new User(), password);
-            emailQueue.Enqueue(emailTemplates.Compose(EmailTemplate.RegistrationAttempt, existing.Language,
-                existing.Email!, new Dictionary<string, string> { ["link"] = $"{AppUrl}/login" }));
+            emailQueue.Enqueue(emailTemplates.ComposeWithLink(EmailTemplate.RegistrationAttempt, existing.Language,
+                existing.Email!, emailOptions.Value.AppLink("login")));
             LogRegistrationAttempt(logger, existing.Id);
             return IdentityResult.Success;
         }
@@ -60,7 +64,7 @@ public partial class OpenRegistrationService(
         {
             // Taken in the meantime (another registration at the same moment, or the replaced account verified just
             // before its delete): that registration sent its own email.
-            return result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName")
+            return UserCreationService.IsAddressTaken(result)
                 ? IdentityResult.Success
                 : result;
         }
@@ -103,17 +107,15 @@ public partial class OpenRegistrationService(
         }
     }
 
-    // Read on use, like the invites: missing email configuration fails the request that needs it.
-    private string AppUrl => emailOptions.Value.AppUrl.TrimEnd('/');
-
     private async Task QueueVerificationEmailAsync(User user)
     {
         // Identity's token is standard base64 (with `+`, `/` and `=`); the link carries it base64url-encoded again,
         // as MapIdentityApi does, so nothing in it needs escaping.
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var linkToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        emailQueue.Enqueue(emailTemplates.Compose(EmailTemplate.VerifyEmail, user.Language, user.Email!,
-            new Dictionary<string, string> { ["link"] = $"{AppUrl}/verify-email?user={user.Id}&token={linkToken}" }));
+        // Email options are read on use, like the invites': missing email configuration fails the request that needs it.
+        emailQueue.Enqueue(emailTemplates.ComposeWithLink(EmailTemplate.VerifyEmail, user.Language, user.Email!,
+            emailOptions.Value.AppLink($"verify-email?user={user.Id}&token={linkToken}")));
     }
 
     private static string? DecodeLinkToken(string linkToken)

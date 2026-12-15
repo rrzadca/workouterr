@@ -252,6 +252,7 @@ export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
 
 export const registerRequestEmailMax = 256;
 
+export const registerRequestEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
 export const registerRequestPasswordMin = 12;
 
 export const registerRequestDisplayNameMax = 50;
@@ -259,7 +260,7 @@ export const registerRequestDisplayNameMax = 50;
 export const registerRequestInviteTokenMax = 64;
 
 export const RegisterRequest = zod.object({
-  email: zod.string().min(1).max(registerRequestEmailMax),
+  email: zod.string().min(1).max(registerRequestEmailMax).regex(registerRequestEmailRegExp),
   password: zod.string().min(registerRequestPasswordMin),
   displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
   inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),

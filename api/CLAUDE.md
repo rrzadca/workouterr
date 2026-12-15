@@ -39,7 +39,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - Request validation: data annotations on the request record (published in the document, so the browser's zod schema
   has them); rules across fields in `IValidatableObject.Validate`. An annotation the generator doesn't publish gets a
   schema transformer (`Infrastructure/Validation/`: `DecimalPlacesAttribute` → `multipleOf`, `EachInRangeAttribute`
-  → the items' `minimum` / `maximum`). Limits that only the request checks are constants on the request type; the
+  → the items' `minimum` / `maximum`, `EmailAddressAttribute` → a `pattern` with the attribute's own rule). Limits that only the request checks are constants on the request type; the
   entity keeps only what its columns need. A body or parameter that can't be bound is a 400 Problem Details in every
   environment (`BadRequestExceptionHandler` answers Development's `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
@@ -145,7 +145,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   exercise without an entry (a swap or an extra, added mid-session): `PrefillRules.Find` with no entry, so the last
   time it was done in any session, `isFromThisEntry` always false.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
-  language, address, placeholder values) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain
+  language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
+  with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain
   text over SMTP, one connection per email, to the server in `EmailOptions` (`Email:*`: Brevo in `appsettings.json`,
   Mailpit in Development; checked when the first email is sent, so the API starts without it). `Email:AppUrl` is the
   app's address, the start of every link in an email (the production domain, `http://localhost:4200` in Development). The texts are in
@@ -167,7 +168,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   invite's language; a failed send rolls it all back, so the earlier link still works. It answers
   `InviteCreation.Created` or `Refused` with an `InviteRefusal`. The token is never printed or logged. `GET /api/auth/invites/{token}` (`GetInvite`) answers the invite's email; `POST
   /api/auth/register` (`Register`: email, password, optional display name, invite token) is rate limited
-  (`AuthAction.Register`, keyed by the email sent) and, in one transaction, deletes the invite (`ExecuteDelete`: of
+  (`AuthAction.Register`, keyed by the email sent) and redeems it with `InviteService.RedeemAsync` (an
+  `InviteRedemption`): in one transaction, it deletes the invite (`ExecuteDelete`: of
   two redemptions at once, the second deletes nothing) and creates the account verified, in the invite's language,
   then logs the user in (`ReplacesCurrentLogin`). Both answer one 404 for an unknown, used, replaced or expired invite,
   or one sent with another email. `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on):
@@ -178,7 +180,9 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (English for now) and the `VERIFY_EMAIL` email; a verified account's address gets `REGISTRATION_ATTEMPT` (the account
   is untouched, the password hashed anyway for the timing); an unverified account is deleted and registered again in
   one transaction, so whoever reads the inbox sets the password. A malformed address is a 400 on `Email` (before
-  anything is looked up). Every attempt counts towards the limit (`AuthAction.Register`, no `SucceededAsync`), as each
+  anything is looked up: `[EmailAddress]` on `RegisterRequest`, published as a `pattern` by `EmailAddressTransformer`).
+  The answer's timing still differs between a verified address and a new one (`project-scope.md`, a known
+  trade-off). Every attempt counts towards the limit (`AuthAction.Register`, no `SucceededAsync`), as each
   sends an email. The link is `{Email:AppUrl}/verify-email?user=<id>&token=<token>`: Identity's email confirmation
   token from `EmailVerificationTokenProvider` (Data Protection, 24 hours, its own options so the reset token can get
   another lifespan), base64url-encoded again. `POST /api/auth/verify-email` (`VerifyEmail`: user ID, token) answers
@@ -189,7 +193,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   accounts older than the column got the migration's time) drives `UnverifiedAccountsJob` (`unverified-accounts`),
   which deletes unverified accounts 7 days after creation, with everything they own (cascade). `UserCreationService`
   takes `emailConfirmed` (true for the CLI and invites) and answers an address taken at the same moment (Identity's
-  `UserNameIndex`) as `DuplicateUserName`, like one taken earlier.
+  `UserNameIndex`) as `DuplicateUserName`, like one taken earlier; `UserCreationService.IsAddressTaken` tells both
+  apart from Identity's other refusals.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
