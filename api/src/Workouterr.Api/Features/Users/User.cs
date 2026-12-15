@@ -15,6 +15,10 @@ public class User : IdentityUser<Guid>
     /// <summary>Identity's own limit on an email address (its user name and email columns).</summary>
     public const int EmailMaxLength = 256;
 
+    /// <summary>When the account was created; an unverified one is deleted 7 days after it
+    /// (<c>UnverifiedAccountsJob</c>). Accounts older than the column carry the time it was added.</summary>
+    public DateTimeOffset CreatedAt { get; set; }
+
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 

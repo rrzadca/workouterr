@@ -59,6 +59,31 @@ public class Mailpit : IAsyncDisposable
         return messages;
     }
 
+    /// <summary>The emails to <paramref name="address"/> once there are <paramref name="count"/> of them (or more),
+    /// for emails the API sends after its response (<c>EmailQueue</c>). Fails after 10 seconds.</summary>
+    /// <remarks>To show a request queued nothing, follow it with one that queues an email to the same address: the
+    /// queue sends in order, so once that one arrives, anything the first had queued would have arrived before it.
+    /// </remarks>
+    public async Task<List<MailpitMessage>> WaitForMessagesToAsync(string address, int count = 1)
+    {
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(10);
+        while (true)
+        {
+            var messages = await MessagesToAsync(address);
+            if (messages.Count >= count)
+            {
+                return messages;
+            }
+
+            if (DateTimeOffset.UtcNow > deadline)
+            {
+                Assert.Fail($"{messages.Count} of {count} emails arrived in 10 seconds.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+        }
+    }
+
     private HttpClient Api => api ?? throw new InvalidOperationException("Mailpit hasn't started.");
 
     public async ValueTask DisposeAsync()

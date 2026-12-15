@@ -498,6 +498,8 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Design: `docs/design/screens/LoginScreen.jsx` (button added in the login card's style).
   Done when: two visitors get separate demo accounts with recent history, and the job deletes an expired one with
   all its data.
-- [ ] **59. Open registration.** Turn off the invite check.
+- [ ] **59. Open registration.** Turn off the invite check. The app's half of task 41's API: the registration form
+  without an invite (email editable), the "check your inbox" screen, the `/verify-email` page the link opens, and the
+  login form's "resend verification email" link.
   Scope: Accounts → Invites; Timeline → Public launch.
   Done when: a stranger can register, verify and log in.

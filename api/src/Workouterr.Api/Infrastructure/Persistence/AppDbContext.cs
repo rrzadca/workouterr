@@ -56,6 +56,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // Stored by name, like the theme. Existing accounts become English, the default for a new one too.
             user.Property(u => u.Language).HasConversion<string>().HasMaxLength(EnumNameMaxLength)
                 .HasDefaultValue(Language.English);
+            // UserCreationService sets it; the default only fills the accounts that existed before the column.
+            user.Property(u => u.CreatedAt).HasDefaultValueSql("now()");
+            // UnverifiedAccountsJob's lookup.
+            user.HasIndex(u => u.CreatedAt).HasFilter("NOT email_confirmed");
         });
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
@@ -187,7 +191,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<AuthAttempt>(attemptEntity =>
         {
-            attemptEntity.Property(attempt => attempt.Action).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            // Longer than the other enums: "ResendVerification" is 18.
+            attemptEntity.Property(attempt => attempt.Action).HasConversion<string>().HasMaxLength(32);
             attemptEntity.Property(attempt => attempt.EmailHash).HasMaxLength(AuthAttempt.KeyHashLength);
             attemptEntity.Property(attempt => attempt.NetworkHash).HasMaxLength(AuthAttempt.KeyHashLength);
             // AuthRateLimiter's counts: one key's attempts in the window.

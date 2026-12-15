@@ -154,8 +154,12 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   value; `EmailTemplatesTests` checks every template is there once with the same placeholders in every language. The
   log line names the template only. A failure leaves `SendAsync` as `EmailNotSentException`: the original's type and
   redacted message, without the original (an SMTP refusal can quote the address, and a logged exception writes out
-  its inner ones). API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own address, and read
-  the emails back with `MessagesToAsync`; Mailpit refuses `Mailpit.RefusedAddress` (it accepts example.com only).
+  its inner ones). An endpoint whose answer must not show whether it sent an email (open registration, resending the
+  verification) queues it instead (`EmailQueue`, in memory): `EmailQueueWorker` (hosted service) sends after the
+  response, in order, and logs a failure without retrying. API tests send to the `Mailpit` container
+  (`factory.Mailpit`), each to its own address, and read the emails back with `MessagesToAsync`, or
+  `WaitForMessagesToAsync` for queued ones (`ApiFactory` keeps the worker running); Mailpit refuses
+  `Mailpit.RefusedAddress` (it accepts example.com only).
 - Invites and registration (`Features/Registration/`): `InviteService.CreateAsync` (the CLI's `invite create`) refuses
   a registered address and, in one transaction, replaces any earlier invite for it (unique `normalized_email`; an
   invite created for it at the same moment is refused), stores an `Invite` with the SHA-256 of a random 32-byte
@@ -166,9 +170,26 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`AuthAction.Register`, keyed by the email sent) and, in one transaction, deletes the invite (`ExecuteDelete`: of
   two redemptions at once, the second deletes nothing) and creates the account verified, in the invite's language,
   then logs the user in (`ReplacesCurrentLogin`). Both answer one 404 for an unknown, used, replaced or expired invite,
-  or one sent with another email. `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on) is
-  checked at startup: off is refused until open registration arrives with email verification; a request without an
-  invite token is a 400 on `InviteToken`. `ExpiredInvitesJob` (`expired-invites`) deletes invites past their expiry.
+  or one sent with another email. `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on):
+  while on, a request without an invite token is a 400 on `InviteToken`. `ExpiredInvitesJob` (`expired-invites`)
+  deletes invites past their expiry.
+- Open registration and email verification (`Features/Registration/OpenRegistrationService`): with `RequireInvite` off,
+  `Register` without a token answers 202 with no body whatever the address: a new one gets an unverified account
+  (English for now) and the `VERIFY_EMAIL` email; a verified account's address gets `REGISTRATION_ATTEMPT` (the account
+  is untouched, the password hashed anyway for the timing); an unverified account is deleted and registered again in
+  one transaction, so whoever reads the inbox sets the password. A malformed address is a 400 on `Email` (before
+  anything is looked up). Every attempt counts towards the limit (`AuthAction.Register`, no `SucceededAsync`), as each
+  sends an email. The link is `{Email:AppUrl}/verify-email?user=<id>&token=<token>`: Identity's email confirmation
+  token from `EmailVerificationTokenProvider` (Data Protection, 24 hours, its own options so the reset token can get
+  another lifespan), base64url-encoded again. `POST /api/auth/verify-email` (`VerifyEmail`: user ID, token) answers
+  204, again for a link already used, or one 404 for an unknown user or an altered or expired token, and logs nobody
+  in. `POST /api/auth/resend-verification` (`ResendVerification`: email) always answers 202 and queues a new link only
+  for an unverified account (`AuthAction.ResendVerification`, every request counted). Login refuses an unverified
+  account with the wrong-password answer (`RequireConfirmedEmail`). `User.CreatedAt` (set by `UserCreationService`;
+  accounts older than the column got the migration's time) drives `UnverifiedAccountsJob` (`unverified-accounts`),
+  which deletes unverified accounts 7 days after creation, with everything they own (cascade). `UserCreationService`
+  takes `emailConfirmed` (true for the CLI and invites) and answers an address taken at the same moment (Identity's
+  `UserNameIndex`) as `DuplicateUserName`, like one taken earlier.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
@@ -183,7 +204,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)
   runs every job when the API starts and then daily (`PeriodicTimer`), each in its own scope; a failing job is logged
   and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`),
-  `ExpiredInvitesJob` (`expired-invites`).
+  `ExpiredInvitesJob` (`expired-invites`), `UnverifiedAccountsJob` (`unverified-accounts`).
   Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
   tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
@@ -214,7 +235,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
-  `old-auth-attempts`, `expired-invites`); prints how many rows it deleted.
+  `old-auth-attempts`, `expired-invites`, `unverified-accounts`); prints how many rows it deleted.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

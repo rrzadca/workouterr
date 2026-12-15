@@ -257,17 +257,6 @@ public partial class RegistrationTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, earlierLink.StatusCode);
     }
 
-    [Fact]
-    public async Task TheApi_RefusesToStart_WithoutTheInviteCheck()
-    {
-        await using var openRegistration = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("Registration:RequireInvite", "false"));
-
-        var exception = Assert.ThrowsAny<Exception>(() => openRegistration.CreateClient());
-
-        Assert.Contains(nameof(RegistrationOptions.RequireInvite), exception.ToString());
-    }
-
     // Invites the address through the CLI, as the owner does, and answers the token from the email's link.
     private async Task<string> InviteAsync(string email, WebApplicationFactory<Program>? application = null)
     {
