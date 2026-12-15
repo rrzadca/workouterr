@@ -1,5 +1,6 @@
 <app-auth-layout *transloco="let t">
-  @switch (view()) {
+  @let currentView = view();
+  @switch (currentView.kind) {
     @case ('loading') {
       <div class="flex justify-center py-10">
         <rad-spinner [label]="t('register.loading')" />
@@ -33,8 +34,8 @@
         @let passwordError = passwordErrorKey();
         <rad-form-field
           [label]="t('register.password')"
-          [hint]="t('register.passwordHint')"
-          [error]="passwordError ? t(passwordError) : undefined"
+          [hint]="t('register.passwordHint', { min: passwordMin })"
+          [error]="passwordError ? t(passwordError, { min: passwordMin }) : undefined"
         >
           <rad-form-input-text
             type="password"
@@ -71,11 +72,10 @@
       </div>
       <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">{{ t('register.logIn') }}</rad-button>
     }
-    @default {
-      @let errorKind = view();
+    @case ('lookupFailed') {
       <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
         <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-        {{ t('register.' + errorKind) }}
+        {{ t(currentView.errorKey) }}
       </p>
       <rad-button variant="primary" size="xl" fullWidth icon="refresh-cw" (click)="tryAgain()">
         {{ t('register.tryAgain') }}

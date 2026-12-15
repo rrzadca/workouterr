@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Diagnostics;
 using System.Globalization;
 using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Registration;
@@ -28,26 +29,31 @@ public static class InviteCommands
                 creation = await invites.CreateAsync(
                     parseResult.GetRequiredValue(emailArgument), languageOption.ValueIn(parseResult), cancellationToken);
             }
-            // The message is already redacted (see EmailNotSentException); the invite was removed again.
+            // The message is already redacted (see EmailNotSentException); nothing was stored.
             catch (EmailNotSentException exception)
             {
                 Console.Error.WriteLine($"Couldn't send the invite: {exception.Message}");
                 return 1;
             }
 
-            switch (creation.Outcome)
+            switch (creation)
             {
-                case InviteCreationOutcome.InvalidEmail:
-                    Console.Error.WriteLine("That isn't an email address.");
-                    return 1;
-                case InviteCreationOutcome.AlreadyRegistered:
-                    Console.Error.WriteLine("An account with that email already exists.");
-                    return 1;
-                default:
-                    var invite = creation.Invite!;
+                case InviteCreation.Created(var invite):
                     Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
                         $"Sent invite {invite.Id}, valid until {invite.ExpiresAt:yyyy-MM-dd HH:mm} UTC."));
                     return 0;
+                case InviteCreation.Refused(var reason):
+                    Console.Error.WriteLine(reason switch
+                    {
+                        InviteRefusal.InvalidEmail => "That isn't an email address.",
+                        InviteRefusal.AlreadyRegistered => "An account with that email already exists.",
+                        InviteRefusal.ConcurrentInvite =>
+                            "Another invite for that email was being created at the same moment; run this again.",
+                        _ => throw new UnreachableException(),
+                    });
+                    return 1;
+                default:
+                    throw new UnreachableException();
             }
         });
 

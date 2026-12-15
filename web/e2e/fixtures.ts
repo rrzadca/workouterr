@@ -6,6 +6,9 @@ import { e2eEmailSettings } from './email';
 
 export { expect };
 
+// Every test user's password: the end-to-end database is thrown away after the run.
+export const e2ePassword = 'e2e-password-not-secret';
+
 export interface TestUser {
   email: string;
   password: string;
@@ -17,7 +20,7 @@ export const test = base.extend<{ user: TestUser }>({
   // Playwright reads a fixture's dependencies from its first parameter, which must be a destructuring pattern.
   // eslint-disable-next-line no-empty-pattern
   user: async ({}, use) => {
-    const user = { email: `e2e-${randomUUID()}@example.com`, password: 'e2e-password-not-secret' };
+    const user = { email: `e2e-${randomUUID()}@example.com`, password: e2ePassword };
     // The CLI reads the password from stdin when it is piped.
     runApiCommand(['user', 'create', user.email], `${user.password}\n`);
     await use(user);

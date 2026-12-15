@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
@@ -23,9 +24,11 @@ public class InviteService(
     // 256 random bits: past guessing, so the link is the proof that the address is the invitee's.
     private const int TokenByteCount = 32;
 
+    private const string NormalizedEmailIndex = "ix_invites_normalized_email";
+
     /// <summary>Stores a new invite for <paramref name="email"/> and sends it the invite email. A newer invite
     /// replaces any earlier one for the address, so only the latest link works.</summary>
-    /// <exception cref="EmailNotSentException">The email couldn't be sent; the invite is removed again, so the
+    /// <exception cref="EmailNotSentException">The email couldn't be sent; nothing is stored or removed, so the
     /// command can simply be run again.</exception>
     public async Task<InviteCreation> CreateAsync(string email, Language language, CancellationToken cancellationToken)
     {
@@ -56,26 +59,36 @@ public class InviteService(
             ExpiresAt = now + Invite.Lifetime,
         };
 
+        // Replacing the earlier invite and sending the new one succeed or fail together: a failed send rolls the
+        // transaction back, so the earlier link still works and the command can simply be run again. Until the commit,
+        // a registration redeeming the earlier invite waits on its row, then finds it gone.
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         await database.Invites.Where(stored => stored.NormalizedEmail == normalizedEmail)
             .ExecuteDeleteAsync(cancellationToken);
         database.Invites.Add(invite);
-        await database.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: NormalizedEmailIndex,
+        })
+        {
+            // Another invite for the address was stored between this one's delete and its insert. Disposing the
+            // transaction rolls the delete back.
+            database.ChangeTracker.Clear();
+            return InviteCreation.ConcurrentInvite;
+        }
 
         var message = emailTemplates.Compose(EmailTemplate.Invite, language, email, new Dictionary<string, string>
         {
             ["link"] = $"{appUrl}/register?invite={token}",
         });
-        try
-        {
-            await emailSender.SendAsync(message, cancellationToken);
-        }
-        catch (EmailNotSentException)
-        {
-            await database.Invites.Where(stored => stored.Id == invite.Id).ExecuteDeleteAsync(CancellationToken.None);
-            throw;
-        }
+        await emailSender.SendAsync(message, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
-        return InviteCreation.Created(invite);
+        return new InviteCreation.Created(invite);
     }
 
     /// <summary>The invite the token names, while it can still be redeemed; null for an unknown, used or expired
@@ -94,19 +107,31 @@ public class InviteService(
     private static byte[] HashToken(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
 }
 
-/// <summary>What <see cref="InviteService.CreateAsync"/> did: <see cref="Invite"/> is set when it made one.</summary>
-public record InviteCreation(InviteCreationOutcome Outcome, Invite? Invite = null)
+/// <summary>What <see cref="InviteService.CreateAsync"/> did: <see cref="Created"/> carries the invite it made, the
+/// others say why it made none.</summary>
+public abstract record InviteCreation
 {
-    public static readonly InviteCreation InvalidEmail = new(InviteCreationOutcome.InvalidEmail);
+    public static readonly InviteCreation InvalidEmail = new Refused(InviteRefusal.InvalidEmail);
 
-    public static readonly InviteCreation AlreadyRegistered = new(InviteCreationOutcome.AlreadyRegistered);
+    public static readonly InviteCreation AlreadyRegistered = new Refused(InviteRefusal.AlreadyRegistered);
 
-    public static InviteCreation Created(Invite invite) => new(InviteCreationOutcome.Created, invite);
+    public static readonly InviteCreation ConcurrentInvite = new Refused(InviteRefusal.ConcurrentInvite);
+
+    // Closed: only the two cases below.
+    private InviteCreation()
+    {
+    }
+
+    public sealed record Created(Invite Invite) : InviteCreation;
+
+    public sealed record Refused(InviteRefusal Reason) : InviteCreation;
 }
 
-public enum InviteCreationOutcome
+public enum InviteRefusal
 {
-    Created,
     InvalidEmail,
     AlreadyRegistered,
+
+    /// <summary>Another invite for the address was being created at the same moment.</summary>
+    ConcurrentInvite,
 }

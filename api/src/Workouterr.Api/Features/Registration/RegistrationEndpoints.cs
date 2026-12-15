@@ -52,12 +52,12 @@ public static partial class RegistrationEndpoints
         }
 
         // Before the invite is looked at, like a login before the password: a blocked attempt learns nothing.
-        var normalizedEmail = userManager.NormalizeEmail(request.Email.Trim());
+        var normalizedEmail = userManager.NormalizeEmail(request.Email);
         var start = await rateLimiter.StartAsync(AuthAction.Register, normalizedEmail,
             httpContext.Connection.RemoteIpAddress, cancellationToken);
         if (start.Attempt is not { } attempt)
         {
-            return AuthEndpoints.TooManyAttempts(httpContext, start.RetryAfter!.Value);
+            return AuthRateLimiter.TooManyAttempts(httpContext, start.RetryAfter!.Value);
         }
 
         // The email must be the invite's: the token alone would do, but an email that doesn't match is a client bug
@@ -76,10 +76,8 @@ public static partial class RegistrationEndpoints
             return InviteNotFound();
         }
 
-        // Saving it empty (or blank) means no display name, as in the settings.
-        var displayName = request.DisplayName?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
         var (result, user) = await userCreation.CreateAsync(invite.Email, request.Password, invite.Language,
-            displayName);
+            User.DisplayNameFrom(request.DisplayName));
         if (!result.Succeeded)
         {
             // Disposing the transaction without a commit keeps the invite. An account with the address can only have

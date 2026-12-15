@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Infrastructure.Persistence;
 
@@ -82,6 +84,15 @@ public class AuthRateLimiter(AppDbContext database, TimeProvider timeProvider)
         database.AuthAttempts
             .Where(stored => stored.Action == attempt.Action && stored.EmailHash == attempt.EmailHash)
             .ExecuteDeleteAsync(cancellationToken);
+
+    /// <summary>The answer to an attempt <see cref="StartAsync"/> turned away, for every rate-limited endpoint: 429
+    /// with Retry-After in whole seconds, rounded up, so a retry at that time gets through.</summary>
+    public static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        httpContext.Response.Headers.RetryAfter =
+            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        return TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed attempts");
+    }
 
     // A new attempt gets through once fewer than `limit` others remain in the window: when the limit-th newest one
     // leaves it.

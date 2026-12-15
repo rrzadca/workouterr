@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -212,7 +214,7 @@ public partial class RegistrationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task TheInviteCommand_RemovesTheInvite_WhenTheEmailCantBeSent()
+    public async Task TheInviteCommand_StoresNothing_WhenTheEmailCantBeSent()
     {
         var exitCode = await CommandLineInterface.InvokeAsync(
             factory.Services, ["invite", "create", Mailpit.RefusedAddress]);
@@ -221,6 +223,38 @@ public partial class RegistrationTests(ApiFactory factory)
         using var scope = factory.Services.CreateScope();
         Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Invites.AnyAsync(
             invite => invite.Email == Mailpit.RefusedAddress, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task TheInviteCommand_KeepsTheEarlierInvite_WhenTheEmailCantBeSent()
+    {
+        // Mailpit refuses every address outside example.com, so the earlier invite is stored directly.
+        const string email = "earlier-invite@refused.test";
+        const string earlierToken = "earlier-invite-token";
+        var now = DateTimeOffset.UtcNow;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            database.Invites.Add(new Invite
+            {
+                Id = Guid.CreateVersion7(),
+                Email = email,
+                NormalizedEmail = email.ToUpperInvariant(),
+                TokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(earlierToken)),
+                CreatedAt = now,
+                ExpiresAt = now + Invite.Lifetime,
+            });
+            await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var exitCode = await CommandLineInterface.InvokeAsync(
+            factory.Services, ["invite", "create", email]);
+
+        Assert.Equal(1, exitCode);
+        using var browser = factory.CreateClient();
+        using var earlierLink = await browser.GetAsync(
+            $"/api/auth/invites/{earlierToken}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, earlierLink.StatusCode);
     }
 
     [Fact]

@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -43,7 +42,7 @@ public static class AuthEndpoints
             httpContext.Connection.RemoteIpAddress, cancellationToken);
         if (start.Attempt is not { } attempt)
         {
-            return TooManyAttempts(httpContext, start.RetryAfter!.Value);
+            return AuthRateLimiter.TooManyAttempts(httpContext, start.RetryAfter!.Value);
         }
 
         var user = await userManager.FindByEmailAsync(request.Email);
@@ -81,14 +80,6 @@ public static class AuthEndpoints
         return user is null
             ? TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized)
             : TypedResults.Ok(CurrentUserResponse.From(user));
-    }
-
-    // Retry-After in whole seconds, rounded up, so a retry at that time gets through.
-    internal static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
-    {
-        httpContext.Response.Headers.RetryAfter =
-            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-        return TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed attempts");
     }
 
     // One response for every failure, so it never reveals whether the email is registered.

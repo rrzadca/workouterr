@@ -18,6 +18,11 @@ public class User : IdentityUser<Guid>
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 
+    /// <summary>A display name as a request sends it, as it is stored: trimmed, and an empty (or blank) one is none,
+    /// so the app goes back to showing the email.</summary>
+    public static string? DisplayNameFrom(string? requested) =>
+        requested?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
+
     /// <summary>Null until the theme button is first tapped: until then the app follows the system theme.</summary>
     public Theme? Theme { get; set; }
 

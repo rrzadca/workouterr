@@ -1,15 +1,15 @@
-import { HttpErrorResponse, HttpStatusCode, httpResource } from '@angular/common/http';
+import { HttpStatusCode, httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { form, FormField, FormRoot, readonly, validateStandardSchema } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { GetInviteResponse, RegisterBody } from '@workouterr/api-client';
+import { GetInviteResponse, RegisterBody, registerRequestPasswordMin } from '@workouterr/api-client';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { requestErrorKind } from '../../core/api/request-error';
+import { isStatus, requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { AuthService } from '../../core/auth/auth';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 
@@ -22,8 +22,12 @@ interface Registration {
 }
 
 // What the page shows: the invite being looked up, the form, an invite that can't be used (unknown, used, expired,
-// replaced: the API never says which), or a failed lookup to try again.
-type RegisterView = 'loading' | 'form' | 'inviteGone' | 'unreachable' | 'serverError';
+// replaced: the API never says which), or a failed lookup to try again with its message's key.
+type RegisterView =
+  | { kind: 'loading' }
+  | { kind: 'form' }
+  | { kind: 'inviteGone' }
+  | { kind: 'lookupFailed'; errorKey: `register.${RequestErrorKind}` };
 
 // Registration through an invite: the link in the invite email opens /register?invite=<token>. The invite's email is
 // filled in and locked; a successful registration logs the new user in and opens the start page.
@@ -48,6 +52,8 @@ export class Register {
   private readonly router = inject(Router);
 
   private readonly inviteToken = inject(ActivatedRoute).snapshot.queryParamMap.get('invite');
+  // For the password's hint and message: the contract's limit, so the text never repeats a number.
+  protected readonly passwordMin = registerRequestPasswordMin;
 
   // Set when the registration itself answers that the invite is gone (redeemed in another tab, replaced meanwhile).
   private readonly inviteGoneOnSubmit = signal(false);
@@ -59,15 +65,15 @@ export class Register {
 
   protected readonly view = computed<RegisterView>(() => {
     if (!this.inviteToken || this.inviteGoneOnSubmit()) {
-      return 'inviteGone';
+      return { kind: 'inviteGone' };
     }
     const error = this.invite.error();
     if (error) {
-      return error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound
-        ? 'inviteGone'
-        : (requestErrorKind(error) ?? 'serverError');
+      return isStatus(error, HttpStatusCode.NotFound)
+        ? { kind: 'inviteGone' }
+        : { kind: 'lookupFailed', errorKey: `register.${requestErrorKind(error) ?? 'serverError'}` };
     }
-    return this.invite.hasValue() ? 'form' : 'loading';
+    return { kind: this.invite.hasValue() ? 'form' : 'loading' };
   });
 
   // Starts again from the invite's email whenever it (re)loads.
@@ -120,14 +126,11 @@ export class Register {
     try {
       await this.auth.register(this.registration());
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound) {
+      if (isStatus(error, HttpStatusCode.NotFound)) {
         this.inviteGoneOnSubmit.set(true);
         return undefined;
       }
-      const kind =
-        error instanceof HttpErrorResponse && error.status === HttpStatusCode.TooManyRequests
-          ? 'tooManyAttempts'
-          : requestErrorKind(error);
+      const kind = isStatus(error, HttpStatusCode.TooManyRequests) ? 'tooManyAttempts' : requestErrorKind(error);
       return kind ? { kind } : undefined;
     }
     await this.router.navigateByUrl('/');

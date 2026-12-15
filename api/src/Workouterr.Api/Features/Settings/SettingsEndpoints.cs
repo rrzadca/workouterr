@@ -46,9 +46,7 @@ public static class SettingsEndpoints
 
         if (request.DisplayName is not null)
         {
-            // An empty (or blank) name removes it, so the app goes back to showing the email.
-            var displayName = request.DisplayName.Trim();
-            user.DisplayName = displayName.Length == 0 ? null : displayName;
+            user.DisplayName = User.DisplayNameFrom(request.DisplayName);
         }
         if (request.Theme is { } theme)
         {

@@ -157,10 +157,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   its inner ones). API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own address, and read
   the emails back with `MessagesToAsync`; Mailpit refuses `Mailpit.RefusedAddress` (it accepts example.com only).
 - Invites and registration (`Features/Registration/`): `InviteService.CreateAsync` (the CLI's `invite create`) refuses
-  a registered address, replaces any earlier invite for it (unique `normalized_email`), stores an `Invite` with the
-  SHA-256 of a random 32-byte base64url token, valid 7 days, and sends the `INVITE` email with
-  `{Email:AppUrl}/register?invite=<token>` in the invite's language; a failed send removes the invite. The token is
-  never printed or logged. `GET /api/auth/invites/{token}` (`GetInvite`) answers the invite's email; `POST
+  a registered address and, in one transaction, replaces any earlier invite for it (unique `normalized_email`; an
+  invite created for it at the same moment is refused), stores an `Invite` with the SHA-256 of a random 32-byte
+  base64url token, valid 7 days, and sends the `INVITE` email with `{Email:AppUrl}/register?invite=<token>` in the
+  invite's language; a failed send rolls it all back, so the earlier link still works. It answers
+  `InviteCreation.Created` or `Refused` with an `InviteRefusal`. The token is never printed or logged. `GET /api/auth/invites/{token}` (`GetInvite`) answers the invite's email; `POST
   /api/auth/register` (`Register`: email, password, optional display name, invite token) is rate limited
   (`AuthAction.Register`, keyed by the email sent) and, in one transaction, deletes the invite (`ExecuteDelete`: of
   two redemptions at once, the second deletes nothing) and creates the account verified, in the invite's language,
@@ -172,8 +173,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
   `NetworkLimit`, `Window`). Past either limit the attempt's row is removed and the endpoint answers 429 Problem
-  Details with `Retry-After`; `SucceededAsync` removes the email's rows. The rows left are the failures (`OldAuthAttemptsJob`
-  deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked attempt never
+  Details with `Retry-After` (`AuthRateLimiter.TooManyAttempts`); `SucceededAsync` removes the email's rows. The rows
+  left are the failures (`OldAuthAttemptsJob` deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked attempt never
   learns whether the password was right. The client's address comes from `X-Forwarded-For` (`UseForwardedHeaders`,
   first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send that header, each test
   its own address.
@@ -208,7 +209,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   email is taken or the password breaks the rules.
 - `dotnet run --project src/Workouterr.Api -- invite create <email> [--language pl]`: invite someone to register (the
   link goes by email, to Mailpit in Development; `en` by default, also the new account's language). Exit code 1 when
-  the address isn't one, already has an account, or the email can't be sent.
+  the address isn't one, already has an account, is being invited by another run at the same moment, or the email
+  can't be sent.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,

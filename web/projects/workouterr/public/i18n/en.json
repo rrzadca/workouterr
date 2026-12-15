@@ -2,8 +2,10 @@
   "app": {
     "name": "Workouterr"
   },
+  "authLayout": {
+    "tagline": "Track your workouts, volume and records, all in one place."
+  },
   "login": {
-    "tagline": "Track your workouts, volume and records, all in one place.",
     "title": "Log in",
     "subtitle": "Get back to your training plan.",
     "email": "Email",
@@ -26,9 +28,9 @@
     "displayNameTooLong": "That name is too long.",
     "email": "Email",
     "password": "Password",
-    "passwordHint": "At least 12 characters.",
+    "passwordHint": "At least {{min}} characters.",
     "passwordRequired": "Choose a password.",
-    "passwordTooShort": "Use at least 12 characters.",
+    "passwordTooShort": "Use at least {{min}} characters.",
     "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment.",
