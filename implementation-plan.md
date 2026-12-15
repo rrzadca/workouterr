@@ -408,7 +408,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Design: `docs/design/screens/LoginScreen.jsx` (registration half: email locked, optional display name; the terms
   checkbox comes with the legal pages, task 56).
   Done when: the full invite → register → login flow passes as an API test and in the browser.
-- [ ] **41. Email verification flow.** For open registration later: no login until verified, 24-hour link, resend
+- [x] **41. Email verification flow.** For open registration later: no login until verified, 24-hour link, resend
   (neutral response), unverified accounts deleted after 7 days, "someone tried to register" email. `Register` starts
   reading `Registration:RequireInvite` (until now only checked at startup) and the startup check goes.
   Scope: Accounts (register, verification).
