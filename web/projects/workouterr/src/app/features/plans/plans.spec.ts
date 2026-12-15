@@ -178,6 +178,70 @@ describe('Plans', () => {
     expect(rows()).toEqual(['PPL Push → Pull → Legs', 'Upper / Lower Push → Legs']);
   });
 
+  it('says why a plan could not be set as active after a 409, and loads the list again', async () => {
+    const { pick, clickButton, settle, tick, fixture, element } = await render();
+    await pick('Upper / Lower');
+    httpTesting.expectOne(`/api/plans/${upperLower.id}/rotation`).flush(rotation(upperLower, 0));
+    await fixture.whenStable();
+
+    await clickButton('Set as active');
+    httpTesting
+      .expectOne({ method: 'PUT', url: '/api/plans/active' })
+      .flush({ title: "An archived plan can't be active.", status: 409 }, { status: 409, statusText: 'Conflict' });
+    await tick();
+    // Archived on another device: the list comes back without it.
+    expectList('/api/plans', false).flush([ppl]);
+    await tick();
+    httpTesting.expectOne(`/api/plans/${ppl.id}/rotation`).flush(rotation(ppl, 0));
+    await settle();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      "This plan can't be set as active: it was archived",
+    );
+  });
+
+  it('asks before archiving the active plan, and archives it once confirmed', async () => {
+    const { documentLoader, clickButton, tick, rows, fixture } = await render();
+
+    await clickButton('Edit');
+    await clickButton('Archive');
+    let question = await documentLoader.getHarness(RadDialogHarness.with({ titleText: 'Archive the active plan?' }));
+    expect(await question.getText()).toContain('“PPL” is your active plan.');
+    await clickButton('Keep it');
+    httpTesting.expectNone({ method: 'POST', url: `/api/plans/${ppl.id}/archive` });
+
+    await clickButton('Archive');
+    question = await documentLoader.getHarness(RadDialogHarness.with({ titleText: 'Archive the active plan?' }));
+    await (await question.getHarness(RadButtonHarness.with({ text: 'Archive' }))).click();
+    httpTesting
+      .expectOne({ method: 'POST', url: `/api/plans/${ppl.id}/archive` })
+      .flush({ ...ppl, isActive: false, isArchived: true });
+    await tick();
+    // PPL leaves the list; the next plan is shown.
+    httpTesting.expectOne(`/api/plans/${upperLower.id}/rotation`).flush(rotation(upperLower, 0));
+    await fixture.whenStable();
+
+    expect(rows()).toEqual(['Upper / Lower Push → Legs']);
+  });
+
+  it('archives a plan that is not active without asking', async () => {
+    const { pick, clickButton, fixture, documentLoader } = await render();
+    await pick('Upper / Lower');
+    httpTesting.expectOne(`/api/plans/${upperLower.id}/rotation`).flush(rotation(upperLower, 0));
+    await fixture.whenStable();
+
+    await clickButton('Edit');
+    await clickButton('Archive');
+
+    expect(
+      await documentLoader.getHarnessOrNull(RadDialogHarness.with({ titleText: 'Archive the active plan?' })),
+    ).toBeNull();
+    httpTesting
+      .expectOne({ method: 'POST', url: `/api/plans/${upperLower.id}/archive` })
+      .flush({ ...upperLower, isArchived: true });
+    await fixture.whenStable();
+  });
+
   it('builds a new plan from active routines, a routine twice, in the order set', async () => {
     const { documentLoader, clickButton, tick, rows, fixture } = await render();
 

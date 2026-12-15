@@ -12,7 +12,7 @@ import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../shared/utils/plural';
 import { ActivePlanService } from '../plans/active-plan';
-import { RotationChips } from '../plans/rotation-chips';
+import { RotationChips, rotationSteps } from '../plans/rotation-chips';
 import { LiveSession } from '../session/live-session';
 import { loggedSetCount, setCount } from '../session/session-changes';
 import {
@@ -89,10 +89,7 @@ export class Home {
       planName: active.plan.name,
       routine,
       entryId: next.id,
-      steps: active.plan.entries.map((entry) => ({
-        entryId: entry.id,
-        routineName: routines.get(entry.routineId)?.name ?? '',
-      })),
+      steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
   protected readonly failed = computed(

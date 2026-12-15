@@ -20,17 +20,19 @@ import {
   PlanWithArchivedRoutinesProblem,
   type RoutineResponse,
 } from '@workouterr/api-client';
-import { isStatus, requestErrorKind } from '../../core/api/request-error';
+import { firstValueFrom } from 'rxjs';
+import { conflictProblem, isStatus, requestErrorKind } from '../../core/api/request-error';
 import { LanguageService } from '../../core/i18n/language';
+import { openBlockingRecordsDialog } from '../../layout/blocking-records-dialog/blocking-records-dialog';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { pluralKey } from '../../shared/utils/plural';
 import { sentAs, trim } from '../../shared/utils/sent-as';
-import { PlanApi } from './plan-api';
 import {
-  planWithArchivedRoutinesDescriptionId,
-  PlanWithArchivedRoutinesDialog,
-  type PlanWithArchivedRoutinesDialogData,
-} from './plan-with-archived-routines-dialog';
+  archiveActivePlanDescriptionId,
+  ArchiveActivePlanDialog,
+  type ArchiveActivePlanDialogData,
+} from './archive-active-plan-dialog';
+import { PlanApi } from './plan-api';
 
 // What the form edits: the name and description as typed.
 interface PlanDraft {
@@ -133,7 +135,8 @@ export class PlanEditorDialog {
 
   // The last request's own error (a key under `plans.`), cleared by the next one.
   protected readonly requestErrorKey = signal<string | null>(null);
-  protected readonly archiving = signal(false);
+  // Archive or restore, while its request is on its way.
+  protected readonly archiveOrRestoreRunning = signal(false);
 
   // What a save would send now, against what it would have sent on opening: any difference is an unsaved change, so
   // Cancel, Escape and the backdrop ask before throwing it away.
@@ -183,9 +186,10 @@ export class PlanEditorDialog {
     this.requestClose();
   }
 
+  // Archiving the active plan also clears it, so that asks first (project scope, Training plans).
   protected async archive() {
     const plan = this.plan;
-    if (!plan) {
+    if (!plan || (plan.isActive && !(await this.confirmArchivingActivePlan(plan)))) {
       return;
     }
     await this.runAction(async () => {
@@ -204,28 +208,32 @@ export class PlanEditorDialog {
         this.dialogRef.close(await this.planApi.restore(plan.id));
         this.toast.show(this.transloco.translate('plans.restored'), { variant: 'success' });
       } catch (error) {
-        const routines = archivedRoutinesBlockingRestore(error);
-        if (!routines) {
+        // The 409 lists the routines in it archived since, which the owner restores or removes from the plan first.
+        const problem = conflictProblem(error, PlanWithArchivedRoutinesProblem);
+        if (!problem) {
           throw error;
         }
-        this.dialog.open<void, PlanWithArchivedRoutinesDialogData>(PlanWithArchivedRoutinesDialog, {
-          data: { planName: plan.name, routines },
-          role: 'alertdialog',
-          ariaDescribedby: planWithArchivedRoutinesDescriptionId,
+        openBlockingRecordsDialog(this.dialog, {
+          titleKey: 'plans.archivedRoutinesTitle',
+          messageKey: 'plans.archivedRoutinesMessage',
+          closeKey: 'plans.archivedRoutinesClose',
+          name: plan.name,
+          records: problem.routines,
         });
       }
     });
   }
 
-  // Runs only when the name and description are valid; the routines are checked here.
+  // Runs only when the name and description are valid; the routines are checked here, with the request's own schema
+  // (at least one, at most the limit, which the add button already keeps to).
   private async save() {
     this.requestErrorKey.set(null);
-    if (this.entries().length === 0) {
-      this.requestErrorKey.set('plans.entriesRequired');
+    const request = this.request();
+    if (!requestFields.entries.safeParse(request.entries).success) {
+      this.requestErrorKey.set(request.entries.length === 0 ? 'plans.entriesRequired' : 'plans.entriesFull');
       return undefined;
     }
     const plan = this.plan;
-    const request = this.request();
     try {
       const saved = plan ? await this.planApi.update(plan.id, request) : await this.planApi.create(request);
       this.dialogRef.close(saved);
@@ -249,27 +257,29 @@ export class PlanEditorDialog {
     };
   }
 
+  // True once the owner confirms archiving the active plan; Escape, the backdrop or "Keep it" answer nothing.
+  private async confirmArchivingActivePlan(plan: PlanResponse) {
+    const dialog = this.dialog.open<boolean, ArchiveActivePlanDialogData>(ArchiveActivePlanDialog, {
+      data: { planName: plan.name },
+      role: 'alertdialog',
+      size: 'sm',
+      ariaDescribedby: archiveActivePlanDescriptionId,
+    });
+    return (await firstValueFrom(dialog.closed)) === true;
+  }
+
   // Archive and restore: one at a time, with the failure shown under the buttons.
   private async runAction(action: () => Promise<void>) {
     this.requestErrorKey.set(null);
-    this.archiving.set(true);
+    this.archiveOrRestoreRunning.set(true);
     try {
       await action();
     } catch (error) {
       this.requestErrorKey.set(errorKey(error));
     } finally {
-      this.archiving.set(false);
+      this.archiveOrRestoreRunning.set(false);
     }
   }
-}
-
-// The routines from the restore's 409, or null for any other failure.
-function archivedRoutinesBlockingRestore(error: unknown) {
-  if (!isStatus(error, HttpStatusCode.Conflict)) {
-    return null;
-  }
-  const problem = PlanWithArchivedRoutinesProblem.safeParse(error.error);
-  return problem.success ? problem.data.routines : null;
 }
 
 // A request's failure as a key under `plans.`: the 404 every call on a plan can answer, then the ones every request

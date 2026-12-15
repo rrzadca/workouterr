@@ -231,17 +231,6 @@ public static class PlanEndpoints
             return null;
         });
 
-    /// <summary>The active plans that hold the routine (its entries not removed), by name: archiving it is refused
-    /// while there are any.</summary>
-    public static Task<List<PlanReference>> PlansHoldingAsync(AppDbContext database, Guid routineId, Guid userId) =>
-        database.Plans.AsNoTracking()
-            .Where(plan => plan.UserId == userId && !plan.IsArchived
-                && plan.Entries.Any(entry => !entry.IsRemoved && entry.RoutineId == routineId))
-            .OrderBy(plan => plan.Name)
-            .ThenBy(plan => plan.Id)
-            .Select(plan => new PlanReference(plan.Id, plan.Name))
-            .ToListAsync();
-
     /// <summary>
     /// The plan's rotation (<see cref="RotationRules"/>) over the user's finished sessions done for one of its entries,
     /// removed ones included, and the latest of them. Worked out on every call, so editing or deleting a past session

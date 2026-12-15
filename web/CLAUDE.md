@@ -19,7 +19,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
-  `discard-changes-dialog`).
+  `discard-changes-dialog`, `blocking-records-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
   `features/`.
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -88,7 +88,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   content (see `layout/new-version-dialog/`). Edit forms (create or change a record) always open in a dialog over
   the list, never beside it or on a page of their own; the dialog closes with what the API answered, and the page
   updates its list from that. Their Cancel, Escape and backdrop go through `closeAskingAboutChanges`
-  (`layout/discard-changes-dialog/`), which asks before throwing away a change.
+  (`layout/discard-changes-dialog/`), which asks before throwing away a change. An archive or restore the API refuses
+  with a 409 listing what stands in the way (`conflictProblem` in `core/api/request-error.ts` parses it with the
+  contract's schema) opens `openBlockingRecordsDialog` (`layout/blocking-records-dialog/`: the caller's translation
+  keys, the record's name and the list).
 - Icons: Lucide drawings as path data in `src/app/shared/icons.ts`, registered with `provideRadIcons` and shown with
   `<rad-icon name="…">` or a component's `icon` input; add one there when a screen needs it (the file says how).
 - Global styles live in the app: `projects/workouterr/src/styles/global.css` (Tailwind, fonts, radinf-ui's
@@ -152,9 +155,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `planEntryId` (`LiveSession.begin`). The plans page (`/plans`) shows the list beside the chosen plan's rotation
   (`GET /api/plans/{id}/rotation`, keyed on the plan's ID alone, as the list's objects are replaced on every change)
   with the next routine marked, the last session done with it, and Set as active / Clear active plan; "Edit" and "New
-  plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore,
-  with `PlanWithArchivedRoutinesDialog` for the restore's 409). The routine editor shows `RoutineInPlansDialog` for
-  the archive's 409.
+  plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
+  archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
+  active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
 - Live session (`src/app/features/session/`): `LiveSession` (root service) holds the session in progress as the API
   answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
   and the session page (`/session`). Every change goes through `change()`, with a pure function from

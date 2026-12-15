@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import * as zod from 'zod';
 
 // What a failed request shows, as a key the page puts under its own translations (`settings.unreachable`).
 export type RequestErrorKind = 'unreachable' | 'serverError';
@@ -25,6 +26,16 @@ export function requestErrorKind(error: unknown): RequestErrorKind | null {
     default:
       return 'serverError';
   }
+}
+
+// The body of a 409 the caller expects (a Problem Details that lists what stands in the way), parsed with its schema
+// from the contract; null for any other failure, so the caller handles that as usual.
+export function conflictProblem<Problem>(error: unknown, schema: zod.ZodType<Problem>): Problem | null {
+  if (!isStatus(error, HttpStatusCode.Conflict)) {
+    return null;
+  }
+  const problem = schema.safeParse(error.error);
+  return problem.success ? problem.data : null;
 }
 
 // Whether a 400 Problem Details names the given request field: for the checks only the API can make (a wrong password,

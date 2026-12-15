@@ -316,7 +316,7 @@
     "clearActive": "Wyczyść aktywny plan",
     "activated": "Plan aktywny",
     "cleared": "Aktywny plan wyczyszczony",
-    "activateFailed": "Nie udało się zmienić aktywnego planu. Odśwież stronę i spróbuj ponownie.",
+    "activePlanConflict": "Nie można ustawić tego planu jako aktywnego: został zarchiwizowany albo na innym urządzeniu ustawiono inny aktywny plan. Lista pokazuje teraz aktualny stan.",
     "rotation": "Rotacja",
     "next": "Następny",
     "startsFrom": "Start od",
@@ -353,6 +353,12 @@
     "archivedRoutinesTitle": "Nie można przywrócić tego planu",
     "archivedRoutinesMessage": "„{{name}}” zawiera zarchiwizowane rutyny. Najpierw je przywróć albo usuń z planu:",
     "archivedRoutinesClose": "OK",
+    "archiveActive": {
+      "title": "Zarchiwizować aktywny plan?",
+      "description": "„{{name}}” to Twój aktywny plan. Archiwizacja wyczyści też aktywny plan, więc ekran Start nie zaproponuje rutyny, dopóki nie ustawisz innego.",
+      "back": "Zostaw",
+      "confirm": "Zarchiwizuj"
+    },
     "notFound": "Ten plan już nie istnieje. Odśwież stronę, żeby zobaczyć swoje plany.",
     "limitReached": "Masz już najwięcej planów, ile może mieć konto, licząc zarchiwizowane.",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",

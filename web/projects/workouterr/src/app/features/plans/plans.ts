@@ -1,4 +1,4 @@
-import { httpResource } from '@angular/common/http';
+import { HttpStatusCode, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
@@ -15,12 +15,13 @@ import {
   type PlanResponse,
   type RoutineResponse,
 } from '@workouterr/api-client';
-import { requestErrorKind } from '../../core/api/request-error';
+import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { formatDaysAgo } from '../../shared/utils/format';
 import { ActivePlanService } from './active-plan';
 import { PlanEditorDialog, type PlanEditorDialogData } from './plan-editor-dialog';
+import { rotationSteps } from './rotation-chips';
 
 type PlanView = 'active' | 'archived';
 
@@ -54,9 +55,9 @@ export class Plans {
   protected readonly view = signal<PlanView>('active');
   // The plan picked in the list; until then (or once it leaves the list) the active plan, else the first.
   private readonly pickedId = signal<string | null>(null);
-  // Setting or clearing the active plan, while its request is on its way.
-  protected readonly activating = signal(false);
-  protected readonly activateError = signal<string | null>(null);
+  // Setting or clearing the active plan, while its request is on its way, and the key of its failure.
+  protected readonly activePlanChanging = signal(false);
+  protected readonly activePlanChangeError = signal<string | null>(null);
 
   protected readonly plans = httpResource(
     () => ({ url: '/api/plans', params: { archived: this.view() === 'archived' } }),
@@ -108,7 +109,7 @@ export class Plans {
     const rotation = this.rotation.value();
     const last = rotation.lastSession;
     return {
-      steps: plan.entries.map((entry) => ({ entryId: entry.id, routineName: this.routineName(entry.routineId) })),
+      steps: rotationSteps(plan.entries, (routineId) => this.routineName(routineId)),
       nextEntryId: rotation.nextEntryId,
       last: last
         ? {
@@ -133,7 +134,7 @@ export class Plans {
 
   protected pick(plan: PlanResponse) {
     this.pickedId.set(plan.id);
-    this.activateError.set(null);
+    this.activePlanChangeError.set(null);
   }
 
   protected retry() {
@@ -144,7 +145,7 @@ export class Plans {
     }
   }
 
-  protected routineName(routineId: string) {
+  protected routineName(routineId: string): string {
     return this.routines()?.get(routineId)?.name ?? this.transloco.translate('plans.unknownRoutine');
   }
 
@@ -155,8 +156,8 @@ export class Plans {
 
   // Makes the plan the active one, or with null clears the active plan; the list follows (one active at a time).
   protected async setActive(plan: PlanResponse | null) {
-    this.activating.set(true);
-    this.activateError.set(null);
+    this.activePlanChanging.set(true);
+    this.activePlanChangeError.set(null);
     try {
       await this.activePlans.setActive(plan?.id ?? null);
       this.plans.update((plans) =>
@@ -166,10 +167,18 @@ export class Plans {
         variant: plan ? 'success' : 'neutral',
       });
     } catch (error) {
-      const kind = requestErrorKind(error);
-      this.activateError.set(kind ? `plans.${kind}` : 'plans.activateFailed');
+      if (isStatus(error, HttpStatusCode.Conflict)) {
+        // The plan was archived, or another plan was made active at the same moment (another device): the list and the
+        // active plan load again, to show which.
+        this.activePlanChangeError.set('plans.activePlanConflict');
+        this.plans.reload();
+        this.activePlans.reload();
+      } else {
+        const kind = requestErrorKind(error);
+        this.activePlanChangeError.set(kind ? `plans.${kind}` : null);
+      }
     } finally {
-      this.activating.set(false);
+      this.activePlanChanging.set(false);
     }
   }
 

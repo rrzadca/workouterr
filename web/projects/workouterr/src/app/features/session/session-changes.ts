@@ -26,17 +26,22 @@ const metricFields: Record<TrackedMetrics, readonly (keyof SetValues)[]> = {
   TIME: ['timeSeconds'],
 };
 
+export interface StartSessionOptions {
+  readonly newId?: () => string;
+  readonly planEntryId?: string | null;
+}
+
 // A new session of the routine, in its entries' order: each entry's target is the prefill the API worked out, and
 // every set starts from it. An entry without history has no target and empty sets: the user fills in the first set and
 // every set copies it (`targetSetId`), so no set is logged from a guessed value. Every ID is made here, so retried
-// saves never create duplicates. Version 0: never saved. `planEntryId` is the active plan's entry the session is done
-// for (the rotation's choice for the routine), or null outside a plan; the API copies the plan's name.
+// saves never create duplicates (`newId`, replaced by specs for predictable IDs). Version 0: never saved.
+// `planEntryId` is the active plan's entry the session is done for (the rotation's choice for the routine), or null
+// outside a plan; the API copies the plan's name.
 export function startSession(
   start: SessionStartResponse,
   startedAt: string,
   timeZone: string,
-  newId: () => string = () => crypto.randomUUID(),
-  planEntryId: string | null = null,
+  { newId = () => crypto.randomUUID(), planEntryId = null }: StartSessionOptions = {},
 ): SessionResponse {
   return {
     id: newId(),

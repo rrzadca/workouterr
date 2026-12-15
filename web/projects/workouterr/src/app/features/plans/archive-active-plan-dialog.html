@@ -1,0 +1,10 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('plans.archiveActive.title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">
+    {{ t('plans.archiveActive.description', { name: data.planName }) }}
+  </p>
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="close(false)">{{ t('plans.archiveActive.back') }}</rad-button>
+    <rad-button variant="danger" size="lg" (click)="close(true)">{{ t('plans.archiveActive.confirm') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

@@ -110,11 +110,17 @@
       @if (currentPlan) {
         <span class="me-auto">
           @if (currentPlan.isArchived) {
-            <rad-button size="lg" icon="archive-restore" [loading]="archiving()" (click)="restore()">
+            <rad-button size="lg" icon="archive-restore" [loading]="archiveOrRestoreRunning()" (click)="restore()">
               {{ t('plans.restore') }}
             </rad-button>
           } @else {
-            <rad-button variant="ghost" size="lg" icon="archive" [loading]="archiving()" (click)="archive()">
+            <rad-button
+              variant="ghost"
+              size="lg"
+              icon="archive"
+              [loading]="archiveOrRestoreRunning()"
+              (click)="archive()"
+            >
               {{ t('plans.archive') }}
             </rad-button>
           }

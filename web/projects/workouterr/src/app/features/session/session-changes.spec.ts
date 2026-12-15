@@ -68,7 +68,7 @@ function counter() {
 }
 
 function started() {
-  return startSession(pushDay, '2026-11-28T17:00:00.000Z', 'Europe/Warsaw', counter());
+  return startSession(pushDay, '2026-11-28T17:00:00.000Z', 'Europe/Warsaw', { newId: counter() });
 }
 
 describe('startSession', () => {

@@ -74,7 +74,7 @@
               <rad-button size="lg" icon="pencil" (click)="openEditor(plan)">{{ t('plans.edit') }}</rad-button>
               @if (!plan.isArchived) {
                 @if (plan.isActive) {
-                  <rad-button size="lg" [loading]="activating()" (click)="setActive(null)">
+                  <rad-button size="lg" [loading]="activePlanChanging()" (click)="setActive(null)">
                     {{ t('plans.clearActive') }}
                   </rad-button>
                 } @else {
@@ -82,7 +82,7 @@
                     variant="primary"
                     size="lg"
                     icon="check"
-                    [loading]="activating()"
+                    [loading]="activePlanChanging()"
                     (click)="setActive(plan)"
                   >
                     {{ t('plans.setActive') }}
@@ -90,7 +90,7 @@
                 }
               }
             </div>
-            @if (activateError(); as error) {
+            @if (activePlanChangeError(); as error) {
               <p role="alert" class="text-status-danger">{{ t(error) }}</p>
             }
 

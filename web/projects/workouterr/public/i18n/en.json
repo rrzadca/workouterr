@@ -316,7 +316,7 @@
     "clearActive": "Clear active plan",
     "activated": "Plan set as active",
     "cleared": "Active plan cleared",
-    "activateFailed": "Couldn't change the active plan. Reload the page and try again.",
+    "activePlanConflict": "This plan can't be set as active: it was archived, or another plan was set as active on another device. The list now shows the current state.",
     "rotation": "Rotation",
     "next": "Next",
     "startsFrom": "Starts here",
@@ -353,6 +353,12 @@
     "archivedRoutinesTitle": "Can't restore this plan",
     "archivedRoutinesMessage": "“{{name}}” holds routines that are archived. Restore them, or remove them from the plan, first:",
     "archivedRoutinesClose": "OK",
+    "archiveActive": {
+      "title": "Archive the active plan?",
+      "description": "“{{name}}” is your active plan. Archiving it also clears the active plan, so Home suggests no routine until you set another.",
+      "back": "Keep it",
+      "confirm": "Archive"
+    },
     "notFound": "This plan no longer exists. Reload the page to see your plans.",
     "limitReached": "You've reached the most plans an account can have, archived ones included.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",

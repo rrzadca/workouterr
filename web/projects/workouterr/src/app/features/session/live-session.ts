@@ -121,7 +121,7 @@ export class LiveSession {
     const start = await this.api.getStart(routineId);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const entries = new Map(start.entries.map((entry) => [entry.routineEntryId, entry]));
-    const started = startSession(start, new Date().toISOString(), timeZone, undefined, planEntryId);
+    const started = startSession(start, new Date().toISOString(), timeZone, { planEntryId });
     const session = preSelectMarks(started, entries, new Set());
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));

@@ -114,7 +114,7 @@ public static class RoutineEndpoints
         Guid id, ClaimsPrincipal user, AppDbContext database) =>
         ChangeAsync(database, id, user.UserId(), async routine =>
         {
-            var plans = await PlanEndpoints.PlansHoldingAsync(database, routine.Id, routine.UserId);
+            var plans = await database.Plans.ActivePlansHoldingRoutineAsync(routine.Id, routine.UserId);
             if (plans.Count > 0)
             {
                 return TypedResults.Problem(new RoutineInPlansProblem

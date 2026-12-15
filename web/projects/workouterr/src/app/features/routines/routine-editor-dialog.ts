@@ -26,24 +26,15 @@ import {
   RoutineWithArchivedExercisesProblem,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { isStatus, requestErrorKind } from '../../core/api/request-error';
+import { conflictProblem, isStatus, requestErrorKind } from '../../core/api/request-error';
+import { openBlockingRecordsDialog } from '../../layout/blocking-records-dialog/blocking-records-dialog';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatSeconds, parseSeconds } from '../../shared/utils/format';
 import { sentAs, trim } from '../../shared/utils/sent-as';
 import { exerciseStepLabel } from '../exercises/exercise-labels';
 import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
 import { RoutineApi } from './routine-api';
-import {
-  RoutineInPlansDialog,
-  type RoutineInPlansDialogData,
-  routineInPlansDescriptionId,
-} from './routine-in-plans-dialog';
 import { RepLadderEditor } from './rep-ladder-editor';
-import {
-  RoutineWithArchivedExercisesDialog,
-  type RoutineWithArchivedExercisesDialogData,
-  routineWithArchivedExercisesDescriptionId,
-} from './routine-with-archived-exercises-dialog';
 import { Stepper } from './stepper';
 
 // What the form edits: the name and description as typed.
@@ -264,14 +255,17 @@ export class RoutineEditorDialog {
         this.dialogRef.close(await this.routineApi.archive(routine.id));
         this.toast.show(this.transloco.translate('routines.archived'), { variant: 'neutral' });
       } catch (error) {
-        const plans = plansBlockingArchive(error);
-        if (!plans) {
+        // The 409 lists the active plans it is in, which the owner removes it from first (project scope, Routines).
+        const problem = conflictProblem(error, RoutineInPlansProblem);
+        if (!problem) {
           throw error;
         }
-        this.dialog.open<void, RoutineInPlansDialogData>(RoutineInPlansDialog, {
-          data: { routineName: routine.name, plans },
-          role: 'alertdialog',
-          ariaDescribedby: routineInPlansDescriptionId,
+        openBlockingRecordsDialog(this.dialog, {
+          titleKey: 'routines.inPlansTitle',
+          messageKey: 'routines.inPlansMessage',
+          closeKey: 'routines.inPlansClose',
+          name: routine.name,
+          records: problem.plans,
         });
       }
     });
@@ -287,14 +281,17 @@ export class RoutineEditorDialog {
         this.dialogRef.close(await this.routineApi.restore(routine.id));
         this.toast.show(this.transloco.translate('routines.restored'), { variant: 'success' });
       } catch (error) {
-        const exercises = archivedExercisesBlockingRestore(error);
-        if (!exercises) {
+        // The 409 lists the exercises in it archived since, which the owner restores or removes first.
+        const problem = conflictProblem(error, RoutineWithArchivedExercisesProblem);
+        if (!problem) {
           throw error;
         }
-        this.dialog.open<void, RoutineWithArchivedExercisesDialogData>(RoutineWithArchivedExercisesDialog, {
-          data: { routineName: routine.name, exercises },
-          role: 'alertdialog',
-          ariaDescribedby: routineWithArchivedExercisesDescriptionId,
+        openBlockingRecordsDialog(this.dialog, {
+          titleKey: 'routines.archivedExercisesTitle',
+          messageKey: 'routines.archivedExercisesMessage',
+          closeKey: 'routines.archivedExercisesClose',
+          name: routine.name,
+          records: problem.exercises,
         });
       }
     });
@@ -355,24 +352,6 @@ export class RoutineEditorDialog {
       this.archiving.set(false);
     }
   }
-}
-
-// The exercises from the restore's 409, or null for any other failure.
-function archivedExercisesBlockingRestore(error: unknown) {
-  if (!isStatus(error, HttpStatusCode.Conflict)) {
-    return null;
-  }
-  const problem = RoutineWithArchivedExercisesProblem.safeParse(error.error);
-  return problem.success ? problem.data.exercises : null;
-}
-
-// The active plans from the archive's 409, or null for any other failure.
-function plansBlockingArchive(error: unknown) {
-  if (!isStatus(error, HttpStatusCode.Conflict)) {
-    return null;
-  }
-  const problem = RoutineInPlansProblem.safeParse(error.error);
-  return problem.success ? problem.data.plans : null;
 }
 
 // A request's failure as a key under `routines.`: the 404 every call on a routine can answer, then the ones every
