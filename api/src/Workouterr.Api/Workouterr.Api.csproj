@@ -11,6 +11,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Features/Exercises/starter-exercises.json" LogicalName="starter-exercises.json" />
     <EmbeddedResource Include="Features/Strava/strava-exercise-types.json" LogicalName="strava-exercise-types.json" />
+    <EmbeddedResource Include="Features/Email/email-templates.json" LogicalName="email-templates.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,6 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="MailKit" Version="5.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">

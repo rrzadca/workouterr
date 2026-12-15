@@ -2,8 +2,8 @@
 
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
-- `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature
-  owns (endpoints, requests and responses, entity, services): `Auth`, `Exercises`, `Health`, `Routines`, `Sessions`,
+- `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
+  (endpoints, requests and responses, entity, services): `Auth`, `Email`, `Exercises`, `Health`, `Routines`, `Sessions`,
   `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files) and `Cli` (command mode). A new
@@ -142,6 +142,15 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   with its first `PUT`. `GET /api/sessions/prefill/{exerciseId}` (`GetExercisePrefill`) answers the same for one
   exercise without an entry (a swap or an extra, added mid-session): `PrefillRules.Find` with no entry, so the last
   time it was done in any session, `isFromThisEntry` always false.
+- Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
+  language, address, placeholder values) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain
+  text over SMTP, one connection per email, to the server in `EmailOptions` (`Email:*`: Brevo in `appsettings.json`,
+  Mailpit in Development; checked when the first email is sent, so the API starts without it). The texts are in
+  `email-templates.json` (embedded): one entry per `EmailTemplate`, subject and body as `TranslatedText` (every
+  language required), placeholders in braces (`{displayName}`) that `Compose` fills, failing on a missing or extra
+  value; `EmailTemplatesTests` checks every template is there once with the same placeholders in every language. The
+  log line names the template only. API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own
+  address, and read the emails back with `MessagesToAsync`.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
@@ -154,14 +163,17 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 ## Commands
 
 - `dotnet tool restore`: install the local tools (`dotnet-ef`) from `dotnet-tools.json`, once per clone.
-- `docker compose -f ../deploy/compose.dev.yaml up -d --wait`: start the dev PostgreSQL (`down` stops it; the data
-  stays in the `postgres-data` volume).
+- `docker compose -f ../deploy/compose.dev.yaml up -d --wait`: start the dev PostgreSQL and Mailpit (`down` stops
+  them; the data stays in the `postgres-data` volume). Mailpit catches every email the API sends: read them on
+  http://localhost:8025.
 - `dotnet build`: build the solution (warnings fail it).
 - `dotnet run --project src/Workouterr.Api`: run the API on `http://localhost:5080`.
 - `dotnet run --project src/Workouterr.Api -- user create <email> [--language pl]`: create a user (verified, `en` by
   default) with the starter exercises in their language, in the database the API's configuration points at; asks for
   the password twice with hidden input, or reads one line from a pipe. Exit code 1 with Identity's messages when the
   email is taken or the password breaks the rules.
+- `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
+  configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

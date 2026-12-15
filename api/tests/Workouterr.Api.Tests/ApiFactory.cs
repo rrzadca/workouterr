@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -31,6 +32,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Same major version as deploy/compose.dev.yaml.
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:18").Build();
 
+    /// <summary>Catches every email the API sends; tests read them back from it.</summary>
+    public Mailpit Mailpit { get; } = new();
+
     // The login cookie is Secure, and the test client's cookie container sends a Secure cookie over HTTPS only.
     public ApiFactory() => ClientOptions.BaseAddress = new Uri(AppOrigin);
 
@@ -39,7 +43,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await database.StartAsync();
+        await Task.WhenAll(database.StartAsync(), Mailpit.StartAsync());
 
         using var scope = Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
@@ -50,6 +54,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Workouterr", database.GetConnectionString());
         // Keeps every log record in memory, so tests can read what the API logged: `Services.GetFakeLogCollector()`.
         builder.ConfigureLogging(logging => logging.AddFakeLogging());
+        builder.UseSetting("Email:Host", Mailpit.Host);
+        builder.UseSetting("Email:Port", Mailpit.SmtpHostPort.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("Email:UseStartTls", "false");
         builder.UseSetting("Strava:ClientId", StravaClientId);
         builder.UseSetting("Strava:ClientSecret", StravaClientSecret);
         builder.ConfigureTestServices(services =>
@@ -73,6 +80,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await database.DisposeAsync();
+        await Mailpit.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 }
