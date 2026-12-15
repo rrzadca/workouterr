@@ -60,7 +60,7 @@ describe('Shell', () => {
 
   afterEach(() => httpTesting.verify());
 
-  const defaultSettings: SettingsResponse = { displayName: null, theme: null, restTimerSound: true };
+  const defaultSettings: SettingsResponse = { displayName: null, theme: null, restTimerSound: true, language: 'en' };
 
   // Logs in the way the guard would have, then shows the shell, which starts loading the account's settings.
   async function renderLoading() {

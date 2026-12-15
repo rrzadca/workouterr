@@ -17,6 +17,7 @@ import { loginEndedInterceptor } from './core/auth/login-ended-interceptor';
 import { ClientErrorHandler } from './core/diagnostics/client-error-handler';
 import { appIcons } from './shared/icons';
 import { ThemeService } from './core/theme/theme';
+import { appLanguages, LanguageService } from './core/i18n/language';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
 
 export const appConfig: ApplicationConfig = {
@@ -29,7 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([clientVersionInterceptor, loginEndedInterceptor])),
     provideTransloco({
       config: {
-        availableLangs: ['en'],
+        availableLangs: [...appLanguages],
         defaultLang: 'en',
         // Switching the language re-renders the page in place, without a reload.
         reRenderOnLangChange: true,
@@ -41,10 +42,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(ThemeService);
     }),
-    // Holds the first render until the default language is loaded, so keys never show as blank text.
+    // Picks the language (this device's copy, else the browser's) and holds the first render until its text is
+    // loaded, so keys never show as blank text.
     provideAppInitializer(() => {
-      const transloco = inject(TranslocoService);
-      return firstValueFrom(transloco.load(transloco.getDefaultLang()));
+      const languages = inject(LanguageService);
+      return firstValueFrom(inject(TranslocoService).load(languages.language()));
     }),
   ],
 };

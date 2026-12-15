@@ -33,7 +33,7 @@ public partial class OpenRegistrationService(
     /// <returns>Success in all three cases; Identity's errors only for an address no account can have (its user name
     /// rules) or a password its rules refuse.</returns>
     public async Task<IdentityResult> RegisterAsync(
-        string email, string password, string? displayName, CancellationToken cancellationToken)
+        string email, string password, string? displayName, Language language, CancellationToken cancellationToken)
     {
         var existing = await userManager.FindByEmailAsync(email);
         if (existing is { EmailConfirmed: true })
@@ -56,7 +56,7 @@ public partial class OpenRegistrationService(
                 .ExecuteDeleteAsync(cancellationToken);
         }
 
-        var (result, created) = await userCreation.CreateAsync(email, password, Language.English, displayName,
+        var (result, created) = await userCreation.CreateAsync(email, password, language, displayName,
             emailConfirmed: false);
         if (!result.Succeeded)
         {

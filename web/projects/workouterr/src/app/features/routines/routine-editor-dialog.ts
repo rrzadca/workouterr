@@ -24,6 +24,7 @@ import {
   type RoutineResponse,
   RoutineWithArchivedExercisesProblem,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatSeconds, parseSeconds } from '../../shared/utils/format';
@@ -103,6 +104,7 @@ export class RoutineEditorDialog {
   private readonly dialogRef = inject<RadDialogRef<RoutineResponse>>(RadDialogRef);
   private readonly routineApi = inject(RoutineApi);
   private readonly toast = inject(RadToast);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   private readonly data = inject<RoutineEditorDialogData>(RAD_DIALOG_DATA);
@@ -179,7 +181,9 @@ export class RoutineEditorDialog {
   protected exerciseSummary(exercise: ExerciseResponse) {
     return [
       this.transloco.translate(`exercises.metricsShort.${exercise.metrics}`),
-      this.transloco.translate('routines.step', { step: exerciseStepLabel(exercise, this.transloco) }),
+      this.transloco.translate('routines.step', {
+        step: exerciseStepLabel(exercise, this.transloco, this.languages.language()),
+      }),
       ...(exercise.perSide ? [this.transloco.translate('exercises.perSideShort')] : []),
     ].join(' · ');
   }

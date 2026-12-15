@@ -4,20 +4,22 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
+import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workouterr/api-client';
 import { requestErrorKind } from '../../core/api/request-error';
+import { appLanguages, type Language, LanguageService } from '../../core/i18n/language';
 import { AccountSettingsService } from './account-settings';
 import { EmailCard } from './email-card';
 import { PasswordCard } from './password-card';
 import { StravaCard } from './strava-card';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
-// The account's settings: the profile (display name), email and password, the preferences (rest-timer sound) and
-// Strava; export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
+// The account's settings: the profile (display name), email and password, the preferences (language, rest-timer
+// sound) and Strava; export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
 @Component({
   imports: [
     SidebarToggle,
@@ -28,6 +30,8 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
     RadCard,
     RadCardHeader,
     RadFormField,
+    RadFormInputRadio,
+    RadFormInputRadioGroup,
     RadFormInputSwitch,
     RadFormInputText,
     RadIcon,
@@ -41,10 +45,12 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 })
 export class Settings {
   private readonly accountSettings = inject(AccountSettingsService);
+  private readonly languages = inject(LanguageService);
 
   protected readonly settings = this.accountSettings.settings;
   // For the "too long" message: the contract's limit, so the text never repeats the number.
   protected readonly displayNameMaxLength = updateSettingsRequestDisplayNameMax;
+  protected readonly languageOptions = appLanguages;
 
   // The form starts from the saved name, and starts again from it after each save (the API's trimmed value).
   protected readonly profile = linkedSignal(() => ({
@@ -73,6 +79,10 @@ export class Settings {
   );
   protected readonly restTimerSoundErrorKey = signal<string | null>(null);
 
+  // The switch's own copy of the language on screen, so a failed change can turn it back.
+  protected readonly language = linkedSignal(() => this.languages.language());
+  protected readonly languageErrorKey = signal<string | null>(null);
+
   protected retry() {
     this.settings.reload();
   }
@@ -86,6 +96,25 @@ export class Settings {
       this.restTimerSound.set(!restTimerSound);
       const kind = requestErrorKind(error);
       this.restTimerSoundErrorKey.set(kind ? `settings.${kind}` : null);
+    }
+  }
+
+  // Switches the page at once (once the language's text has loaded), then saves the choice on the account, so every
+  // device and every email follows it. A failure of either turns the page and the switch back and says why.
+  protected async saveLanguage(language: Language | null) {
+    const previous = this.languages.language();
+    if (!language || language === previous) {
+      return;
+    }
+    this.languageErrorKey.set(null);
+    try {
+      await this.languages.use(language);
+      await this.accountSettings.update({ language });
+    } catch (error) {
+      this.language.set(previous);
+      await this.languages.use(previous).catch(() => undefined);
+      const kind = requestErrorKind(error);
+      this.languageErrorKey.set(kind ? `settings.${kind}` : null);
     }
   }
 

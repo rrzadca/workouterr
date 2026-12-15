@@ -16,7 +16,13 @@ import { EmailCard } from './email-card';
 
 describe('EmailCard', () => {
   let httpTesting: HttpTestingController;
-  const settings: SettingsResponse = { displayName: null, theme: null, restTimerSound: true, pendingEmail: null };
+  const settings: SettingsResponse = {
+    displayName: null,
+    theme: null,
+    restTimerSound: true,
+    language: 'en',
+    pendingEmail: null,
+  };
 
   beforeEach(() => {
     // jsdom has no matchMedia; ThemeService (which the settings feed the account's theme) reads the system theme.

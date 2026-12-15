@@ -69,6 +69,31 @@ public partial class OpenRegistrationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Register_InTheBrowsersLanguage_CreatesTheAccountAndSendsTheLinkInIt()
+    {
+        const string email = "open-polish@example.com";
+        await using var application = OpenRegistration();
+        using var browser = ClientFrom(application, "203.0.113.11");
+
+        using var registration = await browser.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest(email, NewPassword, Language: Language.Polish), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Accepted, registration.StatusCode);
+        using (var scope = application.Services.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await database.Users.SingleAsync(
+                candidate => candidate.Email == email, TestContext.Current.CancellationToken);
+            Assert.Equal(Language.Polish, user.Language);
+            Assert.True(await database.Exercises.AnyAsync(
+                exercise => exercise.UserId == user.Id && exercise.Name == "Wyciskanie sztangi na ławce płaskiej",
+                TestContext.Current.CancellationToken));
+        }
+        var received = Assert.Single(await factory.Mailpit.WaitForMessagesToAsync(email));
+        Assert.Equal("Potwierdź swój e-mail w Workouterr", received.Subject);
+    }
+
+    [Fact]
     public async Task Register_WithAVerifiedAccountsEmail_AnswersTheSame_AndTellsTheOwner()
     {
         const string email = "open-taken@example.com";

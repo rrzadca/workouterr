@@ -1,4 +1,4 @@
-import { formatDaysAgo, parseWeight } from './format';
+import { formatDaysAgo, formatDecimal, parseWeight } from './format';
 
 describe('parseWeight', () => {
   it.each([
@@ -12,6 +12,25 @@ describe('parseWeight', () => {
 
   it.each(['1.255', '-2', 'abc', '', '1.'])('rejects %s', (text) => {
     expect(parseWeight(text)).toBeNaN();
+  });
+});
+
+describe('formatDecimal', () => {
+  it.each([
+    ['en', 1.25, '1.25'],
+    ['pl', 1.25, '1,25'],
+    ['en', 1000, '1000'],
+    ['pl', 1000, '1000'],
+    ['pl', 2.5, '2,5'],
+  ])('writes %s %d as %s', (language, value, text) => {
+    expect(formatDecimal(value, language)).toBe(text);
+  });
+
+  // A stepper writes its weight and reads its own text back on blur.
+  it.each(['en', 'pl'])('writes weights that parseWeight reads back exactly in %s', (language) => {
+    for (const weight of [0, 0.01, 1.25, 42.5, 999.99, 1000]) {
+      expect(parseWeight(formatDecimal(weight, language))).toBe(weight);
+    }
   });
 });
 

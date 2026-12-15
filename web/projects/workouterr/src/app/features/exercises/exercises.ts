@@ -9,6 +9,7 @@ import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/fo
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { matchesSearch } from '../../shared/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
@@ -35,6 +36,7 @@ type ExerciseView = 'active' | 'archived';
 })
 export class Exercises {
   private readonly dialog = inject(RadDialog);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly views: readonly ExerciseView[] = ['active', 'archived'];
@@ -106,7 +108,7 @@ export class Exercises {
   }
 
   protected stepLabel(exercise: ExerciseResponse) {
-    return exerciseStepLabel(exercise, this.transloco);
+    return exerciseStepLabel(exercise, this.transloco, this.languages.language());
   }
 }
 

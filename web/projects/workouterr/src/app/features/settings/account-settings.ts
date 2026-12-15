@@ -11,15 +11,17 @@ import {
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth';
+import { LanguageService } from '../../core/i18n/language';
 import { type Theme, ThemeService } from '../../core/theme/theme';
 
-// The logged-in account's settings (display name, theme, rest-timer sound, pending email change), the same on every
-// device. Loaded when
-// someone logs in, and again when someone else does; every change goes to the API and comes back as the new settings.
+// The logged-in account's settings (display name, theme, language, rest-timer sound, pending email change), the same on
+// every device. Loaded when someone logs in, and again when someone else does; every change goes to the API and comes
+// back as the new settings.
 @Injectable({ providedIn: 'root' })
 export class AccountSettingsService {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
+  private readonly languages = inject(LanguageService);
   private readonly themes = inject(ThemeService);
 
   // The theme button's latest choice while it is being saved, else null. Plain fields, not signals: the effect below
@@ -40,6 +42,13 @@ export class AccountSettingsService {
     effect(() => {
       if (this.settings.hasValue() && !this.savingTheme) {
         this.themes.useAccountTheme(this.settings.value().theme);
+      }
+    });
+    // Likewise the account's language, chosen on any device, wins over this device's copy and the browser's. A text
+    // that can't load (offline) leaves the language as it was.
+    effect(() => {
+      if (this.settings.hasValue()) {
+        this.languages.use(this.settings.value().language).catch(() => undefined);
       }
     });
   }

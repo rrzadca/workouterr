@@ -79,7 +79,9 @@ Public product, free to use. Anyone can register.
     format version
   - `sets.csv`: one row per logged set (date, routine, exercise, set number, values, per side, target, note)
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone
-- Language setting: English or Polish. Defaults to the browser language at registration (English if neither)
+- Language setting: English or Polish. Defaults to the browser language at registration (English if neither); an
+  invite's language, chosen when it is created, wins over it. Before login (login and registration pages) the app
+  shows the last language used on the device, else the browser's
 - Theme: a sun / moon button in the sidebar footer switches between Light and Dark (no theme setting on the
   settings page). A new account follows the system theme until the button is first tapped; from then on the choice
   is saved on the account (same on every device, like the language and the rest-timer sound), with a copy in

@@ -17,6 +17,7 @@ import {
   type SessionExerciseResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
+import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
 import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog';
@@ -64,6 +65,7 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 })
 export class Session {
   private readonly router = inject(Router);
+  private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly dialog = inject(RadDialog);
   protected readonly liveSession = inject(LiveSession);
@@ -135,7 +137,7 @@ export class Session {
     if (!exercise || !details || index < 0) {
       return null;
     }
-    const language = this.transloco.getActiveLang();
+    const language = this.languages.language();
     const values = formatSet(exercise.sets[index], {
       metrics: details.metrics,
       perSide: details.perSide,

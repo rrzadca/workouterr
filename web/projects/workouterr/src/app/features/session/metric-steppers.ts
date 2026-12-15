@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import {
   exerciseSetRequestRepsMax,
   exerciseSetRequestRepsMin,
@@ -14,6 +14,7 @@ import {
   SessionExerciseRequest,
   type TrackedMetrics,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../shared/utils/format';
 import { Stepper } from '../routines/stepper';
 import type { SetValues } from './session-changes';
@@ -36,7 +37,7 @@ const targetTimeSecondsMin =
   host: { class: 'flex flex-wrap items-center gap-2' },
 })
 export class MetricSteppers {
-  private readonly transloco = inject(TranslocoService);
+  private readonly languages = inject(LanguageService);
 
   readonly values = input.required<SetValues>();
   readonly metrics = input.required<TrackedMetrics>();
@@ -47,10 +48,15 @@ export class MetricSteppers {
   readonly label = input.required<string>();
   readonly valuesChange = output<SetValues>();
 
-  protected readonly formatWeight = (weight: number) => formatDecimal(weight, this.transloco.getActiveLang());
   protected readonly parseWeight = parseWeight;
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
+
+  // A new function when the language changes, so the steppers write their weights again (2.5 or 2,5).
+  protected readonly formatWeight = computed(() => {
+    const language = this.languages.language();
+    return (weight: number) => formatDecimal(weight, language);
+  });
 
   protected readonly weightLimits = computed(() =>
     this.limits() === 'set'

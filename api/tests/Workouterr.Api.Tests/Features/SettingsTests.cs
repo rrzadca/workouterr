@@ -16,7 +16,9 @@ public class SettingsTests(ApiFactory factory)
 
         var settings = await GetSettingsAsync(client);
 
-        Assert.Equal(new SettingsResponse(DisplayName: null, Theme: null, RestTimerSound: true), settings);
+        Assert.Equal(
+            new SettingsResponse(DisplayName: null, Theme: null, RestTimerSound: true, Language: Language.English),
+            settings);
     }
 
     [Fact]
@@ -28,7 +30,7 @@ public class SettingsTests(ApiFactory factory)
         using var response = await UpdateAsync(client, new UpdateSettingsRequest(Theme: Theme.Dark));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var expected = new SettingsResponse("Rad", Theme.Dark, RestTimerSound: false);
+        var expected = new SettingsResponse("Rad", Theme.Dark, RestTimerSound: false, Language.English);
         Assert.Equal(expected, await response.Content.ReadFromJsonAsync<SettingsResponse>(
             TestContext.Current.CancellationToken));
         Assert.Equal(expected, await GetSettingsAsync(client));
@@ -56,6 +58,32 @@ public class SettingsTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Null((await GetSettingsAsync(client)).DisplayName);
+    }
+
+    // The language is the account's: what one device chooses, every device and every later email follows.
+    [Fact]
+    public async Task Language_SavedOnOneLogin_ComesBackOnAnother_AndTheEmailsFollowIt()
+    {
+        const string email = "settings-language@example.com";
+        using var firstBrowser = await LoggedInClientAsync(email);
+
+        using var response = await firstBrowser.PatchAsync("/api/settings",
+            JsonContent.Create(new { language = "pl" }), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("\"language\":\"pl\"",
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        using var secondBrowser = await factory.LogInAsync(email);
+        Assert.Equal(Language.Polish, (await GetSettingsAsync(secondBrowser)).Language);
+
+        // Its own client address, so no other test's reset requests count towards the limit.
+        using var loggedOut = factory.CreateClient();
+        loggedOut.DefaultRequestHeaders.Add("X-Forwarded-For", "192.0.2.43");
+        using var resetRequest = await loggedOut.PostAsJsonAsync("/api/auth/forgot-password",
+            new { email }, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Accepted, resetRequest.StatusCode);
+        var received = Assert.Single(await factory.Mailpit.WaitForMessagesToAsync(email));
+        Assert.Equal("Zresetuj hasło do Workouterr", received.Subject);
     }
 
     [Fact]

@@ -95,7 +95,8 @@ public static class RegistrationEndpoints
         }
 
         var result = await openRegistration.RegisterAsync(
-            email, request.Password, User.DisplayNameFrom(request.DisplayName), cancellationToken);
+            email, request.Password, User.DisplayNameFrom(request.DisplayName), request.Language ?? Language.English,
+            cancellationToken);
         return result.Succeeded ? TypedResults.Accepted((string?)null) : IdentityValidationProblem(result);
     }
 
@@ -178,7 +179,10 @@ public record RegisterRequest(
     [property: MaxLength(User.DisplayNameMaxLength)] string? DisplayName = null,
     // The token from the invite link. Required while registration is invite-only (RegistrationOptions); without it,
     // open registration.
-    [property: MaxLength(RegisterRequest.InviteTokenMaxLength)] string? InviteToken = null)
+    [property: MaxLength(RegisterRequest.InviteTokenMaxLength)] string? InviteToken = null,
+    // The new account's language without an invite: the browser's, English when left out. An invite's own language
+    // (chosen when it was created) wins over it.
+    Language? Language = null)
 {
     // A token is 43 characters (32 bytes in base64url); the limit only keeps a pasted novel out of the hash.
     public const int InviteTokenMaxLength = 64;

@@ -5,19 +5,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
+import { RadFormInputRadioHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { SettingsResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import polish from '../../../../public/i18n/pl.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
 import { Settings } from './settings';
 
 describe('Settings', () => {
   let httpTesting: HttpTestingController;
-  const savedSettings: SettingsResponse = { displayName: 'Rad', theme: null, restTimerSound: true };
+  const savedSettings: SettingsResponse = { displayName: 'Rad', theme: null, restTimerSound: true, language: 'en' };
 
   beforeEach(() => {
     // jsdom has no matchMedia; ThemeService (which the settings feed the account's theme) reads the system theme.
@@ -29,8 +31,8 @@ describe('Settings', () => {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: english },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: english, pl: polish },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en', reRenderOnLangChange: true },
           preloadLangs: true,
         }),
       ],
@@ -65,6 +67,9 @@ describe('Settings', () => {
     const displayName = await displayNameField.getHarness(RadFormInputTextHarness);
     const saveButton = await loader.getHarness(RadButtonHarness.with({ text: 'Save' }));
     const soundSwitch = await loader.getHarness(RadFormInputSwitchHarness.with({ label: 'Sound when rest ends' }));
+    // Each language is named in itself, so these labels never change with the page's language.
+    const englishOption = await loader.getHarness(RadFormInputRadioHarness.with({ label: 'English' }));
+    const polishOption = await loader.getHarness(RadFormInputRadioHarness.with({ label: 'Polski' }));
 
     // The submission's action runs over several promises after the response arrives.
     async function settle() {
@@ -79,6 +84,8 @@ describe('Settings', () => {
       displayName,
       saveButton,
       soundSwitch,
+      englishOption,
+      polishOption,
       settle,
     };
   }
@@ -135,6 +142,36 @@ describe('Settings', () => {
     await settle();
 
     expect(await soundSwitch.isChecked()).toBe(false);
+  });
+
+  it('switches the page to the chosen language at once and saves it on the account', async () => {
+    const { element, polishOption, settle } = await render();
+
+    await polishOption.check();
+    await settle();
+    const save = httpTesting.expectOne({ method: 'PATCH', url: '/api/settings' });
+    expect(save.request.body).toEqual({ language: 'pl' });
+    save.flush({ ...savedSettings, language: 'pl' });
+    await settle();
+
+    expect(element.querySelector('h1')?.textContent).toContain('Ustawienia');
+    expect(document.documentElement.lang).toBe('pl');
+    expect(await polishOption.isChecked()).toBe(true);
+  });
+
+  it('turns the page and the choice back when the language could not be saved', async () => {
+    const { element, englishOption, polishOption, settle } = await render();
+
+    await polishOption.check();
+    await settle();
+    httpTesting
+      .expectOne({ method: 'PATCH', url: '/api/settings' })
+      .flush(null, { status: 0, statusText: 'Unknown Error' });
+    await settle();
+
+    expect(element.querySelector('h1')?.textContent).toContain('Settings');
+    expect(await englishOption.isChecked()).toBe(true);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain("Couldn't reach Workouterr");
   });
 
   it('turns the switch back when the sound could not be saved', async () => {

@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import { LanguageService } from '../../core/i18n/language';
 import { StravaConnectionService, stravaRequestFailure } from './strava-connection';
 
 // While the last upload is on its way, the card asks again this often, so it shows the outcome without a reload.
@@ -19,7 +20,7 @@ export const uploadStatusRefreshMs = 5000;
 })
 export class StravaCard {
   private readonly stravaConnection = inject(StravaConnectionService);
-  private readonly transloco = inject(TranslocoService);
+  private readonly languages = inject(LanguageService);
 
   protected readonly status = this.stravaConnection.status;
   // The callback's outcome or the last action's failure: one message at a time.
@@ -38,7 +39,7 @@ export class StravaCard {
     if (!upload) {
       return null;
     }
-    const date = new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: 'medium' }).format(
+    const date = new Intl.DateTimeFormat(this.languages.language(), { dateStyle: 'medium' }).format(
       new Date(upload.sessionStartedAt),
     );
     return { ...upload, date };

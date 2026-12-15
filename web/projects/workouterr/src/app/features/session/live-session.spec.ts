@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import type {
   ExercisePrefillResponse,
   ExerciseResponse,
@@ -74,7 +75,11 @@ describe('LiveSession', () => {
       matches: false,
       addEventListener: vi.fn(),
     })) as unknown as typeof window.matchMedia;
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      // Transloco for LanguageService, also behind the account settings.
+      imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     liveSession = TestBed.inject(LiveSession);
     http = TestBed.inject(HttpTestingController);
   });

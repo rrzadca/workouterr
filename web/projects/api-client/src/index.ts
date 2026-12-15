@@ -251,6 +251,11 @@ export const InviteResponse = zod.object({
 export type InviteResponse = zod.input<typeof InviteResponse>;
 export type InviteResponseOutput = zod.output<typeof InviteResponse>;
 
+export const Language = zod.enum(['en', 'pl']);
+
+export type Language = zod.input<typeof Language>;
+export type LanguageOutput = zod.output<typeof Language>;
+
 export const loginRequestEmailMax = 256;
 
 export const LoginRequest = zod.object({
@@ -272,12 +277,7 @@ export const ProblemDetails = zod.object({
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
 
-export const ProgressionMark = zod.union([
-  zod.literal('KEEP'),
-  zod.literal('INCREASE'),
-  zod.literal('DECREASE'),
-  zod.literal(null),
-]);
+export const ProgressionMark = zod.enum(['KEEP', 'INCREASE', 'DECREASE']);
 
 export type ProgressionMark = zod.input<typeof ProgressionMark>;
 export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
@@ -296,6 +296,7 @@ export const RegisterRequest = zod.object({
   password: zod.string().min(registerRequestPasswordMin),
   displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
   inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),
+  language: zod.union([zod.null(), Language]).optional(),
 });
 
 export type RegisterRequest = zod.input<typeof RegisterRequest>;
@@ -560,7 +561,7 @@ export const SessionStartResponse = zod.object({
 export type SessionStartResponse = zod.input<typeof SessionStartResponse>;
 export type SessionStartResponseOutput = zod.output<typeof SessionStartResponse>;
 
-export const Theme = zod.union([zod.literal('light'), zod.literal('dark'), zod.literal(null)]);
+export const Theme = zod.enum(['light', 'dark']);
 
 export type Theme = zod.input<typeof Theme>;
 export type ThemeOutput = zod.output<typeof Theme>;
@@ -569,6 +570,7 @@ export const SettingsResponse = zod.object({
   displayName: zod.string().nullable(),
   theme: zod.union([zod.null(), Theme]),
   restTimerSound: zod.boolean(),
+  language: Language,
   pendingEmail: zod.string().nullish(),
 });
 
@@ -657,6 +659,7 @@ export const UpdateSettingsRequest = zod.object({
   displayName: zod.string().max(updateSettingsRequestDisplayNameMax).nullish(),
   theme: zod.union([zod.null(), Theme]).optional(),
   restTimerSound: zod.boolean().nullish(),
+  language: zod.union([zod.null(), Language]).optional(),
 });
 
 export type UpdateSettingsRequest = zod.input<typeof UpdateSettingsRequest>;
