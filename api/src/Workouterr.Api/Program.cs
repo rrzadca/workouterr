@@ -4,6 +4,7 @@ using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
+using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
@@ -57,6 +58,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database");
 
 builder.Services.AddAuth();
+builder.Services.AddRegistration();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
 builder.Services.AddStrava();
@@ -95,6 +97,7 @@ if (application.Environment.IsDevelopment())
 
 application.MapHealthEndpoints();
 application.MapAuthEndpoints();
+application.MapRegistrationEndpoints();
 application.MapSettingsEndpoints();
 application.MapExerciseEndpoints();
 application.MapRoutineEndpoints();

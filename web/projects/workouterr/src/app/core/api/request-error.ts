@@ -7,6 +7,11 @@ export type RequestErrorKind = 'unreachable' | 'serverError';
 // dialog already covers the page. A lost connection asks to check it; anything else (a 400 the form should have
 // caught, a 5xx, a response the contract doesn't allow) can only be tried again later. Callers that expect a status of
 // their own (a 404, a 409) check it first.
+// Whether the request failed with the given status: for the statuses a caller handles itself.
+export function isStatus(error: unknown, status: HttpStatusCode): error is HttpErrorResponse {
+  return error instanceof HttpErrorResponse && error.status === status;
+}
+
 export function requestErrorKind(error: unknown): RequestErrorKind | null {
   if (!(error instanceof HttpErrorResponse)) {
     return 'serverError';

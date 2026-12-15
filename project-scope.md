@@ -30,9 +30,14 @@ Public product, free to use. Anyone can register.
   - Only the owner creates invites, with the CLI script (`invite create <email>`); no admin UI in V1
   - An invite is a single-use token tied to one email address, sent in a translated email (the invitee's
     language is chosen when the invite is created), valid for 7 days; expired invites are removed by a cleanup job
+  - Inviting an address that already has an account is refused; a new invite for an address replaces the earlier
+    one, so only the latest link works
   - Redeeming it opens registration with the email filled in and locked; the account counts as verified straight
-    away, since the invite proved the address
-  - At public launch the invite check is turned off by configuration (the invite table stays)
+    away, since the invite proved the address, and the new user is logged in at once. The account takes the
+    invite's language (its starter exercises are copied in it)
+  - The terms and privacy policy checkbox joins the registration form with the legal pages (milestone 3)
+  - At public launch the invite check is turned off by configuration (the invite table stays). Until open
+    registration and email verification exist, the API refuses to start with it off
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without registering
   - Each click creates a separate, temporary demo user and logs the visitor straight in; visitors never share data
   - The new user gets a copy of a demo template (exercises, routines, a training plan and a few weeks of session

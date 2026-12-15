@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -24,7 +24,7 @@ import {
   type RoutineResponse,
   RoutineWithArchivedExercisesProblem,
 } from '@workouterr/api-client';
-import { requestErrorKind } from '../../core/api/request-error';
+import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatSeconds, parseSeconds } from '../../shared/utils/format';
 import { sentAs, trim } from '../../shared/utils/sent-as';
@@ -342,10 +342,6 @@ function archivedExercisesBlockingRestore(error: unknown) {
   }
   const problem = RoutineWithArchivedExercisesProblem.safeParse(error.error);
   return problem.success ? problem.data.exercises : null;
-}
-
-function isStatus(error: unknown, status: HttpStatusCode): error is HttpErrorResponse {
-  return error instanceof HttpErrorResponse && error.status === status;
 }
 
 // A request's failure as a key under `routines.`: the 404 every call on a routine can answer, then the ones every

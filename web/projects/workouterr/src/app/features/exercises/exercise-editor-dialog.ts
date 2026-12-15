@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { applyWhen, disabled, form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -24,7 +24,7 @@ import {
   MuscleGroup,
   TrackedMetrics,
 } from '@workouterr/api-client';
-import { requestErrorKind } from '../../core/api/request-error';
+import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../shared/utils/format';
 import { sentAs, trim } from '../../shared/utils/sent-as';
@@ -361,10 +361,6 @@ function routinesBlockingArchive(error: unknown) {
   }
   const problem = ExerciseInRoutinesProblem.safeParse(error.error);
   return problem.success ? problem.data.routines : null;
-}
-
-function isStatus(error: unknown, status: HttpStatusCode): error is HttpErrorResponse {
-  return error instanceof HttpErrorResponse && error.status === status;
 }
 
 // A request's failure as a key under `exercises.`: the 404 every call on an exercise can answer, then the ones every

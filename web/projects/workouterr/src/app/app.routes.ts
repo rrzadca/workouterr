@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((module) => module.Login),
     canActivate: [requireLoggedOut],
   },
+  // The invite email's link: /register?invite=<token>.
+  {
+    path: 'register',
+    loadComponent: () => import('./features/register/register').then((module) => module.Register),
+    canActivate: [requireLoggedOut],
+  },
   // Shown when the API can't say who is logged in; no guard, so it never asks.
   {
     path: 'unreachable',

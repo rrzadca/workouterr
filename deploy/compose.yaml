@@ -49,6 +49,8 @@ services:
       # and nothing else does; the migration bundle doesn't need them.
       Email__Username: ${EMAIL_SMTP_USERNAME:-}
       Email__Password: ${EMAIL_SMTP_PASSWORD:-}
+      # Where the links in emails (invites) point: the domain Caddy serves.
+      Email__AppUrl: https://${WORKOUTERR_DOMAIN:-localhost}
     volumes:
       - data-protection-keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:

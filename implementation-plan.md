@@ -402,13 +402,15 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   and a CLI command. First jobs: expired logins, old rate-limit records.
   Scope: Tech stack and hosting → Scheduled jobs.
   Done when: running a job from the CLI deletes only expired rows.
-- [ ] **40. Invites and registration.** CLI `invite create <email>` (language chosen), single-use 7-day token, email;
+- [x] **40. Invites and registration.** CLI `invite create <email>` (language chosen), single-use 7-day token, email;
   registration only through an invite (configuration flag), account verified on redemption; expired-invite job.
   Scope: Accounts → Invites.
-  Design: `docs/design/screens/LoginScreen.jsx` (registration half: email locked, optional display name, terms).
+  Design: `docs/design/screens/LoginScreen.jsx` (registration half: email locked, optional display name; the terms
+  checkbox comes with the legal pages, task 56).
   Done when: the full invite → register → login flow passes as an API test and in the browser.
 - [ ] **41. Email verification flow.** For open registration later: no login until verified, 24-hour link, resend
-  (neutral response), unverified accounts deleted after 7 days, "someone tried to register" email.
+  (neutral response), unverified accounts deleted after 7 days, "someone tried to register" email. `Register` starts
+  reading `Registration:RequireInvite` (until now only checked at startup) and the startup check goes.
   Scope: Accounts (register, verification).
   Done when: API tests cover each case, with responses that never reveal whether an email exists.
 - [ ] **42. Password and email changes.** Password reset (logs out all devices), change password (current password

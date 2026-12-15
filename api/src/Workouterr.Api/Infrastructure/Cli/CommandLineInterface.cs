@@ -10,7 +10,7 @@ public static class CommandLineInterface
 {
     // Only these first arguments switch to command mode; anything else (`--urls …`, the arguments test hosts and the
     // build-time OpenAPI generation pass) still starts the API.
-    private static readonly string[] CommandNames = ["user", "email", "job"];
+    private static readonly string[] CommandNames = ["user", "invite", "email", "job"];
 
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
 
@@ -19,6 +19,7 @@ public static class CommandLineInterface
         var rootCommand = new RootCommand("Workouterr API commands.")
         {
             UserCommands.Create(services),
+            InviteCommands.Create(services),
             EmailCommands.Create(services),
             JobCommands.Create(services),
         };

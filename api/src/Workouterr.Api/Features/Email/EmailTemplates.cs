@@ -11,6 +11,9 @@ public enum EmailTemplate
 {
     /// <summary>Sent by the `email test` command, to check the provider and the DNS records.</summary>
     [JsonStringEnumMemberName("TEST")] Test,
+
+    /// <summary>Sent by the `invite create` command: the registration link (<c>{link}</c>).</summary>
+    [JsonStringEnumMemberName("INVITE")] Invite,
 }
 
 /// <summary>

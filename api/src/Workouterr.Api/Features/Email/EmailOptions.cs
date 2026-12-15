@@ -31,4 +31,9 @@ public class EmailOptions
 
     [Required]
     public string FromName { get; set; } = "";
+
+    /// <summary>The app's address, where the links in emails point (an invite's registration page): the production
+    /// domain, or the local one in development and tests. No trailing slash.</summary>
+    [Required, Url]
+    public string AppUrl { get; set; } = "";
 }

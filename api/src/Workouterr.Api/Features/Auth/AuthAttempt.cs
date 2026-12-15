@@ -23,9 +23,12 @@ public class AuthAttempt
     public DateTimeOffset AttemptedAt { get; set; }
 }
 
-/// <summary>The rate-limited auth actions; each counts its own attempts. Registration, password reset and invite
-/// redemption join as they arrive.</summary>
+/// <summary>The rate-limited auth actions; each counts its own attempts. Password reset joins when it arrives.
+/// </summary>
 public enum AuthAction
 {
     Login,
+
+    /// <summary>Registration, which redeems an invite.</summary>
+    Register,
 }

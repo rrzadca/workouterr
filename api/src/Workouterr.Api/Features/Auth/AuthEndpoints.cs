@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -43,7 +42,7 @@ public static class AuthEndpoints
             httpContext.Connection.RemoteIpAddress, cancellationToken);
         if (start.Attempt is not { } attempt)
         {
-            return TooManyAttempts(httpContext, start.RetryAfter!.Value);
+            return AuthRateLimiter.TooManyAttempts(httpContext, start.RetryAfter!.Value);
         }
 
         var user = await userManager.FindByEmailAsync(request.Email);
@@ -83,14 +82,6 @@ public static class AuthEndpoints
             : TypedResults.Ok(CurrentUserResponse.From(user));
     }
 
-    // Retry-After in whole seconds, rounded up, so a retry at that time gets through.
-    private static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
-    {
-        httpContext.Response.Headers.RetryAfter =
-            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-        return TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed attempts");
-    }
-
     // One response for every failure, so it never reveals whether the email is registered.
     private static ProblemHttpResult InvalidLogin() =>
         TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid email or password");
@@ -98,7 +89,7 @@ public static class AuthEndpoints
 
 // MinLength(1) on top of Required puts the non-empty rule into the OpenAPI document, so the browser's zod schema has it.
 public record LoginRequest(
-    [property: Required, MinLength(1), MaxLength(256)] string Email,
+    [property: Required, MinLength(1), MaxLength(User.EmailMaxLength)] string Email,
     [property: Required, MinLength(1)] string Password);
 
 public record CurrentUserResponse(Guid Id, string Email)
