@@ -7,8 +7,9 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type { RoutineResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
+import type { ActivePlanResponse, RoutineResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
 import { startSession } from '../session/session-changes';
 import { Home } from './home';
@@ -47,6 +48,32 @@ const pushDayStart: SessionStartResponse = {
   ],
 };
 
+const pullDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000002', name: 'Pull day' };
+const legDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000003', name: 'Leg day' };
+// Push → Pull, last done Push: Pull is next.
+const pushPull: ActivePlanResponse = {
+  plan: {
+    id: '5c1d0a2e-0000-4000-8000-000000000001',
+    name: 'Push / Pull',
+    description: null,
+    isActive: true,
+    isArchived: false,
+    entries: [
+      { id: '5c1d0a2e-0000-4000-8000-0000000000b1', routineId: pushDay.id },
+      { id: '5c1d0a2e-0000-4000-8000-0000000000b2', routineId: pullDay.id },
+    ],
+  },
+  rotation: {
+    planId: '5c1d0a2e-0000-4000-8000-000000000001',
+    nextEntryId: '5c1d0a2e-0000-4000-8000-0000000000b2',
+    choices: [
+      { routineId: pullDay.id, planEntryId: '5c1d0a2e-0000-4000-8000-0000000000b2' },
+      { routineId: pushDay.id, planEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1' },
+    ],
+    lastSession: null,
+  },
+};
+
 describe('Home', () => {
   let httpTesting: HttpTestingController;
 
@@ -73,10 +100,32 @@ describe('Home', () => {
 
   const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-  async function render(inProgress: unknown) {
+  // The page as a logged-in user opens it: the active plan (none by default) loads with the rest.
+  async function render(
+    inProgress: unknown,
+    {
+      routines = [pushDay],
+      activePlan = null,
+    }: { routines?: RoutineResponse[]; activePlan?: ActivePlanResponse | null } = {},
+  ) {
+    const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
+    httpTesting
+      .expectOne('/api/auth/me')
+      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+    await loggingIn;
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    httpTesting.expectOne('/api/routines?archived=false').flush([pushDay]);
+    // Logged in, the account's settings load too (the rest timer reads them).
+    httpTesting
+      .expectOne('/api/settings')
+      .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
+    httpTesting.expectOne('/api/routines?archived=false').flush(routines);
+    const activePlanRequest = httpTesting.expectOne('/api/plans/active');
+    if (activePlan) {
+      activePlanRequest.flush(activePlan);
+    } else {
+      activePlanRequest.flush(null, { status: 204, statusText: 'No Content' });
+    }
     const inProgressRequest = httpTesting.expectOne('/api/sessions/in-progress');
     if (inProgress) {
       inProgressRequest.flush(inProgress);
@@ -110,6 +159,58 @@ describe('Home', () => {
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledWith(['/session']);
+  });
+
+  // Starts with the given button and answers the session's first save; the request it sent.
+  async function startWith(
+    loader: ReturnType<typeof TestbedHarnessEnvironment.loader>,
+    text: string,
+    routine: RoutineResponse,
+  ) {
+    await (await loader.getHarness(RadButtonHarness.with({ text }))).click();
+    httpTesting.expectOne(`/api/sessions/start/${routine.id}`).flush({ ...pushDayStart, routineId: routine.id });
+    await settle();
+    const save = httpTesting.expectOne((request) => request.method === 'PUT');
+    const body = save.request.body as SessionRequest;
+    save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
+    await settle();
+    return body;
+  }
+
+  it("suggests the active plan's next routine, and starts it for its plan entry", async () => {
+    const { element, loader } = await render(null, { routines: [pushDay, pullDay], activePlan: pushPull });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const suggestion = element.querySelector('section[aria-label="Next in plan · Push / Pull"]');
+    expect(suggestion?.querySelector('h2')?.textContent).toContain('Pull day');
+    expect(suggestion?.querySelector('[aria-current="step"]')?.textContent).toContain('Pull day');
+    expect(element.textContent).toContain('Another routine');
+
+    const body = await startWith(loader, 'Start session', pullDay);
+    expect(body).toMatchObject({ routineId: pullDay.id, planEntryId: pushPull.rotation.nextEntryId });
+  });
+
+  it('starts a routine of the plan from the list for the entry the rotation gives it, and marks the others', async () => {
+    const { element, loader } = await render(null, { routines: [pushDay, legDay], activePlan: pushPull });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const legRow = [...element.querySelectorAll('li')].find((row) => row.textContent?.includes('Leg day'));
+    expect(legRow?.textContent).toContain('Out of plan');
+
+    const body = await startWith(loader, 'Start', pushDay);
+    expect(body).toMatchObject({ routineId: pushDay.id, planEntryId: pushPull.plan.entries[0].id });
+  });
+
+  it('without an active plan, offers to set one, and starts routines outside any plan', async () => {
+    const { element, loader } = await render(null);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect(element.textContent).toContain('No active plan');
+    expect(await loader.getHarness(RadButtonHarness.with({ text: 'Set a plan' }))).toBeTruthy();
+    expect(element.textContent).not.toContain('Out of plan');
+
+    const body = await startWith(loader, 'Start', pushDay);
+    expect(body.planEntryId).toBeNull();
   });
 
   const inProgress = () => ({

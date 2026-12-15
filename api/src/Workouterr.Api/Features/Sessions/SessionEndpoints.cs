@@ -243,6 +243,10 @@ public static class SessionEndpoints
             {
                 errors[nameof(SessionRequest.RoutineId)] = ["A session's routine can't be changed."];
             }
+            if (request.PlanEntryId is not null && request.PlanEntryId != session.PlanEntryId)
+            {
+                errors[nameof(SessionRequest.PlanEntryId)] = ["A session's plan entry can't be changed."];
+            }
             if (session.FinishedAt is not null && request.FinishedAt is null)
             {
                 errors[nameof(SessionRequest.FinishedAt)] = ["A finished session stays finished."];
@@ -263,6 +267,19 @@ public static class SessionEndpoints
         if (routine is null)
         {
             errors[nameof(SessionRequest.RoutineId)] = ["No such routine."];
+        }
+        // Any of the user's plans' entries, removed ones and archived plans included: a session started offline is
+        // stored later, after the plan may have changed. It must be an entry of the session's own routine.
+        var planEntry = isNew && request.PlanEntryId is { } planEntryId
+            ? await database.PlanEntries.AsNoTracking()
+                .Where(entry => entry.Id == planEntryId)
+                .Join(database.Plans.Where(plan => plan.UserId == userId), entry => entry.PlanId, plan => plan.Id,
+                    (entry, plan) => new { entry.RoutineId, PlanName = plan.Name })
+                .SingleOrDefaultAsync()
+            : null;
+        if (isNew && request.PlanEntryId is not null && planEntry?.RoutineId != request.RoutineId)
+        {
+            errors[nameof(SessionRequest.PlanEntryId)] = ["No such plan entry for the session's routine."];
         }
         // Removed entries too: a session started before an entry was removed still holds it.
         var entries = routine?.Entries.ToDictionary(entry => entry.Id) ?? [];
@@ -374,7 +391,8 @@ public static class SessionEndpoints
         {
             session.RoutineId = routine!.Id;
             session.RoutineName = routine.Name;
-            // TODO(task 44): copy the active plan's name and the plan entry the session was started from.
+            session.PlanEntryId = request.PlanEntryId;
+            session.PlanName = planEntry?.PlanName;
         }
         for (var index = 0; index < request.Exercises.Count; index++)
         {

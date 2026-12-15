@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Exercises;
@@ -36,10 +37,10 @@ public static class RoutineEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         // Archive and restore are actions, like an exercise's: idempotent, answering with the routine as it now is.
-        // TODO(task 44): answer archive 409 with the plans the routine is in.
         routines.MapPost("/{id:guid}/archive", ArchiveRoutine)
             .WithName("ArchiveRoutine")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces<RoutineInPlansProblem>(StatusCodes.Status409Conflict, "application/problem+json");
 
         routines.MapPost("/{id:guid}/restore", RestoreRoutine)
             .WithName("RestoreRoutine")
@@ -107,12 +108,24 @@ public static class RoutineEndpoints
         return TypedResults.Ok(RoutineResponse.From(routine));
     }
 
+    /// <summary>Hides the routine, unless active plans hold it: the app lists them, to remove it from first (archived
+    /// plans don't count; restoring one that holds it is refused instead).</summary>
     private static Task<Results<Ok<RoutineResponse>, ProblemHttpResult>> ArchiveRoutine(
         Guid id, ClaimsPrincipal user, AppDbContext database) =>
-        ChangeAsync(database, id, user.UserId(), routine =>
+        ChangeAsync(database, id, user.UserId(), async routine =>
         {
+            var plans = await database.Plans.ActivePlansHoldingRoutineAsync(routine.Id, routine.UserId);
+            if (plans.Count > 0)
+            {
+                return TypedResults.Problem(new RoutineInPlansProblem
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "The routine is in plans.",
+                    Plans = plans,
+                });
+            }
             routine.IsArchived = true;
-            return Task.FromResult<ProblemHttpResult?>(null);
+            return null;
         });
 
     /// <summary>Brings the routine back, unless it holds exercises archived since: an active routine never has an

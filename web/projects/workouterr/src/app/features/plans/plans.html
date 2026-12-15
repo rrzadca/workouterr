@@ -1,0 +1,151 @@
+<div *transloco="let t">
+  <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
+    <app-sidebar-toggle />
+    <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('plans.title') }}</h1>
+    <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+    <rad-form-input-radio-group
+      size="lg"
+      orientation="horizontal"
+      [ariaLabel]="t('plans.view')"
+      [value]="view()"
+      (valueChange)="showView($event)"
+    >
+      @for (option of views; track option) {
+        <rad-form-input-radio [value]="option">{{ t('plans.views.' + option) }}</rad-form-input-radio>
+      }
+    </rad-form-input-radio-group>
+    <rad-button variant="primary" size="lg" icon="plus" [disabled]="!loaded()" (click)="openEditor(null)">
+      {{ t('plans.new') }}
+    </rad-button>
+  </div>
+
+  <div class="p-gutter-screen">
+    @if (failed()) {
+      <div class="flex flex-col items-start gap-3">
+        <p role="alert" class="text-text-muted">{{ t('plans.loadFailed') }}</p>
+        <rad-button icon="refresh-cw" (click)="retry()">{{ t('plans.tryAgain') }}</rad-button>
+      </div>
+    } @else if (loaded() && plans.hasValue()) {
+      <div class="grid items-start gap-4 landscape:grid-cols-[260px_minmax(0,1fr)]">
+        <div class="flex flex-col gap-3">
+          <ul
+            class="overflow-hidden rounded-xl border border-border-hairline bg-surface-card shadow-card"
+            [attr.aria-label]="t('plans.title')"
+          >
+            @for (plan of plans.value(); track plan.id) {
+              <li>
+                <button
+                  type="button"
+                  class="flex min-h-control-sm w-full cursor-pointer flex-col gap-1 border-b border-border-hairline px-3.5 py-3 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+                  [class.bg-surface-selected]="plan.id === selected()?.id"
+                  [attr.aria-current]="plan.id === selected()?.id ? 'true' : null"
+                  (click)="pick(plan)"
+                >
+                  <span class="flex items-center gap-2">
+                    <span class="truncate font-semibold text-text-strong">{{ plan.name }}</span>
+                    @if (plan.isActive) {
+                      <rad-badge variant="success" size="sm">{{ t('plans.active') }}</rad-badge>
+                    }
+                  </span>
+                  <span class="truncate font-mono text-label text-text-muted">{{ sequence(plan) }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="p-7 text-center text-text-muted">
+                {{ view() === 'archived' ? t('plans.archiveEmpty') : t('plans.noPlans') }}
+              </li>
+            }
+          </ul>
+          @if (!hasActivePlan()) {
+            <p class="rounded-lg bg-surface-sunken p-3 text-label text-text-muted">{{ t('plans.noActivePlan') }}</p>
+          }
+        </div>
+
+        @if (selected(); as plan) {
+          <section
+            class="flex min-w-0 flex-col gap-4 rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
+            [attr.aria-labelledby]="'plan-title'"
+          >
+            <div class="flex flex-wrap items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <h2 id="plan-title" class="truncate text-title-3 font-semibold text-text-strong">{{ plan.name }}</h2>
+                <p class="text-label text-text-muted">{{ plan.description || t('plans.noDescription') }}</p>
+              </div>
+              <rad-button size="lg" icon="pencil" (click)="openEditor(plan)">{{ t('plans.edit') }}</rad-button>
+              @if (!plan.isArchived) {
+                @if (plan.isActive) {
+                  <rad-button size="lg" [loading]="activePlanChanging()" (click)="setActive(null)">
+                    {{ t('plans.clearActive') }}
+                  </rad-button>
+                } @else {
+                  <rad-button
+                    variant="primary"
+                    size="lg"
+                    icon="check"
+                    [loading]="activePlanChanging()"
+                    (click)="setActive(plan)"
+                  >
+                    {{ t('plans.setActive') }}
+                  </rad-button>
+                }
+              }
+            </div>
+            @if (activePlanChangeError(); as error) {
+              <p role="alert" class="text-status-danger">{{ t(error) }}</p>
+            }
+
+            @if (rotationView(); as shownRotation) {
+              <ol class="flex flex-wrap items-stretch gap-2" [attr.aria-label]="t('plans.rotation')">
+                @for (step of shownRotation.steps; track step.entryId; let index = $index, last = $last) {
+                  @let isNext = step.entryId === shownRotation.nextEntryId;
+                  <li class="flex items-stretch gap-2" [attr.aria-current]="isNext ? 'step' : null">
+                    <div
+                      class="flex min-w-26 flex-col gap-1.5 rounded-lg border px-3 py-2.5"
+                      [class]="
+                        isNext ? 'border-highlight bg-highlight-soft' : 'border-border-hairline bg-surface-sunken'
+                      "
+                    >
+                      <span class="font-mono text-caption font-semibold text-text-faint">{{ index + 1 }}</span>
+                      <span class="text-body-lg font-semibold text-text-strong">{{ step.routineName }}</span>
+                      @if (isNext) {
+                        <rad-badge variant="warning" size="sm">
+                          {{ plan.isActive ? t('plans.next') : t('plans.startsFrom') }}
+                        </rad-badge>
+                      }
+                    </div>
+                    @if (!last) {
+                      <rad-icon name="arrow-right" class="self-center text-text-faint [--rad-icon-size:14px]" />
+                    }
+                  </li>
+                }
+                <li class="flex items-center" aria-hidden="true">
+                  <rad-icon name="repeat" class="text-text-faint [--rad-icon-size:15px]" />
+                </li>
+              </ol>
+              <p class="text-label text-text-muted">
+                @if (shownRotation.last; as last) {
+                  {{ t('plans.lastSession', { routineName: last.routineName, date: last.date, ago: last.ago }) }}
+                } @else {
+                  {{ t('plans.neverUsed') }}
+                }
+              </p>
+            } @else if (rotation.error()) {
+              <p role="alert" class="text-text-muted">{{ t('plans.rotationFailed') }}</p>
+            } @else {
+              <rad-spinner [label]="t('plans.loading')" />
+            }
+
+            <p class="flex items-start gap-1.5 text-caption text-text-muted">
+              <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+              {{ t('plans.rotationNote') }}
+            </p>
+          </section>
+        }
+      </div>
+    } @else {
+      <div class="flex justify-center p-gutter-section">
+        <rad-spinner [label]="t('plans.loading')" />
+      </div>
+    }
+  </div>
+</div>

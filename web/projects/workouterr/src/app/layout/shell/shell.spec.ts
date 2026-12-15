@@ -4,7 +4,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
-import type { SettingsResponse } from '@workouterr/api-client';
+import type { ActivePlanResponse, SettingsResponse } from '@workouterr/api-client';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadTooltipHarness } from '@rrzadca/radinf-ui/tooltip/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
@@ -83,13 +83,26 @@ describe('Shell', () => {
       await new Promise((resolve) => setTimeout(resolve));
       await fixture.whenStable();
     }
-    return { fixture, element, loader, button, settle, settingsRequest: httpTesting.expectOne('/api/settings') };
+    return {
+      fixture,
+      element,
+      loader,
+      button,
+      settle,
+      settingsRequest: httpTesting.expectOne('/api/settings'),
+      activePlanRequest: httpTesting.expectOne('/api/plans/active'),
+    };
   }
 
-  // The shell once the account's settings have arrived.
-  async function render(settings: SettingsResponse = defaultSettings) {
-    const { settingsRequest, ...rendered } = await renderLoading();
+  // The shell once the account's settings (and its active plan: none by default) have arrived.
+  async function render(settings: SettingsResponse = defaultSettings, activePlan: ActivePlanResponse | null = null) {
+    const { settingsRequest, activePlanRequest, ...rendered } = await renderLoading();
     settingsRequest.flush(settings);
+    if (activePlan) {
+      activePlanRequest.flush(activePlan);
+    } else {
+      activePlanRequest.flush(null, { status: 204, statusText: 'No Content' });
+    }
     await rendered.fixture.whenStable();
     return rendered;
   }
@@ -99,6 +112,25 @@ describe('Shell', () => {
 
     expect(element.querySelector('nav')?.textContent).toContain('me@example.com');
     expect(element.querySelector('a[aria-current="page"]')?.textContent).toContain('Home');
+  });
+
+  it('names the active plan under the user, or says there is none', async () => {
+    const planId = '5c1d0a2e-0000-4000-8000-000000000001';
+    const entry = { id: '5c1d0a2e-0000-4000-8000-0000000000b1', routineId: '7a1c2b3d-0000-4000-8000-000000000001' };
+    const { element } = await render(defaultSettings, {
+      plan: { id: planId, name: 'Push / Pull', description: null, isActive: true, isArchived: false, entries: [entry] },
+      rotation: { planId, nextEntryId: entry.id, choices: [], lastSession: null },
+    });
+
+    expect(element.querySelector('nav')?.textContent).toContain('Push / Pull');
+    expect(element.querySelector('nav')?.textContent).not.toContain('No active plan');
+  });
+
+  it('links to the plans page', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('nav')?.textContent).toContain('No active plan');
+    expect(element.querySelector('a[href="/plans"]')?.textContent).toContain('Plans');
   });
 
   it('shows the display name, and its initial, instead of the email', async () => {
@@ -152,7 +184,8 @@ describe('Shell', () => {
   });
 
   it('keeps a theme chosen while the settings are still loading', async () => {
-    const { fixture, element, settle, settingsRequest } = await renderLoading();
+    const { fixture, element, settle, settingsRequest, activePlanRequest } = await renderLoading();
+    activePlanRequest.flush(null, { status: 204, statusText: 'No Content' });
 
     // Clicked directly: the harness would wait for the settings, which are still loading.
     element.querySelector<HTMLButtonElement>('button[aria-label="Dark theme"]')?.click();
@@ -299,12 +332,12 @@ describe('Shell', () => {
         (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'a' }))).map((link) => link.getText()),
       );
     // Wide, the links' labels show: no tooltip repeats them.
-    expect(await linkTooltips()).toEqual(['', '', '', '']);
+    expect(await linkTooltips()).toEqual(['', '', '', '', '']);
 
     TestBed.inject(SidebarState).toggleWidth();
     await fixture.whenStable();
 
-    expect(await linkTooltips()).toEqual(['Home', 'Exercises', 'Routines', 'Settings']);
+    expect(await linkTooltips()).toEqual(['Home', 'Exercises', 'Routines', 'Plans', 'Settings']);
     const exercises = await tooltip('Exercises');
     await exercises.show();
     expect(await exercises.isOpen()).toBe(true);

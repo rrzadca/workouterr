@@ -42,6 +42,7 @@ function stored(id: string, request: SessionRequest, version: number): SessionRe
     routineId: request.routineId,
     routineName: pushDay.routineName,
     planName: null,
+    planEntryId: null,
     exercises: request.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exerciseId,

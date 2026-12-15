@@ -55,6 +55,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/routines/routines').then((module) => module.Routines),
       },
       {
+        path: 'plans',
+        loadComponent: () => import('./features/plans/plans').then((module) => module.Plans),
+      },
+      {
         path: 'settings',
         loadComponent: () => import('./features/settings/settings').then((module) => module.Settings),
       },

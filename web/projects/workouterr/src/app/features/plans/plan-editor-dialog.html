@@ -1,0 +1,135 @@
+<ng-container *transloco="let t">
+  @let currentPlan = plan;
+  <h2 radDialogTitle class="truncate">{{ currentPlan ? currentPlan.name : t('plans.newTitle') }}</h2>
+
+  <form [formRoot]="planForm" class="flex flex-col gap-4">
+    @if (currentPlan?.isArchived) {
+      <p class="-mt-2 text-label text-text-muted">{{ t('plans.archivedSubtitle') }}</p>
+    }
+
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
+      @let nameError = nameErrorKey();
+      <rad-form-field [label]="t('plans.name')" [error]="nameError ? t(nameError, { max: limits.nameMax }) : undefined">
+        <rad-form-input-text size="lg" autocomplete="off" [formField]="planForm.name" />
+      </rad-form-field>
+
+      @let descriptionError = descriptionErrorKey();
+      <rad-form-field
+        [label]="t('plans.description')"
+        [error]="descriptionError ? t(descriptionError, { max: limits.descriptionMax }) : undefined"
+      >
+        <rad-form-input-textarea size="lg" [rows]="1" [formField]="planForm.description" />
+      </rad-form-field>
+    </div>
+
+    <p class="flex items-start gap-1.5 text-caption text-text-muted">
+      <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+      {{ t('plans.rotationNote') }}
+    </p>
+
+    <ol
+      class="overflow-hidden rounded-lg border border-border-hairline bg-surface-card"
+      [attr.aria-label]="t('plans.entries')"
+    >
+      @for (entry of entries(); track entry.key; let index = $index, first = $first, last = $last) {
+        @let entryRoutine = routine(entry);
+        @let routineName = entryRoutine?.name ?? t('plans.unknownRoutine');
+        <li
+          class="flex min-h-control-lg items-center gap-2.5 border-b border-border-hairline px-1.5 last:border-b-0"
+          [attr.aria-label]="routineName"
+        >
+          <span class="flex">
+            <rad-button
+              variant="ghost"
+              size="sm"
+              icon="chevron-up"
+              [ariaLabel]="t('plans.moveUp', { name: routineName })"
+              [disabled]="first"
+              (click)="move(index, -1)"
+            />
+            <rad-button
+              variant="ghost"
+              size="sm"
+              icon="chevron-down"
+              [ariaLabel]="t('plans.moveDown', { name: routineName })"
+              [disabled]="last"
+              (click)="move(index, 1)"
+            />
+          </span>
+          <span class="w-5 font-mono text-label font-semibold text-text-faint">{{ index + 1 }}</span>
+          <span class="flex min-w-0 flex-1 items-center gap-2">
+            <span class="truncate font-medium text-text-strong">{{ routineName }}</span>
+            @if (entryRoutine?.isArchived) {
+              <rad-badge variant="warning" size="sm">{{ t('plans.archivedRoutine') }}</rad-badge>
+            }
+          </span>
+          @if (entryRoutine) {
+            <span class="text-label text-text-muted">{{ exerciseCount(entryRoutine) }}</span>
+          }
+          <rad-button
+            variant="ghost"
+            size="lg"
+            icon="trash-2"
+            [ariaLabel]="t('plans.removeEntry', { name: routineName })"
+            (click)="remove(entry.key)"
+          />
+        </li>
+      } @empty {
+        <li class="bg-surface-sunken p-5 text-text-muted">{{ t('plans.empty') }}</li>
+      }
+    </ol>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <rad-form-input-select
+        class="w-64"
+        size="lg"
+        [ariaLabel]="t('plans.routineToAdd')"
+        [placeholder]="t('plans.pickRoutine')"
+        [options]="routineOptions"
+        [value]="routineToAdd()"
+        [disabled]="full()"
+        (valueChange)="pick($event)"
+      />
+      <rad-button size="lg" icon="plus" [disabled]="!routineToAdd() || full()" (click)="addRoutine()">
+        {{ t('plans.addRoutine') }}
+      </rad-button>
+      @if (full()) {
+        <span class="text-label text-text-muted">{{ t('plans.entriesFull', { max: limits.entriesMax }) }}</span>
+      }
+    </div>
+
+    @if (requestErrorKey(); as requestError) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(requestError, { max: limits.entriesMax }) }}
+      </p>
+    }
+
+    <!-- Inside the form, so Save submits it. Archive or restore sits at the start, away from Save. -->
+    <rad-dialog-footer>
+      @if (currentPlan) {
+        <span class="me-auto">
+          @if (currentPlan.isArchived) {
+            <rad-button size="lg" icon="archive-restore" [loading]="archiveOrRestoreRunning()" (click)="restore()">
+              {{ t('plans.restore') }}
+            </rad-button>
+          } @else {
+            <rad-button
+              variant="ghost"
+              size="lg"
+              icon="archive"
+              [loading]="archiveOrRestoreRunning()"
+              (click)="archive()"
+            >
+              {{ t('plans.archive') }}
+            </rad-button>
+          }
+        </span>
+      }
+      <rad-button size="lg" (click)="cancel()">{{ t('plans.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="lg" [loading]="planForm().submitting()">
+        {{ t('plans.save') }}
+      </rad-button>
+    </rad-dialog-footer>
+  </form>
+</ng-container>

@@ -10,9 +10,6 @@ public class Session
     /// <summary>The longest IANA time zone ID is 32 characters ("America/Argentina/ComodRivadavia").</summary>
     public const int TimeZoneMaxLength = 64;
 
-    /// <summary>Plans come in task 44; their names have the same limit as routines and exercises.</summary>
-    public const int PlanNameMaxLength = 100;
-
     /// <summary>Made by the client, never by the database.</summary>
     public Guid Id { get; set; }
 
@@ -38,8 +35,11 @@ public class Session
     /// <summary>The routine's name when the session started.</summary>
     public required string RoutineName { get; set; }
 
-    /// <summary>The active plan's name when the session started; null without one. The plan entry it was started
-    /// from, which the rotation needs, joins it in task 44.</summary>
+    /// <summary>The plan entry the session was done for, which moves that plan's rotation; null for a session started
+    /// outside a plan. Fixed once the session is stored.</summary>
+    public Guid? PlanEntryId { get; set; }
+
+    /// <summary>The name of <see cref="PlanEntryId"/>'s plan when the session started; null without one.</summary>
     public string? PlanName { get; set; }
 
     /// <summary>The session's exercises: by <see cref="SessionExercise.Position"/>, routine entries, swaps and extras

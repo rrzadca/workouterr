@@ -25,16 +25,12 @@ import {
   TrackedMetrics,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { isStatus, requestErrorKind } from '../../core/api/request-error';
+import { conflictProblem, isStatus, requestErrorKind } from '../../core/api/request-error';
+import { openBlockingRecordsDialog } from '../../layout/blocking-records-dialog/blocking-records-dialog';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../shared/utils/format';
 import { sentAs, trim } from '../../shared/utils/sent-as';
 import { ExerciseApi } from './exercise-api';
-import {
-  ExerciseInRoutinesDialog,
-  type ExerciseInRoutinesDialogData,
-  exerciseInRoutinesDescriptionId,
-} from './exercise-in-routines-dialog';
 import { StravaExercisePickerDialog, type StravaExercisePickerDialogData } from './strava-exercise-picker-dialog';
 import { type StravaExerciseChoice, StravaExerciseTypes } from './strava-exercise-types';
 
@@ -244,14 +240,17 @@ export class ExerciseEditorDialog {
         this.dialogRef.close(await this.exerciseApi.archive(exercise.id));
         this.toast.show(this.transloco.translate('exercises.archived'), { variant: 'neutral' });
       } catch (error) {
-        const routines = routinesBlockingArchive(error);
-        if (!routines) {
+        // The 409 lists the active routines it is in, which the owner removes it from first (project scope, Exercises).
+        const problem = conflictProblem(error, ExerciseInRoutinesProblem);
+        if (!problem) {
           throw error;
         }
-        this.dialog.open<void, ExerciseInRoutinesDialogData>(ExerciseInRoutinesDialog, {
-          data: { exerciseName: exercise.name, routines },
-          role: 'alertdialog',
-          ariaDescribedby: exerciseInRoutinesDescriptionId,
+        openBlockingRecordsDialog(this.dialog, {
+          titleKey: 'exercises.inRoutinesTitle',
+          messageKey: 'exercises.inRoutinesMessage',
+          closeKey: 'exercises.inRoutinesClose',
+          name: exercise.name,
+          records: problem.routines,
         });
       }
     });
@@ -354,15 +353,6 @@ function requestFrom(draft: ExerciseDraft): ExerciseRequest {
 
 function shownError(field: { touched(): boolean; invalid(): boolean }, key: string) {
   return field.touched() && field.invalid() ? key : null;
-}
-
-// The routines from the archive's 409, or null for any other failure.
-function routinesBlockingArchive(error: unknown) {
-  if (!isStatus(error, HttpStatusCode.Conflict)) {
-    return null;
-  }
-  const problem = ExerciseInRoutinesProblem.safeParse(error.error);
-  return problem.success ? problem.data.routines : null;
 }
 
 // A request's failure as a key under `exercises.`: the 404 every call on an exercise can answer, then the ones every

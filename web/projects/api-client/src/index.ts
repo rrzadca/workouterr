@@ -6,6 +6,68 @@
  */
 import * as zod from 'zod';
 
+export const ActivePlanRequest = zod.object({
+  planId: zod.uuid().nullable(),
+});
+
+export type ActivePlanRequest = zod.input<typeof ActivePlanRequest>;
+export type ActivePlanRequestOutput = zod.output<typeof ActivePlanRequest>;
+
+export const PlanEntryResponse = zod.object({
+  id: zod.uuid(),
+  routineId: zod.uuid(),
+});
+
+export type PlanEntryResponse = zod.input<typeof PlanEntryResponse>;
+export type PlanEntryResponseOutput = zod.output<typeof PlanEntryResponse>;
+
+export const PlanResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  description: zod.string().nullable(),
+  entries: zod.array(PlanEntryResponse),
+  isActive: zod.boolean(),
+  isArchived: zod.boolean(),
+});
+
+export type PlanResponse = zod.input<typeof PlanResponse>;
+export type PlanResponseOutput = zod.output<typeof PlanResponse>;
+
+export const RotationChoice = zod.object({
+  routineId: zod.uuid(),
+  planEntryId: zod.uuid(),
+});
+
+export type RotationChoice = zod.input<typeof RotationChoice>;
+export type RotationChoiceOutput = zod.output<typeof RotationChoice>;
+
+export const LastPlanSession = zod.object({
+  routineName: zod.string(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+});
+
+export type LastPlanSession = zod.input<typeof LastPlanSession>;
+export type LastPlanSessionOutput = zod.output<typeof LastPlanSession>;
+
+export const RotationResponse = zod.object({
+  planId: zod.uuid(),
+  nextEntryId: zod.uuid(),
+  choices: zod.array(RotationChoice),
+  lastSession: zod.union([zod.null(), LastPlanSession]),
+});
+
+export type RotationResponse = zod.input<typeof RotationResponse>;
+export type RotationResponseOutput = zod.output<typeof RotationResponse>;
+
+export const ActivePlanResponse = zod.object({
+  plan: PlanResponse,
+  rotation: RotationResponse,
+});
+
+export type ActivePlanResponse = zod.input<typeof ActivePlanResponse>;
+export type ActivePlanResponseOutput = zod.output<typeof ActivePlanResponse>;
+
 export const changeEmailRequestNewEmailMax = 256;
 
 export const changeEmailRequestNewEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
@@ -266,6 +328,50 @@ export const LoginRequest = zod.object({
 export type LoginRequest = zod.input<typeof LoginRequest>;
 export type LoginRequestOutput = zod.output<typeof LoginRequest>;
 
+export const PlanEntryRequest = zod.object({
+  routineId: zod.uuid(),
+  id: zod.uuid().nullish(),
+});
+
+export type PlanEntryRequest = zod.input<typeof PlanEntryRequest>;
+export type PlanEntryRequestOutput = zod.output<typeof PlanEntryRequest>;
+
+export const PlanReference = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+});
+
+export type PlanReference = zod.input<typeof PlanReference>;
+export type PlanReferenceOutput = zod.output<typeof PlanReference>;
+
+export const planRequestNameMax = 100;
+
+export const planRequestNameRegExp = new RegExp('.*\\S.*');
+export const planRequestEntriesMax = 20;
+
+export const planRequestDescriptionMax = 2000;
+
+export const PlanRequest = zod.object({
+  name: zod.string().min(1).max(planRequestNameMax).regex(planRequestNameRegExp),
+  entries: zod.array(PlanEntryRequest).min(1).max(planRequestEntriesMax),
+  description: zod.string().max(planRequestDescriptionMax).nullish(),
+});
+
+export type PlanRequest = zod.input<typeof PlanRequest>;
+export type PlanRequestOutput = zod.output<typeof PlanRequest>;
+
+export const PlanWithArchivedRoutinesProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  routines: zod.array(RoutineReference),
+});
+
+export type PlanWithArchivedRoutinesProblem = zod.input<typeof PlanWithArchivedRoutinesProblem>;
+export type PlanWithArchivedRoutinesProblemOutput = zod.output<typeof PlanWithArchivedRoutinesProblem>;
+
 export const ProblemDetails = zod.object({
   type: zod.string().nullish(),
   title: zod.string().nullish(),
@@ -390,6 +496,18 @@ export const RoutineEntryResponse = zod.object({
 export type RoutineEntryResponse = zod.input<typeof RoutineEntryResponse>;
 export type RoutineEntryResponseOutput = zod.output<typeof RoutineEntryResponse>;
 
+export const RoutineInPlansProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  plans: zod.array(PlanReference),
+});
+
+export type RoutineInPlansProblem = zod.input<typeof RoutineInPlansProblem>;
+export type RoutineInPlansProblemOutput = zod.output<typeof RoutineInPlansProblem>;
+
 export const routineRequestNameMax = 100;
 
 export const routineRequestNameRegExp = new RegExp('.*\\S.*');
@@ -466,6 +584,7 @@ export const SessionResponse = zod.object({
   routineName: zod.string(),
   planName: zod.string().nullable(),
   exercises: zod.array(SessionExerciseResponse),
+  planEntryId: zod.uuid().nullable(),
 });
 
 export type SessionResponse = zod.input<typeof SessionResponse>;
@@ -531,6 +650,7 @@ export const SessionRequest = zod.object({
   routineId: zod.uuid(),
   exercises: zod.array(SessionExerciseRequest).max(sessionRequestExercisesMax),
   finishedAt: zod.iso.datetime({ offset: true }).nullish(),
+  planEntryId: zod.uuid().nullish(),
 });
 
 export type SessionRequest = zod.input<typeof SessionRequest>;
@@ -1044,6 +1164,120 @@ export const RestoreRoutineHeader = zod.object({
 });
 
 export const RestoreRoutineResponse = RoutineResponse;
+
+export const listPlansQueryArchivedDefault = false;
+
+export const ListPlansQueryParams = zod.object({
+  archived: zod.boolean().default(listPlansQueryArchivedDefault),
+});
+
+export const ListPlansHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListPlansResponseItem = PlanResponse;
+export const ListPlansResponse = zod.array(ListPlansResponseItem);
+
+export const CreatePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const CreatePlanBody = PlanRequest;
+
+export const CreatePlanResponse = PlanResponse;
+
+export const GetActivePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetActivePlanResponse = ActivePlanResponse;
+
+export const SetActivePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const SetActivePlanBody = ActivePlanRequest;
+
+export const SetActivePlanResponse = zod.void();
+
+export const GetPlanParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetPlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetPlanResponse = PlanResponse;
+
+export const UpdatePlanParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const UpdatePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const UpdatePlanBody = PlanRequest;
+
+export const UpdatePlanResponse = PlanResponse;
+
+export const GetPlanRotationParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetPlanRotationHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetPlanRotationResponse = RotationResponse;
+
+export const ArchivePlanParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const ArchivePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ArchivePlanResponse = PlanResponse;
+
+export const RestorePlanParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const RestorePlanHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const RestorePlanResponse = PlanResponse;
 
 export const GetInProgressSessionHeader = zod.object({
   'X-Client-Version': zod
