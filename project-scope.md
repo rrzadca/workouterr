@@ -498,6 +498,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   attempts on an existing address, account deletion): Brevo (France), over plain SMTP
   - Behind the app's own `IEmailSender` (MailKit underneath), so switching provider is a config change
   - Templates live in the app, translated like the rest of the UI. Brevo's click and open tracking is off
+  - Plain text only, no HTML: short emails whose one job is a link or a notice, nothing to lay out
   - SPF, DKIM and DMARC records on the domain
   - Development and tests: a Mailpit container catches every email (dev-only Compose service; API tests can check
     it)

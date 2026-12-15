@@ -139,7 +139,8 @@ If cloud-init reports an error, `ssh workouterr 'sudo cat /var/log/cloud-init-ou
 ## 6. Secrets
 
 `~/workouterr/.env` (in `deploy`'s home) holds the values from `deploy/.env.example`. It is created on the server, so
-the database password never passes through the Mac (the Strava credentials are added in section 11):
+the database password never passes through the Mac (the Strava credentials are added in section 11, Brevo's in
+section 12):
 
 ```sh
 ssh workouterr 'mkdir -p ~/workouterr && umask 077 \
@@ -371,6 +372,78 @@ What the first test (14 December 2026) showed:
 - A `start_time` in the future fails processing with only `"Error Processing Data"`.
 - Uploading again with the same `external_id` returns the earlier upload (same `id`, its status), not a new one.
 - The activity follows the athlete's privacy settings: followers see it in their feed.
+
+## 12. Email
+
+The API sends its emails (invites, password resets, …; `project-scope.md`, Transactional email) through Brevo's SMTP
+relay, as `Workouterr <noreply@workouterr.app>` (`appsettings.json`, `Email`). Brevo's free plan sends 300 emails a
+day. Locally and in the API tests Mailpit catches them instead (`api/CLAUDE.md`).
+
+### Brevo account
+
+1. Sign up at https://www.brevo.com with the owner's address; a new account can wait for Brevo's review before it
+   may send.
+2. Senders, domains & dedicated IPs → Domains → Add a domain: `workouterr.app`. Brevo lists the DNS records that
+   authenticate it: a `brevo-code` `TXT` record (proves the domain is ours), DKIM records (`brevo1._domainkey`,
+   `brevo2._domainkey`; they sign each email, so receivers can check it came from us unchanged) and a DMARC record.
+   Add them as below, then press Authenticate.
+3. Senders → Add a sender: `Workouterr`, `noreply@workouterr.app`. On an authenticated domain no confirmation email
+   is needed (the address has no mailbox).
+4. Transactional → Settings: open tracking and click tracking off. Open tracking adds an invisible image and click
+   tracking rewrites links through Brevo; the scope keeps both out.
+5. SMTP & API → SMTP: the login (`…@smtp-brevo.com`) and a new SMTP key named `workouterr-production`. Both go in the
+   password manager; the key is shown once.
+
+### DNS records at OVH
+
+In the zone (section 3), with a TTL of 300 while setting up:
+
+| Name                         | Type    | Value                                                         |
+|------------------------------|---------|---------------------------------------------------------------|
+| `workouterr.app`             | `TXT`   | `brevo-code:…`, copied from Brevo                             |
+| `brevo1._domainkey`          | `CNAME` | copied from Brevo (`b1.….dkim.brevo.com.`)                    |
+| `brevo2._domainkey`          | `CNAME` | copied from Brevo (`b2.….dkim.brevo.com.`)                    |
+| `_dmarc`                     | `TXT`   | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com`            |
+| `workouterr.app` (SPF)       | `TXT`   | `v=spf1 include:mx.ovh.com include:spf.brevo.com -all`        |
+
+- **SPF** names the servers allowed to send for the domain. The zone already has OVH's
+  (`v=spf1 include:mx.ovh.com -all`, for its mail service): edit that record and add `include:spf.brevo.com`. A domain
+  may have only one SPF record; a second one makes both invalid.
+- **DMARC** tells receivers what to do with an email that claims the domain but passes neither SPF nor DKIM for it:
+  `p=none` only reports (Brevo collects the reports at `rua`). Once Brevo's reports show only Brevo and OVH sending,
+  `p=quarantine` sends forged emails to spam.
+
+Check from the Mac once the zone has refreshed (the local resolver can lag; `@1.1.1.1` asks Cloudflare's):
+
+```sh
+dig @1.1.1.1 +short TXT workouterr.app            # brevo-code and the one SPF record
+dig @1.1.1.1 +short CNAME brevo1._domainkey.workouterr.app
+dig @1.1.1.1 +short TXT _dmarc.workouterr.app
+```
+
+### Credentials on the server
+
+`EMAIL_SMTP_USERNAME` and `EMAIL_SMTP_PASSWORD` (the SMTP key) in `~/workouterr/.env`, which `compose.yaml` hands to
+the API as `Email__Username` and `Email__Password`; left out, the API runs but every email fails. Add them once, from
+the Mac, like Strava's (section 11):
+
+```zsh
+read "EMAIL_SMTP_USERNAME?SMTP login: "; read -s "EMAIL_SMTP_PASSWORD?SMTP key: "; echo
+printf "EMAIL_SMTP_USERNAME=%s\nEMAIL_SMTP_PASSWORD=%s\n" "$EMAIL_SMTP_USERNAME" "$EMAIL_SMTP_PASSWORD" \
+  | ssh workouterr 'cat >> ~/workouterr/.env && ls -l ~/workouterr/.env'   # -rw------- 1 deploy deploy …
+unset EMAIL_SMTP_PASSWORD
+ssh workouterr 'cd ~/workouterr && docker compose up -d --wait'   # recreates the API with the new environment
+```
+
+### Test email
+
+```sh
+ssh workouterr 'cd ~/workouterr && docker compose run --rm api email test <address> [--language pl]'
+```
+
+It prints "Sent the test email." once Brevo has accepted it, or the reason it couldn't (exit code 1). In the inbox
+(Gmail: ⋮ → Show original) the headers must read `SPF: PASS`, `DKIM: PASS` with domain `workouterr.app` and
+`DMARC: PASS`, and the email must not be in spam.
 
 ## Rebuilding
 

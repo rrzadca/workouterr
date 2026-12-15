@@ -10,13 +10,17 @@ public static class CommandLineInterface
 {
     // Only these first arguments switch to command mode; anything else (`--urls …`, the arguments test hosts and the
     // build-time OpenAPI generation pass) still starts the API.
-    private static readonly string[] CommandNames = ["user"];
+    private static readonly string[] CommandNames = ["user", "email"];
 
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
 
     public static Task<int> InvokeAsync(IServiceProvider services, string[] args)
     {
-        var rootCommand = new RootCommand("Workouterr API commands.") { UserCommands.Create(services) };
+        var rootCommand = new RootCommand("Workouterr API commands.")
+        {
+            UserCommands.Create(services),
+            EmailCommands.Create(services),
+        };
         return rootCommand.Parse(args).InvokeAsync();
     }
 }

@@ -45,6 +45,10 @@ services:
       # Settings card stays hidden. The migration bundle doesn't need them.
       Strava__ClientId: ${STRAVA_CLIENT_ID:-}
       Strava__ClientSecret: ${STRAVA_CLIENT_SECRET:-}
+      # Brevo's SMTP login and key (the server and sender are in appsettings.json). Left empty, sending an email fails
+      # and nothing else does; the migration bundle doesn't need them.
+      Email__Username: ${EMAIL_SMTP_USERNAME:-}
+      Email__Password: ${EMAIL_SMTP_PASSWORD:-}
     volumes:
       - data-protection-keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:

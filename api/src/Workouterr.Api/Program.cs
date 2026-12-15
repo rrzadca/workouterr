@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Routines;
@@ -58,6 +59,7 @@ builder.Services.AddAuth();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
 builder.Services.AddStrava();
+builder.Services.AddEmail();
 
 var application = builder.Build();
 

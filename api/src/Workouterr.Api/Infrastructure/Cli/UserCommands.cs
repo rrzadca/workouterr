@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.Text;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Diagnostics;
-using Workouterr.Api.Infrastructure.Json;
 
 namespace Workouterr.Api.Infrastructure.Cli;
 
@@ -13,13 +12,7 @@ public static class UserCommands
     public static Command Create(IServiceProvider services)
     {
         var emailArgument = new Argument<string>("email") { Description = "The new user's email address." };
-        // A string limited to the wire names: an Option<Language> would parse the C# names (English, Polish).
-        var languageOption = new Option<string>("--language")
-        {
-            Description = "The user's language; the starter exercises are copied in it.",
-            DefaultValueFactory = _ => WireNames.Of(Language.English),
-        };
-        languageOption.AcceptOnlyFromAmong(WireNames.All<Language>());
+        var languageOption = new LanguageOption("The user's language; the starter exercises are copied in it.");
         var createCommand = new Command("create", "Create a user; the password is read from the terminal.")
         {
             emailArgument,
@@ -28,7 +21,7 @@ public static class UserCommands
         createCommand.SetAction(async parseResult =>
         {
             var email = parseResult.GetRequiredValue(emailArgument);
-            var language = WireNames.Parse<Language>(parseResult.GetRequiredValue(languageOption));
+            var language = languageOption.ValueIn(parseResult);
             var password = ReadPassword();
             if (password is null)
             {
