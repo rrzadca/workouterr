@@ -4,8 +4,8 @@ namespace Workouterr.Api.Features.Email;
 /// provider: switching from Brevo to another SMTP service is a change of configuration.</summary>
 public interface IEmailSender
 {
-    /// <summary>Returns once the SMTP server has accepted the email; throws when it can't be reached or refuses it.
-    /// </summary>
+    /// <summary>Returns once the SMTP server has accepted the email; throws <see cref="EmailNotSentException"/>, which
+    /// holds no address, when it can't be reached or refuses it.</summary>
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default);
 }
 

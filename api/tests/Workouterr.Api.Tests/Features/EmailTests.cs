@@ -52,6 +52,34 @@ public class EmailTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task SendAsync_WhenTheServerRefusesTheRecipient_ThrowsWithoutTheAddressOrTheOriginal()
+    {
+        var message = factory.Services.GetRequiredService<EmailTemplates>()
+            .Compose(EmailTemplate.Test, Language.English, Mailpit.RefusedAddress);
+
+        var exception = await Assert.ThrowsAsync<EmailNotSentException>(() => factory.Services
+            .GetRequiredService<IEmailSender>().SendAsync(message, TestContext.Current.CancellationToken));
+
+        // Logging an exception writes out its inner ones, so the original (which carries the mailbox) isn't kept.
+        Assert.Null(exception.InnerException);
+        Assert.StartsWith("Email Test not sent: SmtpCommandException:", exception.Message);
+        Assert.DoesNotContain(Mailpit.RefusedAddress, exception.ToString());
+    }
+
+    [Fact]
+    public void EmailNotSentException_RedactsAnAddressTheServerQuoted()
+    {
+        // Mailpit's refusal doesn't quote the address, but other servers' do.
+        var cause = new InvalidOperationException("5.1.1 <quoted@example.com>: Recipient address rejected");
+
+        var exception = new EmailNotSentException(EmailTemplate.Test, cause);
+
+        Assert.Equal(
+            "Email Test not sent: InvalidOperationException: 5.1.1 <[email]>: Recipient address rejected",
+            exception.Message);
+    }
+
+    [Fact]
     public async Task TheEmailTestCommand_SendsTheTestEmail_InTheChosenLanguage()
     {
         var address = "command@example.com";

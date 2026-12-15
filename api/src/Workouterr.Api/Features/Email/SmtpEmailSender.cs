@@ -14,6 +14,22 @@ public partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smt
 
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        try
+        {
+            await SendOverSmtpAsync(message, cancellationToken);
+        }
+        // An SMTP refusal can quote the recipient's address, and whoever catches or logs the exception (the
+        // UnhandledExceptionLogger, the CLI) would write it out: what leaves here is redacted, without the original.
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw new EmailNotSentException(message.Template, exception);
+        }
+
+        LogSent(logger, message.Template);
+    }
+
+    private async Task SendOverSmtpAsync(EmailMessage message, CancellationToken cancellationToken)
+    {
         // Reading Value checks the data annotations (ValidateDataAnnotations): a missing setting throws here.
         var settings = options.Value;
         var mimeMessage = new MimeMessage
@@ -38,8 +54,6 @@ public partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smt
         }
         await client.SendAsync(mimeMessage, cancellationToken);
         await client.DisconnectAsync(quit: true, cancellationToken);
-
-        LogSent(logger, message.Template);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Email {Template} sent")]

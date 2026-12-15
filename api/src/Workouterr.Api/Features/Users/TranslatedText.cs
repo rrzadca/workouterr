@@ -5,8 +5,9 @@ using Workouterr.Api.Infrastructure.Json;
 namespace Workouterr.Api.Features.Users;
 
 /// <summary>A text in every language an account can have, keyed by the language's wire name (<c>en</c>, <c>pl</c>).
-/// A missing, null or unknown language is an error when the file is read, so adding a language to
-/// <see cref="Language"/> fails the file's test until every text has it.</summary>
+/// Read from the embedded JSON files (the starter exercises, the email templates): a missing, null or unknown language
+/// is an error when a file is read, so adding a language to <see cref="Language"/> fails each file's test until every
+/// text in it has the language.</summary>
 [JsonConverter(typeof(TranslatedTextConverter))]
 public class TranslatedText(IReadOnlyDictionary<Language, string> texts)
 {
@@ -29,7 +30,7 @@ internal class TranslatedTextConverter : JsonConverter<TranslatedText>
         return new TranslatedText(texts.ToDictionary(pair => pair.Key, pair => pair.Value!));
     }
 
-    // The file is only ever read.
+    // The files are only ever read.
     public override void Write(Utf8JsonWriter writer, TranslatedText value, JsonSerializerOptions options) =>
         throw new NotSupportedException();
 }

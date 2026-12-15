@@ -1,8 +1,5 @@
 using System.CommandLine;
 using Workouterr.Api.Features.Email;
-using Workouterr.Api.Features.Users;
-using Workouterr.Api.Infrastructure.Diagnostics;
-using Workouterr.Api.Infrastructure.Json;
 
 namespace Workouterr.Api.Infrastructure.Cli;
 
@@ -13,17 +10,11 @@ public static class EmailCommands
     public static Command Create(IServiceProvider services)
     {
         var addressArgument = new Argument<string>("address") { Description = "Where to send the test email." };
-        // A string limited to the wire names: an Option<Language> would parse the C# names (English, Polish).
-        var languageOption = new Option<string>("--language")
-        {
-            Description = "The email's language.",
-            DefaultValueFactory = _ => WireNames.Of(Language.English),
-        };
-        languageOption.AcceptOnlyFromAmong(WireNames.All<Language>());
+        var languageOption = new LanguageOption("The email's language.");
         var testCommand = new Command("test", "Send the test email.") { addressArgument, languageOption };
         testCommand.SetAction(async (parseResult, cancellationToken) =>
         {
-            var language = WireNames.Parse<Language>(parseResult.GetRequiredValue(languageOption));
+            var language = languageOption.ValueIn(parseResult);
             var message = services.GetRequiredService<EmailTemplates>()
                 .Compose(EmailTemplate.Test, language, parseResult.GetRequiredValue(addressArgument));
             try
@@ -31,10 +22,10 @@ public static class EmailCommands
                 await services.GetRequiredService<IEmailSender>().SendAsync(message, cancellationToken);
             }
             // Missing configuration, the server unreachable or refusing the login or the email. The output lands in
-            // the server's journal, which never holds an email, and a refusal can quote the address.
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            // the server's journal, which never holds an email: the exception's message is already redacted.
+            catch (EmailNotSentException exception)
             {
-                Console.Error.WriteLine($"Couldn't send the test email: {EmailRedaction.Redact(exception.Message)}");
+                Console.Error.WriteLine($"Couldn't send the test email: {exception.Message}");
                 return 1;
             }
 

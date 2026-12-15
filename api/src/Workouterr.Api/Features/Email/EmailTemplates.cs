@@ -15,10 +15,10 @@ public enum EmailTemplate
 
 /// <summary>
 /// The texts of every email in every language: the API's come from <c>email-templates.json</c> (embedded in the
-/// assembly, read once by <see cref="FromResource"/>), like the app's own translations. A text holds placeholders in braces (<c>{displayName}</c>), filled by
-/// <see cref="Compose"/>; the file's test checks that each template has the same ones in every language.
+/// assembly, read once by <see cref="FromResource"/>), like the app's own translations. <see cref="Compose"/> finds a
+/// template's text, and the text fills its placeholders (<see cref="EmailTemplateText"/>).
 /// </summary>
-public partial class EmailTemplates(IEnumerable<EmailTemplateText> texts)
+public class EmailTemplates(IEnumerable<EmailTemplateText> texts)
 {
     private const string ResourceName = "email-templates.json";
 
@@ -32,33 +32,47 @@ public partial class EmailTemplates(IEnumerable<EmailTemplateText> texts)
 
     public static string ReadResource() => EmbeddedJson.Read(ResourceName);
 
-    /// <summary>The email to <paramref name="to"/> in <paramref name="language"/>. <paramref name="values"/> must
-    /// name exactly the template's placeholders: a missing or an extra one is a bug in the caller.</summary>
+    /// <summary>The email to <paramref name="to"/> in <paramref name="language"/>, see
+    /// <see cref="EmailTemplateText.Compose"/>.</summary>
     public EmailMessage Compose(
         EmailTemplate template,
         Language language,
         string to,
-        IReadOnlyDictionary<string, string>? values = null)
+        IReadOnlyDictionary<string, string>? values = null) =>
+        byTemplate[template].Compose(language, to, values);
+}
+
+/// <summary>One entry of the file: a template's subject and plain-text body in every language. A text holds
+/// placeholders in braces (<c>{displayName}</c>); the file's test checks that each template has the same ones in every
+/// language.</summary>
+public partial record EmailTemplateText(EmailTemplate Template, TranslatedText Subject, TranslatedText Body)
+{
+    /// <summary>The placeholders in the subject and the body in <paramref name="language"/>.</summary>
+    public HashSet<string> Placeholders(Language language)
     {
-        var text = byTemplate[template];
+        var placeholders = PlaceholdersIn(Subject.In(language));
+        placeholders.UnionWith(PlaceholdersIn(Body.In(language)));
+        return placeholders;
+    }
+
+    /// <summary>The email to <paramref name="to"/> in <paramref name="language"/>. <paramref name="values"/> must
+    /// name exactly the template's placeholders: a missing or an extra one is a bug in the caller.</summary>
+    public EmailMessage Compose(Language language, string to, IReadOnlyDictionary<string, string>? values = null)
+    {
         values ??= new Dictionary<string, string>();
-        var expected = text.Placeholders(language);
+        var expected = Placeholders(language);
         if (!expected.SetEquals(values.Keys))
         {
             throw new ArgumentException(
-                $"The {template} email takes [{string.Join(", ", expected.Order())}], " +
+                $"The {Template} email takes [{string.Join(", ", expected.Order())}], " +
                 $"not [{string.Join(", ", values.Keys.Order())}].",
                 nameof(values));
         }
 
-        return new EmailMessage(
-            template,
-            to,
-            Fill(text.Subject.In(language), values),
-            Fill(text.Body.In(language), values));
+        return new EmailMessage(Template, to, Fill(Subject.In(language), values), Fill(Body.In(language), values));
     }
 
-    internal static HashSet<string> PlaceholdersIn(string text) =>
+    private static HashSet<string> PlaceholdersIn(string text) =>
         Placeholder().Matches(text).Select(match => match.Groups[1].Value).ToHashSet();
 
     private static string Fill(string text, IReadOnlyDictionary<string, string> values) =>
@@ -66,15 +80,4 @@ public partial class EmailTemplates(IEnumerable<EmailTemplateText> texts)
 
     [GeneratedRegex(@"\{([a-zA-Z]+)\}")]
     private static partial Regex Placeholder();
-}
-
-/// <summary>One entry of the file: a template's subject and plain-text body in every language.</summary>
-public record EmailTemplateText(EmailTemplate Template, TranslatedText Subject, TranslatedText Body)
-{
-    public HashSet<string> Placeholders(Language language)
-    {
-        var placeholders = EmailTemplates.PlaceholdersIn(Subject.In(language));
-        placeholders.UnionWith(EmailTemplates.PlaceholdersIn(Body.In(language)));
-        return placeholders;
-    }
 }

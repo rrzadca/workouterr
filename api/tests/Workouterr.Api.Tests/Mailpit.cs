@@ -14,8 +14,13 @@ public class Mailpit : IAsyncDisposable
     private const int SmtpPort = 1025;
     private const int HttpPort = 8025;
 
+    /// <summary>An address Mailpit refuses at RCPT TO (550), as a provider refuses a recipient: it accepts only
+    /// addresses at example.com.</summary>
+    public const string RefusedAddress = "refused@refused.test";
+
     // Same image as deploy/compose.dev.yaml.
     private readonly IContainer container = new ContainerBuilder("axllent/mailpit:v1.35")
+        .WithEnvironment("MP_SMTP_ALLOWED_RECIPIENTS", @"@example\.com$")
         .WithPortBinding(SmtpPort, assignRandomHostPort: true)
         .WithPortBinding(HttpPort, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer()

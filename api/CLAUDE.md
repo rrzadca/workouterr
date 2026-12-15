@@ -149,8 +149,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `email-templates.json` (embedded): one entry per `EmailTemplate`, subject and body as `TranslatedText` (every
   language required), placeholders in braces (`{displayName}`) that `Compose` fills, failing on a missing or extra
   value; `EmailTemplatesTests` checks every template is there once with the same placeholders in every language. The
-  log line names the template only. API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own
-  address, and read the emails back with `MessagesToAsync`.
+  log line names the template only. A failure leaves `SendAsync` as `EmailNotSentException`: the original's type and
+  redacted message, without the original (an SMTP refusal can quote the address, and a logged exception writes out
+  its inner ones). API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own address, and read
+  the emails back with `MessagesToAsync`; Mailpit refuses `Mailpit.RefusedAddress` (it accepts example.com only).
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
