@@ -17,7 +17,8 @@
     "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment.",
-    "submit": "Log in"
+    "submit": "Log in",
+    "forgotPassword": "Forgot password?"
   },
   "register": {
     "title": "Create your account",
@@ -40,6 +41,44 @@
     "logIn": "Log in",
     "inviteGoneTitle": "This invite can't be used",
     "inviteGone": "It has expired, was already used, or a newer invite replaced it. Ask for a new one, or log in if you already have an account."
+  },
+  "passwordReset": {
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "We'll email you a link to set a new one.",
+    "email": "Email",
+    "emailRequired": "Enter your email.",
+    "emailInvalid": "Enter a valid email address.",
+    "sendLink": "Send reset link",
+    "backToLogin": "Back to log in",
+    "sentTitle": "Check your inbox",
+    "sent": "If an account uses {{email}}, we've sent it a link to set a new password. The link works for 1 hour.",
+    "resetTitle": "Set a new password",
+    "resetSubtitle": "Every device is logged out once it's set.",
+    "newPassword": "New password",
+    "passwordHint": "At least {{min}} characters.",
+    "passwordRequired": "Choose a password.",
+    "passwordTooShort": "Use at least {{min}} characters.",
+    "submit": "Set password",
+    "linkGoneTitle": "This link can't be used",
+    "linkGone": "It has expired or was already used. Ask for a new one.",
+    "askAgain": "Send a new link",
+    "doneTitle": "Password changed",
+    "done": "Every device was logged out. Log in with your new password.",
+    "logIn": "Log in",
+    "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+    "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+    "serverError": "Something went wrong on our side. Try again in a moment."
+  },
+  "confirmEmailChange": {
+    "confirming": "Confirming your new email…",
+    "doneTitle": "Email changed",
+    "done": "Every device was logged out. Log in with your new email.",
+    "linkGoneTitle": "This link can't be used",
+    "linkGone": "It has expired, the change was cancelled, or a newer link replaced it. You can send a new one from Settings.",
+    "logIn": "Log in",
+    "tryAgain": "Try again",
+    "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+    "serverError": "Something went wrong on our side. Try again in a moment."
   },
   "nav": {
     "label": "Main",
@@ -290,6 +329,46 @@
         "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
         "serverError": "Something went wrong on our side. Try again in a moment."
       }
+    },
+    "email": {
+      "title": "Email",
+      "change": "Change",
+      "newEmail": "New email",
+      "password": "Password",
+      "newEmailRequired": "Enter the new email.",
+      "newEmailInvalid": "Enter a valid email address.",
+      "sameEmail": "That's already your email.",
+      "newEmailRefused": "This email address can't be used.",
+      "passwordRequired": "Enter your password.",
+      "incorrectPassword": "Wrong password.",
+      "sendLink": "Send verification link",
+      "cancel": "Cancel",
+      "pendingBadge": "Waiting for confirmation",
+      "pendingBefore": "Your email changes to",
+      "pendingAfter": "once you open the link we sent there. We'll let your current address know.",
+      "resend": "Send again",
+      "cancelChange": "Cancel change",
+      "resent": "We've sent a new link.",
+      "tooManyResends": "Too many links sent. Wait a few minutes and try again.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+      "serverError": "Something went wrong on our side. Try again in a moment."
+    },
+    "password": {
+      "title": "Password",
+      "subtitle": "Changing it logs out every other device.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "newPasswordHint": "At least {{min}} characters.",
+      "currentPasswordRequired": "Enter your current password.",
+      "incorrectPassword": "Wrong password.",
+      "newPasswordRequired": "Choose a new password.",
+      "newPasswordTooShort": "Use at least {{min}} characters.",
+      "submit": "Change password",
+      "changed": "Password changed. Every other device was logged out.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+      "serverError": "Something went wrong on our side. Try again in a moment."
     }
   },
   "newVersion": {

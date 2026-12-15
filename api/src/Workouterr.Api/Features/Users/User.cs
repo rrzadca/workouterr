@@ -19,6 +19,11 @@ public class User : IdentityUser<Guid>
     /// (<c>UnverifiedAccountsJob</c>). Accounts older than the column carry the time it was added.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>The address the user asked to change their email to, until its link confirms it (then it becomes
+    /// <c>Email</c>) or the user cancels; null when no change is pending. A link works only while its address is the
+    /// pending one.</summary>
+    public string? PendingEmail { get; set; }
+
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 

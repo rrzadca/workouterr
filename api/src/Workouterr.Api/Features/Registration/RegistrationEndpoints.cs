@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Users;
 
 namespace Workouterr.Api.Features.Registration;
@@ -187,11 +188,7 @@ public record RegisterRequest(
 /// <param name="Token">The <c>token</c> in the verification link.</param>
 public record VerifyEmailRequest(
     Guid UserId,
-    [property: Required, MinLength(1), MaxLength(VerifyEmailRequest.TokenMaxLength)] string Token)
-{
-    // Identity's token, base64url-encoded again, is about 250 characters; the limit only keeps a pasted novel out.
-    public const int TokenMaxLength = 1024;
-}
+    [property: Required, MinLength(1), MaxLength(LinkToken.MaxLength)] string Token);
 
 public record ResendVerificationRequest(
     [property: Required, MinLength(1), MaxLength(User.EmailMaxLength)] string Email);

@@ -16,7 +16,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
-  `register`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`).
@@ -43,6 +43,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
   email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
   registration says the invite can't be used. Terms and the privacy policy join the form with the legal pages.
+- Password reset and email change pages (no login needed): the login page's "Forgot password?" opens
+  `/forgot-password` (`requireLoggedOut`), which asks for the link and always says to check the inbox. The emails'
+  links open `/reset-password?user=&token=` (new password) and `/confirm-email-change?user=&token=` (confirms on
+  opening); neither has a guard, as the device may be logged in. Both log every device out, so on success they call
+  `AuthService.forgetCurrentUser()` (the next guard asks `/api/auth/me` again) and offer the login page; a 404 (or a
+  400, a link altered by hand) says the link can't be used.
 - Forms are Signal Forms (`@angular/forms/signals`): `form(model, (path) => validateStandardSchema(path, SomeBody))`
   with the generated zod schema, so the API's limits are the form's; `[formRoot]` on the `<form>`, `[formField]` on
   each control. radinf-ui's controls are Signal Forms controls (`FormValueControl`), so
@@ -87,7 +93,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   lacks becomes an issue in `rrzadca/radinf-ui`.
 - Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
   (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
-  settings the API answers with. The sidebar's name and the settings page read it.
+  settings the API answers with. The sidebar's name and the settings page read it. It also changes the email
+  (`changeEmail`, `resendEmailChange`, `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and
+  the password (`changePassword`). `EmailCard` and `PasswordCard` (Settings' left column) are their forms; an error
+  only the API can find (a wrong password, an address it refuses) is returned from the submission's action with the
+  field's `fieldTree`, so it shows on that field (`isFieldRejected` in `core/api/request-error.ts` reads the 400's
+  field names).
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
   whenever someone is logged in; `StravaCard` (in the preferences column, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and

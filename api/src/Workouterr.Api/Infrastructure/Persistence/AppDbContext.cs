@@ -51,6 +51,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             user.ToTable("users");
             user.Property(u => u.DisplayName).HasMaxLength(User.DisplayNameMaxLength);
+            user.Property(u => u.PendingEmail).HasMaxLength(User.EmailMaxLength);
             // Stored by name, so the column reads "Light" / "Dark" rather than a number.
             user.Property(u => u.Theme).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
             // Existing accounts get the sound on. The sentinel tells EF that `true` is "not set" and leaves it to the

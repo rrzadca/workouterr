@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LoginBody, type LoginRequest } from '@workouterr/api-client';
 import { RadButton } from '@rrzadca/radinf-ui/button';
@@ -12,7 +12,17 @@ import { AuthService } from '../../core/auth/auth';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 
 @Component({
-  imports: [AuthLayout, FormField, FormRoot, RadButton, RadFormField, RadFormInputText, RadIcon, TranslocoDirective],
+  imports: [
+    AuthLayout,
+    FormField,
+    FormRoot,
+    RadButton,
+    RadFormField,
+    RadFormInputText,
+    RadIcon,
+    RouterLink,
+    TranslocoDirective,
+  ],
   selector: 'app-login',
   templateUrl: './login.html',
 })

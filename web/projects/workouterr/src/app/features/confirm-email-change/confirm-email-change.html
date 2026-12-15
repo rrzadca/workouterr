@@ -1,0 +1,41 @@
+<app-auth-layout *transloco="let t">
+  @let currentView = view();
+  @switch (currentView.kind) {
+    @case ('confirming') {
+      <div class="flex justify-center py-10">
+        <rad-spinner [label]="t('confirmEmailChange.confirming')" />
+      </div>
+    }
+    @case ('done') {
+      <div>
+        <h1 class="text-title-1 font-semibold tracking-title text-text-strong">
+          {{ t('confirmEmailChange.doneTitle') }}
+        </h1>
+        <p class="mt-1.5 text-text-muted" role="status">{{ t('confirmEmailChange.done') }}</p>
+      </div>
+      <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">
+        {{ t('confirmEmailChange.logIn') }}
+      </rad-button>
+    }
+    @case ('linkGone') {
+      <div>
+        <h1 class="text-title-1 font-semibold tracking-title text-text-strong">
+          {{ t('confirmEmailChange.linkGoneTitle') }}
+        </h1>
+        <p class="mt-1.5 text-text-muted">{{ t('confirmEmailChange.linkGone') }}</p>
+      </div>
+      <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">
+        {{ t('confirmEmailChange.logIn') }}
+      </rad-button>
+    }
+    @case ('failed') {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(currentView.errorKey) }}
+      </p>
+      <rad-button variant="primary" size="xl" fullWidth icon="refresh-cw" (click)="confirm()">
+        {{ t('confirmEmailChange.tryAgain') }}
+      </rad-button>
+    }
+  }
+</app-auth-layout>

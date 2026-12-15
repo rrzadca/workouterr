@@ -89,6 +89,12 @@ export class AuthService {
     await this.showLoggedOut();
   }
 
+  // A change made from an email's link (a password reset, a confirmed email change) logged out every device, maybe
+  // this one too: forget who is logged in, so the next guard asks the API again.
+  forgetCurrentUser() {
+    this.user.set(undefined);
+  }
+
   // The API answered 401 to a logged-in request: the login expired, or ended elsewhere (password change, logout of all
   // devices).
   async loginEnded() {

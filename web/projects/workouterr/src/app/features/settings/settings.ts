@@ -11,14 +11,17 @@ import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workouterr/api-client';
 import { requestErrorKind } from '../../core/api/request-error';
 import { AccountSettingsService } from './account-settings';
+import { EmailCard } from './email-card';
+import { PasswordCard } from './password-card';
 import { StravaCard } from './strava-card';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
-// The account's settings. So far the profile (display name), the preferences (rest-timer sound) and Strava; email, password,
-// export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
+// The account's settings: the profile (display name), email and password, the preferences (rest-timer sound) and
+// Strava; export and account deletion join later. The theme is the sidebar's sun / moon button, not a setting here.
 @Component({
   imports: [
     SidebarToggle,
+    EmailCard,
     FormField,
     FormRoot,
     RadButton,
@@ -28,6 +31,7 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
     RadFormInputSwitch,
     RadFormInputText,
     RadIcon,
+    PasswordCard,
     RadSpinner,
     StravaCard,
     TranslocoDirective,

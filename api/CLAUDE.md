@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
-  (endpoints, requests and responses, entity, services): `Auth`, `Email`, `Exercises`, `Health`, `Registration`,
+  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Health`, `Registration`,
   `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
@@ -195,6 +195,25 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   takes `emailConfirmed` (true for the CLI and invites) and answers an address taken at the same moment (Identity's
   `UserNameIndex`) as `DuplicateUserName`, like one taken earlier; `UserCreationService.IsAddressTaken` tells both
   apart from Identity's other refusals.
+- Password and email changes (`Features/Account/`): `PasswordService` and `EmailChangeService`, with their own token
+  providers like the verification link's (`PasswordResetTokenProvider`, 1 hour; `EmailChangeTokenProvider`, 24
+  hours; `AccountServices`). An email's link carries Identity's token base64url-encoded again (`Email/LinkToken`, also
+  used by the verification link). `POST /api/auth/forgot-password` (`RequestPasswordReset`) always answers 202 and
+  queues `PASSWORD_RESET` (`{Email:AppUrl}/reset-password?user=<id>&token=<token>`) for any account, verified or not
+  (`AuthAction.PasswordReset`, every request counted); `POST /api/auth/reset-password` (`ResetPassword`) sets the new
+  password (400 on `NewPassword` for Identity's rules), marks the address verified (the link came by email) and logs
+  nobody in, or answers one 404 for an unknown user or an altered, used or expired token. `/api/account` (tag
+  `Account`, logged in): `POST /password` (`ChangePassword`: current password, 400 on `CurrentPassword` when wrong;
+  `AuthAction.ChangePassword`, failures counted) then `RefreshSignInAsync`, which rewrites this request's login with
+  the new stamp, so only the other devices are logged out. `POST /email` (`ChangeEmail`: new address and the password,
+  400 on `Password` or `NewEmail`; `AuthAction.ChangeEmail`, every request counted) stores `User.PendingEmail` and
+  answers the settings; `POST /email/resend` (`ResendEmailChange`, every request counted) and `DELETE /email`
+  (`CancelEmailChange`). A registered address gets no link, with the same answers. `POST
+  /api/auth/confirm-email-change` (`ConfirmEmailChange`, no login) checks the token against the pending address (its
+  purpose names it, so an earlier pending address's link fails; cancelling clears the address), moves it to `Email`
+  and `UserName`, which changes the security stamp (every device logs in again), and queues `EMAIL_CHANGED` (`{email}`)
+  to the old address; one 404 otherwise. Every reset, change and confirmation changes the stamp, so a pending email
+  link sent before a password change stops working. `SettingsResponse.pendingEmail` is optional.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
