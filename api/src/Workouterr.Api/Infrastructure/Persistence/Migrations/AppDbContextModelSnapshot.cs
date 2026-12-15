@@ -326,6 +326,85 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("exercises", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_plans");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plans_user_id_active")
+                        .HasFilter("is_active");
+
+                    b.HasIndex("UserId", "Name")
+                        .HasDatabaseName("ix_plans_user_id_name");
+
+                    b.ToTable("plans", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Plans.PlanEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsRemoved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_removed");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("RoutineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("routine_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_plan_entries");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_plan_entries_plan_id");
+
+                    b.HasIndex("RoutineId")
+                        .HasDatabaseName("ix_plan_entries_routine_id");
+
+                    b.ToTable("plan_entries", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Registration.Invite", b =>
                 {
                     b.Property<Guid>("Id")
@@ -511,6 +590,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.Property<Guid?>("PlanEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_entry_id");
+
                     b.Property<string>("PlanName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -547,6 +630,9 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_sessions");
+
+                    b.HasIndex("PlanEntryId")
+                        .HasDatabaseName("ix_sessions_plan_entry_id");
 
                     b.HasIndex("RoutineId")
                         .HasDatabaseName("ix_sessions_routine_id");
@@ -939,6 +1025,33 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_exercises_users_user_id");
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plans_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Plans.PlanEntry", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Plans.Plan", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_entries_plans_plan_id");
+
+                    b.HasOne("Workouterr.Api.Features.Routines.Routine", null)
+                        .WithMany()
+                        .HasForeignKey("RoutineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_entries_routines_routine_id");
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Routines.Routine", b =>
                 {
                     b.HasOne("Workouterr.Api.Features.Users.User", null)
@@ -978,6 +1091,12 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Workouterr.Api.Features.Sessions.Session", b =>
                 {
+                    b.HasOne("Workouterr.Api.Features.Plans.PlanEntry", null)
+                        .WithMany()
+                        .HasForeignKey("PlanEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_sessions_plan_entries_plan_entry_id");
+
                     b.HasOne("Workouterr.Api.Features.Routines.Routine", null)
                         .WithMany()
                         .HasForeignKey("RoutineId")
@@ -1041,6 +1160,11 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_strava_uploads_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Routines.Routine", b =>

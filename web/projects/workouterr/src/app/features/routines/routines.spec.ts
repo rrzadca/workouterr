@@ -401,6 +401,28 @@ describe('Routines', () => {
     expect(await dialog.getText()).toContain('Dip');
   });
 
+  it('lists the active plans that stop a routine being archived', async () => {
+    const { openRow, clickButton, documentLoader, settle } = await render();
+
+    await openRow('Leg day');
+    await clickButton('Archive');
+    httpTesting.expectOne({ method: 'POST', url: `/api/routines/${legDay.id}/archive` }).flush(
+      {
+        title: 'The routine is in plans.',
+        status: 409,
+        plans: [{ id: '5c1d0a2e-0000-4000-8000-000000000001', name: 'PPL' }],
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await settle();
+
+    const dialog = await documentLoader.getHarness(RadDialogHarness.with({ titleText: "Can't archive this routine" }));
+    expect(await dialog.getText()).toContain('“Leg day” is in these plans.');
+    expect(await dialog.getText()).toContain('PPL');
+    // The editor stays open behind it.
+    expect(document.querySelector('app-routine-editor-dialog')).not.toBeNull();
+  });
+
   it('closes at once when nothing changed, even after moving an entry back', async () => {
     const { openRow, clickLabelled, clickButton, settle, editorElement } = await render();
 

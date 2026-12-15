@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
@@ -25,6 +26,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Routine> Routines => Set<Routine>();
 
     public DbSet<RoutineEntry> RoutineEntries => Set<RoutineEntry>();
+
+    public DbSet<Plan> Plans => Set<Plan>();
+
+    public DbSet<PlanEntry> PlanEntries => Set<PlanEntry>();
 
     public DbSet<Session> Sessions => Set<Session>();
 
@@ -129,6 +134,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<Plan>(planEntity =>
+        {
+            planEntity.Property(plan => plan.Name).HasMaxLength(Plan.NameMaxLength);
+            planEntity.Property(plan => plan.Description).HasMaxLength(Plan.DescriptionMaxLength);
+            // One active plan per user, even when two requests race.
+            planEntity.HasIndex(plan => plan.UserId)
+                .IsUnique()
+                .HasFilter("is_active")
+                .HasDatabaseName("ix_plans_user_id_active");
+            // A user's plans by name (the list); also serves the foreign key, which the filtered index above can't.
+            planEntity.HasIndex(plan => new { plan.UserId, plan.Name });
+            // Deleting a user deletes their plans, and with them the entries.
+            planEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(plan => plan.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            planEntity.HasMany(plan => plan.Entries)
+                .WithOne()
+                .HasForeignKey(entry => entry.PlanId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PlanEntry>(entryEntity =>
+        {
+            // Cascade for the same reason as a routine entry's exercise: routines are only archived, so this runs only
+            // when the user goes, and NO ACTION would refuse that delete. The foreign key's index serves "the plans
+            // this routine is in" (archiving a routine).
+            entryEntity.HasOne<Routine>()
+                .WithMany()
+                .HasForeignKey(entry => entry.RoutineId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<Session>(sessionEntity =>
         {
             // The client makes the IDs (here and below), so EF never asks the database for one and treats a new ID
@@ -137,7 +175,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             sessionEntity.Property(session => session.Version).IsConcurrencyToken();
             sessionEntity.Property(session => session.TimeZone).HasMaxLength(Session.TimeZoneMaxLength);
             sessionEntity.Property(session => session.RoutineName).HasMaxLength(Routine.NameMaxLength);
-            sessionEntity.Property(session => session.PlanName).HasMaxLength(Session.PlanNameMaxLength);
+            sessionEntity.Property(session => session.PlanName).HasMaxLength(Plan.NameMaxLength);
             // At most one session in progress per user, even when two saves race.
             sessionEntity.HasIndex(session => session.UserId)
                 .IsUnique()
@@ -155,6 +193,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             sessionEntity.HasOne<Routine>()
                 .WithMany()
                 .HasForeignKey(session => session.RoutineId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // Cascade, like the routine: plan entries are only removed (soft), so this runs only when the user goes. The
+            // index serves the rotation ("the sessions done for this plan's entries").
+            sessionEntity.HasOne<PlanEntry>()
+                .WithMany()
+                .HasForeignKey(session => session.PlanEntryId)
                 .OnDelete(DeleteBehavior.Cascade);
             sessionEntity.HasMany(session => session.Exercises)
                 .WithOne()

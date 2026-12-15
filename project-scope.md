@@ -143,7 +143,8 @@ Public product, free to use. Anyone can register.
     - REPS only or TIME only: add or subtract one step
 - Routines do not store target weight or reps; they come from the previous session (see Session tracking)
 - Editing a routine affects only future sessions. Deleting a routine archives it (same as exercises). A routine
-  used in a training plan can't be archived: the app lists the plans to remove it from first
+  used in a training plan can't be archived: the app lists the plans to remove it from first (archived plans don't
+  count)
 - An active routine never holds an archived exercise. Archived exercises can't be added to a routine (the picker
   hides them), and a routine that holds exercises archived since it was archived can't be restored: the app lists
   them, to restore them or remove them from the routine first
@@ -195,7 +196,15 @@ Public product, free to use. Anyone can register.
   - Doing a routine that isn't in the active plan doesn't move the rotation
   - Switching to another plan continues from the last session done with that plan (its first routine if none)
   - If the plan entry of the last session was removed from the plan, the rotation restarts at the first routine
+  - A session records the **plan entry** it was done for (none outside the active plan), chosen when it starts: the
+    suggestion's entry, or for a routine picked from the list its first place in the plan at or after the suggestion
+    (wrapping around), so a routine in the plan twice moves the rotation forward, never back. The API works out the
+    rotation (C# only) and gives the app each routine's entry with the suggestion, so a session started offline
+    records its entry too
 - Removed plan entries are soft-deleted, so past sessions keep a valid reference to them
+- A plan's routines can be reordered, added and removed (keeping at least one); a routine can't be swapped in place:
+  remove the entry and add a new one. Archived routines can't be added, and an archived plan that holds routines
+  archived since can't be restored: the app lists them, to restore them or remove them from the plan first
 - Deleting a plan archives it (same as routines and exercises): hidden, and can be restored; restoring brings back
   its rotation position, since that comes from history. Archiving the active plan clears the active plan (normal
   confirm dialog)

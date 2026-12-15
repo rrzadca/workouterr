@@ -22,7 +22,10 @@ public record SessionRequest(
     Guid RoutineId,
     [property: Required, MaxLength(SessionRequest.MaxExercises)] List<SessionExerciseRequest> Exercises,
     // Null while in progress; finishing is this same save with a finish time. A finished session stays finished.
-    DateTimeOffset? FinishedAt = null) : IValidatableObject
+    DateTimeOffset? FinishedAt = null,
+    // The plan entry the session is done for (the rotation's choice for its routine, from the active plan), or none
+    // outside a plan. Stored by the first save; a later one may leave it out (older clients) but not change it.
+    Guid? PlanEntryId = null) : IValidatableObject
 {
     public const int MaxExercises = 40;
 
@@ -113,7 +116,8 @@ public record SessionResponse(
     Guid RoutineId,
     string RoutineName,
     string? PlanName,
-    List<SessionExerciseResponse> Exercises)
+    List<SessionExerciseResponse> Exercises,
+    Guid? PlanEntryId)
 {
     /// <summary>The session with its exercises and sets in order.</summary>
     public static SessionResponse From(Session session) => new(
@@ -126,7 +130,8 @@ public record SessionResponse(
                 exercise.Sets.OrderBy(set => set.Position)
                     .Select(set => new ExerciseSetResponse(set.Id, set.Weight, set.Reps, set.TimeSeconds, set.LoggedAt))
                     .ToList()))
-            .ToList());
+            .ToList(),
+        session.PlanEntryId);
 }
 
 public record SessionExerciseResponse(

@@ -3,8 +3,8 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
-  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Health`, `Registration`,
-  `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
+  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Health`, `Plans`,
+  `Registration`, `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
   (scheduled jobs). A new
@@ -12,8 +12,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
   `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
   routine entry if any, finished sessions → target and the session exercise it comes from, or null) and
-  `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). The TypeScript `domain`
-  library repeats the rules the browser needs offline, so a rule changes in both.
+  `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). `Plans/`:
+  `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
+  entry and the entry each of its routines counts as). The TypeScript `domain` library repeats the rules the browser
+  needs offline, so a rule changes in both; rotation is C# only (the browser gets its answer from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.
@@ -111,12 +113,26 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`Entries[2].RepLadder`). The rule that an active routine never holds an archived exercise (`project-scope.md`,
   Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
   `RoutineWithArchivedExercisesProblem` to restoring a routine.
+- Training plans (`Features/Plans/`): `Plan` → `PlanEntry`, like a routine: create and update send the whole plan (at
+  least one routine, a routine may be there twice), an entry with an ID keeps its row, one left out is soft-deleted;
+  `PlanEndpoints.ValidateAndApplyAsync` checks the entry belongs to the plan, its routine is the user's, unchanged, and
+  not archived when new. `Plan.IsActive`: at most one per user (`ix_plans_user_id_active`, unique over the rows where
+  it is set); `PUT /api/plans/active` (`SetActivePlan`, a plan's ID or null) clears the old one and sets the new one
+  in one transaction (archived: 409; a race the index catches: 409), and archiving clears it. `GET /api/plans/active`
+  (`GetActivePlan`) answers the plan with its rotation, 204 without one; `GET /api/plans/{id}/rotation` any plan's
+  (`RotationResponse`: next entry, each routine's entry as `choices`, the last session done with it). The rotation is
+  worked out on every call from the finished sessions whose `PlanEntryId` is one of the plan's entries, removed ones
+  included. Archiving a routine that an active plan holds is 409 `RoutineInPlansProblem`; restoring a plan that holds
+  archived routines is 409 `PlanWithArchivedRoutinesProblem`.
 - Sessions (`Features/Sessions/`): `Session` → `SessionExercise` → `ExerciseSet` (named apart from the domain's
   `SessionSet`). The client makes every ID (`ValueGeneratedNever`), so a repeated save finds the same rows. `Version`
   is EF's concurrency token: a save from an older version throws `DbUpdateConcurrencyException`. A unique index over
   the user's rows with `finished_at IS NULL` (`ix_sessions_user_id_in_progress`) allows one session in progress per
   user. Names (routine, plan, exercise) are copied in, so past sessions never change; a set is logged when `LoggedAt`
-  is set.
+  is set. `PlanEntryId` (optional in the request) is the plan entry the session was done for: stored by the first save,
+  when it must be an entry of the session's routine in one of the user's plans (any: removed entries and archived plans
+  too, as an offline session is stored later), with that plan's name copied into `PlanName`; a later save may leave it
+  out but not change it.
 - Session endpoints (`SessionEndpoints`): `PUT /api/sessions/{id}` (`SaveSession`) sends the whole session, rows in
   order, with the `version` it is based on (0 for a new one); the API copies the names in when a row is created and
   deletes stored rows the request leaves out. A save that changes nothing (`ChangeTracker.HasChanges()` after applying

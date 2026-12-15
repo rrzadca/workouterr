@@ -8,6 +8,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadTooltip } from '@rrzadca/radinf-ui/tooltip';
 import { AuthService } from '../../core/auth/auth';
 import type { AppIconName } from '../../shared/icons';
+import { ActivePlanService } from '../../features/plans/active-plan';
 import { AccountSettingsService } from '../../features/settings/account-settings';
 import { type Theme, ThemeService } from '../../core/theme/theme';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
@@ -44,6 +45,7 @@ const themeChoices = {
 })
 export class Shell {
   private readonly accountSettings = inject(AccountSettingsService);
+  private readonly activePlans = inject(ActivePlanService);
   private readonly auth = inject(AuthService);
   protected readonly sidebar = inject(SidebarState);
   private readonly themes = inject(ThemeService);
@@ -66,6 +68,8 @@ export class Shell {
   protected readonly themeChoice = computed(() => themeChoices[this.themes.theme()]);
   // The display name, else the email. Blank while the settings load, so a name never flashes in after the email; the
   // email when they can't be loaded. Undefined only between logout and leaving the page.
+  // Under the user's name: the active plan, or "No active plan" (also while it loads).
+  protected readonly activePlanName = computed(() => this.activePlans.activePlan.value()?.plan.name ?? null);
   protected readonly userName = computed(() => {
     const settings = this.accountSettings.settings;
     if (settings.isLoading()) {

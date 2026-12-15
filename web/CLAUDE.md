@@ -15,7 +15,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rules only compare them; a rule that computes with weights needs exact decimals first.
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
-  area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
+  area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
@@ -144,6 +144,17 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
   schema) are app components. `shared/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax.
+- Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
+  rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
+  reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
+  (`RotationChips`) or a hint to set a plan, and badges the routines outside the plan. Starting a routine sends the
+  entry the rotation gives it (`choices`; the suggestion's own entry from the card) as the new session's
+  `planEntryId` (`LiveSession.begin`). The plans page (`/plans`) shows the list beside the chosen plan's rotation
+  (`GET /api/plans/{id}/rotation`, keyed on the plan's ID alone, as the list's objects are replaced on every change)
+  with the next routine marked, the last session done with it, and Set as active / Clear active plan; "Edit" and "New
+  plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore,
+  with `PlanWithArchivedRoutinesDialog` for the restore's 409). The routine editor shows `RoutineInPlansDialog` for
+  the archive's 409.
 - Live session (`src/app/features/session/`): `LiveSession` (root service) holds the session in progress as the API
   answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
   and the session page (`/session`). Every change goes through `change()`, with a pure function from

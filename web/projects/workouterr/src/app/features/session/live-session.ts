@@ -114,13 +114,15 @@ export class LiveSession {
   }
 
   // Starts a session of the routine and saves it at once, so the API holds it (and refuses a second one) before the
-  // first set is logged. False when another session is in progress (started on another device): that one is loaded
+  // first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a plan), which moves the
+  // plan's rotation. False when another session is in progress (started on another device): that one is loaded
   // instead. Rejects when the API can't answer, as for any other failed request.
-  async begin(routineId: string) {
+  async begin(routineId: string, planEntryId: string | null = null) {
     const start = await this.api.getStart(routineId);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const entries = new Map(start.entries.map((entry) => [entry.routineEntryId, entry]));
-    const session = preSelectMarks(startSession(start, new Date().toISOString(), timeZone), entries, new Set());
+    const started = startSession(start, new Date().toISOString(), timeZone, undefined, planEntryId);
+    const session = preSelectMarks(started, entries, new Set());
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));
       this.show(saved, start, new Map());

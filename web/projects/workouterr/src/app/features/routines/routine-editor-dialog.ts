@@ -21,6 +21,7 @@ import {
   routineRequestDescriptionMax,
   routineRequestEntriesMax,
   routineRequestNameMax,
+  RoutineInPlansProblem,
   type RoutineResponse,
   RoutineWithArchivedExercisesProblem,
 } from '@workouterr/api-client';
@@ -32,6 +33,11 @@ import { sentAs, trim } from '../../shared/utils/sent-as';
 import { exerciseStepLabel } from '../exercises/exercise-labels';
 import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
 import { RoutineApi } from './routine-api';
+import {
+  RoutineInPlansDialog,
+  type RoutineInPlansDialogData,
+  routineInPlansDescriptionId,
+} from './routine-in-plans-dialog';
 import { RepLadderEditor } from './rep-ladder-editor';
 import {
   RoutineWithArchivedExercisesDialog,
@@ -254,8 +260,20 @@ export class RoutineEditorDialog {
       return;
     }
     await this.runAction(async () => {
-      this.dialogRef.close(await this.routineApi.archive(routine.id));
-      this.toast.show(this.transloco.translate('routines.archived'), { variant: 'neutral' });
+      try {
+        this.dialogRef.close(await this.routineApi.archive(routine.id));
+        this.toast.show(this.transloco.translate('routines.archived'), { variant: 'neutral' });
+      } catch (error) {
+        const plans = plansBlockingArchive(error);
+        if (!plans) {
+          throw error;
+        }
+        this.dialog.open<void, RoutineInPlansDialogData>(RoutineInPlansDialog, {
+          data: { routineName: routine.name, plans },
+          role: 'alertdialog',
+          ariaDescribedby: routineInPlansDescriptionId,
+        });
+      }
     });
   }
 
@@ -346,6 +364,15 @@ function archivedExercisesBlockingRestore(error: unknown) {
   }
   const problem = RoutineWithArchivedExercisesProblem.safeParse(error.error);
   return problem.success ? problem.data.exercises : null;
+}
+
+// The active plans from the archive's 409, or null for any other failure.
+function plansBlockingArchive(error: unknown) {
+  if (!isStatus(error, HttpStatusCode.Conflict)) {
+    return null;
+  }
+  const problem = RoutineInPlansProblem.safeParse(error.error);
+  return problem.success ? problem.data.plans : null;
 }
 
 // A request's failure as a key under `routines.`: the 404 every call on a routine can answer, then the ones every

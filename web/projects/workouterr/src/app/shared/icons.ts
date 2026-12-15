@@ -25,6 +25,7 @@ export const appIcons = {
       'M12 12v9',
     ],
   },
+  'arrow-right': { paths: ['M5 12h14', 'm12 5 7 7-7 7'] },
   'chevron-down': { paths: ['m6 9 6 6 6-6'] },
   'chevron-left': { paths: ['m15 18-6-6 6-6'] },
   'chevron-right': { paths: ['m9 18 6-6-6-6'] },
@@ -101,6 +102,7 @@ export const appIcons = {
       'M8 16H3v5',
     ],
   },
+  repeat: { paths: ['m17 2 4 4-4 4', 'M3 11v-1a4 4 0 0 1 4-4h14', 'm7 22-4-4 4-4', 'M21 13v1a4 4 0 0 1-4 4H3'] },
   replace: {
     paths: [
       'M14 4a2 2 0 0 1 2-2',
