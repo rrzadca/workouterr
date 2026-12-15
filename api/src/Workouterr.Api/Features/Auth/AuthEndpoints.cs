@@ -84,7 +84,7 @@ public static class AuthEndpoints
     }
 
     // Retry-After in whole seconds, rounded up, so a retry at that time gets through.
-    private static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
+    internal static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
     {
         httpContext.Response.Headers.RetryAfter =
             ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
@@ -98,7 +98,7 @@ public static class AuthEndpoints
 
 // MinLength(1) on top of Required puts the non-empty rule into the OpenAPI document, so the browser's zod schema has it.
 public record LoginRequest(
-    [property: Required, MinLength(1), MaxLength(256)] string Email,
+    [property: Required, MinLength(1), MaxLength(User.EmailMaxLength)] string Email,
     [property: Required, MinLength(1)] string Password);
 
 public record CurrentUserResponse(Guid Id, string Email)

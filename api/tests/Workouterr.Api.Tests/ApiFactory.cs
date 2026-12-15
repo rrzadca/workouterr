@@ -57,6 +57,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Email:Host", Mailpit.Host);
         builder.UseSetting("Email:Port", Mailpit.SmtpHostPort.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("Email:UseStartTls", "false");
+        builder.UseSetting("Email:AppUrl", AppOrigin);
         builder.UseSetting("Strava:ClientId", StravaClientId);
         builder.UseSetting("Strava:ClientSecret", StravaClientSecret);
         builder.ConfigureTestServices(services =>

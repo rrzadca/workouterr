@@ -3,8 +3,8 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
-  (endpoints, requests and responses, entity, services): `Auth`, `Email`, `Exercises`, `Health`, `Routines`, `Sessions`,
-  `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
+  (endpoints, requests and responses, entity, services): `Auth`, `Email`, `Exercises`, `Health`, `Registration`,
+  `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
   (scheduled jobs). A new
@@ -44,9 +44,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   environment (`BadRequestExceptionHandler` answers Development's `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
   `WireNames.TryParse`; an operation transformer on the endpoint shows the enum in the document.
-- Every account is created by `UserCreationService` (CLI now, registration later): the user and a copy of the
+- Every account is created by `UserCreationService` (the CLI and registration): the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
-  transaction.
+  transaction, or in the caller's when one is open (registration deletes the invite in it). The password rule is
+  `User.PasswordMinLength`, shared by Identity's options and every request that sets a password.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language; every entry has a
   known `stravaExerciseType`, so new accounts start linked.
 - Strava (`Features/Strava/`): `strava-exercise-types.json` (embedded) is a copy of Strava's exercise types from its
@@ -146,7 +147,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain
   text over SMTP, one connection per email, to the server in `EmailOptions` (`Email:*`: Brevo in `appsettings.json`,
-  Mailpit in Development; checked when the first email is sent, so the API starts without it). The texts are in
+  Mailpit in Development; checked when the first email is sent, so the API starts without it). `Email:AppUrl` is the
+  app's address, the start of every link in an email (the production domain, `http://localhost:4200` in Development). The texts are in
   `email-templates.json` (embedded): one entry per `EmailTemplate`, subject and body as `TranslatedText` (every
   language required), placeholders in braces (`{displayName}`) that `Compose` fills, failing on a missing or extra
   value; `EmailTemplatesTests` checks every template is there once with the same placeholders in every language. The
@@ -154,6 +156,18 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   redacted message, without the original (an SMTP refusal can quote the address, and a logged exception writes out
   its inner ones). API tests send to the `Mailpit` container (`factory.Mailpit`), each to its own address, and read
   the emails back with `MessagesToAsync`; Mailpit refuses `Mailpit.RefusedAddress` (it accepts example.com only).
+- Invites and registration (`Features/Registration/`): `InviteService.CreateAsync` (the CLI's `invite create`) refuses
+  a registered address, replaces any earlier invite for it (unique `normalized_email`), stores an `Invite` with the
+  SHA-256 of a random 32-byte base64url token, valid 7 days, and sends the `INVITE` email with
+  `{Email:AppUrl}/register?invite=<token>` in the invite's language; a failed send removes the invite. The token is
+  never printed or logged. `GET /api/auth/invites/{token}` (`GetInvite`) answers the invite's email; `POST
+  /api/auth/register` (`Register`: email, password, optional display name, invite token) is rate limited
+  (`AuthAction.Register`, keyed by the email sent) and, in one transaction, deletes the invite (`ExecuteDelete`: of
+  two redemptions at once, the second deletes nothing) and creates the account verified, in the invite's language,
+  then logs the user in (`ReplacesCurrentLogin`). Both answer one 404 for an unknown, used, replaced or expired invite,
+  or one sent with another email. `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on) is
+  checked at startup: off is refused until open registration arrives with email verification; a request without an
+  invite token is a 400 on `InviteToken`. `ExpiredInvitesJob` (`expired-invites`) deletes invites past their expiry.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
@@ -167,7 +181,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   past its time as of the `TimeProvider`'s now and answers the row count; idempotent), registered by its feature with
   `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)
   runs every job when the API starts and then daily (`PeriodicTimer`), each in its own scope; a failing job is logged
-  and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`).
+  and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`),
+  `ExpiredInvitesJob` (`expired-invites`).
   Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
   tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
@@ -191,10 +206,13 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   default) with the starter exercises in their language, in the database the API's configuration points at; asks for
   the password twice with hidden input, or reads one line from a pipe. Exit code 1 with Identity's messages when the
   email is taken or the password breaks the rules.
+- `dotnet run --project src/Workouterr.Api -- invite create <email> [--language pl]`: invite someone to register (the
+  link goes by email, to Mailpit in Development; `en` by default, also the new account's language). Exit code 1 when
+  the address isn't one, already has an account, or the email can't be sent.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
-  `old-auth-attempts`); prints how many rows it deleted.
+  `old-auth-attempts`, `expired-invites`); prints how many rows it deleted.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

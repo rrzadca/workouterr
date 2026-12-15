@@ -1,5 +1,5 @@
-# The end-to-end tests' database, started and removed by web/scripts/e2e.sh. Its own project, port and no volume, so
-# it never touches the dev database and every run starts empty.
+# The end-to-end tests' database and mail catcher, started and removed by web/scripts/e2e.sh. Its own project, ports
+# and no volume, so it never touches the dev services and every run starts empty.
 name: workouterr-e2e
 
 services:
@@ -20,3 +20,10 @@ services:
       interval: 1s
       timeout: 3s
       retries: 30
+
+  # Catches the emails the API sends (the invite's link), which the tests read through Mailpit's API.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:1026:1025" # SMTP (playwright.config.ts, e2e/fixtures.ts)
+      - "127.0.0.1:8026:8025" # API (e2e/fixtures.ts)

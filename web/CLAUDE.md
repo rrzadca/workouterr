@@ -16,9 +16,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `settings`, `login`,
-  `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `sidebar-toggle`,
-  `new-version-dialog`, `discard-changes-dialog`).
+  `register`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
+  (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
+  `discard-changes-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
   `features/`.
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -31,13 +32,17 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   schemas. A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
   "new version" dialog whose only action is a reload.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
-  it answers) and logs in and out; `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
+  it answers) and logs in and out, and registers (the API logs the new user in); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
   call not marked `handlesUnauthorized` ends the login and shows the login page. Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
   so every narrow-only class carries `landscape:`); every page is lazy-loaded (`loadComponent`).
+- Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
+  (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
+  email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
+  registration says the invite can't be used. Terms and the privacy policy join the form with the legal pages.
 - Forms are Signal Forms (`@angular/forms/signals`): `form(model, (path) => validateStandardSchema(path, SomeBody))`
   with the generated zod schema, so the API's limits are the form's; `[formRoot]` on the `<form>`, `[formField]` on
   each control. radinf-ui's controls are Signal Forms controls (`FormValueControl`), so
@@ -171,10 +176,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   render outside the component, so find them with `documentRootLoader(fixture)`.
 - End-to-end tests (`e2e/`, Playwright on WebKit, every test on an iPad viewport in landscape and in portrait: the
   `ipad-landscape` and `ipad-portrait` projects): `scripts/e2e.sh` starts an empty
-  PostgreSQL of their own (`../deploy/compose.e2e.yaml`, port 5433, in memory, removed afterwards), builds the API
+  PostgreSQL and a Mailpit of their own (`../deploy/compose.e2e.yaml`, PostgreSQL on port 5433 in memory, removed
+  afterwards), builds the API
   and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
   certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
-  (the `user` fixture in `e2e/fixtures.ts`); data the test doesn't exercise (a routine) is created through the API
+  (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
+  Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them.
 

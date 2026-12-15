@@ -9,5 +9,16 @@
       "en": "Hello,\n\nthis is a test email from Workouterr. If you can read it, sending email works.\n\nWorkouterr",
       "pl": "Cześć,\n\nto testowa wiadomość z Workouterr. Skoro ją czytasz, wysyłanie e-maili działa.\n\nWorkouterr"
     }
+  },
+  {
+    "template": "INVITE",
+    "subject": {
+      "en": "You're invited to Workouterr",
+      "pl": "Zaproszenie do Workouterr"
+    },
+    "body": {
+      "en": "Hello,\n\nyou're invited to Workouterr, an app for logging your gym sessions. Create your account here:\n\n{link}\n\nThe link works once, for 7 days. If you weren't expecting this invite, you can ignore this email.\n\nWorkouterr",
+      "pl": "Cześć,\n\nzapraszamy Cię do Workouterr, aplikacji do zapisywania treningów na siłowni. Załóż konto tutaj:\n\n{link}\n\nLink działa jeden raz, przez 7 dni. Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość.\n\nWorkouterr"
+    }
   }
 ]

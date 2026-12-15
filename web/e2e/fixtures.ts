@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
 import { ListExercisesResponse, type RoutineRequest } from '@workouterr/api-client';
+import { e2eEmailSettings } from './email';
 
 export { expect };
 
@@ -17,29 +18,31 @@ export const test = base.extend<{ user: TestUser }>({
   // eslint-disable-next-line no-empty-pattern
   user: async ({}, use) => {
     const user = { email: `e2e-${randomUUID()}@example.com`, password: 'e2e-password-not-secret' };
-    // The CLI reads the password from stdin when it is piped. The API was built by scripts/e2e.sh.
-    execFileSync(
-      'dotnet',
-      [
-        'run',
-        '--project',
-        '../api/src/Workouterr.Api',
-        '--no-build',
-        '--no-launch-profile',
-        '--',
-        'user',
-        'create',
-        user.email,
-      ],
-      {
-        input: `${user.password}\n`,
-        env: { ...process.env, ConnectionStrings__Workouterr: process.env['WORKOUTERR_E2E_DATABASE'] },
-        stdio: ['pipe', 'ignore', 'inherit'],
-      },
-    );
+    // The CLI reads the password from stdin when it is piped.
+    runApiCommand(['user', 'create', user.email], `${user.password}\n`);
     await use(user);
   },
 });
+
+/**
+ * Runs one of the API's CLI commands against the end-to-end database, as the owner does on the server; throws when it
+ * exits with an error. The API was built by scripts/e2e.sh.
+ */
+export function runApiCommand(args: string[], input = '') {
+  execFileSync(
+    'dotnet',
+    ['run', '--project', '../api/src/Workouterr.Api', '--no-build', '--no-launch-profile', '--', ...args],
+    {
+      input,
+      env: {
+        ...process.env,
+        ConnectionStrings__Workouterr: process.env['WORKOUTERR_E2E_DATABASE'],
+        ...e2eEmailSettings,
+      },
+      stdio: ['pipe', 'ignore', 'inherit'],
+    },
+  );
+}
 
 /** Logs in through the login page and waits for the start page. */
 export async function logIn(page: Page, user: TestUser) {

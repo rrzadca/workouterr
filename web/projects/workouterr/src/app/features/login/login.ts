@@ -9,9 +9,10 @@ import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../core/auth/auth';
+import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 
 @Component({
-  imports: [FormField, FormRoot, RadButton, RadFormField, RadFormInputText, RadIcon, TranslocoDirective],
+  imports: [AuthLayout, FormField, FormRoot, RadButton, RadFormField, RadFormInputText, RadIcon, TranslocoDirective],
   selector: 'app-login',
   templateUrl: './login.html',
 })

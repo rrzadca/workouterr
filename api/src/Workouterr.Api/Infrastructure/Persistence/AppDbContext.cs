@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
@@ -16,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Login> Logins => Set<Login>();
 
     public DbSet<AuthAttempt> AuthAttempts => Set<AuthAttempt>();
+
+    public DbSet<Invite> Invites => Set<Invite>();
 
     public DbSet<Exercise> Exercises => Set<Exercise>();
 
@@ -190,6 +193,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // AuthRateLimiter's counts: one key's attempts in the window.
             attemptEntity.HasIndex(attempt => new { attempt.Action, attempt.EmailHash, attempt.AttemptedAt });
             attemptEntity.HasIndex(attempt => new { attempt.Action, attempt.NetworkHash, attempt.AttemptedAt });
+        });
+
+        builder.Entity<Invite>(inviteEntity =>
+        {
+            inviteEntity.Property(invite => invite.Email).HasMaxLength(User.EmailMaxLength);
+            inviteEntity.Property(invite => invite.NormalizedEmail).HasMaxLength(User.EmailMaxLength);
+            inviteEntity.Property(invite => invite.TokenHash).HasMaxLength(Invite.TokenHashLength);
+            // Stored by name, like the user's language.
+            inviteEntity.Property(invite => invite.Language).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            // A link's lookup, and one invite per token.
+            inviteEntity.HasIndex(invite => invite.TokenHash).IsUnique();
+            // One open invite per address: a new one replaces it (InviteService).
+            inviteEntity.HasIndex(invite => invite.NormalizedEmail).IsUnique();
         });
 
         builder.Entity<StravaConnection>(connectionEntity =>

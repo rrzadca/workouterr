@@ -445,6 +445,21 @@ It prints "Sent the test email." once Brevo has accepted it, or the reason it co
 (Gmail: ⋮ → Show original) the headers must read `SPF: PASS`, `DKIM: PASS` with domain `workouterr.app` and
 `DMARC: PASS`, and the email must not be in spam.
 
+### Invites
+
+Registration is invite-only during the private beta (`Registration:RequireInvite`, on by default; the API refuses to
+start with it off until open registration is built). The links in emails start with `Email__AppUrl`, which
+`compose.yaml` sets to `https://${WORKOUTERR_DOMAIN}`. Invite someone (`--language pl` for a Polish email and
+account):
+
+```sh
+ssh workouterr 'cd ~/workouterr && docker compose run --rm api invite create <email> [--language pl]'
+```
+
+It prints the invite's ID and expiry, never the link: the email is the only copy. A new invite for the same address
+replaces the earlier one; an address that already has an account is refused. The `expired-invites` job deletes invites
+past their 7 days.
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself (see

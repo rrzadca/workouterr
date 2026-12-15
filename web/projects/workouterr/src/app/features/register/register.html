@@ -1,0 +1,85 @@
+<app-auth-layout *transloco="let t">
+  @switch (view()) {
+    @case ('loading') {
+      <div class="flex justify-center py-10">
+        <rad-spinner [label]="t('register.loading')" />
+      </div>
+    }
+    @case ('form') {
+      <div>
+        <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('register.title') }}</h1>
+        <p class="mt-1.5 text-text-muted">{{ t('register.subtitle') }}</p>
+      </div>
+
+      <form [formRoot]="registerForm" class="flex flex-col gap-4">
+        @let displayNameError = displayNameErrorKey();
+        <rad-form-field
+          [label]="t('register.displayName')"
+          [hint]="t('register.displayNameHint')"
+          [error]="displayNameError ? t(displayNameError) : undefined"
+        >
+          <rad-form-input-text autocomplete="nickname" size="lg" [formField]="registerForm.displayName" />
+        </rad-form-field>
+        <!-- Locked: the invite is for this address. -->
+        <rad-form-field [label]="t('register.email')">
+          <rad-form-input-text
+            type="email"
+            autocomplete="username"
+            icon="mail"
+            size="lg"
+            [formField]="registerForm.email"
+          />
+        </rad-form-field>
+        @let passwordError = passwordErrorKey();
+        <rad-form-field
+          [label]="t('register.password')"
+          [hint]="t('register.passwordHint')"
+          [error]="passwordError ? t(passwordError) : undefined"
+        >
+          <rad-form-input-text
+            type="password"
+            autocomplete="new-password"
+            icon="lock"
+            size="lg"
+            [formField]="registerForm.password"
+          />
+        </rad-form-field>
+
+        @if (registerErrorKey(); as registerError) {
+          <p
+            role="alert"
+            class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+          >
+            <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+            {{ t(registerError) }}
+          </p>
+        }
+
+        <rad-button type="submit" variant="primary" size="xl" fullWidth [loading]="registerForm().submitting()">
+          {{ t('register.submit') }}
+        </rad-button>
+      </form>
+
+      <p class="text-center text-label text-text-muted">
+        {{ t('register.haveAccount') }} <a routerLink="/login">{{ t('register.logIn') }}</a>
+      </p>
+    }
+    @case ('inviteGone') {
+      <div>
+        <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('register.inviteGoneTitle') }}</h1>
+        <p class="mt-1.5 text-text-muted">{{ t('register.inviteGone') }}</p>
+      </div>
+      <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">{{ t('register.logIn') }}</rad-button>
+    }
+    @default {
+      @let errorKind = view();
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t('register.' + errorKind) }}
+      </p>
+      <rad-button variant="primary" size="xl" fullWidth icon="refresh-cw" (click)="tryAgain()">
+        {{ t('register.tryAgain') }}
+      </rad-button>
+    }
+  }
+</app-auth-layout>

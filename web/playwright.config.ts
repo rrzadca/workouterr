@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { appUrl, e2eEmailSettings } from './e2e/email';
 
 // End-to-end tests: run them with `npm run e2e` (scripts/e2e.sh), which starts their database first and passes its
 // connection string down. Playwright then starts the API and the app below, on ports of their own, so a dev server
@@ -9,9 +10,6 @@ if (!database) {
 }
 
 const apiUrl = 'http://localhost:5081'; // e2e/proxy.conf.json sends /api here
-// Over HTTPS, like production: the login cookie is Secure, and WebKit on Linux (CI) keeps no Secure cookie from
-// plain http://localhost (WebKit on macOS does). `ng serve --ssl` makes a self-signed certificate, accepted below.
-const appUrl = 'https://localhost:4201';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -45,6 +43,7 @@ export default defineConfig({
         ASPNETCORE_ENVIRONMENT: 'Development',
         ASPNETCORE_URLS: apiUrl,
         ConnectionStrings__Workouterr: database,
+        ...e2eEmailSettings,
       },
       reuseExistingServer: false,
       stdout: 'ignore',

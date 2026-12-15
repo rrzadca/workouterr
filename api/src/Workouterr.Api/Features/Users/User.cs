@@ -8,6 +8,13 @@ public class User : IdentityUser<Guid>
 {
     public const int DisplayNameMaxLength = 50;
 
+    /// <summary>The one password rule (length over composition): Identity's options and every request that sets a
+    /// password use it.</summary>
+    public const int PasswordMinLength = 12;
+
+    /// <summary>Identity's own limit on an email address (its user name and email columns).</summary>
+    public const int EmailMaxLength = 256;
+
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 

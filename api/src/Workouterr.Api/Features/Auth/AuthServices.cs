@@ -27,7 +27,7 @@ public static class AuthServices
 
                 // Length over composition: at least 12 characters, letters and digits enough, no character classes
                 // required.
-                options.Password.RequiredLength = 12;
+                options.Password.RequiredLength = User.PasswordMinLength;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireDigit = false;
                 options.Password.RequireUppercase = false;

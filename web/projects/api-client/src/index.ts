@@ -212,6 +212,13 @@ export const HttpValidationProblemDetails = zod.object({
 export type HttpValidationProblemDetails = zod.input<typeof HttpValidationProblemDetails>;
 export type HttpValidationProblemDetailsOutput = zod.output<typeof HttpValidationProblemDetails>;
 
+export const InviteResponse = zod.object({
+  email: zod.string(),
+});
+
+export type InviteResponse = zod.input<typeof InviteResponse>;
+export type InviteResponseOutput = zod.output<typeof InviteResponse>;
+
 export const loginRequestEmailMax = 256;
 
 export const LoginRequest = zod.object({
@@ -242,6 +249,24 @@ export const ProgressionMark = zod.union([
 
 export type ProgressionMark = zod.input<typeof ProgressionMark>;
 export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
+
+export const registerRequestEmailMax = 256;
+
+export const registerRequestPasswordMin = 12;
+
+export const registerRequestDisplayNameMax = 50;
+
+export const registerRequestInviteTokenMax = 64;
+
+export const RegisterRequest = zod.object({
+  email: zod.string().min(1).max(registerRequestEmailMax),
+  password: zod.string().min(registerRequestPasswordMin),
+  displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
+  inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),
+});
+
+export type RegisterRequest = zod.input<typeof RegisterRequest>;
+export type RegisterRequestOutput = zod.output<typeof RegisterRequest>;
 
 export const reportClientErrorRequestMessageMax = 1000;
 
@@ -650,6 +675,30 @@ export const GetCurrentUserHeader = zod.object({
 });
 
 export const GetCurrentUserResponse = CurrentUserResponse;
+
+export const GetInviteParams = zod.object({
+  token: zod.string(),
+});
+
+export const GetInviteHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetInviteResponse = InviteResponse;
+
+export const RegisterHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const RegisterBody = RegisterRequest;
+
+export const RegisterResponse = CurrentUserResponse;
 
 export const GetSettingsHeader = zod.object({
   'X-Client-Version': zod
