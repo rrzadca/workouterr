@@ -21,6 +21,10 @@ public partial class StravaConnectionService(
     // The purpose keeps these ciphertexts apart from the cookie's and the state's: one can't be read as another.
     public const string TokenProtectionPurpose = "Workouterr.Strava.Tokens";
 
+    /// <summary>How long a deletion waits for Strava to revoke the grant: someone is waiting in the dialog, and
+    /// HttpClient's own timeout is 100 seconds.</summary>
+    public static readonly TimeSpan RevokeBeforeDeletionTimeLimit = TimeSpan.FromSeconds(10);
+
     // The unique index on the athlete (AppDbContext): one user per athlete.
     private const string AthleteIndex = "ix_strava_connections_athlete_id";
 
@@ -96,7 +100,8 @@ public partial class StravaConnectionService(
     /// <summary>Revokes the user's grant at Strava, if they have a connection, before their account is deleted (the
     /// database deletes the connection with the user). Unlike <see cref="DisconnectAsync"/>, a Strava that can't be
     /// reached doesn't stop it: the deletion goes ahead, the tokens go with the account, and the athlete can still
-    /// remove the app on Strava's side.</summary>
+    /// remove the app on Strava's side. A Strava that doesn't answer within <see cref="RevokeBeforeDeletionTimeLimit"/>
+    /// counts as unreachable.</summary>
     public async Task RevokeBeforeAccountDeletionAsync(Guid userId, CancellationToken cancellationToken)
     {
         if (await FindAsync(userId, cancellationToken) is not { } connection)
@@ -104,13 +109,21 @@ public partial class StravaConnectionService(
             return;
         }
 
+        using var timeLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeLimit.CancelAfter(RevokeBeforeDeletionTimeLimit);
         try
         {
-            await RevokeAsync(connection, cancellationToken);
+            await RevokeAsync(connection, timeLimit.Token);
         }
         catch (HttpRequestException exception)
         {
             LogRevokeFailed(logger, (int?)exception.StatusCode);
+        }
+        // Timed out: the time limit above, or HttpClient's own timeout (a TaskCanceledException too). Only a cancelled
+        // request (the browser went away) stops the deletion.
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogRevokeFailed(logger, statusCode: null);
         }
     }
 

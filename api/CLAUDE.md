@@ -271,18 +271,21 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (logins, so every device is logged out; exercises, routines, plans, sessions, the Strava connection and uploads), in
   one statement. Any table holding a user's data must cascade from the user: `AccountDeletionTests` finds every table
   the model links to `users` and fails until its rows are counted there. Strava is revoked first, best effort
-  (`RevokeBeforeAccountDeletionAsync`: unlike a disconnect, a Strava that can't be reached doesn't stop the deletion).
-  The endpoint then signs this browser out (its cookie). The rate limiter's rows for the email are removed on success;
-  the log line carries the user ID only. Task 58's expired demo users reuse the service.
+  (`RevokeBeforeAccountDeletionAsync`: unlike a disconnect, a Strava that can't be reached, answers with an error or
+  takes longer than `RevokeBeforeDeletionTimeLimit` (10 s) doesn't stop the deletion). The rate limiter's rows are
+  keyed by the email, not the user, so the service removes them apart: `AuthRateLimiter.ForgetEmailAsync`, every
+  action's. The endpoint then signs this browser out (its cookie); the log line carries the user ID only. Task 58's
+  expired demo users reuse the service.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
   `NetworkLimit`, `Window`). Past either limit the attempt's row is removed and the endpoint answers 429 Problem
-  Details with `Retry-After` (`AuthRateLimiter.TooManyAttempts`); `SucceededAsync` removes the email's rows. The rows
-  left are the failures (`OldAuthAttemptsJob` deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked attempt never
-  learns whether the password was right. The client's address comes from `X-Forwarded-For` (`UseForwardedHeaders`,
-  first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send that header, each test
-  its own address.
+  Details with `Retry-After` (`AuthRateLimiter.TooManyAttempts`); `SucceededAsync` removes the email's rows for that
+  action, `ForgetEmailAsync` (account deletion) every action's. The rows left are the failures (`OldAuthAttemptsJob`
+  deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked
+  attempt never learns whether the password was right. The client's address comes from `X-Forwarded-For`
+  (`UseForwardedHeaders`, first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send
+  that header, each test its own address.
 - Scheduled jobs (`Infrastructure/Jobs/`): a job is a class implementing `IScheduledJob` (`RunAsync` deletes what is
   past its time as of the `TimeProvider`'s now and answers the row count; idempotent), registered by its feature with
   `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)

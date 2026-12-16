@@ -234,7 +234,7 @@ public static class AccountEndpoints
         // Before the password is checked, like a login: someone at an unlocked device can't guess on.
         var start = await rateLimiter.StartAsync(AuthAction.DeleteAccount, user.NormalizedEmail!,
             httpContext.Connection.RemoteIpAddress, cancellationToken);
-        if (start.Attempt is not { } attempt)
+        if (start.Attempt is null)
         {
             return AuthRateLimiter.TooManyAttempts(httpContext, start.RetryAfter!.Value);
         }
@@ -244,9 +244,8 @@ public static class AccountEndpoints
             return IncorrectPassword(nameof(DeleteAccountRequest.Password));
         }
 
-        // The account's failed attempts go too: nothing keyed by its email outlives it longer than it must.
-        await rateLimiter.SucceededAsync(attempt, cancellationToken);
-        if (!await accountDeletion.DeleteAsync(user.Id, cancellationToken))
+        // The deletion removes the email's attempts, this one included (AuthRateLimiter.ForgetEmailAsync).
+        if (!await accountDeletion.DeleteAsync(user, cancellationToken))
         {
             // Deleted by a request at the same moment: this login is gone with it.
             return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);

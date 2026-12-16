@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -53,11 +55,24 @@ public class AccountDeletionTests(ApiFactory factory)
         Assert.All(
             before.Where(table => !UnusedIdentityTables.Contains(table.Key)),
             table => Assert.True(table.Value > 0, $"The test stores no row in {table.Key}."));
+        // Failed attempts at two actions: the rate limiter keys them by the email, not the user.
+        using (var guesser = factory.CreateClient())
+        using (var wrongLogin = await guesser.PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(email, "Not-the-password-1"), CancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, wrongLogin.StatusCode);
+        }
+        using (var wrongDelete = await DeleteAsync(phone, "Not-the-password-1"))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, wrongDelete.StatusCode);
+        }
+        Assert.Equal(2, await CountAttemptsAsync(user.NormalizedEmail!));
 
         using var response = await DeleteAsync(laptop, TestUsers.Password);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.All(await CountAsync(rows), table => Assert.Equal(0, table.Value));
+        Assert.Equal(0, await CountAttemptsAsync(user.NormalizedEmail!));
         Assert.Equal(bystanderBefore, await CountAsync(bystanderRows));
         Assert.Equal(HttpStatusCode.Unauthorized, await MeStatusAsync(laptop));
         Assert.Equal(HttpStatusCode.Unauthorized, await MeStatusAsync(phone));
@@ -98,13 +113,15 @@ public class AccountDeletionTests(ApiFactory factory)
             counted.Keys.Order());
     }
 
-    [Fact]
-    public async Task Delete_GoesAhead_WhenStravaCannotRevoke()
+    [Theory]
+    [InlineData(FakeStrava.Unreachable, 3002)]
+    [InlineData(FakeStrava.TimesOut, 3003)]
+    public async Task Delete_GoesAhead_WhenStravaCannotRevoke(string stravaFailure, long athleteId)
     {
-        const string email = "delete-account-strava-down@example.com";
+        var email = $"delete-account-strava-{stravaFailure}@example.com";
         var user = await factory.CreateUserAsync(email);
         using var client = await factory.LogInAsync(email);
-        await ConnectStravaAsync(client, 3002, FakeStrava.Unreachable);
+        await ConnectStravaAsync(client, athleteId, stravaFailure);
 
         using var response = await DeleteAsync(client, TestUsers.Password);
 
@@ -278,6 +295,15 @@ public class AccountDeletionTests(ApiFactory factory)
             CompletedAt = DateTimeOffset.UtcNow,
         });
         await database.SaveChangesAsync(CancellationToken);
+    }
+
+    // The rate limiter's rows for the email, at every action (AuthRateLimiter hashes the normalized email).
+    private async Task<int> CountAttemptsAsync(string normalizedEmail)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var emailHash = SHA256.HashData(Encoding.UTF8.GetBytes(normalizedEmail));
+        return await database.AuthAttempts.CountAsync(attempt => attempt.EmailHash == emailHash, CancellationToken);
     }
 
     private static Task<HttpResponseMessage> DeleteAsync(HttpClient client, string password) =>

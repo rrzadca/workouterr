@@ -13,7 +13,8 @@ namespace Workouterr.Api.Tests;
 /// <item>refresh token <c>{token}</c> → access token <c>access:{token}+</c>, refresh token <c>{token}+</c> (rotated);
 /// one containing <see cref="Revoked"/> → 400, one containing <see cref="RateLimited"/> → 429;</item>
 /// <item>deauthorize → 200, its bearer token kept in <see cref="DeauthorizedAccessTokens"/>; one containing
-/// <see cref="Unreachable"/> → 503;</item>
+/// <see cref="Unreachable"/> → 503, one containing <see cref="TimesOut"/> → HttpClient's timeout
+/// (<see cref="TaskCanceledException"/>);</item>
 /// <item>uploads, with a bearer token containing <see cref="Revoked"/> → 401. Otherwise an upload is kept in
 /// <see cref="Uploads"/> and, by its activity name: one containing <see cref="FailTimes"/><c>(n)</c> → 503 for the
 /// first n uploads of its external ID, one containing <see cref="RateLimitedTimes"/><c>(n)</c> → 429 for the first n;
@@ -31,6 +32,7 @@ public class FakeStrava : HttpMessageHandler
     public const string Revoked = "revoked";
     public const string RateLimited = "rate-limited";
     public const string Unreachable = "unreachable";
+    public const string TimesOut = "times-out";
     public const string Duplicate = "duplicate";
     public const long DuplicateActivityId = 4242;
     public const string Stuck = "stuck";
@@ -134,6 +136,12 @@ public class FakeStrava : HttpMessageHandler
         if (accessToken.Contains(Unreachable, StringComparison.Ordinal))
         {
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        }
+        if (accessToken.Contains(TimesOut, StringComparison.Ordinal))
+        {
+            // What HttpClient throws when its timeout passes, at once rather than after the wait.
+            throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.",
+                new TimeoutException());
         }
         DeauthorizedAccessTokens.Add(accessToken);
         return JsonContent(new { access_token = accessToken });

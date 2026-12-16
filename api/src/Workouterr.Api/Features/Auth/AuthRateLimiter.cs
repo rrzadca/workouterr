@@ -85,6 +85,17 @@ public class AuthRateLimiter(AppDbContext database, TimeProvider timeProvider)
             .Where(stored => stored.Action == attempt.Action && stored.EmailHash == attempt.EmailHash)
             .ExecuteDeleteAsync(cancellationToken);
 
+    /// <summary>The email's account was deleted: its attempts at every action go, so nothing keyed by the email
+    /// outlives the account. They leave the network's count too, but only they do: guesses at other emails from the
+    /// same network still count.</summary>
+    public Task ForgetEmailAsync(string normalizedEmail, CancellationToken cancellationToken)
+    {
+        var emailHash = Hash(normalizedEmail);
+        return database.AuthAttempts
+            .Where(stored => stored.EmailHash == emailHash)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     /// <summary>The answer to an attempt <see cref="StartAsync"/> turned away, for every rate-limited endpoint: 429
     /// with Retry-After in whole seconds, rounded up, so a retry at that time gets through.</summary>
     public static ProblemHttpResult TooManyAttempts(HttpContext httpContext, TimeSpan retryAfter)
