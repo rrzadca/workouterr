@@ -168,6 +168,13 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`ProgressionStrategyResponse`), note and logged sets, grouped by session, latest first. Prefill over that history
   finds what it finds over the whole one, so the browser runs the same rule on it (the start endpoints'
   `LoadHistoryAsync` and `LoadPreviousAsync` are shared).
+- Session history (`SessionHistoryEndpoint`): `GET /api/sessions` (`ListSessions`) answers every finished session,
+  latest start first, as `SessionSummaryResponse` (times, names, version, the logged sets' count and the weight
+  lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year); paging
+  would come as optional query parameters, so a client that sends none keeps this answer. `GET /api/sessions/{id}`
+  (`GetSession`) answers one session with its rows, 404 for another user's. Edits and deletions are the live session's
+  `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
+  values, targets, marks, notes and the start and finish times change.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
   with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain

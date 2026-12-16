@@ -729,6 +729,21 @@ export const SessionStartResponse = zod.object({
 export type SessionStartResponse = zod.input<typeof SessionStartResponse>;
 export type SessionStartResponseOutput = zod.output<typeof SessionStartResponse>;
 
+export const SessionSummaryResponse = zod.object({
+  id: zod.uuid(),
+  version: zod.int(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  finishedAt: zod.iso.datetime({ offset: true }),
+  routineName: zod.string(),
+  planName: zod.string().nullable(),
+  loggedSets: zod.int(),
+  weightLifted: zod.number(),
+});
+
+export type SessionSummaryResponse = zod.input<typeof SessionSummaryResponse>;
+export type SessionSummaryResponseOutput = zod.output<typeof SessionSummaryResponse>;
+
 export const Theme = zod.enum(['light', 'dark']);
 
 export type Theme = zod.input<typeof Theme>;
@@ -1376,6 +1391,29 @@ export const DeleteSessionHeader = zod.object({
 });
 
 export const DeleteSessionResponse = zod.void();
+
+export const GetSessionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetSessionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetSessionResponse = SessionResponse;
+
+export const ListSessionsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListSessionsResponseItem = SessionSummaryResponse;
+export const ListSessionsResponse = zod.array(ListSessionsResponseItem);
 
 export const ListStravaExerciseTypesHeader = zod.object({
   'X-Client-Version': zod

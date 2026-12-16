@@ -50,6 +50,19 @@
         <rad-icon name="house" class="[--rad-icon-size:20px]" />
         <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{ t('nav.home') }}</span>
       </a>
+      <a
+        routerLink="/history"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.history') : ''"
+        radTooltipPosition="end"
+      >
+        <rad-icon name="history" class="[--rad-icon-size:20px]" />
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{
+          t('nav.history')
+        }}</span>
+      </a>
     </div>
 
     <div class="flex flex-col gap-px">

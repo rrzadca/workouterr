@@ -84,6 +84,7 @@
     "label": "Main",
     "training": "Training",
     "home": "Home",
+    "history": "History",
     "library": "Library",
     "exercises": "Exercises",
     "routines": "Routines",
@@ -363,6 +364,78 @@
     "limitReached": "You've reached the most plans an account can have, archived ones included.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment."
+  },
+  "history": {
+    "title": "History",
+    "loading": "Loading your sessions…",
+    "loadFailed": "Couldn't load your sessions.",
+    "tryAgain": "Try again",
+    "empty": "No finished sessions yet. They show up here once you finish one.",
+    "list": "Finished sessions",
+    "setCount": {
+      "zero": "{{count}} sets",
+      "one": "{{count}} set",
+      "two": "{{count}} sets",
+      "few": "{{count}} sets",
+      "many": "{{count}} sets",
+      "other": "{{count}} sets"
+    },
+    "duration": {
+      "hoursMinutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min"
+    },
+    "weightLifted": "{{value}} kg",
+    "outsidePlan": "Outside a plan",
+    "startedAt": "{{date}} · {{time}} ({{timeZone}})",
+    "edit": "Edit",
+    "delete": "Delete",
+    "kind": {
+      "swapped": "Swapped",
+      "extra": "Extra",
+      "skipped": "Skipped"
+    },
+    "target": "Target:",
+    "loggedSets": "Logged sets",
+    "note": "“{{note}}”",
+    "detailLoadFailed": "Couldn't load the session.",
+    "recalculated": "Editing or deleting a session corrects the next session's targets and the plan's rotation.",
+    "editor": {
+      "title": "Edit session",
+      "description": "Values, targets, notes and marks. Exercises and sets can't be added or removed: delete the session and log it again.",
+      "times": "Times are on the clock where the session was done ({{timeZone}}).",
+      "startedAt": "Started at",
+      "finishedAt": "Finished at",
+      "timesInvalid": "The finish can't be before the start, and neither can be later than now.",
+      "target": "Target",
+      "targetOf": "Target of {{name}}",
+      "setOf": "Set {{number}} of {{name}}",
+      "note": "Note",
+      "mark": "Next session",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Changes saved. The next session's targets follow them.",
+      "saveMine": "Save mine over it",
+      "showOther": "Show the other version",
+      "errors": {
+        "unreachable": "Couldn't reach the server. Check the connection and try again.",
+        "serverError": "Something went wrong. Try again later.",
+        "conflict": "The session was changed on another device since you opened it. Save yours over it, or look at the other version first.",
+        "invalid": "The server refused these values. Check them and try again."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete the session?",
+      "description": "{{routine}}, {{date}}. The next session's targets and the plan's rotation are worked out again without it.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleted": "Session deleted.",
+      "errors": {
+        "unreachable": "Couldn't reach the server. Check the connection and try again.",
+        "serverError": "Something went wrong. Try again later.",
+        "conflict": "The session was changed on another device. Look at it before deleting it."
+      }
+    },
+    "deletedElsewhere": "The session was deleted on another device."
   },
   "settings": {
     "title": "Settings",

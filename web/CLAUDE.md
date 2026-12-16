@@ -22,7 +22,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
-  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `history`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
@@ -230,6 +230,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
   again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
   `ThemeService`.
+- History (`src/app/features/history/`, `/history`): the finished sessions (`GET /api/sessions`) by month beside the
+  chosen one (`GET /api/sessions/{id}`, keyed on its ID alone, as the list loads again after every change); the page
+  loads every exercise, archived ones too, for metrics and steps. `history-format.ts` holds what the page writes
+  (months, day tiles and every date in the session's own time zone, durations, the list rows' stats, the mark badges,
+  each exercise's logged sets against its target). `SessionEditorDialog` edits the logged sets, targets, marks, notes
+  and the start and finish times, which `shared/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
+  its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
+  version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
+  After every change the page calls `SessionPreload.refresh({ afterChange: true })` (the next prefill: a preload
+  request already on its way may predate the change, so this asks again once it ends) and `ActivePlanService.reload()`
+  (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
+  session's target.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every

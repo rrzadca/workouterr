@@ -25,7 +25,9 @@ export const appIcons = {
       'M12 12v9',
     ],
   },
+  'arrow-down': { paths: ['M12 5v14', 'm19 12-7 7-7-7'] },
   'arrow-right': { paths: ['M5 12h14', 'm12 5 7 7-7 7'] },
+  'arrow-up': { paths: ['m5 12 7-7 7 7', 'M12 19V5'] },
   'chevron-down': { paths: ['m6 9 6 6 6-6'] },
   'chevron-left': { paths: ['m15 18-6-6 6-6'] },
   'chevron-right': { paths: ['m9 18 6-6-6-6'] },
@@ -43,6 +45,7 @@ export const appIcons = {
       'm9.6 14.4 4.8-4.8',
     ],
   },
+  equal: { paths: ['M5 9L19 9', 'M5 15L19 15'] },
   eye: {
     paths: [
       'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0',

@@ -336,12 +336,12 @@ describe('Shell', () => {
         (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'a' }))).map((link) => link.getText()),
       );
     // Wide, the links' labels show: no tooltip repeats them.
-    expect(await linkTooltips()).toEqual(['', '', '', '', '']);
+    expect(await linkTooltips()).toEqual(['', '', '', '', '', '']);
 
     TestBed.inject(SidebarState).toggleWidth();
     await fixture.whenStable();
 
-    expect(await linkTooltips()).toEqual(['Home', 'Exercises', 'Routines', 'Plans', 'Settings']);
+    expect(await linkTooltips()).toEqual(['Home', 'History', 'Exercises', 'Routines', 'Plans', 'Settings']);
     const exercises = await tooltip('Exercises');
     await exercises.show();
     expect(await exercises.isOpen()).toBe(true);

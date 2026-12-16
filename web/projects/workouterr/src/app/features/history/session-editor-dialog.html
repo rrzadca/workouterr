@@ -1,0 +1,128 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('history.editor.title') }}</h2>
+  <div class="flex flex-col gap-4">
+    <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('history.editor.description') }}</p>
+
+    <section class="flex flex-col gap-2">
+      <!-- Stand-ins for a date and time input (rrzadca/radinf-ui#43). -->
+      <div class="flex flex-wrap gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label font-medium text-text-strong">{{ t('history.editor.startedAt') }}</span>
+          <input
+            type="datetime-local"
+            class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+            [max]="latest"
+            [value]="startText()"
+            [attr.aria-invalid]="timesInvalid()"
+            (input)="startText.set($any($event.target).value)"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label font-medium text-text-strong">{{ t('history.editor.finishedAt') }}</span>
+          <input
+            type="datetime-local"
+            class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+            [min]="startText()"
+            [max]="latest"
+            [value]="finishText()"
+            [attr.aria-invalid]="timesInvalid()"
+            (input)="finishText.set($any($event.target).value)"
+          />
+        </label>
+      </div>
+      <p class="text-caption text-text-muted">{{ t('history.editor.times', { timeZone }) }}</p>
+      @if (timesInvalid()) {
+        <p class="text-caption text-status-danger">{{ t('history.editor.timesInvalid') }}</p>
+      }
+    </section>
+
+    @for (row of exercises(); track row.exercise.id) {
+      @let exercise = row.exercise;
+      @let name = exercise.exerciseName;
+      <section class="flex flex-col gap-3 border-t border-border-hairline pt-4" [attr.aria-label]="name">
+        <h3 class="text-body-lg font-semibold text-text-strong">{{ name }}</h3>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="w-12 text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
+            {{ t('history.editor.target') }}
+          </span>
+          <app-metric-steppers
+            limits="target"
+            [values]="targetValues(exercise)"
+            [metrics]="row.metrics"
+            [weightStep]="row.weightStep"
+            [timeStep]="row.timeStep"
+            [label]="t('history.editor.targetOf', { name })"
+            (valuesChange)="changeTarget(exercise.id, $event)"
+          />
+        </div>
+        @for (set of exercise.sets; track set.id; let index = $index) {
+          @if (set.loggedAt !== null) {
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="w-12 font-mono text-label font-semibold text-text-faint" aria-hidden="true">
+                {{ index + 1 }}
+              </span>
+              <app-metric-steppers
+                limits="set"
+                [values]="set"
+                [metrics]="row.metrics"
+                [weightStep]="row.weightStep"
+                [timeStep]="row.timeStep"
+                [label]="t('history.editor.setOf', { number: index + 1, name })"
+                (valuesChange)="changeSet(exercise.id, set.id, $event)"
+              />
+            </div>
+          }
+        }
+        @if (exercise.kind === 'ROUTINE') {
+          <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+          <rad-form-field [label]="t('history.editor.mark')">
+            <rad-form-input-radio-group
+              size="lg"
+              orientation="horizontal"
+              [value]="exercise.mark ?? 'KEEP'"
+              (valueChange)="changeMark(exercise.id, $event)"
+            >
+              @for (mark of markOptions; track mark) {
+                <rad-form-input-radio [value]="mark">{{ t('session.marks.' + mark) }}</rad-form-input-radio>
+              }
+            </rad-form-input-radio-group>
+          </rad-form-field>
+        }
+        <rad-form-field [label]="t('history.editor.note')">
+          <rad-form-input-textarea
+            size="lg"
+            [rows]="2"
+            [maxLength]="noteMax"
+            [placeholder]="t('session.notePlaceholder')"
+            [value]="exercise.note ?? ''"
+            (valueChange)="changeNote(exercise.id, $event)"
+          />
+        </rad-form-field>
+      </section>
+    }
+
+    @if (errorKind(); as errorKind) {
+      <p role="alert" class="text-label text-status-danger">{{ t('history.editor.errors.' + errorKind) }}</p>
+    }
+  </div>
+  <rad-dialog-footer>
+    @if (otherVersion()) {
+      <rad-button size="lg" (click)="showOther()">{{ t('history.editor.showOther') }}</rad-button>
+      <rad-button variant="primary" size="lg" icon="check" [loading]="saving()" (click)="saveMine()">
+        {{ t('history.editor.saveMine') }}
+      </rad-button>
+    } @else {
+      <rad-button size="lg" [disabled]="saving()" (click)="requestClose()">{{ t('history.editor.cancel') }}</rad-button>
+      <rad-button
+        variant="primary"
+        size="lg"
+        icon="check"
+        [loading]="saving()"
+        [disabled]="timesInvalid()"
+        (click)="save()"
+      >
+        {{ t('history.editor.save') }}
+      </rad-button>
+    }
+  </rad-dialog-footer>
+</ng-container>

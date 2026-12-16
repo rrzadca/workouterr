@@ -816,6 +816,114 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Contains(preload.Exercises, exercise => exercise.Id == gym.Exercises.PullUp && exercise.IsArchived);
     }
 
+    // History
+
+    [Fact]
+    public async Task List_HasTheFinishedSessions_LatestFirst_WithWhatWasDone()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-list@example.com");
+        var other = await LoggedInWithRoutineAsync("session-history-list-other@example.com");
+        var (earlierId, _) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+        var (emptyId, _) = await FinishSessionAsync(gym, daysLater: 1, NothingLogged);
+        var (laterId, _) = await FinishSessionAsync(gym, daysLater: 3, EverySquatSetLogged);
+        await FinishSessionAsync(other, daysLater: 2, session => session);
+        // In progress: not history yet.
+        using (await SaveAsync(gym, gym.NewSession() with { StartedAt = StartedAt.AddDays(4) })) { }
+
+        var history = await ListAsync(gym.Client);
+
+        Assert.Equal([laterId, emptyId, earlierId], history.Select(session => session.Id));
+        var later = history[0];
+        Assert.Equal(1, later.Version);
+        Assert.Equal(StartedAt.AddDays(3), later.StartedAt);
+        Assert.Equal(StartedAt.AddDays(3).AddHours(1), later.FinishedAt);
+        Assert.Equal("Europe/Warsaw", later.TimeZone);
+        Assert.Equal("Legs", later.RoutineName);
+        Assert.Null(later.PlanName);
+        // Three squat sets of 8 at 40 kg; the plank's set not logged.
+        Assert.Equal((3, 960m), (later.LoggedSets, later.WeightLifted));
+        Assert.Equal((0, 0m), (history[1].LoggedSets, history[1].WeightLifted));
+        Assert.Equal((1, 320m), (history[2].LoggedSets, history[2].WeightLifted));
+    }
+
+    [Fact]
+    public async Task Get_AnswersTheSession_AndAnotherUsersIsNotFound()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-get@example.com");
+        var other = await LoggedInWithRoutineAsync("session-history-get-other@example.com");
+        var (id, _) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+
+        using var stored = await gym.Client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+        using var othersView = await other.Client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+        using var missing = await gym.Client.GetAsync($"/api/sessions/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, stored.StatusCode);
+        var session = await ReadAsync<SessionResponse>(stored);
+        Assert.Equal(id, session.Id);
+        Assert.Equal(StartedAt.AddHours(1), session.FinishedAt);
+        Assert.Equal(["Squat", "Plank"], session.Exercises.Select(exercise => exercise.ExerciseName));
+        Assert.Equal([3, 1], session.Exercises.Select(exercise => exercise.Sets.Count));
+        Assert.All([othersView, missing], response =>
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        });
+    }
+
+    [Fact]
+    public async Task HistoryEdit_OnTheListsVersion_ChangesTheListAndTheNextPrefill()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-edit@example.com");
+        var (id, request) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+        var listed = Assert.Single(await ListAsync(gym.Client));
+        // Squat 8 at 40 kg marked to increase, ladder 8 / 10 / 12: the next target is 10 at 40 kg.
+        Assert.Equal((40m, 10), SquatTarget(await GetStartAsync(gym)));
+
+        // The first set was heavier, the session started earlier and ended later, and the mark goes down.
+        var edited = WithTargets(
+            request with
+            {
+                Version = listed.Version,
+                StartedAt = request.StartedAt.AddMinutes(-10),
+                FinishedAt = request.FinishedAt!.Value.AddMinutes(15),
+            },
+            squat => squat with
+            {
+                Mark = ProgressionMark.Decrease,
+                Sets = [squat.Sets[0] with { Weight = 42.5m, Reps = 10 }, squat.Sets[1], squat.Sets[2]],
+            },
+            plank => plank);
+        using var save = await SaveAsync(gym, edited, id);
+
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        var relisted = Assert.Single(await ListAsync(gym.Client));
+        Assert.Equal(listed.Version + 1, relisted.Version);
+        Assert.Equal(StartedAt.AddMinutes(-10), relisted.StartedAt);
+        Assert.Equal(StartedAt.AddMinutes(75), relisted.FinishedAt);
+        Assert.Equal((1, 425m), (relisted.LoggedSets, relisted.WeightLifted));
+        // Decrease at the bottom rung: one weight step off, back to the top rung.
+        Assert.Equal((37.5m, 12), SquatTarget(await GetStartAsync(gym)));
+        // Still finished: a history edit never reopens it.
+        Assert.Null(await GetInProgressAsync(gym.Client));
+    }
+
+    [Fact]
+    public async Task HistoryDelete_OnTheListsVersion_RemovesTheSessionAndItsPrefill()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-delete@example.com");
+        var (id, _) = await FinishSessionAsync(gym, daysLater: 0, session => session);
+        var listed = Assert.Single(await ListAsync(gym.Client));
+
+        using var delete = await gym.Client.DeleteAsync(
+            $"/api/sessions/{id}?version={listed.Version}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        Assert.Empty(await ListAsync(gym.Client));
+        using var get = await gym.Client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.Null((await GetStartAsync(gym)).Entries[0].TargetWeight);
+    }
+
     [Fact]
     public async Task Endpoints_RequireLogin()
     {
@@ -829,8 +937,11 @@ public class SessionEndpointTests(ApiFactory factory)
         using var start = await client.GetAsync($"/api/sessions/start/{id}", TestContext.Current.CancellationToken);
         using var prefill = await client.GetAsync($"/api/sessions/prefill/{id}", TestContext.Current.CancellationToken);
         using var preload = await client.GetAsync("/api/sessions/preload", TestContext.Current.CancellationToken);
+        using var list = await client.GetAsync("/api/sessions", TestContext.Current.CancellationToken);
+        using var getOne = await client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
 
-        Assert.All([get, save, delete, start, prefill, preload], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        Assert.All([get, save, delete, start, prefill, preload, list, getOne],
+            response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
     }
 
     // Helpers
@@ -948,6 +1059,28 @@ public class SessionEndpointTests(ApiFactory factory)
 
         public int GetHashCode(ProgressionStrategyResponse? strategy) => strategy?.Metrics.GetHashCode() ?? 0;
     }
+
+    private static async Task<List<SessionSummaryResponse>> ListAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync("/api/sessions", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<List<SessionSummaryResponse>>(response);
+    }
+
+    private static (decimal? Weight, int? Reps) SquatTarget(SessionStartResponse start) =>
+        (start.Entries[0].TargetWeight, start.Entries[0].TargetReps);
+
+    private static SessionRequest EverySquatSetLogged(SessionRequest session) =>
+        WithTargets(session, squat => squat with
+        {
+            Sets = squat.Sets.Select((set, index) => set with { LoggedAt = StartedAt.AddMinutes(5 + index) }).ToList(),
+        }, plank => plank);
+
+    private static SessionRequest NothingLogged(SessionRequest session) =>
+        WithTargets(session, squat => squat with
+        {
+            Sets = squat.Sets.Select(set => set with { LoggedAt = null }).ToList(),
+        }, plank => plank);
 
     private static List<(decimal? Weight, int? Reps, int? TimeSeconds)> Targets(SessionStartResponse start) =>
         start.Entries.Select(entry => (entry.TargetWeight, entry.TargetReps, entry.TargetTimeSeconds)).ToList();

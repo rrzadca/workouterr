@@ -84,6 +84,7 @@
     "label": "Główne",
     "training": "Trening",
     "home": "Start",
+    "history": "Historia",
     "library": "Biblioteka",
     "exercises": "Ćwiczenia",
     "routines": "Rutyny",
@@ -363,6 +364,78 @@
     "limitReached": "Masz już najwięcej planów, ile może mieć konto, licząc zarchiwizowane.",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
+  },
+  "history": {
+    "title": "Historia",
+    "loading": "Wczytywanie treningów…",
+    "loadFailed": "Nie udało się wczytać treningów.",
+    "tryAgain": "Spróbuj ponownie",
+    "empty": "Nie masz jeszcze zakończonych treningów. Pojawią się tutaj, gdy zakończysz pierwszy.",
+    "list": "Zakończone treningi",
+    "setCount": {
+      "zero": "{{count}} serii",
+      "one": "{{count}} seria",
+      "two": "{{count}} serii",
+      "few": "{{count}} serie",
+      "many": "{{count}} serii",
+      "other": "{{count}} serii"
+    },
+    "duration": {
+      "hoursMinutes": "{{hours}} godz. {{minutes}} min",
+      "minutes": "{{minutes}} min"
+    },
+    "weightLifted": "{{value}} kg",
+    "outsidePlan": "Poza planem",
+    "startedAt": "{{date}} · {{time}} ({{timeZone}})",
+    "edit": "Edytuj",
+    "delete": "Usuń",
+    "kind": {
+      "swapped": "Zamienione",
+      "extra": "Dodatkowe",
+      "skipped": "Pominięte"
+    },
+    "target": "Cel:",
+    "loggedSets": "Zapisane serie",
+    "note": "„{{note}}”",
+    "detailLoadFailed": "Nie udało się wczytać treningu.",
+    "recalculated": "Edycja lub usunięcie treningu poprawia cele następnego treningu i rotację planu.",
+    "editor": {
+      "title": "Edytuj trening",
+      "description": "Wartości, cele, notatki i oznaczenia. Ćwiczeń i serii nie można dodać ani usunąć: usuń trening i zapisz go ponownie.",
+      "times": "Godziny według zegara z miejsca treningu ({{timeZone}}).",
+      "startedAt": "Początek",
+      "finishedAt": "Koniec",
+      "timesInvalid": "Koniec nie może być przed początkiem, a żaden z nich później niż teraz.",
+      "target": "Cel",
+      "targetOf": "Cel: {{name}}",
+      "setOf": "Seria {{number}}: {{name}}",
+      "note": "Notatka",
+      "mark": "Następny trening",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "saved": "Zmiany zapisane. Cele następnego treningu za nimi podążają.",
+      "saveMine": "Zapisz moją wersję",
+      "showOther": "Pokaż drugą wersję",
+      "errors": {
+        "unreachable": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+        "serverError": "Coś poszło nie tak. Spróbuj ponownie później.",
+        "conflict": "Od otwarcia trening został zmieniony na innym urządzeniu. Zapisz swoją wersję albo najpierw obejrzyj tamtą.",
+        "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+      }
+    },
+    "deleteDialog": {
+      "title": "Usunąć trening?",
+      "description": "{{routine}}, {{date}}. Cele następnego treningu i rotacja planu zostaną wyliczone bez niego.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń",
+      "deleted": "Trening usunięty.",
+      "errors": {
+        "unreachable": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+        "serverError": "Coś poszło nie tak. Spróbuj ponownie później.",
+        "conflict": "Trening został zmieniony na innym urządzeniu. Obejrzyj go przed usunięciem."
+      }
+    },
+    "deletedElsewhere": "Trening został usunięty na innym urządzeniu."
   },
   "settings": {
     "title": "Ustawienia",

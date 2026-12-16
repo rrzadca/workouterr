@@ -23,6 +23,7 @@ export class SessionPreload {
   private reading: { readonly userId: string; readonly done: Promise<void> } | null = null;
   private refreshed = false;
   private refreshing: Promise<boolean> | null = null;
+  private nextRefresh: Promise<boolean> | null = null;
   private readonly isAnotherUser = userSwitchDetector();
 
   readonly preload = signal<SessionPreloadResponse | null>(null);
@@ -66,10 +67,23 @@ export class SessionPreload {
   }
 
   // Asks the API for a new preload and stores it; false when it couldn't be had (the stored one stays). One request at
-  // a time: a call meanwhile waits for it. The finished sessions sent before it was asked are in it, so they go.
-  refresh() {
-    this.refreshing ??= this.fetch().finally(() => (this.refreshing = null));
-    return this.refreshing;
+  // a time: a call meanwhile waits for it, unless `afterChange` says the call follows a change the API holds (a history
+  // edit) that the request on its way may have been asked before: it gets the next request, asked once that one ends
+  // and shared by every such call meanwhile. The finished sessions sent before a request was asked are in its answer,
+  // so they go.
+  refresh({ afterChange = false }: { afterChange?: boolean } = {}): Promise<boolean> {
+    if (!this.refreshing) {
+      this.refreshing = this.fetch().finally(() => (this.refreshing = null));
+      return this.refreshing;
+    }
+    if (!afterChange) {
+      return this.refreshing;
+    }
+    this.nextRefresh ??= this.refreshing.then(() => {
+      this.nextRefresh = null;
+      return this.refresh();
+    });
+    return this.nextRefresh;
   }
 
   // What the routine starts from on this device; null when the preload doesn't hold it.

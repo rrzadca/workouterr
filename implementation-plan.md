@@ -451,7 +451,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 
 ## Milestone 2 — History and progress
 
-- [ ] **50. Session history.** List by date, detail view, delete, edits (values, targets, notes, marks, start and
+- [x] **50. Session history.** List by date, detail view, delete, edits (values, targets, notes, marks, start and
   finish time) through the same `PUT`; each save refreshes the offline cache.
   Scope: Session tracking → Session history.
   Design: `docs/design/screens/HistoryScreen.jsx` (plus marks and start / finish time in edit mode).
