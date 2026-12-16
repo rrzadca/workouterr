@@ -445,7 +445,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   never during a session.
   Scope: Non-functional requirements → App shell, old clients.
   Done when: reloading in airplane mode reopens the app with the session.
-- [ ] **49. Offline end-to-end test.** Playwright: go offline mid-session, finish, come back online, the session syncs.
+- [x] **49. Offline end-to-end test.** Playwright: go offline mid-session, finish, come back online, the session syncs.
   Scope: Tech stack and hosting → Tests (end to end, real iPad).
   Done when: the test passes; the iPad checklist gains airplane mode and decimal comma.
 

@@ -27,11 +27,14 @@ Before you start: the iPad is not in silent mode, the volume is up, and a routin
 
 ## 4. Airplane mode mid-session and sync
 
-Applies from task 46 (offline data) on; until then the app shows the "can't reach the server" page offline.
+The end-to-end test `web/e2e/offline-session.spec.ts` covers the same steps on WebKit. This item is for what that test
+can't reproduce: Safari's real airplane mode and its service worker (the tests run without one).
 
-- **Check:** start a session, turn on airplane mode, log the remaining sets and finish, then turn airplane mode off.
-- **Expected:** logging works offline, the offline indicator shows, and once back online the session syncs and
-  appears in the history with every set.
+- **Check:** start a session, turn on airplane mode, log a set, reload the page (pull down or the reload button),
+  log the remaining sets and finish, then turn airplane mode off and open the start page.
+- **Expected:** the reload reopens the app with the session and its logged sets. Logging works offline, the offline
+  indicator shows, and once back online the indicator goes and the session syncs: the next session of the routine
+  starts from its sets (and from task 50 on, it appears in the history with every set).
 
 ## 5. Touch targets
 

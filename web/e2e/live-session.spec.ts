@@ -1,5 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
-import { createRoutine, expect, findExercise, logIn, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { createRoutine, expect, findExercise, logIn, startRoutine, test, typeInto } from './fixtures';
 
 test('a finished session progresses the target of the next one', async ({ page, user }) => {
   await logIn(page, user);
@@ -67,11 +67,6 @@ test('a finished session progresses the target of the next one', async ({ page, 
   await expect(card.getByText(/Previously · today/)).toBeVisible();
 });
 
-async function startRoutine(page: Page, name: string) {
-  await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Start' }).click();
-  await expect(page).toHaveURL(/\/session$/);
-}
-
 // The exercise list is a sidebar of rows in landscape and a select in portrait (the option shows the position and
 // the sets logged).
 async function openFromExerciseList(page: Page, name: string, option: string) {
@@ -82,10 +77,4 @@ async function openFromExerciseList(page: Page, name: string, option: string) {
     await page.getByRole('combobox', { name: 'Open exercise' }).click();
     await page.getByRole('option', { name: option }).click();
   }
-}
-
-// The steppers read a typed value on Enter or when the field loses focus.
-async function typeInto(field: Locator, value: string) {
-  await field.fill(value);
-  await field.press('Enter');
 }
