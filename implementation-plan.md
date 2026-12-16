@@ -437,7 +437,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   TypeScript rules; offline indicator.
   Scope: Non-functional requirements → flaky connectivity (preload, sync).
   Done when: in airplane mode you can start, log and finish a session.
-- [ ] **47. Sync.** Sync service: retries, 409 dialogs (keep this device or load the other), 401 → login over the
+- [x] **47. Sync.** Sync service: retries, 409 dialogs (keep this device or load the other), 401 → login over the
   session then retry, a different user's login wipes stored data. Unit tests with fake timers and fake IndexedDB.
   Scope: Non-functional requirements → Sync, Conflicts; Tech stack and hosting → Auth (expired login).
   Done when: the tests cover each case, and logged sets are never discarded without asking.
