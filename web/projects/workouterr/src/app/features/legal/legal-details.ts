@@ -1,10 +1,9 @@
 // What the legal pages state about who runs Workouterr, in one place for both languages and both pages: the texts
 // (public/i18n/legal/<lang>.json) name each field as a `{{placeholder}}`, and the page fills it in.
-// TODO before launch: the company's real details replace the bracketed placeholders.
 export const legalDetails = {
-  companyName: '[COMPANY NAME]',
-  companyAddress: '[REGISTERED ADDRESS]',
-  companyRegistration: 'NIP [NIP], KRS [KRS]',
+  companyName: 'Radosław Rządca Usługi Informatyczne',
+  companyAddress: 'ul. Piłsudskiego 139, 37-100 Łańcut',
+  companyRegistration: 'NIP: 688-123-73-07',
   contactEmail: 'privacy@workouterr.app',
 } as const;
 

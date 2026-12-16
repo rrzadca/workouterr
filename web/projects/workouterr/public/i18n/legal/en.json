@@ -5,7 +5,7 @@
       {
         "heading": "Who looks after your data",
         "paragraphs": [
-          "Workouterr (workouterr.app) is run by {{companyName}}, {{companyAddress}}, {{companyRegistration}}. We are the controller of the personal data described here, under the General Data Protection Regulation (GDPR).",
+          "Workouterr (workouterr.app) is run by {{companyName}}, {{companyAddress}}, {{companyRegistration}}. We are the controller of the personal data described here, under the General Data Protection Regulation (GDPR), and we process it under the GDPR and Polish law, including the Personal Data Protection Act of 10 May 2018.",
           "Write to {{contactEmail}} with any question about your data or to use any of your rights."
         ]
       },

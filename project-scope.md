@@ -479,14 +479,22 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
     mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen
-    - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP, KRS)
-      and the contact address `privacy@workouterr.app` are stated in both. Users must be 16 or over
+    - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
+      a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
+      must be 16 or over
     - Workout data is processed on the explicit consent given at registration (GDPR Article 9(2)(a)); deleting the
-      account withdraws it. The processors named are Hetzner (hosting) and Brevo (email)
+      account withdraws it. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
+      app makes no automated decisions with legal or similar effects and no profiling (its target and routine
+      suggestions are only suggestions)
+    - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
+      and promise: the user may end the agreement at any time by deleting the account; the owner ends it by email
+      with 30 days' notice (e.g. closing the service), or at once for serious or repeated breaches; a consumer may
+      withdraw within 14 days of creating the account; complaints go to the contact address and are answered within
+      14 days; Polish law applies, without taking away a consumer's mandatory protection where they live
     - Both texts share one version: the date they took effect, shown at the top. A registration sends the version it
       showed; the API stores it on the account with the time of acceptance, as proof of consent (optional in the
       request for older clients; accounts from before have none). A change to either text gets a new date, and users
-      are told of significant changes by email before they take effect
+      are told of significant changes by email at least 14 days before they take effect
 
 ## Tech stack and hosting
 
