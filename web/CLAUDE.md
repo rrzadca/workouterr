@@ -43,7 +43,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   navigations under `/api/` never get index.html. `/api` requests pass through uncached (offline the worker answers
   504, which `isUnreachable` counts). Caddy serves `ngsw.json` and `ngsw-worker.js` with `no-cache`, so a deploy is
   found on the next load. `AppUpdate` (`core/app-update/`, created by an app initializer) turns `updateReady` true when
-  the worker has downloaded a new build; the start page offers it (`NewVersionDialog`, reason `offered`, with
+  the worker has downloaded a new build; the start page offers it (`openNewVersionDialog`, reason `offered`, with
   "Later") once per load when no session is in progress or being started. `AppUpdate.reload()` (both dialogs' button)
   first has the worker download the newest build (`checkForUpdate`), as a plain reload reopens the cached one. A
   worker that can no longer serve its build (`unrecoverable`) marks it outdated, the 426 prompt. Specs provide
@@ -232,7 +232,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `ThemeService`.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
-  version 2 `currentUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
+  version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
   older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
   closes when a newer build needs to upgrade (`blocking`), so a tab left on an old build can't hold the upgrade up.
   `Connectivity.online()` is `navigator.onLine` and its events, set to false by a request that couldn't reach the API

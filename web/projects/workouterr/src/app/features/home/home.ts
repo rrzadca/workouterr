@@ -24,11 +24,7 @@ import {
   type SessionInProgressDialogData,
 } from './session-in-progress-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
-import {
-  NewVersionDialog,
-  type NewVersionDialogData,
-  newVersionDescriptionId,
-} from '../../layout/new-version-dialog/new-version-dialog';
+import { openNewVersionDialog } from '../../layout/new-version-dialog/new-version-dialog';
 
 // The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to; else
 // the active plan's suggestion (the next routine in its rotation), or a hint to set a plan; and every routine to start
@@ -199,11 +195,7 @@ export class Home {
 
   private offerNewVersion() {
     if (this.appUpdate.takeOffer()) {
-      this.dialog.open<unknown, NewVersionDialogData>(NewVersionDialog, {
-        data: { reason: 'offered' },
-        size: 'sm',
-        ariaDescribedby: newVersionDescriptionId,
-      });
+      openNewVersionDialog(this.dialog, 'offered');
     }
   }
 

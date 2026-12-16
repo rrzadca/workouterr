@@ -71,7 +71,7 @@ export class AuthService {
       );
     } catch (error) {
       if (isUnreachable(error)) {
-        return this.rememberedUserOr(error);
+        return this.rememberedUserOrThrow(error);
       }
       if (!(error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized)) {
         throw error;
@@ -84,7 +84,7 @@ export class AuthService {
 
   // The user this device remembers, as the current one; rejects with the request's error without one. Their stored data
   // is all the device holds (another user's login deleted the rest), so nothing needs deleting.
-  private async rememberedUserOr(error: unknown) {
+  private async rememberedUserOrThrow(error: unknown) {
     const remembered = await this.store.readRememberedUser();
     if (!remembered) {
       throw error;

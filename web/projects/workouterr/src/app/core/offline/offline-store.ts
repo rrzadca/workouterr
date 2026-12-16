@@ -36,10 +36,6 @@ export interface StoredFinishedSession {
   readonly sent: boolean;
 }
 
-// The user the API last said is logged in on this device, so a load without a connection (a reload offline) still
-// knows whose data to show. Kept until logout, a 401 with nothing unsent, or another user's login.
-export type RememberedUser = CurrentUserResponseOutput;
-
 const databaseName = 'workouterr';
 // The one key of the stores that hold a single record.
 const currentKey = 'current';
@@ -48,7 +44,9 @@ interface OfflineSchema extends DBSchema {
   preload: { key: string; value: StoredPreload };
   liveSession: { key: string; value: StoredLiveSession };
   finishedSessions: { key: string; value: StoredFinishedSession };
-  currentUser: { key: string; value: RememberedUser };
+  // The user the API last said is logged in on this device, so a load without a connection (a reload offline) still
+  // knows whose data to show. Kept until logout, a 401 with nothing unsent, or another user's login.
+  rememberedUser: { key: string; value: CurrentUserResponseOutput };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -92,13 +90,13 @@ export class OfflineStore {
   }
 
   async readRememberedUser() {
-    return (await (await this.open()).get('currentUser', currentKey)) ?? null;
+    return (await (await this.open()).get('rememberedUser', currentKey)) ?? null;
   }
 
   // Remembers the user, or (null) that nobody is logged in.
-  async rememberUser(user: RememberedUser | null) {
+  async rememberUser(user: CurrentUserResponseOutput | null) {
     const database = await this.open();
-    await (user ? database.put('currentUser', user, currentKey) : database.delete('currentUser', currentKey));
+    await (user ? database.put('rememberedUser', user, currentKey) : database.delete('rememberedUser', currentKey));
   }
 
   // Whether the user has something the API hasn't stored: a change to the session in progress, or a finished session.
@@ -141,7 +139,7 @@ export class OfflineStore {
           database.createObjectStore('finishedSessions');
         }
         if (oldVersion < 2) {
-          database.createObjectStore('currentUser');
+          database.createObjectStore('rememberedUser');
         }
       },
       // A newer build (another tab, after a deploy) needs a newer version: this connection closes so its upgrade isn't
