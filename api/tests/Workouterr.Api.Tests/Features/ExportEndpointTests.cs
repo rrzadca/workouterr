@@ -3,12 +3,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Export;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Sessions;
 
@@ -95,6 +98,30 @@ public class ExportEndpointTests(ApiFactory factory)
             + "2026-11-02T19:15:00+01:00\r\n"
             + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Plank,1,,,60,false,,,60,,2026-11-03T13:03:00-05:00\r\n",
             csv);
+    }
+
+    [Fact]
+    public async Task ExportData_WithATimeZoneTheHostDoesNotKnow_FailsBeforeTheZipStarts()
+    {
+        var gym = await LoggedInGymAsync("export-zone@example.com");
+        var sessionId = Guid.NewGuid();
+        await SaveAsync(gym.Client, sessionId, gym.Push.Id, StartedAt, "Europe/Warsaw", StartedAt.AddHours(1),
+            planEntryId: null,
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, note: null, Set(60m, 10, 5)));
+        // Valid when saved, unknown to this host (an older time zone database, say).
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Sessions
+                .Where(session => session.Id == sessionId)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(session => session.TimeZone, "Nowhere/Unknown"),
+                    TestContext.Current.CancellationToken);
+        }
+
+        using var response = await gym.Client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]

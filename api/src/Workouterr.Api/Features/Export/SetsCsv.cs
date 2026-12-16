@@ -18,17 +18,28 @@ public static class SetsCsv
     ];
 
     /// <summary>
+    /// The sessions' time zones by ID, looked up before the response starts: a zone the host doesn't know then fails
+    /// the request with a 500, rather than cutting the ZIP short after a 200.
+    /// </summary>
+    public static IReadOnlyDictionary<string, TimeZoneInfo> TimeZonesOf(IEnumerable<SessionResponse> sessions) =>
+        sessions
+            .Select(session => session.TimeZone)
+            .Distinct()
+            .ToDictionary(timeZoneId => timeZoneId, TimeZoneInfo.FindSystemTimeZoneById);
+
+    /// <summary>
     /// Writes the header and the rows of the sessions' logged sets, in the sessions' order, then each session's
-    /// exercises and sets in theirs. <paramref name="perSideExerciseIds"/> are the exercises whose values are per side.
+    /// exercises and sets in theirs. <paramref name="perSideExerciseIds"/> are the exercises whose values are per side;
+    /// <paramref name="timeZones"/> holds every session's zone (<see cref="TimeZonesOf"/>).
     /// </summary>
     public static async Task WriteAsync(
         TextWriter writer, IEnumerable<SessionResponse> sessions, IReadOnlySet<Guid> perSideExerciseIds,
-        CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, TimeZoneInfo> timeZones, CancellationToken cancellationToken)
     {
         await WriteRowAsync(writer, Columns, cancellationToken);
         foreach (var session in sessions)
         {
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(session.TimeZone);
+            var zone = timeZones[session.TimeZone];
             foreach (var exercise in session.Exercises)
             {
                 // The number the session screen shows: the set's place among all of the exercise's sets.

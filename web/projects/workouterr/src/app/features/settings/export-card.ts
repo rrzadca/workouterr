@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, InjectionToken, signal } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import { RadToast } from '@rrzadca/radinf-ui/toast';
 import { firstValueFrom } from 'rxjs';
 import { requestErrorKind } from '../../core/api/request-error';
 
@@ -39,6 +40,8 @@ export const saveFile = new InjectionToken<(file: Blob, fileName: string) => voi
 export class ExportCard {
   private readonly http = inject(HttpClient);
   private readonly save = inject(saveFile);
+  private readonly toast = inject(RadToast);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly exporting = signal(false);
   // Why the last export failed, as a key under `settings.export`.
@@ -50,6 +53,9 @@ export class ExportCard {
     try {
       const file = await firstValueFrom(this.http.get('/api/export', { responseType: 'blob' }));
       this.save(file, exportFileName);
+      this.toast.show(this.transloco.translate('settings.export.saved', { fileName: exportFileName }), {
+        variant: 'success',
+      });
     } catch (error) {
       this.errorKey.set(requestErrorKind(error));
     } finally {

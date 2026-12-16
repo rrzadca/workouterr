@@ -582,6 +582,7 @@
       "title": "Twoje dane",
       "description": "Archiwum ZIP: workouterr-export.json (wszystko, z wersją formatu) i sets.csv (jedna seria w wierszu). Format neutralny: angielskie kolumny, kropka dziesiętna, daty ISO 8601.",
       "submit": "Eksportuj dane (ZIP)",
+      "saved": "Eksport gotowy: pobieranie {{fileName}}",
       "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
       "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
     }

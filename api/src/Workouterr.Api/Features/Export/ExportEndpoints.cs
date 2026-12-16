@@ -34,8 +34,9 @@ public static class ExportEndpoints
     }
 
     /// <summary>
-    /// Reads the whole account first, so a failure is still a 500 Problem Details, then streams the ZIP into the
-    /// response as it is compressed: nothing of it is held in memory or written to disk.
+    /// Reads the whole account and looks up the sessions' time zones first, so a failure is still a 500 Problem
+    /// Details, then streams the ZIP into the response as it is compressed: nothing of it is held in memory or written
+    /// to disk.
     /// </summary>
     private static async Task<IResult> ExportData(
         ClaimsPrincipal user, HttpContext httpContext, AppDbContext database, TimeProvider timeProvider,
@@ -46,6 +47,7 @@ public static class ExportEndpoints
             .Where(exercise => exercise.PerSide)
             .Select(exercise => exercise.Id)
             .ToHashSet();
+        var timeZones = SetsCsv.TimeZonesOf(export.Sessions);
 
         // Personal data: no cache along the way keeps a copy.
         httpContext.Response.Headers.CacheControl = "no-store";
@@ -71,7 +73,7 @@ public static class ExportEndpoints
             await using (var csvStream = await csvEntry.OpenAsync(cancellationToken))
             await using (var csvWriter = new StreamWriter(csvStream, new UTF8Encoding(false)))
             {
-                await SetsCsv.WriteAsync(csvWriter, export.Sessions, perSideExerciseIds, cancellationToken);
+                await SetsCsv.WriteAsync(csvWriter, export.Sessions, perSideExerciseIds, timeZones, cancellationToken);
             }
         }, "application/zip", FileName);
     }

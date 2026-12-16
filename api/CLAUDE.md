@@ -186,8 +186,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
   call, so a history edit shows at once. Archived exercises too; another user's exercise is 404.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
-  into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read first, so a failure is still a
-  500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
+  into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
+  looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
   by a change that isn't backward compatible), the email, the settings and every exercise, routine, plan and session
   (the one in progress too) in the types their endpoints answer with. `DataExportSchemaTransformer` adds it to the
   document's components, its properties pointing at those types' components. `sets.csv` (`SetsCsv`): one row per

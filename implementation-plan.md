@@ -466,7 +466,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Progress → Personal records.
   Design: `docs/design/screens/ProgressScreen.jsx` (records cards).
   Done when: domain tests cover each record type, and an edited session changes the records.
-- [ ] **53. Data export.** Streamed ZIP with `workouterr-export.json` (format version) and `sets.csv` in neutral formats.
+- [x] **53. Data export.** Streamed ZIP with `workouterr-export.json` (format version) and `sets.csv` in neutral formats.
   Scope: Accounts → Export all data.
   Design: `docs/design/screens/SettingsScreen.jsx` (export card).
   Done when: an API test unzips the export and checks both files.

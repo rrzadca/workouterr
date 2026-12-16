@@ -4,6 +4,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
+import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
@@ -40,7 +41,9 @@ describe('ExportCard', () => {
     await fixture.whenStable();
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const button = await loader.getHarness(RadButtonHarness.with({ text: 'Export data (ZIP)' }));
-    return { fixture, button };
+    // Toasts open in an overlay outside the card.
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    return { fixture, button, documentLoader };
   }
 
   // The answer arrives over several promises.
@@ -49,8 +52,8 @@ describe('ExportCard', () => {
     await fixture.whenStable();
   }
 
-  it('downloads the export and saves it as a ZIP', async () => {
-    const { fixture, button } = await setUp();
+  it('downloads the export, saves it as a ZIP and says so', async () => {
+    const { fixture, button, documentLoader } = await setUp();
 
     await button.click();
     const request = httpTesting.expectOne('/api/export');
@@ -63,16 +66,19 @@ describe('ExportCard', () => {
 
     expect(saved).toEqual([{ file: zip, fileName: exportFileName }]);
     expect(await button.isLoading()).toBe(false);
+    const toast = await documentLoader.getHarness(RadToastHarness);
+    expect(await toast.getMessage()).toBe('Export ready: downloading workouterr-export.zip');
   });
 
   it('says why an export failed and saves nothing', async () => {
-    const { fixture, button } = await setUp();
+    const { fixture, button, documentLoader } = await setUp();
 
     await button.click();
     httpTesting.expectOne('/api/export').error(new ProgressEvent('error'));
     await settle(fixture);
 
     expect(saved).toEqual([]);
+    expect(await documentLoader.getAllHarnesses(RadToastHarness)).toEqual([]);
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       english.settings.export.unreachable,
     );
