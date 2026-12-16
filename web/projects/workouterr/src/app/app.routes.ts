@@ -47,6 +47,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/session/session').then((module) => module.Session),
       },
       {
+        path: 'history',
+        loadComponent: () => import('./features/history/history').then((module) => module.History),
+      },
+      {
         path: 'exercises',
         loadComponent: () => import('./features/exercises/exercises').then((module) => module.Exercises),
       },

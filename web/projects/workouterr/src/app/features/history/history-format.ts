@@ -1,0 +1,123 @@
+import type {
+  ExerciseResponse,
+  ProgressionMark,
+  SessionExerciseKind,
+  SessionExerciseResponse,
+  SessionSummaryResponse,
+  TrackedMetrics,
+} from '@workouterr/api-client';
+import { formatSet, formatTarget } from '../session/session-format';
+import { targetOf, type SetValues } from '../session/session-changes';
+
+// How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx). Every date is the session's own:
+// on the clock of the time zone it was done in, wherever the device is now.
+
+export interface MonthGroup {
+  readonly label: string;
+  readonly sessions: readonly SessionSummaryResponse[];
+}
+
+// The sessions under the month each was done in ("November 2026"), keeping the list's order (latest first).
+export function byMonth(sessions: readonly SessionSummaryResponse[], language: string): MonthGroup[] {
+  const groups: { label: string; sessions: SessionSummaryResponse[] }[] = [];
+  for (const session of sessions) {
+    const label = new Intl.DateTimeFormat(language, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: session.timeZone,
+    }).format(new Date(session.startedAt));
+    const last = groups.at(-1);
+    if (last?.label === label) {
+      last.sessions.push(session);
+    } else {
+      groups.push({ label, sessions: [session] });
+    }
+  }
+  return groups;
+}
+
+// The list's date tile: the day of the month and the short weekday ("28", "Sat").
+export function dayTile(startedAt: string, timeZone: string, language: string) {
+  const date = new Date(startedAt);
+  return {
+    day: new Intl.DateTimeFormat(language, { day: 'numeric', timeZone }).format(date),
+    weekday: new Intl.DateTimeFormat(language, { weekday: 'short', timeZone }).format(date),
+  };
+}
+
+// Finish − start in whole minutes, as hours and minutes (`1 h 12 min`); the caller words it.
+export function durationOf(startedAt: string, finishedAt: string) {
+  const minutes = Math.max(0, Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000));
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
+
+// One exercise of a past session as the detail shows it. Only logged sets count: the others were left out when the
+// session finished. Without one, the exercise wasn't done (skipped, or the session ended first), and its target and
+// mark meant nothing.
+export interface ExerciseView {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: SessionExerciseKind;
+  readonly skipped: boolean;
+  // A routine entry's mark for the next session; null for a swapped or extra exercise, or one not done.
+  readonly mark: ProgressionMark | null;
+  // `3 × 10 @ 40 kg`, for the sets the session had.
+  readonly target: string | null;
+  readonly sets: readonly { readonly id: string; readonly text: string; readonly metTarget: boolean }[];
+  readonly note: string | null;
+}
+
+export interface ExerciseViewFormat {
+  readonly language: string;
+  readonly translate: (key: string, params: Record<string, unknown>) => string;
+}
+
+export function exerciseView(
+  exercise: SessionExerciseResponse,
+  details: ExerciseResponse | undefined,
+  format: ExerciseViewFormat,
+): ExerciseView {
+  const metrics = details?.metrics ?? metricsOf(exercise);
+  const valueFormat = { metrics, perSide: details?.perSide ?? false, ...format };
+  const logged = exercise.sets.filter((set) => set.loggedAt !== null);
+  const target = targetOf(exercise);
+  const hasTarget = target.weight !== null || target.reps !== null || target.timeSeconds !== null;
+  return {
+    id: exercise.id,
+    name: exercise.exerciseName,
+    kind: exercise.kind,
+    skipped: logged.length === 0,
+    mark: exercise.kind === 'ROUTINE' && logged.length > 0 ? (exercise.mark ?? 'KEEP') : null,
+    target: hasTarget ? formatTarget(exercise.sets.length, target, valueFormat) : null,
+    sets: logged.map((set) => ({
+      id: set.id,
+      text: formatSet(set, valueFormat),
+      metTarget: !hasTarget || meetsTarget(set, target, metrics),
+    })),
+    note: exercise.note,
+  };
+}
+
+// Every tracked metric at least the target's (the pre-select rule's test, in the domain library): only compared, never
+// computed, so plain numbers are exact enough.
+export function meetsTarget(set: SetValues, target: SetValues, metrics: TrackedMetrics) {
+  const atLeast = (value: number | null | undefined, wanted: number | null | undefined) =>
+    (value ?? 0) >= (wanted ?? 0);
+  switch (metrics) {
+    case 'WEIGHT_REPS':
+      return atLeast(set.weight, target.weight) && atLeast(set.reps, target.reps);
+    case 'REPS':
+      return atLeast(set.reps, target.reps);
+    case 'TIME':
+      return atLeast(set.timeSeconds, target.timeSeconds);
+  }
+}
+
+// The metrics an exercise's values hold, for one whose exercise didn't load (never deleted, so not expected).
+function metricsOf(exercise: SessionExerciseResponse): TrackedMetrics {
+  const values = [targetOf(exercise), ...exercise.sets];
+  if (values.some((value) => value.weight !== null && value.weight !== undefined)) {
+    return 'WEIGHT_REPS';
+  }
+  return values.some((value) => value.timeSeconds !== null && value.timeSeconds !== undefined) ? 'TIME' : 'REPS';
+}
