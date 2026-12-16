@@ -487,7 +487,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 - [ ] **57. Production hardening.** Security headers (CSP, HSTS), dependency updates, review of rate limits, logs and
   alerts.
   Scope: Tech stack and hosting (Auth, Operations).
-  Done when: every item on the hardening checklist is done.
+  Done when: every item on the hardening checklist (`project-scope.md`, Operations → Production hardening) is done.
 - [ ] **58. Demo accounts.** `POST /api/auth/demo` creates a demo user (flagged, expires in 24 hours) from a demo
   template JSON file (validated by a test, like the starter set) through the user-creation path, generates the
   session history relative to today and logs the visitor in; rate limited per IP. Account changes rejected for demo

@@ -469,6 +469,32 @@ The privacy policy and the terms give `privacy@workouterr.app` for privacy reque
 kept at OVH). Check it by sending a message to the address from another account. Brevo only sends, so it is not
 involved.
 
+## 13. Security headers and dependency updates
+
+Caddy sets the security headers (`deploy/Caddyfile`; the reasons are in its comments and in `project-scope.md`,
+Operations → Production hardening), so they ship with the Caddy image and nothing on the server changes. After a
+deploy that touches them:
+
+```sh
+curl -sI https://workouterr.app/ | grep -i -E '^(content-security-policy|strict-transport-security|x-content-type-options|referrer-policy|cross-origin-opener-policy|server):'
+```
+
+Five lines, none of them `server`. A new third-party origin (a font, an image, an API the browser calls) needs its
+CSP directive first, or the browser refuses it: the console names the directive.
+
+Dependencies, once a month and whenever the vulnerability checks fail a deploy or a pull request (both scripts run in
+`deploy.sh` and CI):
+
+```sh
+cd api && dotnet list package --outdated --highest-minor   # then raise the versions in the .csproj files
+cd web && npm outdated && npm update && npm audit          # majors (the Latest column) are upgrades of their own
+api/scripts/check-vulnerable-packages.sh && web/scripts/check-vulnerable-packages.sh
+```
+
+A new .NET patch also means `global.json` and the SDK image in `deploy/api.Dockerfile` (newest on
+https://dotnet.microsoft.com/download/dotnet/10.0); the runtime image (`aspnet:10.0`) and `postgres:18` follow their
+tags at every build, and the server's packages update themselves (`unattended-upgrades`).
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which

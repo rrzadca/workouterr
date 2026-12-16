@@ -56,8 +56,9 @@
             {{ t('register.acceptTermsBefore') }}
             <a routerLink="/terms" target="_blank">{{ t('register.termsLink') }}</a>
             {{ t('register.acceptTermsBetween') }}
-            <a routerLink="/privacy" target="_blank">{{ t('register.privacyLink') }}</a
-            >{{ t('register.acceptTermsAfter') }}
+            <a routerLink="/privacy" target="_blank">{{ t('register.privacyLink') }}</a>{{
+              t('register.acceptTermsAfter')
+            }}
           </rad-form-input-checkbox>
           @if (termsError) {
             <p id="terms-error" class="text-caption text-status-danger">{{ t(termsError) }}</p>
