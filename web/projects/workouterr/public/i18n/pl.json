@@ -588,7 +588,7 @@
     },
     "deleteAccount": {
       "title": "Usuń konto",
-      "description": "Usunięcie jest natychmiastowe i obejmuje wszystkie dane. Z kopii zapasowych znikną w ciągu 30 dni.",
+      "description": "Usunięcie jest natychmiastowe i obejmuje wszystkie dane.",
       "open": "Usuń konto",
       "dialogTitle": "Usunąć konto?",
       "dialogDescription": "Ćwiczenia, rutyny, plany i wszystkie treningi zostaną usunięte, a wszystkie urządzenia wylogowane. Tego nie da się cofnąć.",
