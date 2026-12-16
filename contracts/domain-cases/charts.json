@@ -510,6 +510,86 @@
           "timeSeconds": 60
         }
       ]
+    },
+    {
+      "description": "Reps: a session without a logged set has no point",
+      "input": {
+        "metrics": "REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000051",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": false,
+                "reps": 12
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000052",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": []
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000053",
+            "startedAt": "2026-11-09T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "reps": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sessionId": "00000000-0000-0000-0000-000000000053",
+          "startedAt": "2026-11-09T17:00:00Z",
+          "reps": 8
+        }
+      ]
+    },
+    {
+      "description": "Time: a session without a logged set has no point",
+      "input": {
+        "metrics": "TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000051",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": false,
+                "timeSeconds": 90
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000052",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": []
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000053",
+            "startedAt": "2026-11-09T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 40
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sessionId": "00000000-0000-0000-0000-000000000053",
+          "startedAt": "2026-11-09T17:00:00Z",
+          "timeSeconds": 40
+        }
+      ]
     }
   ]
 }

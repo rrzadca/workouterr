@@ -1,6 +1,6 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
 import type { ValueFormat } from '../session/session-format';
-import { barHeights, chartBars } from './progress-format';
+import { barHeights, chartBars, chartView } from './progress-format';
 
 const translations: Record<string, string> = {
   'session.values.weight': '{{value}} kg',
@@ -35,6 +35,18 @@ function progressOf(metrics: TrackedMetrics, points: ProgressPointResponse[]): E
   return { exerciseId: '0c1d2e3f-0000-4000-8000-000000000001', metrics, points };
 }
 
+describe('chartView', () => {
+  it('shows the mode picked for a weight and reps exercise', () => {
+    expect(chartView('WEIGHT_REPS', 'top')).toBe('top');
+    expect(chartView('WEIGHT_REPS', 'volume')).toBe('volume');
+  });
+
+  it('shows the best set of a reps or a time exercise, whatever the mode', () => {
+    expect(chartView('REPS', 'volume')).toBe('best');
+    expect(chartView('TIME', 'top')).toBe('best');
+  });
+});
+
 describe('chartBars', () => {
   const bench = progressOf('WEIGHT_REPS', [
     point('2026-11-02T17:00:00Z', { weight: 70, reps: 5, volume: 1470 }),
@@ -59,17 +71,17 @@ describe('chartBars', () => {
     // 23:30 UTC on 2 November is already 3 November in Warsaw.
     const late = progressOf('REPS', [point('2026-11-02T23:30:00Z', { reps: 12 })]);
 
-    expect(chartBars(late, 'top', formatFor('REPS'))[0].label).toBe('Nov 3');
+    expect(chartBars(late, 'best', formatFor('REPS'))[0].label).toBe('Nov 3');
   });
 
   it('charts the best set of a reps or a time exercise, per side as logged', () => {
     const pullUps = progressOf('REPS', [point('2026-11-02T17:00:00Z', { reps: 12 })]);
     const sidePlank = progressOf('TIME', [point('2026-11-02T17:00:00Z', { timeSeconds: 75 })]);
 
-    expect(chartBars(pullUps, 'volume', formatFor('REPS'))[0]).toEqual(
+    expect(chartBars(pullUps, 'best', formatFor('REPS'))[0]).toEqual(
       expect.objectContaining({ value: 12, valueText: '12 reps' }),
     );
-    expect(chartBars(sidePlank, 'top', formatFor('TIME', true))[0]).toEqual(
+    expect(chartBars(sidePlank, 'best', formatFor('TIME', true))[0]).toEqual(
       expect.objectContaining({ value: 75, valueText: '1:15/side' }),
     );
   });

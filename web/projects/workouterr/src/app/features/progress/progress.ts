@@ -6,12 +6,12 @@ import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadFormInputSelect } from '@rrzadca/radinf-ui/form-inputs/form-input-select';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { GetExerciseProgressResponse, ListExercisesResponse, type ExerciseResponse } from '@workouterr/api-client';
+import { GetExerciseProgressResponse, ListExercisesResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
-import type { ValueFormat } from '../session/session-format';
+import { valueFormatOf } from '../session/session-format';
 import { ProgressChart } from './progress-chart';
-import { chartBars, type ChartMode } from './progress-format';
+import { chartBars, chartView, type ChartMode } from './progress-format';
 
 // Per-exercise progress (project scope, Progress; docs/design/screens/ProgressScreen.jsx): the chosen exercise's
 // chart over every finished session, across all routines, from `GET /api/progress/exercises/{id}`. The picker offers
@@ -90,15 +90,16 @@ export class Progress {
     if (!exercise || !this.progress.hasValue() || this.progress.value().exerciseId !== exercise.id) {
       return null;
     }
-    const mode = exercise.metrics === 'WEIGHT_REPS' ? this.mode() : 'top';
-    const bars = chartBars(this.progress.value(), mode, this.formatFor(exercise));
+    const view = chartView(exercise.metrics, this.mode());
+    const format = valueFormatOf(exercise, this.languages.language(), this.transloco);
+    const bars = chartBars(this.progress.value(), view, format);
     const chosen = bars.find((bar) => bar.sessionId === this.chosenSessionId()) ?? bars.at(-1) ?? null;
     return {
       exercise,
       bars,
       chosen,
       isLatest: chosen === bars.at(-1),
-      subtitle: exercise.metrics !== 'WEIGHT_REPS' ? 'best' : mode,
+      view,
     };
   });
 
@@ -127,14 +128,5 @@ export class Progress {
         resource.reload();
       }
     }
-  }
-
-  private formatFor(exercise: ExerciseResponse): ValueFormat {
-    return {
-      metrics: exercise.metrics,
-      perSide: exercise.perSide,
-      language: this.languages.language(),
-      translate: (key, params) => this.transloco.translate(key, params),
-    };
   }
 }

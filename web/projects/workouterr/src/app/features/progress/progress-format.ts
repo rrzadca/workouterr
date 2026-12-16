@@ -1,4 +1,4 @@
-import type { ExerciseProgressResponse, ProgressPointResponse } from '@workouterr/api-client';
+import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
 import { formatDecimal } from '../../shared/utils/format';
 import { sessionDate } from '../history/history-format';
 import { formatSet, type ValueFormat } from '../session/session-format';
@@ -7,8 +7,14 @@ import { formatSet, type ValueFormat } from '../session/session-format';
 // (project scope, Progress): this only picks the one the chart shows and writes it. Dates are the session's own, on
 // the clock of the time zone it was done in.
 
-// WEIGHT_REPS charts the top set's weight or the volume; REPS and TIME have only their best set.
+// The toggle WEIGHT_REPS offers: the top set's weight or the volume.
 export type ChartMode = 'top' | 'volume';
+// What the chart shows: the mode picked for WEIGHT_REPS; REPS and TIME have only their best set.
+export type ChartView = ChartMode | 'best';
+
+export function chartView(metrics: TrackedMetrics, mode: ChartMode): ChartView {
+  return metrics === 'WEIGHT_REPS' ? mode : 'best';
+}
 
 export interface ChartBar {
   readonly sessionId: string;
@@ -22,9 +28,9 @@ export interface ChartBar {
 }
 
 // One bar per point, oldest first, as the API sends them. The format's metrics are the exercise's.
-export function chartBars(progress: ExerciseProgressResponse, mode: ChartMode, format: ValueFormat): ChartBar[] {
+export function chartBars(progress: ExerciseProgressResponse, view: ChartView, format: ValueFormat): ChartBar[] {
   return progress.points.map((point) => {
-    const showsVolume = format.metrics === 'WEIGHT_REPS' && mode === 'volume';
+    const showsVolume = view === 'volume';
     const volume = point.volume ?? 0;
     return {
       sessionId: point.sessionId,
@@ -51,7 +57,8 @@ function valueOf(point: ProgressPointResponse, format: ValueFormat) {
   }
 }
 
-// Each bar's height as a share of the tallest (0 to 100); all 0 when every value is 0.
+// Each bar's height as a share of the tallest (0 to 100); all 0 when every value is 0. A weight is divided here, as a
+// plain number, only for the drawing: no weight is computed, and every value written comes from the API's.
 export function barHeights(bars: readonly ChartBar[]) {
   const max = Math.max(0, ...bars.map((bar) => bar.value));
   return bars.map((bar) => (max > 0 ? (bar.value / max) * 100 : 0));

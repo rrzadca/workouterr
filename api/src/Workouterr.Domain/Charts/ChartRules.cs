@@ -64,13 +64,16 @@ public static class ChartRules
                     Reps: top.Reps,
                     Volume: logged.Sum(set => Required(set.Weight) * Required(set.Reps))))
                 .FirstOrDefault(),
-            TrackedMetrics.Reps => logged.Max(set => Required(set.Reps)) is var reps and > 0
+            TrackedMetrics.Reps => Largest(logged.Select(set => Required(set.Reps))) is var reps and > 0
                 ? new ChartPoint(session.Id, session.StartedAt, Reps: reps)
                 : null,
-            TrackedMetrics.Time => logged.Max(set => Required(set.TimeSeconds)) is var time and > 0
+            TrackedMetrics.Time => Largest(logged.Select(set => Required(set.TimeSeconds))) is var time and > 0
                 ? new ChartPoint(session.Id, session.StartedAt, TimeSeconds: time)
                 : null,
             _ => throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "Unknown tracked metrics."),
         };
     }
+
+    /// <summary>The largest value, 0 when there is none (a session whose sets of the exercise weren't logged).</summary>
+    private static int Largest(IEnumerable<int> values) => values.DefaultIfEmpty(0).Max();
 }

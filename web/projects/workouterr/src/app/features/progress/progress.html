@@ -35,10 +35,10 @@
                 {{ chart.exercise.name }}
               </h2>
               <p class="text-label text-text-muted">
-                {{ t('progress.acrossRoutines', { subtitle: t('progress.subtitles.' + chart.subtitle) }) }}
+                {{ t('progress.acrossRoutines', { subtitle: t('progress.subtitles.' + chart.view) }) }}
               </p>
             </div>
-            @if (chart.exercise.metrics === 'WEIGHT_REPS') {
+            @if (chart.view !== 'best') {
               <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
               <rad-form-input-radio-group
                 size="lg"

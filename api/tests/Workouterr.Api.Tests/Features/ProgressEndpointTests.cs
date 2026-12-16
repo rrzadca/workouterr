@@ -48,6 +48,19 @@ public class ProgressEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task GetExerciseProgress_SkipsAFinishedSessionWithoutALoggedSet()
+    {
+        var gym = await LoggedInGymAsync("progress-unlogged@example.com");
+        // The plank was in the session, but none of its sets was logged: the rule gets no sets for it.
+        await FinishAsync(gym, gym.Legs, daysLater: 0, timeZone: "Europe/Warsaw",
+            Exercise(gym.Plank, SessionExerciseKind.Routine, gym.Legs.Entries[0].Id, TimedSet(60, logged: false)));
+
+        var plank = await GetProgressAsync(gym.Client, gym.Plank);
+
+        Assert.Empty(plank.Points);
+    }
+
+    [Fact]
     public async Task GetExerciseProgress_FollowsAHistoryEdit()
     {
         var gym = await LoggedInGymAsync("progress-edit@example.com");
@@ -113,8 +126,8 @@ public class ProgressEndpointTests(ApiFactory factory)
     private static ExerciseSetRequest Set(decimal weight, int reps, bool logged = true) =>
         new(Guid.NewGuid(), weight, reps, LoggedAt: logged ? StartedAt : null);
 
-    private static ExerciseSetRequest TimedSet(int seconds) =>
-        new(Guid.NewGuid(), TimeSeconds: seconds, LoggedAt: StartedAt);
+    private static ExerciseSetRequest TimedSet(int seconds, bool logged = true) =>
+        new(Guid.NewGuid(), TimeSeconds: seconds, LoggedAt: logged ? StartedAt : null);
 
     private static async Task<Guid> FinishAsync(Gym gym, RoutineResponse routine, int daysLater, string timeZone,
         params SessionExerciseRequest[] exercises)

@@ -1,3 +1,4 @@
+import type { TranslocoService } from '@jsverse/transloco';
 import type { TrackedMetrics } from '@workouterr/api-client';
 import { formatDecimal, formatSeconds } from '../../shared/utils/format';
 import type { SetValues } from './session-changes';
@@ -9,6 +10,20 @@ export interface ValueFormat {
   perSide: boolean;
   language: string;
   translate: (key: string, params: Record<string, unknown>) => string;
+}
+
+// An exercise's format: its metrics, in the language on screen, with the words from Transloco.
+export function valueFormatOf(
+  exercise: Pick<ValueFormat, 'metrics' | 'perSide'>,
+  language: string,
+  transloco: Pick<TranslocoService, 'translate'>,
+): ValueFormat {
+  return {
+    metrics: exercise.metrics,
+    perSide: exercise.perSide,
+    language,
+    translate: (key, params) => transloco.translate(key, params),
+  };
 }
 
 // One set: `40 kg × 10`, `12 reps`, `1:30`, each with `/side` for a per-side exercise.
