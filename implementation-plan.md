@@ -422,7 +422,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   number input accepting `,` and `.`, Polish emails.
   Scope: Accounts → Language setting; Non-functional requirements → Multilanguage.
   Done when: the whole app and every email work in Polish, and `1,25` is accepted as 1.25 kg.
-- [ ] **44. Training plans.** Model (soft-deleted entries), endpoints, editor, active plan, archive (clears the
+- [x] **44. Training plans.** Model (soft-deleted entries), endpoints, editor, active plan, archive (clears the
   active plan); rotation rule in `Workouterr.Domain` with shared cases; suggestion on the start screen.
   Scope: Training plans.
   Design: `docs/design/screens/PlansScreen.jsx`, rotation chips in `StartScreen.jsx`.
