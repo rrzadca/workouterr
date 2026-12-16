@@ -1,4 +1,3 @@
-import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -6,15 +5,17 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
+import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
+import type { RoutineResponse } from '@workouterr/api-client';
+import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../shared/utils/plural';
-import { ActivePlanService } from '../plans/active-plan';
 import { RotationChips, rotationSteps } from '../plans/rotation-chips';
 import { LiveSession } from '../session/live-session';
 import { loggedSetCount, setCount } from '../session/session-changes';
+import { SessionPreload } from '../session/session-preload';
 import {
   SessionInProgressDialog,
   sessionInProgressDescriptionId,
@@ -28,8 +29,10 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 // instead. Starting saves the new session straight away and opens it, with the plan entry the rotation gives its routine
 // (none for a routine outside the plan); with a session in progress it asks first: back to that session (to finish it
 // there), or discard it and start. A session that looks forgotten opens its own page, which offers to finish it.
+// Routines and the plan come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
+// page shows the copy kept on this device, says so, and still starts any routine.
 @Component({
-  imports: [SidebarToggle, RadBadge, RadButton, RadSpinner, RotationChips, TranslocoDirective],
+  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective],
   selector: 'app-home',
   templateUrl: './home.html',
 })
@@ -39,18 +42,19 @@ export class Home {
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
   private readonly dialog = inject(RadDialog);
-  private readonly activePlans = inject(ActivePlanService);
+  private readonly preload = inject(SessionPreload);
+  protected readonly connectivity = inject(Connectivity);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
+  // Whether the preload is on its way; `failed` when there is none, neither from the API nor kept on this device.
+  private readonly preloadLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The routine being started, while its start data and first save are on their way.
   protected readonly starting = signal<string | null>(null);
   protected readonly startError = signal<RequestErrorKind | null>(null);
   // Why the session in progress shows instead of the routine started: it was started on another device (found when
   // starting), or it changed on another device since this page loaded it (found when discarding it).
   protected readonly inProgressNotice = signal<'startedElsewhere' | 'changedElsewhere' | null>(null);
-  protected readonly routines = httpResource(() => ({ url: '/api/routines', params: { archived: false } }), {
-    parse: ListRoutinesResponse.parse,
-  });
+  protected readonly routines = computed(() => this.preload.preload()?.routines ?? null);
   protected readonly inProgress = computed(() => {
     const session = this.liveSession.session();
     if (!session) {
@@ -67,7 +71,7 @@ export class Home {
     };
   });
   // The active plan with its rotation; null when none is active.
-  protected readonly activePlan = computed(() => this.activePlans.activePlan.value() ?? null);
+  protected readonly activePlan = computed(() => this.preload.preload()?.activePlan ?? null);
   // For each routine of the active plan, the entry a session started from it is done for.
   private readonly planEntryByRoutine = computed(
     () => new Map(this.activePlan()?.rotation.choices.map((choice) => [choice.routineId, choice.planEntryId])),
@@ -76,10 +80,11 @@ export class Home {
   // (or before the routines arrive).
   protected readonly suggestion = computed(() => {
     const active = this.activePlan();
-    if (!active || !this.routines.hasValue()) {
+    const routineList = this.routines();
+    if (!active || !routineList) {
       return null;
     }
-    const routines = new Map(this.routines.value().map((routine) => [routine.id, routine]));
+    const routines = new Map(routineList.map((routine) => [routine.id, routine]));
     const next = active.plan.entries.find((entry) => entry.id === active.rotation.nextEntryId);
     const routine = next && routines.get(next.routineId);
     if (!next || !routine) {
@@ -92,25 +97,18 @@ export class Home {
       steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
-  protected readonly failed = computed(
-    () => this.sessionLoad() === 'failed' || !!this.routines.error() || !!this.activePlans.activePlan.error(),
-  );
-  protected readonly loaded = computed(
-    () => this.sessionLoad() === 'loaded' && this.routines.hasValue() && this.activePlans.activePlan.hasValue(),
-  );
+  protected readonly failed = computed(() => this.sessionLoad() === 'failed' || this.preloadLoad() === 'failed');
+  protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.preloadLoad() === 'loaded');
 
   constructor() {
+    // The rotation and the prefill move with every finished session, so the page asks again each time it opens.
+    void this.loadPreload();
     void this.loadSession();
-    // The rotation moves with every finished session, so the page asks again each time it opens.
-    this.activePlans.reload();
   }
 
   protected retry() {
-    if (this.routines.error()) {
-      this.routines.reload();
-    }
-    if (this.activePlans.activePlan.error()) {
-      this.activePlans.reload();
+    if (this.preloadLoad() === 'failed') {
+      void this.loadPreload();
     }
     if (this.sessionLoad() === 'failed') {
       void this.loadSession();
@@ -180,6 +178,15 @@ export class Home {
       ariaDescribedby: sessionInProgressDescriptionId,
     });
     return firstValueFrom(dialogRef.closed);
+  }
+
+  private async loadPreload() {
+    this.preloadLoad.set('loading');
+    try {
+      this.preloadLoad.set((await this.preload.load({ fresh: true })) ? 'loaded' : 'failed');
+    } catch {
+      this.preloadLoad.set('failed');
+    }
   }
 
   private async loadSession() {

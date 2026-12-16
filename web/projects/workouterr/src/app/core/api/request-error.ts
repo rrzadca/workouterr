@@ -28,6 +28,18 @@ export function requestErrorKind(error: unknown): RequestErrorKind | null {
   }
 }
 
+// Whether the request never reached the API: no connection (status 0), or Caddy answering for an API that is down or
+// being deployed (502, 503, 504). What works offline keeps its data on the device then, and sends it later.
+export function isUnreachable(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    (error.status === 0 ||
+      error.status === HttpStatusCode.BadGateway ||
+      error.status === HttpStatusCode.ServiceUnavailable ||
+      error.status === HttpStatusCode.GatewayTimeout)
+  );
+}
+
 // The body of a 409 the caller expects (a Problem Details that lists what stands in the way), parsed with its schema
 // from the contract; null for any other failure, so the caller handles that as usual.
 export function conflictProblem<Problem>(error: unknown, schema: zod.ZodType<Problem>): Problem | null {

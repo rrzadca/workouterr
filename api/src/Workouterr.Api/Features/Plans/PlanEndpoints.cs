@@ -80,13 +80,19 @@ public static class PlanEndpoints
     private static async Task<Results<Ok<ActivePlanResponse>, NoContent>> GetActivePlan(
         ClaimsPrincipal user, AppDbContext database)
     {
-        var userId = user.UserId();
+        var activePlan = await FindActivePlanAsync(database, user.UserId());
+        return activePlan is null ? TypedResults.NoContent() : TypedResults.Ok(activePlan);
+    }
+
+    /// <summary>The user's active plan with its rotation; null when none is active. Also the session preload's.</summary>
+    internal static async Task<ActivePlanResponse?> FindActivePlanAsync(AppDbContext database, Guid userId)
+    {
         var plan = await database.Plans.AsNoTracking()
             .Include(plan => plan.Entries)
             .SingleOrDefaultAsync(plan => plan.UserId == userId && plan.IsActive);
         return plan is null
-            ? TypedResults.NoContent()
-            : TypedResults.Ok(new ActivePlanResponse(PlanResponse.From(plan), await FindRotationAsync(database, plan)));
+            ? null
+            : new ActivePlanResponse(PlanResponse.From(plan), await FindRotationAsync(database, plan));
     }
 
     /// <summary>

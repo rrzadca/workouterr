@@ -1,0 +1,95 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Domain.Sessions;
+
+namespace Workouterr.Api.Features.Sessions;
+
+public static class SessionPreloadEndpoint
+{
+    public static void MapSessionPreloadEndpoint(this IEndpointRouteBuilder endpoints)
+    {
+        // A read the app stores on the device (IndexedDB) on every online load and after every finished session, so a
+        // session can start and finish offline.
+        endpoints.MapGet("/api/sessions/preload", GetSessionPreload)
+            .WithName("GetSessionPreload")
+            .WithTags("Sessions")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+    }
+
+    /// <summary>
+    /// The active routines and exercises, the active plan with its rotation, and the history prefill needs. The history
+    /// is picked with <see cref="PrefillRules.Find"/> itself: for each active routine entry and each exercise sent, the
+    /// session exercise it finds (with the entry, and without it, for the entry's fallback and for swaps and extras).
+    /// Prefill over those finds the same as over every finished session, and so it does with sessions finished later
+    /// on the device added, as they are newer than all of them.
+    /// </summary>
+    private static async Task<Ok<SessionPreloadResponse>> GetSessionPreload(
+        ClaimsPrincipal user, AppDbContext database)
+    {
+        var userId = user.UserId();
+        var routines = await database.Routines.AsNoTracking()
+            .Include(routine => routine.Entries)
+            .Where(routine => routine.UserId == userId && !routine.IsArchived)
+            .OrderBy(routine => routine.Name)
+            .ThenBy(routine => routine.Id)
+            .ToListAsync();
+
+        // An active routine never holds an archived exercise, but the session in progress may (archived since it
+        // started), and its card still needs it.
+        var inProgressExerciseIds = database.Sessions
+            .Where(session => session.UserId == userId && session.FinishedAt == null)
+            .SelectMany(session => session.Exercises.Select(exercise => exercise.ExerciseId));
+        var exercises = await database.Exercises.AsNoTracking()
+            .Where(exercise => exercise.UserId == userId
+                && (!exercise.IsArchived || inProgressExerciseIds.Contains(exercise.Id)))
+            .OrderBy(exercise => exercise.Name)
+            .ThenBy(exercise => exercise.Id)
+            .ToListAsync();
+
+        var history = await SessionStartEndpoint.LoadHistoryAsync(
+            database, userId, exercises.ToDictionary(exercise => exercise.Id));
+        var entries = routines.SelectMany(routine => routine.Entries).Where(entry => !entry.IsRemoved);
+        var picked = entries.Select(entry => PrefillRules.Find(entry.ExerciseId, entry.Id, history))
+            .Concat(exercises.Select(exercise => PrefillRules.Find(exercise.Id, routineEntryId: null, history)))
+            .OfType<Prefill>()
+            .Select(prefill => prefill.SessionExerciseId)
+            .ToHashSet();
+        var sources = await SessionStartEndpoint.LoadPreviousAsync(database, picked.ToList());
+
+        var preloadHistory = history
+            .Select(session => session.Exercises.Where(exercise => picked.Contains(exercise.Id)).ToList())
+            .Where(sessionExercises => sessionExercises.Count > 0)
+            .Select(sessionExercises =>
+            {
+                var session = sources[sessionExercises[0].Id];
+                return new PreloadSessionResponse(session.SessionId, session.StartedAt, session.TimeZone,
+                    session.RoutineName, sessionExercises.Select(exercise => ToResponse(exercise, sources[exercise.Id]))
+                        .ToList());
+            })
+            .OrderByDescending(session => session.StartedAt)
+            .ThenBy(session => session.Id)
+            .ToList();
+
+        return TypedResults.Ok(new SessionPreloadResponse(
+            routines.Select(RoutineResponse.From).ToList(),
+            // Whether an exercise is used only matters to its editor, which is online.
+            exercises.Select(exercise => ExerciseResponse.From(exercise, isUsed: false) with { IsUsed = null })
+                .ToList(),
+            await PlanEndpoints.FindActivePlanAsync(database, userId),
+            preloadHistory));
+    }
+
+    private static PreloadSessionExerciseResponse ToResponse(
+        PastSessionExercise exercise, SessionStartEndpoint.PreviousSource source) => new(
+        exercise.Id, exercise.ExerciseId, exercise.Kind, exercise.RoutineEntryId,
+        exercise.Target?.Weight, exercise.Target?.Reps, exercise.Target?.TimeSeconds, exercise.Mark,
+        exercise.Strategy is null ? null : ProgressionStrategyResponse.From(exercise.Strategy),
+        source.Note, source.Sets);
+}

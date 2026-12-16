@@ -1,0 +1,120 @@
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { GetSessionPreloadResponse, type SessionPreloadResponse, type SessionResponse } from '@workouterr/api-client';
+import { firstValueFrom } from 'rxjs';
+import { isUnreachable } from '../../core/api/request-error';
+import { AuthService } from '../../core/auth/auth';
+import { Connectivity } from '../../core/offline/connectivity';
+import { OfflineStore, type StoredFinishedSession } from '../../core/offline/offline-store';
+import { preloadedPrefill, preloadedStart } from './preloaded-start';
+
+// What the device needs to start and finish any routine without a connection (project scope, Non-functional
+// requirements → flaky connectivity): the preload (`GET /api/sessions/preload`), kept in IndexedDB and refreshed on every
+// online load of the start page and after every finished session, and the sessions finished on this device since. The
+// start page shows its routines and plan; every session starts from it, online or not.
+@Injectable({ providedIn: 'root' })
+export class SessionPreload {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly store = inject(OfflineStore);
+  private readonly connectivity = inject(Connectivity);
+
+  // The stored data's read, once per page load and user: callers at the same time share it.
+  private reading: { readonly userId: string; readonly done: Promise<void> } | null = null;
+  private refreshed = false;
+  private refreshing: Promise<boolean> | null = null;
+
+  readonly preload = signal<SessionPreloadResponse | null>(null);
+  // Sessions finished on this device that the preload doesn't hold yet: unsent ones wait for the connection.
+  readonly finished = signal<readonly StoredFinishedSession[]>([]);
+  readonly unsent = computed(() => this.finished().filter((record) => !record.sent));
+
+  // The stored copy (once per page load), then the API's unless `fresh` is false and it was already asked this page
+  // load. Resolves with the preload, from either; null when there is neither (never loaded online on this device).
+  async load({ fresh }: { fresh: boolean }) {
+    const userId = this.auth.currentUser()?.id;
+    if (!userId) {
+      return null;
+    }
+    if (this.reading?.userId !== userId) {
+      this.refreshed = false;
+      this.reading = { userId, done: this.readStored(userId) };
+    }
+    await this.reading.done;
+    if (fresh || !this.refreshed) {
+      await this.refresh();
+    }
+    return this.preload();
+  }
+
+  // Asks the API for a new preload and stores it; false when it couldn't be had (the stored one stays). One request at
+  // a time: a call meanwhile waits for it. The finished sessions sent before it was asked are in it, so they go.
+  refresh() {
+    this.refreshing ??= this.fetch().finally(() => (this.refreshing = null));
+    return this.refreshing;
+  }
+
+  // What the routine starts from on this device; null when the preload doesn't hold it.
+  startOf(routineId: string) {
+    const preload = this.preload();
+    return preload ? preloadedStart(preload, routineId, this.finishedSessions()) : null;
+  }
+
+  // What a swapped or extra exercise starts from; null when the preload doesn't hold it.
+  prefillOf(exerciseId: string) {
+    const preload = this.preload();
+    return preload ? preloadedPrefill(preload, exerciseId, this.finishedSessions()) : null;
+  }
+
+  // A session finished on this device: kept for the next prefill, and until `sent`, to be sent.
+  async addFinished(session: SessionResponse, sent: boolean) {
+    const userId = this.auth.currentUser()?.id;
+    if (!userId) {
+      return;
+    }
+    const record = { userId, session, sent };
+    await this.store.writeFinishedSession(record);
+    this.finished.update((finished) => [...finished.filter((other) => other.session.id !== session.id), record]);
+  }
+
+  private async readStored(userId: string) {
+    const [stored, finished] = await Promise.all([
+      this.store.readPreload(userId),
+      this.store.readFinishedSessions(userId),
+    ]);
+    this.preload.set(stored?.preload ?? null);
+    this.finished.set(finished);
+  }
+
+  private async fetch() {
+    const userId = this.auth.currentUser()?.id;
+    if (!userId) {
+      return false;
+    }
+    const sentBefore = this.finished().filter((record) => record.sent);
+    let preload: SessionPreloadResponse;
+    try {
+      preload = GetSessionPreloadResponse.parse(await firstValueFrom(this.http.get('/api/sessions/preload')));
+    } catch (error) {
+      if (isUnreachable(error)) {
+        this.connectivity.markUnreachable();
+      }
+      return false;
+    }
+    this.connectivity.markReachable();
+    // Logged out (or another user logged in) while it was on its way: not this user's to keep.
+    if (this.auth.currentUser()?.id !== userId) {
+      return false;
+    }
+    await this.store.writePreload({ userId, preload });
+    await Promise.all(sentBefore.map((record) => this.store.deleteFinishedSession(record.session.id)));
+    this.preload.set(preload);
+    this.finished.update((finished) => finished.filter((record) => !sentBefore.includes(record)));
+    this.refreshed = true;
+    return true;
+  }
+
+  private finishedSessions() {
+    return this.finished().map((record) => record.session);
+  }
+}

@@ -468,6 +468,10 @@
     "description": "Check your connection and try again.",
     "tryAgain": "Try again"
   },
+  "offline": {
+    "badge": "Offline",
+    "hint": "No connection: showing what this device keeps. Targets may be out of date; adjust them by hand if needed."
+  },
   "discardChanges": {
     "title": "Discard your changes?",
     "description": "What you changed here isn't saved yet.",
@@ -506,6 +510,7 @@
     "save": {
       "saving": "Saving…",
       "saved": "Saved",
+      "offline": "Saved on this device",
       "failed": "Not saved",
       "retry": "Try again",
       "conflict": "Changed on another device. Reload the page to see it.",

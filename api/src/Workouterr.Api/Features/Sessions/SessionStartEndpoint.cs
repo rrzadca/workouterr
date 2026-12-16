@@ -105,7 +105,7 @@ public static class SessionStartEndpoint
     /// exercise too), in each session's order. A routine exercise carries its entry's progression strategy as the
     /// routine holds it now, whichever routine that is: the exercise's last time may be in another one.
     /// </summary>
-    private static async Task<List<PastSession>> LoadHistoryAsync(
+    internal static async Task<List<PastSession>> LoadHistoryAsync(
         AppDbContext database, Guid userId, Dictionary<Guid, Exercises.Exercise> exercises)
     {
         var exerciseIds = exercises.Keys.ToList();
@@ -163,7 +163,7 @@ public static class SessionStartEndpoint
 
     /// <summary>The session exercises the prefills came from, by ID, with their logged sets (in order) and their
     /// session.</summary>
-    private static Task<Dictionary<Guid, PreviousSource>> LoadPreviousAsync(
+    internal static Task<Dictionary<Guid, PreviousSource>> LoadPreviousAsync(
         AppDbContext database, List<Guid> sessionExerciseIds) =>
         (
                 from exercise in database.SessionExercises
@@ -178,7 +178,7 @@ public static class SessionStartEndpoint
             .AsNoTracking()
             .ToDictionaryAsync(source => source.SessionExerciseId);
 
-    private static PreviousNumbersResponse ToPreviousNumbers(PreviousSource source, Guid? routineEntryId) => new(
+    internal static PreviousNumbersResponse ToPreviousNumbers(PreviousSource source, Guid? routineEntryId) => new(
         source.SessionId, source.StartedAt, source.TimeZone, source.RoutineName,
         // Done as this entry; not when it replaced it (swapped), or was done in another entry or as an extra. Never for
         // an exercise without an entry.
@@ -186,7 +186,7 @@ public static class SessionStartEndpoint
             && source.RoutineEntryId == routineEntryId,
         source.Note, source.Sets);
 
-    private sealed record PreviousSource(
+    internal sealed record PreviousSource(
         Guid SessionExerciseId,
         SessionExerciseKind Kind,
         Guid? RoutineEntryId,

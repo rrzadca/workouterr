@@ -1,7 +1,15 @@
 <div *transloco="let t">
   <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
     <app-sidebar-toggle />
-    <h1 class="text-title-2 font-semibold tracking-title text-text-strong">{{ t('home.title') }}</h1>
+    <h1 class="min-w-0 flex-1 truncate text-title-2 font-semibold tracking-title text-text-strong">
+      {{ t('home.title') }}
+    </h1>
+    @if (!connectivity.online()) {
+      <rad-badge variant="warning">
+        <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
+        {{ t('offline.badge') }}
+      </rad-badge>
+    }
   </div>
 
   <div class="flex max-w-3xl flex-col gap-4 p-gutter-screen">
@@ -10,7 +18,10 @@
         <p role="alert" class="text-text-muted">{{ t('home.loadFailed') }}</p>
         <rad-button icon="refresh-cw" (click)="retry()">{{ t('home.tryAgain') }}</rad-button>
       </div>
-    } @else if (loaded() && routines.hasValue()) {
+    } @else if (loaded() && routines(); as routineList) {
+      @if (!connectivity.online()) {
+        <p role="status" class="text-label text-text-muted">{{ t('offline.hint') }}</p>
+      }
       @if (inProgress(); as session) {
         <section class="rounded-xl bg-brand-navy p-6" [attr.aria-label]="t('home.inProgress')">
           <span class="text-caption font-semibold tracking-caps text-text-on-accent/55 uppercase">
@@ -89,7 +100,7 @@
           {{ activePlan() ? t('home.otherRoutine') : t('home.pickRoutine') }}
         </h2>
         <ul>
-          @for (routine of routines.value(); track routine.id) {
+          @for (routine of routineList; track routine.id) {
             <li
               class="flex min-h-control-lg items-center gap-3 border-b border-border-hairline px-4 py-2 last:border-b-0"
             >

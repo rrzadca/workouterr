@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { type HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
@@ -10,8 +10,14 @@ import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/fo
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { RadFormInputTextareaHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-textarea/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
+import type {
+  ExerciseResponse,
+  SessionPreloadResponse,
+  SessionRequest,
+  SessionStartResponse,
+} from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
 import { extraExerciseSets, LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
@@ -84,6 +90,51 @@ const pushDay: SessionStartResponse = {
   ],
 };
 
+// What the device keeps for Push day, from which the session starts with `pushDay` as its start data: the bench press
+// done 6 days ago (kept at 40 × 10), the plank (archived since, but in the session) never.
+const preload: SessionPreloadResponse = {
+  routines: [
+    {
+      id: pushDay.routineId,
+      name: pushDay.routineName,
+      description: null,
+      isArchived: false,
+      entries: pushDay.entries.map((entry) => ({
+        id: entry.routineEntryId,
+        exerciseId: entry.exerciseId,
+        sets: entry.sets,
+        restSeconds: entry.restSeconds,
+        repLadder: entry.metrics === 'WEIGHT_REPS' ? [8, 10, 12] : null,
+      })),
+    },
+  ],
+  exercises: [benchPress, plank],
+  activePlan: null,
+  history: [
+    {
+      id: pushDay.entries[0].previous!.sessionId,
+      startedAt: pushDay.entries[0].previous!.startedAt,
+      timeZone: pushDay.entries[0].previous!.timeZone,
+      routineName: 'Push day',
+      exercises: [
+        {
+          id: '2a000000-0000-4000-8000-000000000001',
+          exerciseId: benchPress.id,
+          kind: 'ROUTINE',
+          routineEntryId: pushDay.entries[0].routineEntryId,
+          targetWeight: 40,
+          targetReps: 10,
+          targetTimeSeconds: null,
+          mark: 'KEEP',
+          strategy: { metrics: 'WEIGHT_REPS', repLadder: [8, 10, 12], weightStep: 2.5, timeStepSeconds: null },
+          note: 'Elbows in',
+          sets: pushDay.entries[0].previous!.sets,
+        },
+      ],
+    },
+  ],
+};
+
 describe('Session', () => {
   let httpTesting: HttpTestingController;
 
@@ -109,19 +160,38 @@ describe('Session', () => {
 
   afterEach(() => httpTesting.verify());
 
+  // The next request the filter matches, once the IndexedDB reads before it are done (fake-indexeddb answers on timers).
+  async function nextRequest(match: (request: HttpRequest<unknown>) => boolean) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const found = httpTesting.match(match);
+      if (found.length > 0) {
+        return found[0];
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('No such request.');
+  }
+
+  // The page as a logged-in user opens it: the preload and the session in progress.
   async function render() {
     const inProgress = { ...startSession(pushDay, new Date().toISOString(), 'Europe/Warsaw'), version: 1 };
+    const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
+    httpTesting
+      .expectOne('/api/auth/me')
+      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+    await loggingIn;
     const fixture = TestBed.createComponent(Session);
     fixture.detectChanges();
-    httpTesting.expectOne('/api/sessions/in-progress').flush(inProgress);
-    await new Promise((resolve) => setTimeout(resolve));
-    httpTesting.expectOne(`/api/sessions/start/${pushDay.routineId}`).flush(pushDay);
-    httpTesting
-      .expectOne((request) => request.url === '/api/exercises' && request.params.get('archived') === 'false')
-      .flush([benchPress]);
-    httpTesting
-      .expectOne((request) => request.url === '/api/exercises' && request.params.get('archived') === 'true')
-      .flush([plank]);
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    (await nextRequest((request) => request.url === '/api/sessions/in-progress')).flush(inProgress);
+    // Logged in, the account's settings load too (the rest timer reads them).
+    (await nextRequest((request) => request.url === '/api/settings')).flush({
+      displayName: null,
+      theme: null,
+      restTimerSound: false,
+      language: 'en',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;

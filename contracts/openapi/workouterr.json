@@ -178,6 +178,51 @@
         }
       }
     },
+    "/api/sessions/preload": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "operationId": "GetSessionPreload",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPreloadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/client-errors": {
       "post": {
         "tags": [
@@ -4518,6 +4563,127 @@
           }
         }
       },
+      "PreloadSessionExerciseResponse": {
+        "required": [
+          "id",
+          "exerciseId",
+          "kind",
+          "routineEntryId",
+          "targetWeight",
+          "targetReps",
+          "targetTimeSeconds",
+          "mark",
+          "strategy",
+          "note",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SessionExerciseKind"
+          },
+          "routineEntryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetReps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetTimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "mark": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressionMark"
+              }
+            ]
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressionStrategyResponse"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviousSetResponse"
+            }
+          }
+        }
+      },
+      "PreloadSessionResponse": {
+        "required": [
+          "id",
+          "startedAt",
+          "timeZone",
+          "routineName",
+          "exercises"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "routineName": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreloadSessionExerciseResponse"
+            }
+          }
+        }
+      },
       "PreviousNumbersResponse": {
         "required": [
           "sessionId",
@@ -4634,6 +4800,44 @@
           "INCREASE",
           "DECREASE"
         ]
+      },
+      "ProgressionStrategyResponse": {
+        "required": [
+          "metrics",
+          "repLadder",
+          "weightStep",
+          "timeStepSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "metrics": {
+            "$ref": "#/components/schemas/TrackedMetrics"
+          },
+          "repLadder": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "weightStep": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "timeStepSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "RegisterRequest": {
         "required": [
@@ -5279,6 +5483,45 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExerciseSetResponse"
+            }
+          }
+        }
+      },
+      "SessionPreloadResponse": {
+        "required": [
+          "routines",
+          "exercises",
+          "activePlan",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "routines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoutineResponse"
+            }
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseResponse"
+            }
+          },
+          "activePlan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActivePlanResponse"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreloadSessionResponse"
             }
           }
         }

@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { computed, DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import type {
   ExercisePrefillResponse,
   ExerciseResponse,
@@ -8,6 +8,10 @@ import type {
   SessionStartEntryResponse,
   SessionStartResponse,
 } from '@workouterr/api-client';
+import { isUnreachable } from '../../core/api/request-error';
+import { AuthService } from '../../core/auth/auth';
+import { Connectivity } from '../../core/offline/connectivity';
+import { OfflineStore } from '../../core/offline/offline-store';
 import { RestTimer } from './rest-timer';
 import { ScreenWakeLock } from './screen-wake-lock';
 import { SessionApi, sessionConflict } from './session-api';
@@ -20,6 +24,7 @@ import {
   swapExercise,
   toSessionRequest,
 } from './session-changes';
+import { SessionPreload } from './session-preload';
 
 // How long the screen waits after a change before saving, so a run of + taps is one save, not one each.
 export const saveDelayMs = 1500;
@@ -31,20 +36,28 @@ export const forgottenAfterMs = 3 * 60 * 60 * 1000;
 // The sets an extra exercise starts with (the finish dialog's default for the routine too).
 export const extraExerciseSets = 3;
 
-// What the screen says about saving. `saving`: a change waits for its save or the save is on its way. `failed`: the
-// last save didn't arrive (no connection, a server error); the next change, or "Try again", sends it again. `conflict`
+// What the screen says about saving. `saving`: a change waits for its save or the save is on its way. `offline`: the
+// API couldn't be reached; the session is kept on this device and sent when the connection is back (or with the next
+// change). `failed`: the last save got an error from the server; the next change, or "Try again", sends it again. `conflict`
 // and `discarded`: another device saved or discarded the session since (a 409 or a 404), and saving stops until the
 // page is loaded again (the dialogs that resolve them come with sync, plan task 47).
-export type SaveState = 'saved' | 'saving' | 'failed' | 'conflict' | 'discarded';
+export type SaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'conflict' | 'discarded';
 
 // The session in progress on this device and what its screen needs to show it (each entry's previous numbers, sets and
 // rest), kept for the whole app so the start page and the session screen share it. Every change goes through
 // `change`, which saves the whole session with the idempotent PUT once changes stop for `saveDelayMs`, one save at a
 // time, and at once when the page is hidden (the iPad locked, another app opened). While a session is in progress the
 // screen is kept on, and the rest timer belongs to it only.
+// Offline (project scope, Non-functional requirements → flaky connectivity): the session is kept in IndexedDB with
+// every change, starts from the preload (`SessionPreload`) and can finish without the API; a finished session waits
+// there to be sent. What waits is sent when the connection is back, on the next load, or with the next change.
 @Injectable({ providedIn: 'root' })
 export class LiveSession {
   private readonly api = inject(SessionApi);
+  private readonly auth = inject(AuthService);
+  private readonly connectivity = inject(Connectivity);
+  private readonly preload = inject(SessionPreload);
+  private readonly store = inject(OfflineStore);
   private readonly document = inject(DOCUMENT);
   private readonly restTimer = inject(RestTimer);
   private readonly wakeLock = inject(ScreenWakeLock);
@@ -58,6 +71,8 @@ export class LiveSession {
   private loaded = false;
   // Whether this page load has already asked about a forgotten session.
   private askedAboutForgotten = false;
+  // The finished sessions being sent, so two calls never send them at once.
+  private sendingFinished: Promise<void> | null = null;
 
   readonly session = signal<SessionResponse | null>(null);
   readonly start = signal<SessionStartResponse | null>(null);
@@ -76,6 +91,15 @@ export class LiveSession {
 
   constructor() {
     effect(() => this.wakeLock.keepAwake(this.session() !== null));
+    // Back online: what waits is sent.
+    effect(() => {
+      if (this.connectivity.online()) {
+        untracked(() => {
+          this.saveNow();
+          void this.sendFinished();
+        });
+      }
+    });
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'hidden') {
         this.saveNow();
@@ -84,15 +108,46 @@ export class LiveSession {
   }
 
   // The session in progress (with its routine's start data), asked for once per page load; null when there is none.
-  // Rejects when the API can't answer.
+  // The copy on this device wins while it has a change the API hasn't stored (it is sent now); otherwise the API's
+  // (another device may have changed it), or the copy when the API can't be reached. Rejects when the API answers with
+  // an error.
   async load() {
     if (!this.loaded) {
-      const session = await this.api.getInProgress();
-      const [start, prefills] = session
-        ? await Promise.all([this.api.getStart(session.routineId), this.loadPrefills(session)])
-        : [null, new Map<string, ExercisePrefillResponse>()];
+      const userId = this.auth.currentUser()?.id;
+      const [stored] = await Promise.all([
+        userId ? this.store.readLiveSession(userId) : null,
+        this.preload.load({ fresh: false }),
+      ]);
+      let session = stored?.session ?? null;
+      let start = stored?.start ?? null;
+      let prefills = new Map((stored?.prefills ?? []).map((prefill) => [prefill.exerciseId, prefill]));
+      if (!stored?.unsaved) {
+        try {
+          const remote = await this.api.getInProgress();
+          this.connectivity.markReachable();
+          if (remote?.id !== session?.id) {
+            [start, prefills] = remote
+              ? await Promise.all([this.startOf(remote.routineId), this.loadPrefills(remote)])
+              : [null, new Map<string, ExercisePrefillResponse>()];
+          }
+          session = remote;
+        } catch (error) {
+          if (!isUnreachable(error)) {
+            throw error;
+          }
+          this.connectivity.markUnreachable();
+        }
+      }
       this.show(session, start, prefills);
       this.loaded = true;
+      if (stored?.unsaved) {
+        this.unsaved = true;
+        this.saveState.set('saving');
+        void this.save();
+      } else {
+        this.persist();
+      }
+      void this.sendFinished();
     }
     return this.session();
   }
@@ -113,29 +168,38 @@ export class LiveSession {
     return !this.askedAboutForgotten && this.lastLoggedIfForgotten(now) !== null;
   }
 
-  // Starts a session of the routine and saves it at once, so the API holds it (and refuses a second one) before the
-  // first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a plan), which moves the
-  // plan's rotation. False when another session is in progress (started on another device): that one is loaded
-  // instead. Rejects when the API can't answer, as for any other failed request.
+  // Starts a session of the routine from the preload and saves it at once, so the API holds it (and refuses a second
+  // one) before the first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a plan),
+  // which moves the plan's rotation. Without a connection it starts on this device, and is saved once the connection
+  // is back. False when another session is in progress (started on another device): that one is loaded instead.
+  // Rejects when the API answers with another error, or when the routine isn't preloaded and can't be asked for.
   async begin(routineId: string, planEntryId: string | null = null) {
-    const start = await this.api.getStart(routineId);
+    const start = await this.startOf(routineId);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const entries = new Map(start.entries.map((entry) => [entry.routineEntryId, entry]));
     const started = startSession(start, new Date().toISOString(), timeZone, { planEntryId });
     const session = preSelectMarks(started, entries, new Set());
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));
+      this.connectivity.markReachable();
       this.show(saved, start, new Map());
-      this.loaded = true;
-      return true;
     } catch (error) {
-      if (sessionConflict(error)?.reason !== 'ANOTHER_IN_PROGRESS') {
+      if (isUnreachable(error)) {
+        this.connectivity.markUnreachable();
+        this.show(session, start, new Map());
+        this.unsaved = true;
+        this.saveState.set('offline');
+      } else if (sessionConflict(error)?.reason === 'ANOTHER_IN_PROGRESS') {
+        this.loaded = false;
+        await this.load();
+        return false;
+      } else {
         throw error;
       }
-      this.loaded = false;
-      await this.load();
-      return false;
     }
+    this.loaded = true;
+    this.persist();
+    return true;
   }
 
   // Discards the session in progress: the API deletes it, and a change not sent yet is dropped with it. A save on its
@@ -151,8 +215,11 @@ export class LiveSession {
     if (!session) {
       return true;
     }
+    // Version 0 was never stored (started offline): there is nothing to delete but this device's copy.
     try {
-      await this.api.discard(session.id, session.version);
+      if (session.version > 0) {
+        await this.api.discard(session.id, session.version);
+      }
     } catch (error) {
       const conflict = sessionConflict(error);
       if (!conflict) {
@@ -160,32 +227,59 @@ export class LiveSession {
       }
       this.session.set(conflict.session);
       this.saveState.set('saved');
+      this.persist();
       return false;
     }
     this.show(null, null, new Map());
+    this.persist();
     return true;
   }
 
   // Finishes the session at `finishedAt` (an ISO time): the same save as any other, sent at once with a finish time,
-  // after any save on its way. Sets not logged are ignored (project scope, Session tracking). Once the API holds it
-  // finished, the session is gone from this device. Rejects when the save fails, the session staying in progress.
-  async finish(finishedAt: string) {
+  // after any save on its way. Sets not logged are ignored (project scope, Session tracking). Once finished, the session
+  // is no longer in progress on this device; the next one starts from it (`SessionPreload`). Without a connection it
+  // finishes on this device, and is sent once the connection is back: `'offline'` then, `'saved'` when the API holds
+  // it. Rejects when the API answers with an error, the session staying in progress.
+  async finish(finishedAt: string): Promise<'saved' | 'offline' | undefined> {
     clearTimeout(this.saveTimer);
     await this.saveInFlight;
     const session = this.session();
     if (!session) {
-      return;
+      return undefined;
     }
+    const finished = { ...session, finishedAt };
     this.saveState.set('saving');
+    let sent = true;
     try {
-      await this.api.save(session.id, toSessionRequest({ ...session, finishedAt }));
+      const saved = await this.api.save(session.id, toSessionRequest(finished));
+      this.connectivity.markReachable();
+      finished.version = saved.version;
     } catch (error) {
-      this.unsaved = true;
-      this.saveState.set(failedSaveState(error));
-      throw error;
+      if (!isUnreachable(error)) {
+        this.unsaved = true;
+        this.saveState.set(failedSaveState(error));
+        throw error;
+      }
+      this.connectivity.markUnreachable();
+      sent = false;
     }
+    await this.preload.addFinished(finished, sent);
     this.unsaved = false;
     this.show(null, null, new Map());
+    this.persist();
+    // The rotation and the prefill move with it.
+    if (sent) {
+      void this.preload.refresh();
+    }
+    return sent ? 'saved' : 'offline';
+  }
+
+  // Sends the sessions finished on this device while offline, oldest first, then refreshes the preload. Stops at the
+  // first that can't reach the API; one the API refuses (a conflict, a session discarded elsewhere) stays on the device
+  // and is tried again next time (resolving it comes with sync, plan task 47).
+  sendFinished() {
+    this.sendingFinished ??= this.sendEachFinished().finally(() => (this.sendingFinished = null));
+    return this.sendingFinished;
   }
 
   // Swaps the exercise for another one, which starts from its own last time in any session (fetched first, so a failed
@@ -232,12 +326,13 @@ export class LiveSession {
     }
     this.session.set(preSelectMarks(apply(session), this.entries(), this.chosenMarks()));
     this.unsaved = true;
+    this.persist();
     this.saveState.set('saving');
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
   }
 
-  // Sends a waiting change now: a failed save's "Try again", or the page being hidden.
+  // Sends a waiting change now: a failed save's "Try again", the page being hidden, or the connection coming back.
   saveNow() {
     if (this.unsaved && this.saveState() !== 'conflict' && this.saveState() !== 'discarded') {
       clearTimeout(this.saveTimer);
@@ -293,18 +388,68 @@ export class LiveSession {
     return now.getTime() - lastLogged > forgottenAfterMs ? new Date(lastLogged).toISOString() : null;
   }
 
+  // Keeps the session as the screen holds it on this device (or forgets it, once none is in progress). Not waited for:
+  // writes to one store run in order, so the last one stays.
+  private persist() {
+    const userId = this.auth.currentUser()?.id;
+    const session = this.session();
+    if (!userId) {
+      return;
+    }
+    void (session
+      ? this.store.writeLiveSession({
+          userId,
+          session,
+          start: this.start(),
+          prefills: [...this.prefills().values()],
+          unsaved: this.unsaved,
+        })
+      : this.store.deleteLiveSession());
+  }
+
+  // The routine's start data: from the preload, so it needs no connection; from the API when the preload doesn't hold
+  // the routine (archived since a session of it started on another device).
+  private async startOf(routineId: string) {
+    return this.preload.startOf(routineId) ?? (await this.api.getStart(routineId));
+  }
+
+  private async sendEachFinished() {
+    let sentAny = false;
+    for (const record of this.preload.unsent()) {
+      try {
+        const saved = await this.api.save(record.session.id, toSessionRequest(record.session));
+        this.connectivity.markReachable();
+        await this.preload.addFinished({ ...record.session, version: saved.version }, true);
+        sentAny = true;
+      } catch (error) {
+        if (isUnreachable(error)) {
+          this.connectivity.markUnreachable();
+          break;
+        }
+      }
+    }
+    if (sentAny) {
+      await this.preload.refresh();
+    }
+  }
+
   private async loadPrefills(session: SessionResponse) {
     const exerciseIds = [
       ...new Set(
         session.exercises.filter((exercise) => exercise.kind !== 'ROUTINE').map((exercise) => exercise.exerciseId),
       ),
     ];
-    const prefills = await Promise.all(exerciseIds.map((exerciseId) => this.api.getPrefill(exerciseId)));
+    const prefills = await Promise.all(exerciseIds.map((exerciseId) => this.preloadedOrFetchedPrefill(exerciseId)));
     return new Map(prefills.map((prefill) => [prefill.exerciseId, prefill]));
   }
 
+  // From the preload like the start data; from the API for an exercise it doesn't hold.
+  private async preloadedOrFetchedPrefill(exerciseId: string) {
+    return this.preload.prefillOf(exerciseId) ?? (await this.api.getPrefill(exerciseId));
+  }
+
   private async prefillOf(exerciseId: string) {
-    const prefill = this.prefills().get(exerciseId) ?? (await this.api.getPrefill(exerciseId));
+    const prefill = this.prefills().get(exerciseId) ?? (await this.preloadedOrFetchedPrefill(exerciseId));
     this.prefills.update((prefills) => new Map([...prefills, [exerciseId, prefill]]));
     return prefill;
   }
@@ -314,17 +459,25 @@ export class LiveSession {
     this.saveState.set('saving');
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));
+      this.connectivity.markReachable();
       // Changes made while the save was on its way stay: only the new version comes from the answer.
       this.session.update((current) => (current?.id === saved.id ? { ...current, version: saved.version } : current));
       this.saveState.set(this.unsaved ? 'saving' : 'saved');
     } catch (error) {
       this.unsaved = true;
+      if (isUnreachable(error)) {
+        this.connectivity.markUnreachable();
+      }
       this.saveState.set(failedSaveState(error));
     }
+    this.persist();
   }
 }
 
 function failedSaveState(error: unknown): SaveState {
+  if (isUnreachable(error)) {
+    return 'offline';
+  }
   if (sessionConflict(error)) {
     return 'conflict';
   }
