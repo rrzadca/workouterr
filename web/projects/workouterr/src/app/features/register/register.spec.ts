@@ -54,8 +54,9 @@ describe('Register', () => {
     const element = harness.routeNativeElement!;
     const loader = TestbedHarnessEnvironment.loader(harness.fixture);
 
+    // A registration logs in, which reads IndexedDB (answering on real timers) to keep only the user's own data.
     async function settle() {
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 20));
       await harness.fixture.whenStable();
     }
 
@@ -133,7 +134,7 @@ describe('Register', () => {
   });
 
   it('registers with the invite and goes home, logged in', async () => {
-    const { name, password, submitButton, settle } = await openForm();
+    const { name, password, submitButton } = await openForm();
     await name.setValue('Ola');
     await password.setValue('correct-horse-battery');
 
@@ -148,9 +149,8 @@ describe('Register', () => {
       language: 'en',
     });
     request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'invited@example.com' });
-    await settle();
-
-    expect(TestBed.inject(Router).url).toBe('/');
+    // Logging in deletes other users' stored data first: IndexedDB answers on real timers, so wait for the page.
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
   });
 
   it('says the invite can’t be used when it is gone by the time the form is sent', async () => {

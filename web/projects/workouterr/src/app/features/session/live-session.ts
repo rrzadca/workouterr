@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpStatusCode } from '@angular/common/http';
 import { computed, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import type {
   ExercisePrefillResponse,
@@ -8,8 +8,8 @@ import type {
   SessionStartEntryResponse,
   SessionStartResponse,
 } from '@workouterr/api-client';
-import { isUnreachable } from '../../core/api/request-error';
-import { AuthService } from '../../core/auth/auth';
+import { isStatus, isUnreachable } from '../../core/api/request-error';
+import { AuthService, userSwitchDetector } from '../../core/auth/auth';
 import { Connectivity } from '../../core/offline/connectivity';
 import { OfflineStore } from '../../core/offline/offline-store';
 import { RestTimer } from './rest-timer';
@@ -17,6 +17,8 @@ import { ScreenWakeLock } from './screen-wake-lock';
 import { SessionApi, sessionConflict } from './session-api';
 import {
   addExtraExercise,
+  asNewSession,
+  lastLoggedAt,
   changeMark,
   chosenMarksOf,
   preSelectMarks,
@@ -24,6 +26,8 @@ import {
   swapExercise,
   toSessionRequest,
 } from './session-changes';
+import type { SessionConflictChoice, SessionConflictKind } from './session-conflict-dialog';
+import { SessionConflictPrompt } from './session-conflict-prompt';
 import { SessionPreload } from './session-preload';
 
 // How long the screen waits after a change before saving, so a run of + taps is one save, not one each.
@@ -33,14 +37,22 @@ export const saveDelayMs = 1500;
 // Session tracking → Forgotten session).
 export const forgottenAfterMs = 3 * 60 * 60 * 1000;
 
+// How long sync waits before trying again what couldn't be sent (no connection, a server error), by attempt: sooner
+// at first, then once a minute for as long as something waits. A save that gets through starts the count again.
+const retryDelaysMs = [5_000, 15_000, 30_000, 60_000];
+
+export function retryDelayMs(attempt: number) {
+  return retryDelaysMs[Math.min(attempt, retryDelaysMs.length - 1)];
+}
+
 // The sets an extra exercise starts with (the finish dialog's default for the routine too).
 export const extraExerciseSets = 3;
 
 // What the screen says about saving. `saving`: a change waits for its save or the save is on its way. `offline`: the
-// API couldn't be reached; the session is kept on this device and sent when the connection is back (or with the next
-// change). `failed`: the last save got an error from the server; the next change, or "Try again", sends it again. `conflict`
-// and `discarded`: another device saved or discarded the session since (a 409 or a 404), and saving stops until the
-// page is loaded again (the dialogs that resolve them come with sync, plan task 47).
+// API couldn't be reached, or the login ended; the session is kept on this device and sent when the connection is back
+// (or after the next login), with retries meanwhile. `failed`: the last save got an error from the server; it is tried
+// again like an offline one, and at once on "Try again". `conflict` and `discarded`: another device saved or discarded
+// the session since (a 409 or a 404): saving stops while the conflict dialog asks which version to keep.
 export type SaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'conflict' | 'discarded';
 
 // The session in progress on this device and what its screen needs to show it (each entry's previous numbers, sets and
@@ -50,7 +62,9 @@ export type SaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'conflict' |
 // screen is kept on, and the rest timer belongs to it only.
 // Offline (project scope, Non-functional requirements → flaky connectivity): the session is kept in IndexedDB with
 // every change, starts from the preload (`SessionPreload`) and can finish without the API; a finished session waits
-// there to be sent. What waits is sent when the connection is back, on the next load, or with the next change.
+// there to be sent. Sync: what waits is sent when the connection is back, after a login that ended, on the next load,
+// with the next change, and on retries (`retryDelayMs`) in between. A conflict (a 409, or a 404 for a session discarded
+// elsewhere) asks the user which version to keep (`SessionConflictPrompt`): logged sets are never dropped unasked.
 @Injectable({ providedIn: 'root' })
 export class LiveSession {
   private readonly api = inject(SessionApi);
@@ -61,6 +75,7 @@ export class LiveSession {
   private readonly document = inject(DOCUMENT);
   private readonly restTimer = inject(RestTimer);
   private readonly wakeLock = inject(ScreenWakeLock);
+  private readonly conflictPrompt = inject(SessionConflictPrompt);
 
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   // The save on its way, settled (never rejected) once it is answered.
@@ -73,6 +88,15 @@ export class LiveSession {
   private askedAboutForgotten = false;
   // The finished sessions being sent, so two calls never send them at once.
   private sendingFinished: Promise<void> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  // Retries since the API last took a save.
+  private retryAttempt = 0;
+  // Says when another user logged in: the previous one's session is forgotten.
+  private readonly isAnotherUser = userSwitchDetector();
+  // Whether the login had ended when the effect last ran: logging in again sends what waits.
+  private loginWasExpired = false;
+  // The conflicts being asked about and resolved, in turn: each answer changes the session the next is about.
+  private conflictResolution: Promise<void> | null = null;
 
   readonly session = signal<SessionResponse | null>(null);
   readonly start = signal<SessionStartResponse | null>(null);
@@ -91,14 +115,27 @@ export class LiveSession {
 
   constructor() {
     effect(() => this.wakeLock.keepAwake(this.session() !== null));
-    // Back online: what waits is sent.
+    // One effect, so the order is fixed: another user's login first forgets the previous one's session and finished
+    // sessions (their stored data is deleted already), and only then is what waits sent, back online or logged in
+    // again (the login reached the API, even if the last save didn't). An ended login stops the retries until the next
+    // one.
     effect(() => {
-      if (this.connectivity.online()) {
-        untracked(() => {
-          this.saveNow();
-          void this.sendFinished();
-        });
-      }
+      const userId = this.auth.currentUser()?.id;
+      const online = this.connectivity.online();
+      const loginExpired = this.auth.loginExpired();
+      untracked(() => {
+        this.preload.followUser(userId);
+        if (this.isAnotherUser(userId)) {
+          this.forget();
+        }
+        const loggedInAgain = this.loginWasExpired && !loginExpired;
+        this.loginWasExpired = loginExpired;
+        if (loginExpired) {
+          this.cancelRetry();
+        } else if (online || loggedInAgain) {
+          this.sync();
+        }
+      });
     });
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'hidden') {
@@ -143,7 +180,7 @@ export class LiveSession {
       if (stored?.unsaved) {
         this.unsaved = true;
         this.saveState.set('saving');
-        void this.save();
+        void this.saveAndResolve();
       } else {
         this.persist();
       }
@@ -181,7 +218,7 @@ export class LiveSession {
     const session = preSelectMarks(started, entries, new Set());
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));
-      this.connectivity.markReachable();
+      this.markSent();
       this.show(saved, start, new Map());
     } catch (error) {
       if (isUnreachable(error)) {
@@ -189,6 +226,7 @@ export class LiveSession {
         this.show(session, start, new Map());
         this.unsaved = true;
         this.saveState.set('offline');
+        this.scheduleRetry();
       } else if (sessionConflict(error)?.reason === 'ANOTHER_IN_PROGRESS') {
         this.loaded = false;
         await this.load();
@@ -237,9 +275,11 @@ export class LiveSession {
 
   // Finishes the session at `finishedAt` (an ISO time): the same save as any other, sent at once with a finish time,
   // after any save on its way. Sets not logged are ignored (project scope, Session tracking). Once finished, the session
-  // is no longer in progress on this device; the next one starts from it (`SessionPreload`). Without a connection it
-  // finishes on this device, and is sent once the connection is back: `'offline'` then, `'saved'` when the API holds
-  // it. Rejects when the API answers with an error, the session staying in progress.
+  // is no longer in progress on this device; the next one starts from it (`SessionPreload`). Without a connection, or
+  // when the login has ended, it finishes on this device and is sent once the connection is back or after the next
+  // login: `'offline'` then, `'saved'` when the API holds it. Rejects when the API answers with another error, or while
+  // a conflict waits for its answer (nothing is sent then), the session staying in progress: a conflict on the finishing
+  // save asks which version to keep, and the kept one is finished again.
   async finish(finishedAt: string): Promise<'saved' | 'offline' | undefined> {
     clearTimeout(this.saveTimer);
     await this.saveInFlight;
@@ -247,21 +287,36 @@ export class LiveSession {
     if (!session) {
       return undefined;
     }
+    if (this.savingStopped()) {
+      throw new Error('The session has a conflict to resolve first.');
+    }
     const finished = { ...session, finishedAt };
+    // Kept as unsent until the API takes it: a 401 then finds this device's data (`AuthService.loginEnded`), and the
+    // login form opens over the page instead of the login page.
+    this.unsaved = true;
+    this.persist();
     this.saveState.set('saving');
     let sent = true;
     try {
       const saved = await this.api.save(session.id, toSessionRequest(finished));
-      this.connectivity.markReachable();
+      this.markSent();
       finished.version = saved.version;
     } catch (error) {
-      if (!isUnreachable(error)) {
-        this.unsaved = true;
+      const conflict = conflictOf(error);
+      const failure = conflict ? null : this.failureOf(error);
+      if (conflict || failure === 'failed') {
         this.saveState.set(failedSaveState(error));
+        if (conflict) {
+          void this.resolveConflict(error);
+        } else {
+          this.scheduleRetry();
+        }
         throw error;
       }
-      this.connectivity.markUnreachable();
       sent = false;
+      if (failure === 'unreachable') {
+        this.scheduleRetry();
+      }
     }
     await this.preload.addFinished(finished, sent);
     this.unsaved = false;
@@ -275,8 +330,8 @@ export class LiveSession {
   }
 
   // Sends the sessions finished on this device while offline, oldest first, then refreshes the preload. Stops at the
-  // first that can't reach the API; one the API refuses (a conflict, a session discarded elsewhere) stays on the device
-  // and is tried again next time (resolving it comes with sync, plan task 47).
+  // first that can't reach the API (tried again later) or meets an ended login (after the next one). A conflict asks
+  // which version to keep; one the API refuses otherwise stays on the device and is tried again later.
   sendFinished() {
     this.sendingFinished ??= this.sendEachFinished().finally(() => (this.sendingFinished = null));
     return this.sendingFinished;
@@ -321,7 +376,7 @@ export class LiveSession {
   // session discarded elsewhere): the screen says so instead.
   change(apply: (session: SessionResponse) => SessionResponse) {
     const session = this.session();
-    if (!session || this.saveState() === 'conflict' || this.saveState() === 'discarded') {
+    if (!session || this.savingStopped()) {
       return;
     }
     this.session.set(preSelectMarks(apply(session), this.entries(), this.chosenMarks()));
@@ -329,37 +384,60 @@ export class LiveSession {
     this.persist();
     this.saveState.set('saving');
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
+    this.saveTimer = setTimeout(() => void this.saveAndResolve(), saveDelayMs);
   }
 
-  // Sends a waiting change now: a failed save's "Try again", the page being hidden, or the connection coming back.
+  // Sends a waiting change now: a failed save's "Try again", the page being hidden, the connection coming back, a
+  // retry.
   saveNow() {
-    if (this.unsaved && this.saveState() !== 'conflict' && this.saveState() !== 'discarded') {
+    if (this.unsaved && !this.savingStopped()) {
       clearTimeout(this.saveTimer);
-      void this.save();
+      void this.saveAndResolve();
     }
   }
 
-  private async save() {
+  // Saving has stopped: a conflict (or a session discarded elsewhere) waits for the user's answer.
+  private savingStopped() {
+    return this.saveState() === 'conflict' || this.saveState() === 'discarded';
+  }
+
+  // Saves, then asks about a conflict the save got.
+  private async saveAndResolve() {
+    const conflictError = await this.save();
+    if (conflictError) {
+      void this.resolveConflict(conflictError);
+    }
+  }
+
+  // Sends the waiting change; resolves with the error when the save got a conflict, for the caller to ask about once
+  // this save is over (so the save that resolves it isn't taken for one still on its way).
+  private async save(): Promise<unknown> {
     const session = this.session();
     // A save on its way sends the next one when it is answered: never two at once, or the second would be based on
     // a version the first is about to replace.
     if (this.saveInFlight || !this.unsaved || !session) {
-      return;
+      return null;
     }
-    this.saveInFlight = this.send(session);
+    let conflictError: unknown = null;
+    this.saveInFlight = this.send(session).then((error) => {
+      conflictError = error;
+    });
     await this.saveInFlight;
     this.saveInFlight = null;
+    if (conflictError) {
+      return conflictError;
+    }
     // A change made meanwhile (its timer may have fired while this save was on its way) is saved after the usual wait,
     // or at once while the page is hidden: a hidden tab may be suspended before the wait ends.
     if (this.unsaved && this.saveState() === 'saving') {
       clearTimeout(this.saveTimer);
       if (this.document.visibilityState === 'hidden') {
-        void this.save();
+        void this.saveAndResolve();
       } else {
-        this.saveTimer = setTimeout(() => void this.save(), saveDelayMs);
+        this.saveTimer = setTimeout(() => void this.saveAndResolve(), saveDelayMs);
       }
     }
+    return null;
   }
 
   // Shows a session (or none) as the API holds it, with its routine's start data and its swaps' and extras' prefills.
@@ -378,14 +456,9 @@ export class LiveSession {
   }
 
   private lastLoggedIfForgotten(now: Date) {
-    const times = (this.session()?.exercises ?? [])
-      .flatMap((exercise) => exercise.sets)
-      .flatMap((set) => (set.loggedAt ? [Date.parse(set.loggedAt)] : []));
-    if (times.length === 0) {
-      return null;
-    }
-    const lastLogged = Math.max(...times);
-    return now.getTime() - lastLogged > forgottenAfterMs ? new Date(lastLogged).toISOString() : null;
+    const session = this.session();
+    const lastLogged = session ? lastLoggedAt(session) : null;
+    return lastLogged !== null && now.getTime() - Date.parse(lastLogged) > forgottenAfterMs ? lastLogged : null;
   }
 
   // Keeps the session as the screen holds it on this device (or forgets it, once none is in progress). Not waited for:
@@ -414,23 +487,233 @@ export class LiveSession {
   }
 
   private async sendEachFinished() {
-    let sentAny = false;
-    for (const record of this.preload.unsent()) {
+    let refreshNeeded = false;
+    let retryNeeded = false;
+    // Only the logged-in user's, whatever another user's login left in memory.
+    const userId = this.auth.currentUser()?.id;
+    for (const record of this.preload.unsent().filter((unsent) => unsent.userId === userId)) {
+      const outcome = await this.sendOneFinished(record.session);
+      refreshNeeded ||= outcome === 'sent';
+      retryNeeded ||= outcome === 'failed' || outcome === 'unreachable';
+      if (outcome === 'unreachable' || outcome === 'loginEnded') {
+        break;
+      }
+    }
+    if (retryNeeded) {
+      this.scheduleRetry();
+    }
+    if (refreshNeeded) {
+      await this.preload.refresh();
+    }
+  }
+
+  // Sends one finished session, asking about each conflict until it is sent, dropped or can't be sent now. `sent`
+  // also when the user took the other device's version: the preload is asked for again either way.
+  private async sendOneFinished(finished: SessionResponse): Promise<SendOutcome> {
+    let session = finished;
+    for (;;) {
       try {
-        const saved = await this.api.save(record.session.id, toSessionRequest(record.session));
-        this.connectivity.markReachable();
-        await this.preload.addFinished({ ...record.session, version: saved.version }, true);
-        sentAny = true;
+        const saved = await this.api.save(session.id, toSessionRequest(session));
+        this.markSent();
+        await this.preload.addFinished({ ...session, version: saved.version }, true);
+        return 'sent';
       } catch (error) {
-        if (isUnreachable(error)) {
-          this.connectivity.markUnreachable();
-          break;
+        const conflict = conflictOf(error);
+        if (!conflict) {
+          return this.failureOf(error);
+        }
+        if (conflict.kind === 'anotherInProgress') {
+          // The API never answers a finished save so (only a session in progress clashes with another); kept on the
+          // device like any refused save rather than asked about with choices that don't fit it.
+          return 'failed';
+        }
+        const choice = await this.conflictPrompt.ask({ ...conflict, mine: session });
+        const other = conflict.other;
+        if (choice === 'takeOther') {
+          await this.preload.dropFinished(session.id);
+          // Still in progress on the other device: this one shows it, unless it has a session of its own.
+          if (other && !other.finishedAt && !this.session()) {
+            await this.showRemote(other);
+          }
+          return 'sent';
+        }
+        if (other && !other.finishedAt) {
+          // Finishing it over the other device's version.
+          session = { ...session, version: other.version };
+        } else {
+          // Finished or discarded there: this device's sets become a session of their own.
+          const copy = asNewSession(session);
+          await this.preload.addFinished(copy, false);
+          await this.preload.dropFinished(session.id);
+          session = copy;
         }
       }
     }
-    if (sentAny) {
-      await this.preload.refresh();
+  }
+
+  // Why a request that isn't a conflict failed, for what sync does next: the API out of reach is noted, an ended login
+  // stops the retries until the next login.
+  private failureOf(error: unknown) {
+    const failure = requestFailure(error);
+    if (failure === 'unreachable') {
+      this.connectivity.markUnreachable();
+    } else if (failure === 'loginEnded') {
+      this.cancelRetry();
     }
+    return failure;
+  }
+
+  // What waits is sent: the change to the session in progress and the sessions finished on this device.
+  private sync() {
+    this.saveNow();
+    void this.sendFinished();
+  }
+
+  // The API took a save: it is reachable, and the next retry waits the shortest time again.
+  private markSent() {
+    this.connectivity.markReachable();
+    this.retryAttempt = 0;
+  }
+
+  // Tries again later, unless a retry is already waiting or the login ended (the next login sends it).
+  private scheduleRetry() {
+    if (this.retryTimer !== undefined || this.auth.loginExpired()) {
+      return;
+    }
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      this.sync();
+    }, retryDelayMs(this.retryAttempt++));
+  }
+
+  private cancelRetry() {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+  }
+
+  // Asks which version of the session in progress to keep after a save got a conflict, and does what the user chose.
+  // One conflict at a time: a conflict met meanwhile waits for the one being resolved, and is asked about only if
+  // saving is still stopped then (the answer to the first may have settled it). Doing what the user chose may meet a
+  // new conflict (the other session changed again), which is asked about in turn.
+  private resolveConflict(error: unknown) {
+    const resolution = (this.conflictResolution ?? Promise.resolve()).then(() =>
+      this.savingStopped() ? this.resolveEachConflict(error) : undefined,
+    );
+    this.conflictResolution = resolution;
+    void resolution.finally(() => {
+      if (this.conflictResolution === resolution) {
+        this.conflictResolution = null;
+      }
+    });
+    return resolution;
+  }
+
+  private async resolveEachConflict(error: unknown) {
+    let conflict = conflictOf(error);
+    while (conflict) {
+      const mine = this.session();
+      if (!mine) {
+        return;
+      }
+      const choice = await this.conflictPrompt.ask({ ...conflict, mine });
+      // Changes stop while the dialog is open; only another user's login replaces the session meanwhile.
+      if (this.session()?.id !== mine.id) {
+        return;
+      }
+      try {
+        conflict = conflictOf(await this.applyChoice(conflict, choice, mine));
+      } catch (failure) {
+        // Only finishing or discarding the other session in progress throws: this one's own save never does.
+        const next = conflictOf(failure);
+        if (next) {
+          // It changed meanwhile: asked about again as it is now, unless it is no longer in progress.
+          conflict = next.other && !next.other.finishedAt ? { kind: 'anotherInProgress', other: next.other } : null;
+          if (!conflict) {
+            conflict = conflictOf(await this.resend());
+          }
+        } else {
+          // It couldn't be finished or discarded now: this one waits, and its next save asks again.
+          conflict = null;
+          this.unsaved = true;
+          this.saveState.set(failedSaveState(failure));
+          if (this.failureOf(failure) !== 'loginEnded') {
+            this.scheduleRetry();
+          }
+        }
+      }
+    }
+  }
+
+  // Does what the user chose; resolves with the error when the save it ends with got a conflict.
+  private async applyChoice(conflict: Conflict, choice: SessionConflictChoice, mine: SessionResponse) {
+    const other = conflict.other;
+    if (choice === 'takeOther') {
+      this.unsaved = false;
+      if (!other) {
+        this.show(null, null, new Map());
+        this.persist();
+      } else if (other.finishedAt) {
+        await this.preload.addFinished(other, true);
+        this.show(null, null, new Map());
+        this.persist();
+        void this.preload.refresh();
+      } else {
+        await this.showRemote(other);
+      }
+      return null;
+    }
+    if (conflict.kind === 'anotherInProgress' && other) {
+      // Only one session is in progress: the other one is finished or discarded, at the version shown.
+      const finishedAt = choice === 'finishOther' ? lastLoggedAt(other) : null;
+      if (finishedAt) {
+        await this.api.save(other.id, toSessionRequest({ ...other, finishedAt }));
+        void this.preload.refresh();
+      } else {
+        await this.api.discard(other.id, other.version);
+      }
+    } else if (other && !other.finishedAt) {
+      // Saved over the other device's version.
+      this.session.set({ ...mine, version: other.version });
+    } else {
+      // Finished or discarded there: this device's sets become a session of their own.
+      const copy = asNewSession(mine);
+      this.show(copy, this.start(), this.prefills());
+    }
+    return this.resend();
+  }
+
+  // Saves the session in progress at once, as the user chose to keep it; resolves with the error of a new conflict.
+  private resend() {
+    this.unsaved = true;
+    this.saveState.set('saving');
+    this.persist();
+    return this.save();
+  }
+
+  // Shows a session the API holds, in progress on another device, with what it started from (from the API when the
+  // preload doesn't hold it; without it when it can't be asked).
+  private async showRemote(remote: SessionResponse) {
+    this.unsaved = false;
+    let start = this.start()?.routineId === remote.routineId ? this.start() : null;
+    let prefills = new Map<string, ExercisePrefillResponse>();
+    try {
+      [start, prefills] = await Promise.all([start ?? this.startOf(remote.routineId), this.loadPrefills(remote)]);
+    } catch {
+      // Shown without the previous numbers it can't get now.
+    }
+    this.show(remote, start, prefills);
+    this.persist();
+  }
+
+  // Another user logged in: nothing of this session stays in memory.
+  private forget() {
+    clearTimeout(this.saveTimer);
+    this.cancelRetry();
+    this.retryAttempt = 0;
+    this.unsaved = false;
+    this.loaded = false;
+    this.askedAboutForgotten = false;
+    this.show(null, null, new Map());
   }
 
   private async loadPrefills(session: SessionResponse) {
@@ -454,35 +737,72 @@ export class LiveSession {
     return prefill;
   }
 
-  private async send(session: SessionResponse) {
+  // Saves the session; resolves with the error when it got a conflict, for the caller to ask about.
+  private async send(session: SessionResponse): Promise<unknown> {
     this.unsaved = false;
     this.saveState.set('saving');
     try {
       const saved = await this.api.save(session.id, toSessionRequest(session));
-      this.connectivity.markReachable();
+      this.markSent();
       // Changes made while the save was on its way stay: only the new version comes from the answer.
       this.session.update((current) => (current?.id === saved.id ? { ...current, version: saved.version } : current));
       this.saveState.set(this.unsaved ? 'saving' : 'saved');
     } catch (error) {
       this.unsaved = true;
-      if (isUnreachable(error)) {
-        this.connectivity.markUnreachable();
-      }
       this.saveState.set(failedSaveState(error));
+      this.persist();
+      if (conflictOf(error)) {
+        return error;
+      }
+      if (this.failureOf(error) !== 'loginEnded') {
+        this.scheduleRetry();
+      }
+      return null;
     }
     this.persist();
+    return null;
   }
 }
 
-function failedSaveState(error: unknown): SaveState {
+// A conflict the user is asked about: its kind and the other version (none once discarded).
+interface Conflict {
+  readonly kind: SessionConflictKind;
+  readonly other: SessionResponse | null;
+}
+
+// The conflict a save (or a delete) got: a 409 with the stored session, or a 404 for one discarded elsewhere; null
+// for any other failure.
+function conflictOf(error: unknown): Conflict | null {
+  const conflict = sessionConflict(error);
+  if (conflict) {
+    return {
+      kind: conflict.reason === 'STALE_VERSION' ? 'changedElsewhere' : 'anotherInProgress',
+      other: conflict.session,
+    };
+  }
+  return isStatus(error, HttpStatusCode.NotFound) ? { kind: 'discardedElsewhere', other: null } : null;
+}
+
+// What sending a finished session came to: `sent` (or dropped, the user taking the other version), or why it wasn't.
+type SendOutcome = 'sent' | RequestFailure;
+
+// Why a request failed, when it isn't a conflict: the API out of reach (status 0, 502, 503, 504), the login ended
+// (401), or any other error.
+type RequestFailure = 'unreachable' | 'loginEnded' | 'failed';
+
+function requestFailure(error: unknown): RequestFailure {
   if (isUnreachable(error)) {
-    return 'offline';
+    return 'unreachable';
   }
-  if (sessionConflict(error)) {
-    return 'conflict';
+  return isStatus(error, HttpStatusCode.Unauthorized) ? 'loginEnded' : 'failed';
+}
+
+// What the screen says after a save failed.
+function failedSaveState(error: unknown): SaveState {
+  const conflict = conflictOf(error);
+  if (conflict) {
+    return conflict.kind === 'discardedElsewhere' ? 'discarded' : 'conflict';
   }
-  if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound) {
-    return 'discarded';
-  }
-  return 'failed';
+  // Kept on this device either way: sent once the connection is back, or after the next login.
+  return requestFailure(error) === 'failed' ? 'failed' : 'offline';
 }

@@ -513,7 +513,7 @@
       "offline": "Zapisano na tym urządzeniu",
       "failed": "Nie zapisano",
       "retry": "Spróbuj ponownie",
-      "conflict": "Zmieniony na innym urządzeniu. Odśwież stronę, żeby go zobaczyć.",
+      "conflict": "Zmieniono na innym urządzeniu.",
       "discarded": "Odrzucony na innym urządzeniu."
     },
     "screenStaysOn": "Ekran nie wygaśnie",
@@ -600,6 +600,44 @@
         "conflict": "Trening zmienił się na innym urządzeniu. Odśwież stronę, żeby go zobaczyć.",
         "invalidRoutine": "Rutyna nie może przyjąć tych ćwiczeń (może jest pełna albo któreś zostało zarchiwizowane)."
       }
+    },
+    "conflict": {
+      "changedElsewhere": {
+        "title": "Trening zmieniono na innym urządzeniu",
+        "description": "To i inne urządzenie zmieniły ten trening. Zachowaj jedną wersję: zmiany w drugiej przepadną."
+      },
+      "finishedElsewhere": {
+        "title": "Trening zakończono na innym urządzeniu",
+        "description": "Inne urządzenie zakończyło trening z innymi seriami. Zachowaj serie z tego urządzenia jako nowy trening albo zostaw tylko zakończony."
+      },
+      "discardedElsewhere": {
+        "title": "Trening odrzucono na innym urządzeniu",
+        "description": "Zachowaj serie z tego urządzenia jako nowy trening albo odrzuć je również tutaj."
+      },
+      "anotherInProgress": {
+        "title": "Trwa inny trening",
+        "description": "Ten trening rozpoczęto, gdy na innym urządzeniu trwał inny. Trwać może tylko jeden: zakończ lub odrzuć tamten albo odrzuć ten."
+      },
+      "thisDevice": "To urządzenie",
+      "otherDevice": "Inne urządzenie",
+      "startedAt": "Rozpoczęty {{time}}",
+      "logged": "Zapisane serie: {{logged}} z {{total}}",
+      "inProgress": "W trakcie",
+      "finishedAt": "Zakończony {{time}}",
+      "discarded": "Odrzucony",
+      "keepMine": "Zachowaj z tego urządzenia",
+      "takeOther": "Wczytaj tamten",
+      "takeFinished": "Zostaw zakończony",
+      "keepAsNew": "Zachowaj jako nowy trening",
+      "discardHere": "Odrzuć również tutaj",
+      "discardMine": "Odrzuć ten",
+      "discardOther": "Odrzuć tamten",
+      "finishOther": "Zakończ tamten"
     }
+  },
+  "signInAgain": {
+    "title": "Zaloguj się ponownie",
+    "description": "Twoje logowanie wygasło. Trening jest zachowany na tym urządzeniu i zostanie zapisany po zalogowaniu.",
+    "anotherUser": "Zalogowanie jako ktoś inny usunie niezapisane dane treningu z tego urządzenia."
   }
 }

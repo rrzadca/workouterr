@@ -1,5 +1,6 @@
-import { HttpRequest, provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type {
@@ -11,10 +12,13 @@ import type {
   SessionStartResponse,
 } from '@workouterr/api-client';
 import { AuthService } from '../../core/auth/auth';
+import { loginEndedInterceptor } from '../../core/auth/login-ended-interceptor';
 import { Connectivity } from '../../core/offline/connectivity';
 import { OfflineStore } from '../../core/offline/offline-store';
-import { forgottenAfterMs, LiveSession, saveDelayMs } from './live-session';
+import { forgottenAfterMs, LiveSession, retryDelayMs, saveDelayMs } from './live-session';
 import { changeTarget, logSet } from './session-changes';
+import type { SessionConflictChoice, SessionConflictDialogData } from './session-conflict-dialog';
+import { SessionConflictPrompt } from './session-conflict-prompt';
 import { SessionPreload } from './session-preload';
 
 const pushDay: SessionStartResponse = {
@@ -70,9 +74,28 @@ function stored(id: string, request: SessionRequest, version: number): SessionRe
   };
 }
 
+// Answers the conflict dialog with the given choices in turn, and keeps what it was asked.
+function fakeConflictPrompt(...choices: SessionConflictChoice[]) {
+  const asked: SessionConflictDialogData[] = [];
+  return {
+    asked,
+    answer: (...more: SessionConflictChoice[]) => choices.push(...more),
+    prompt: {
+      ask: (data: SessionConflictDialogData) => {
+        asked.push(data);
+        const choice = choices.shift();
+        return choice ? Promise.resolve(choice) : new Promise<SessionConflictChoice>(() => undefined);
+      },
+    },
+  };
+}
+
 describe('LiveSession', () => {
   let liveSession: LiveSession;
   let http: HttpTestingController;
+  let conflicts: ReturnType<typeof fakeConflictPrompt>;
+  // Nobody is known to be logged in (nothing is kept in IndexedDB); the login ends when a spec says so.
+  const loginExpired = signal(false);
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -84,15 +107,23 @@ describe('LiveSession', () => {
     TestBed.configureTestingModule({
       // Transloco for LanguageService, also behind the account settings.
       imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser: signal(undefined), loginExpired } },
+        { provide: SessionConflictPrompt, useFactory: () => conflicts.prompt },
+      ],
     });
+    loginExpired.set(false);
+    conflicts = fakeConflictPrompt();
     liveSession = TestBed.inject(LiveSession);
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    http.verify();
+    // Real timers first: a failed check must not leave the next tests on fake ones.
     vi.useRealTimers();
+    http.verify();
   });
 
   // Lets the awaited requests and answers move on.
@@ -268,6 +299,271 @@ describe('LiveSession', () => {
     expect(liveSession.session()?.id).toBe(other.id);
   });
 
+  describe('sync', () => {
+    const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
+    const otherId = '00000000-0000-4000-8000-0000000000aa';
+
+    // The change waiting is saved, and the API answers that save as given.
+    async function saveAnswering(answer: (save: ReturnType<typeof http.expectOne>) => void) {
+      logFirstSet();
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const save = http.expectOne(isSave);
+      answer(save);
+      await settle();
+      return save.request.body as SessionRequest;
+    }
+
+    function conflict(reason: 'STALE_VERSION' | 'ANOTHER_IN_PROGRESS', session: SessionResponse) {
+      return (save: ReturnType<typeof http.expectOne>) =>
+        save.flush({ status: 409, reason, session }, { status: 409, statusText: 'Conflict' });
+    }
+
+    // Another device's version of the session: its first set logged at another time, saved up to version 7.
+    function changedElsewhere(finishedAt: string | null = null): SessionResponse {
+      const session = liveSession.session()!;
+      const bench = session.exercises[0];
+      return { ...logSet(session, bench.id, bench.sets[1].id, '2026-11-28T17:30:00.000Z'), version: 7, finishedAt };
+    }
+
+    it('tries again after a growing wait while the API is out of reach, and sooner again once it answers', async () => {
+      await begin();
+      await saveAnswering((save) => save.error(new ProgressEvent('error')));
+      expect(liveSession.saveState()).toBe('offline');
+
+      await vi.advanceTimersByTimeAsync(retryDelayMs(0) - 1);
+      http.expectNone(isSave);
+      await vi.advanceTimersByTimeAsync(1);
+      http.expectOne(isSave).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await settle();
+
+      await vi.advanceTimersByTimeAsync(retryDelayMs(1) - 1);
+      http.expectNone(isSave);
+      await vi.advanceTimersByTimeAsync(1);
+      const retry = http.expectOne(isSave);
+      expect((retry.request.body as SessionRequest).version).toBe(1);
+      retry.flush(stored(liveSession.session()!.id, retry.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+
+      // The count starts again: the next failure waits the shortest time.
+      await saveAnswering((save) => save.flush(null, { status: 500, statusText: 'Internal Server Error' }));
+      expect(liveSession.saveState()).toBe('failed');
+      await vi.advanceTimersByTimeAsync(retryDelayMs(0));
+      const again = http.expectOne(isSave);
+      again.flush(stored(liveSession.session()!.id, again.request.body as SessionRequest, 3));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+    });
+
+    it('waits for the next login after a 401 instead of trying again, then sends the change', async () => {
+      await begin();
+      loginExpired.set(true);
+      await saveAnswering((save) => save.flush(null, { status: 401, statusText: 'Unauthorized' }));
+
+      expect(liveSession.saveState()).toBe('offline');
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10) * 3);
+      http.expectNone(isSave);
+
+      loginExpired.set(false);
+      TestBed.tick();
+      const save = http.expectOne(isSave);
+      expect((save.request.body as SessionRequest).exercises[0].sets[0].loggedAt).not.toBeNull();
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+    });
+
+    it('drops a retry already waiting when the login ends, and sends the change after the next login', async () => {
+      await begin();
+      await saveAnswering((save) => save.flush(null, { status: 503, statusText: 'Service Unavailable' }));
+
+      loginExpired.set(true);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10) * 3);
+      http.expectNone(isSave);
+
+      loginExpired.set(false);
+      TestBed.tick();
+      const save = http.expectOne(isSave);
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+    });
+
+    it('sends nothing when finishing while the conflict dialog is open, and asks only once', async () => {
+      await begin();
+      // The dialog stays open: no answer is given.
+      await saveAnswering(conflict('STALE_VERSION', changedElsewhere('2026-11-28T18:00:00.000Z')));
+
+      await expect(liveSession.finish('2026-11-28T18:30:00.000Z')).rejects.toBeDefined();
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10));
+      http.expectNone(isSave);
+      expect(conflicts.asked).toHaveLength(1);
+      expect(liveSession.saveState()).toBe('conflict');
+    });
+
+    it("keeps this device's version over a newer one from another device, saved on that version", async () => {
+      await begin();
+      conflicts.answer('keepMine');
+      const other = changedElsewhere();
+      const mine = await saveAnswering(conflict('STALE_VERSION', other));
+
+      expect(conflicts.asked).toEqual([{ kind: 'changedElsewhere', mine: expect.anything(), other }]);
+      const overwrite = http.expectOne(isSave);
+      const body = overwrite.request.body as SessionRequest;
+      expect(body.version).toBe(7);
+      expect(body.exercises).toEqual(mine.exercises);
+      overwrite.flush(stored(liveSession.session()!.id, body, 8));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+      expect(liveSession.session()?.version).toBe(8);
+    });
+
+    it("loads the other device's version when the user takes it, dropping this device's change", async () => {
+      await begin();
+      conflicts.answer('takeOther');
+      const other = changedElsewhere();
+      await saveAnswering(conflict('STALE_VERSION', other));
+
+      expect(liveSession.session()).toEqual(other);
+      expect(liveSession.saveState()).toBe('saved');
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10));
+      http.expectNone(isSave);
+    });
+
+    it("keeps this device's sets as a new session when another device finished it", async () => {
+      await begin();
+      conflicts.answer('keepMine');
+      const oldId = liveSession.session()!.id;
+      const mine = await saveAnswering(conflict('STALE_VERSION', changedElsewhere('2026-11-28T18:00:00.000Z')));
+
+      const copy = http.expectOne(isSave);
+      const body = copy.request.body as SessionRequest;
+      expect(copy.request.url).not.toContain(oldId);
+      expect(body.version).toBe(0);
+      expect(body.exercises.map((exercise) => exercise.sets.map((set) => set.loggedAt))).toEqual(
+        mine.exercises.map((exercise) => exercise.sets.map((set) => set.loggedAt)),
+      );
+      copy.flush(stored(copy.request.url.split('/').pop()!, body, 1));
+      await settle();
+      expect(liveSession.session()?.id).not.toBe(oldId);
+      expect(liveSession.saveState()).toBe('saved');
+    });
+
+    it('asks about a session discarded on another device: kept as a new one, or discarded here too', async () => {
+      await begin();
+      conflicts.answer('keepMine');
+      await saveAnswering((save) => save.flush(null, { status: 404, statusText: 'Not Found' }));
+
+      expect(conflicts.asked[0]).toMatchObject({ kind: 'discardedElsewhere', other: null });
+      const copy = http.expectOne(isSave);
+      expect((copy.request.body as SessionRequest).version).toBe(0);
+      copy.flush(stored(copy.request.url.split('/').pop()!, copy.request.body as SessionRequest, 1));
+      await settle();
+
+      conflicts.answer('takeOther');
+      await saveAnswering((save) => save.flush(null, { status: 404, statusText: 'Not Found' }));
+      expect(liveSession.session()).toBeNull();
+    });
+
+    describe('a session started offline while another was in progress elsewhere', () => {
+      // Started without a connection; once it is back, its first save finds the other session.
+      async function beginOfflineThenReconnect() {
+        const started = liveSession.begin(pushDay.routineId);
+        http.expectOne(`/api/sessions/start/${pushDay.routineId}`).flush(pushDay);
+        await settle();
+        http.expectOne(isSave).error(new ProgressEvent('error'));
+        await started;
+        logFirstSet();
+        await vi.advanceTimersByTimeAsync(retryDelayMs(0));
+        const save = http.expectOne(isSave);
+        const body = save.request.body as SessionRequest;
+        const other = {
+          ...stored(otherId, body, 3),
+          startedAt: '2026-11-28T08:00:00.000Z',
+          exercises: stored(otherId, body, 3).exercises.map((exercise) => ({
+            ...exercise,
+            id: `${exercise.id.slice(0, -2)}ee`,
+            sets: exercise.sets.map((set) => ({ ...set, id: `${set.id.slice(0, -2)}ee` })),
+          })),
+        };
+        conflict('ANOTHER_IN_PROGRESS', other)(save);
+        await settle();
+        return other;
+      }
+
+      it('discards the other one at the version shown, then saves this one', async () => {
+        conflicts.answer('keepMine');
+        const other = await beginOfflineThenReconnect();
+
+        expect(conflicts.asked[0]).toMatchObject({ kind: 'anotherInProgress', other: { id: otherId } });
+        http.expectOne({ method: 'DELETE', url: `/api/sessions/${otherId}?version=3` }).flush(null, {
+          status: 204,
+          statusText: 'No Content',
+        });
+        await settle();
+        const save = http.expectOne(isSave);
+        expect(save.request.url).not.toContain(other.id);
+        expect((save.request.body as SessionRequest).version).toBe(0);
+        save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 1));
+        await settle();
+        expect(liveSession.saveState()).toBe('saved');
+      });
+
+      it('finishes the other one at its last logged set, then saves this one', async () => {
+        conflicts.answer('finishOther');
+        await beginOfflineThenReconnect();
+
+        const finishOther = http.expectOne({ method: 'PUT', url: `/api/sessions/${otherId}` });
+        expect((finishOther.request.body as SessionRequest).finishedAt).toBe('2026-11-28T17:05:00.000Z');
+        finishOther.flush(stored(otherId, finishOther.request.body as SessionRequest, 4));
+        await settle();
+        const save = http.expectOne(isSave);
+        save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 1));
+        await settle();
+        expect(liveSession.saveState()).toBe('saved');
+      });
+
+      it('asks again when the other one changed before it could be discarded', async () => {
+        conflicts.answer('keepMine');
+        const other = await beginOfflineThenReconnect();
+        const newer = { ...other, version: 5 };
+        http
+          .expectOne({ method: 'DELETE', url: `/api/sessions/${otherId}?version=3` })
+          .flush({ status: 409, reason: 'STALE_VERSION', session: newer }, { status: 409, statusText: 'Conflict' });
+        await settle();
+
+        expect(conflicts.asked).toHaveLength(2);
+        expect(conflicts.asked[1]).toMatchObject({ kind: 'anotherInProgress', other: { version: 5 } });
+      });
+
+      it('saves this one when the other was finished meanwhile', async () => {
+        conflicts.answer('finishOther');
+        const other = await beginOfflineThenReconnect();
+        const finished = { ...other, version: 4, finishedAt: '2026-11-28T09:00:00.000Z' };
+        http
+          .expectOne({ method: 'PUT', url: `/api/sessions/${otherId}` })
+          .flush({ status: 409, reason: 'STALE_VERSION', session: finished }, { status: 409, statusText: 'Conflict' });
+        await settle();
+
+        expect(conflicts.asked).toHaveLength(1);
+        const save = http.expectOne(isSave);
+        save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 1));
+        await settle();
+        expect(liveSession.saveState()).toBe('saved');
+      });
+
+      it('loads the other one when the user discards this one', async () => {
+        conflicts.answer('takeOther');
+        const other = await beginOfflineThenReconnect();
+
+        expect(liveSession.session()?.id).toBe(other.id);
+        expect(liveSession.saveState()).toBe('saved');
+        http.expectNone((request) => request.method === 'DELETE');
+      });
+    });
+  });
+
   describe('mid-session changes and finishing', () => {
     const pullUp: ExerciseResponse = {
       id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a09',
@@ -365,6 +661,14 @@ describe('LiveSession', () => {
       await expect(finished).rejects.toBeDefined();
       expect(liveSession.session()?.finishedAt).toBeNull();
       expect(liveSession.saveState()).toBe('failed');
+
+      // Tried again like any failed save: the session is kept on the API, to be finished again.
+      await vi.advanceTimersByTimeAsync(retryDelayMs(0));
+      const retry = http.expectOne((request) => request.method === 'PUT');
+      expect((retry.request.body as SessionRequest).finishedAt).toBeNull();
+      retry.flush(stored(liveSession.session()!.id, retry.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
     });
 
     it('offers a forgotten session once, when its last logged set is over 3 hours old', async () => {
@@ -423,13 +727,20 @@ describe('LiveSession offline', () => {
 
   let liveSession: LiveSession;
   let http: HttpTestingController;
+  let conflicts: ReturnType<typeof fakeConflictPrompt>;
 
   // A page load: the user logged in, the preload asked for (and stored) with the first `load`.
   async function loadPage() {
     TestBed.resetTestingModule();
+    conflicts = fakeConflictPrompt();
     TestBed.configureTestingModule({
       imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        // The app's 401 handling: an ended login with unsent data keeps the page and asks to log in again.
+        provideHttpClient(withInterceptors([loginEndedInterceptor])),
+        provideHttpClientTesting(),
+        { provide: SessionConflictPrompt, useFactory: () => conflicts.prompt },
+      ],
     });
     liveSession = TestBed.inject(LiveSession);
     http = TestBed.inject(HttpTestingController);
@@ -597,5 +908,156 @@ describe('LiveSession offline', () => {
     expect(liveSession.session()).toBeNull();
     await settle();
     expect(await TestBed.inject(OfflineStore).readLiveSession(userId)).toBeNull();
+  });
+
+  it('finishes on the device when the login has ended, asks to log in over the page, and sends it after', async () => {
+    await loadWithPreload();
+    const started = liveSession.begin(pushDay.routineId);
+    const firstSave = await nextRequest(isSave);
+    const id = firstSave.request.url.split('/').pop() ?? '';
+    firstSave.flush(stored(id, firstSave.request.body as SessionRequest, 1));
+    await started;
+    await settle();
+
+    // Every change is saved: only the finish waits when the 401 comes.
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(await finished).toBe('offline');
+    await settle();
+    const auth = TestBed.inject(AuthService);
+    expect(auth.loginExpired()).toBe(true);
+    expect(auth.currentUser()?.id).toBe(userId);
+    expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
+
+    const loggingIn = auth.login({ email: 'me@example.com', password: 'correct-horse-battery' });
+    http.expectOne('/api/auth/login').flush({ id: userId, email: 'me@example.com' });
+    await loggingIn;
+    TestBed.tick();
+    const resent = await nextRequest(isSave);
+    expect(resent.request.body).toMatchObject({ version: 1, finishedAt: '2026-11-28T18:00:00.000Z' });
+    resent.flush(stored(id, resent.request.body as SessionRequest, 2));
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    await settle();
+    expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(0);
+  });
+
+  it("forgets the previous user's sessions when another user logs in, sending none of them", async () => {
+    await loadWithPreload();
+    await beginOffline();
+    logBothSets();
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).error(offline);
+    await finished;
+    await beginOffline();
+
+    const anotherUserId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e02';
+    const loggingIn = TestBed.inject(AuthService).login({
+      email: 'other@example.com',
+      password: 'correct-horse-battery',
+    });
+    http.expectOne('/api/auth/login').flush({ id: anotherUserId, email: 'other@example.com' });
+    await loggingIn;
+    // The connection comes back in the same moment: forgetting comes first, whatever the effects' order.
+    window.dispatchEvent(new Event('online'));
+    TestBed.tick();
+    await settle();
+
+    http.expectNone(isSave);
+    expect(liveSession.session()).toBeNull();
+    expect(TestBed.inject(SessionPreload).finished()).toEqual([]);
+    expect(TestBed.inject(SessionPreload).preload()).toBeNull();
+  });
+
+  describe('a session finished on this device, when it is sent', () => {
+    // Finished without a connection, then the connection comes back: resolves with its finishing save.
+    async function finishOfflineThenReconnect() {
+      await loadWithPreload();
+      await beginOffline();
+      logBothSets();
+      const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+      (await nextRequest(isSave)).error(offline);
+      await finished;
+      window.dispatchEvent(new Event('online'));
+      TestBed.tick();
+      return nextRequest(isSave);
+    }
+
+    const preloadRequest = (request: HttpRequest<unknown>) => request.url === '/api/sessions/preload';
+
+    it("finishes it over the other device's version when the user keeps this device's", async () => {
+      conflicts.answer('keepMine');
+      const save = await finishOfflineThenReconnect();
+      const id = save.request.url.split('/').pop() ?? '';
+      const mine = save.request.body as SessionRequest;
+      // Another device had saved it in progress up to version 3.
+      const other = { ...stored(id, { ...mine, finishedAt: null }, 3) };
+      save.flush({ status: 409, reason: 'STALE_VERSION', session: other }, { status: 409, statusText: 'Conflict' });
+
+      const overwrite = await nextRequest(isSave);
+      expect(conflicts.asked[0]).toMatchObject({ kind: 'changedElsewhere', mine: { id }, other: { version: 3 } });
+      expect(overwrite.request.body).toEqual({ ...mine, version: 3 });
+      overwrite.flush(stored(id, overwrite.request.body as SessionRequest, 4));
+      (await nextRequest(preloadRequest)).flush(preload);
+      await settle();
+      expect(TestBed.inject(SessionPreload).finished()).toHaveLength(0);
+    });
+
+    it('drops it from the device when the user agrees it was discarded elsewhere', async () => {
+      conflicts.answer('takeOther');
+      const save = await finishOfflineThenReconnect();
+      save.flush(null, { status: 404, statusText: 'Not Found' });
+
+      (await nextRequest(preloadRequest)).flush(preload);
+      await settle();
+      expect(conflicts.asked[0]).toMatchObject({ kind: 'discardedElsewhere', other: null });
+      expect(TestBed.inject(SessionPreload).finished()).toHaveLength(0);
+      expect(await TestBed.inject(OfflineStore).readFinishedSessions(userId)).toEqual([]);
+    });
+
+    it('saves it as a new session when it was discarded elsewhere and the user keeps it', async () => {
+      conflicts.answer('keepMine');
+      const save = await finishOfflineThenReconnect();
+      const oldId = save.request.url.split('/').pop() ?? '';
+      save.flush(null, { status: 404, statusText: 'Not Found' });
+
+      const copy = await nextRequest(isSave);
+      const newId = copy.request.url.split('/').pop() ?? '';
+      expect(newId).not.toBe(oldId);
+      expect(copy.request.body).toMatchObject({ version: 0, finishedAt: '2026-11-28T18:00:00.000Z' });
+      // Until it is sent, the copy waits on the device in place of the old one.
+      const waiting = await TestBed.inject(OfflineStore).readFinishedSessions(userId);
+      expect(waiting.map((record) => [record.session.id, record.sent])).toEqual([[newId, false]]);
+      copy.flush(stored(newId, copy.request.body as SessionRequest, 1));
+      (await nextRequest(preloadRequest)).flush(preload);
+      await settle();
+      expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(0);
+    });
+
+    it('keeps it on the device, unasked, if the API ever refuses it for another session in progress', async () => {
+      const save = await finishOfflineThenReconnect();
+      const other = stored(
+        '00000000-0000-4000-8000-0000000000aa',
+        { ...(save.request.body as SessionRequest), finishedAt: null },
+        3,
+      );
+      save.flush(
+        { status: 409, reason: 'ANOTHER_IN_PROGRESS', session: other },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+
+      expect(conflicts.asked).toEqual([]);
+      expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
+    });
+
+    it('keeps it on the device, unasked, when the login has ended', async () => {
+      const save = await finishOfflineThenReconnect();
+      save.flush(null, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+
+      expect(conflicts.asked).toEqual([]);
+      expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
+      expect(await TestBed.inject(OfflineStore).hasUnsent(userId)).toBe(true);
+    });
   });
 });

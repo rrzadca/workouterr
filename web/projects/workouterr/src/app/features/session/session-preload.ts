@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { GetSessionPreloadResponse, type SessionPreloadResponse, type SessionResponse } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 import { isUnreachable } from '../../core/api/request-error';
-import { AuthService } from '../../core/auth/auth';
+import { AuthService, userSwitchDetector } from '../../core/auth/auth';
 import { Connectivity } from '../../core/offline/connectivity';
 import { OfflineStore, type StoredFinishedSession } from '../../core/offline/offline-store';
 import { preloadedPrefill, preloadedStart } from './preloaded-start';
@@ -23,11 +23,29 @@ export class SessionPreload {
   private reading: { readonly userId: string; readonly done: Promise<void> } | null = null;
   private refreshed = false;
   private refreshing: Promise<boolean> | null = null;
+  private readonly isAnotherUser = userSwitchDetector();
 
   readonly preload = signal<SessionPreloadResponse | null>(null);
   // Sessions finished on this device that the preload doesn't hold yet: unsent ones wait for the connection.
   readonly finished = signal<readonly StoredFinishedSession[]>([]);
   readonly unsent = computed(() => this.finished().filter((record) => !record.sent));
+
+  constructor() {
+    effect(() => {
+      const userId = this.auth.currentUser()?.id;
+      untracked(() => this.followUser(userId));
+    });
+  }
+
+  // Another user logged in: nothing of the previous one's stays in memory (their stored data is deleted already).
+  // Called by its own effect and by `LiveSession`'s before it sends anything, so the order of the two effects doesn't
+  // matter: the previous user's finished sessions are never sent under the new login.
+  followUser(userId: string | undefined) {
+    if (this.isAnotherUser(userId)) {
+      this.preload.set(null);
+      this.finished.set([]);
+    }
+  }
 
   // The stored copy (once per page load), then the API's unless `fresh` is false and it was already asked this page
   // load. Resolves with the preload, from either; null when there is neither (never loaded online on this device).
@@ -75,6 +93,13 @@ export class SessionPreload {
     const record = { userId, session, sent };
     await this.store.writeFinishedSession(record);
     this.finished.update((finished) => [...finished.filter((other) => other.session.id !== session.id), record]);
+  }
+
+  // Forgets a finished session this device no longer sends: the user chose the other device's version, or it was
+  // saved again under new IDs.
+  async dropFinished(sessionId: string) {
+    await this.store.deleteFinishedSession(sessionId);
+    this.finished.update((finished) => finished.filter((record) => record.session.id !== sessionId));
   }
 
   private async readStored(userId: string) {

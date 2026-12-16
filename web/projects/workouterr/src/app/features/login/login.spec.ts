@@ -56,9 +56,10 @@ describe('Login', () => {
     const password = await passwordField.getHarness(RadFormInputTextHarness);
     const submitButton = await loader.getHarness(RadButtonHarness.with({ text: 'Log in' }));
 
-    // The submission's action runs over several promises after the response arrives.
+    // The submission's action runs over several promises after the response arrives, and a login reads IndexedDB
+    // (which answers on real timers) to keep only the user's own data.
     async function settle() {
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 20));
       await fixture.whenStable();
     }
 
@@ -98,7 +99,7 @@ describe('Login', () => {
   });
 
   it('logs in with the typed credentials and goes home', async () => {
-    const { email, password, submitButton, submit, settle } = await render();
+    const { email, password, submitButton, submit } = await render();
     await email.setValue('me@example.com');
     await password.setValue('correct-horse-battery');
 
@@ -107,9 +108,8 @@ describe('Login', () => {
     const request = httpTesting.expectOne('/api/auth/login');
     expect(request.request.body).toEqual({ email: 'me@example.com', password: 'correct-horse-battery' });
     request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
-    await settle();
-
-    expect(TestBed.inject(Router).url).toBe('/');
+    // Logging in deletes other users' stored data first: IndexedDB answers on real timers, so wait for the page.
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
   });
 
   it('says so when the email or password is wrong, until a field changes', async () => {
