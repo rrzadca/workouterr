@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { test as base, expect, type Page } from '@playwright/test';
-import { ListExercisesResponse, type RoutineRequest } from '@workouterr/api-client';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { CreateRoutineResponse, ListExercisesResponse, type RoutineRequest } from '@workouterr/api-client';
 import { e2eEmailSettings } from './email';
 
 export { expect };
@@ -68,8 +68,8 @@ export async function findExercise(page: Page, name: string) {
 }
 
 /**
- * Creates a routine through the API, with the login the page holds: arranging it through the routine editor would
- * test the editor in every test that needs a routine.
+ * Creates a routine through the API, with the login the page holds, and returns it: arranging it through the routine
+ * editor would test the editor in every test that needs a routine.
  */
 export async function createRoutine(page: Page, routine: RoutineRequest) {
   const response = await page.request.post('/api/routines', {
@@ -78,4 +78,17 @@ export async function createRoutine(page: Page, routine: RoutineRequest) {
     headers: { Origin: new URL(page.url()).origin },
   });
   expect(response.ok()).toBe(true);
+  return CreateRoutineResponse.parse(await response.json());
+}
+
+/** Starts the routine from the start page and waits for the session page. */
+export async function startRoutine(page: Page, name: string) {
+  await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Start' }).click();
+  await expect(page).toHaveURL(/\/session$/);
+}
+
+/** Types a value into one of the session's steppers, which read it on Enter or when the field loses focus. */
+export async function typeInto(field: Locator, value: string) {
+  await field.fill(value);
+  await field.press('Enter');
 }

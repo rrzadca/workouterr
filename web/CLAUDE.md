@@ -287,7 +287,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
-  reads them.
+  reads them. Shared steps (`logIn`, `findExercise`, `createRoutine`, `startRoutine`, `typeInto`) live in
+  `e2e/fixtures.ts`.
+  `offline-session.spec.ts` drops the connection with `context.setOffline`, which only affects the browser: the test
+  checks what the API holds through `page.request`, which still gets through.
 
 ## Commands
 
