@@ -1,4 +1,4 @@
-import { HttpRequest, provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -12,6 +12,7 @@ import type {
   SessionStartResponse,
 } from '@workouterr/api-client';
 import { AuthService } from '../../core/auth/auth';
+import { loginEndedInterceptor } from '../../core/auth/login-ended-interceptor';
 import { Connectivity } from '../../core/offline/connectivity';
 import { OfflineStore } from '../../core/offline/offline-store';
 import { forgottenAfterMs, LiveSession, retryDelayMs, saveDelayMs } from './live-session';
@@ -372,6 +373,35 @@ describe('LiveSession', () => {
       expect(liveSession.saveState()).toBe('saved');
     });
 
+    it('drops a retry already waiting when the login ends, and sends the change after the next login', async () => {
+      await begin();
+      await saveAnswering((save) => save.flush(null, { status: 503, statusText: 'Service Unavailable' }));
+
+      loginExpired.set(true);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10) * 3);
+      http.expectNone(isSave);
+
+      loginExpired.set(false);
+      TestBed.tick();
+      const save = http.expectOne(isSave);
+      save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
+    });
+
+    it('sends nothing when finishing while the conflict dialog is open, and asks only once', async () => {
+      await begin();
+      // The dialog stays open: no answer is given.
+      await saveAnswering(conflict('STALE_VERSION', changedElsewhere('2026-11-28T18:00:00.000Z')));
+
+      await expect(liveSession.finish('2026-11-28T18:30:00.000Z')).rejects.toBeDefined();
+      await vi.advanceTimersByTimeAsync(retryDelayMs(10));
+      http.expectNone(isSave);
+      expect(conflicts.asked).toHaveLength(1);
+      expect(liveSession.saveState()).toBe('conflict');
+    });
+
     it("keeps this device's version over a newer one from another device, saved on that version", async () => {
       await begin();
       conflicts.answer('keepMine');
@@ -631,6 +661,14 @@ describe('LiveSession', () => {
       await expect(finished).rejects.toBeDefined();
       expect(liveSession.session()?.finishedAt).toBeNull();
       expect(liveSession.saveState()).toBe('failed');
+
+      // Tried again like any failed save: the session is kept on the API, to be finished again.
+      await vi.advanceTimersByTimeAsync(retryDelayMs(0));
+      const retry = http.expectOne((request) => request.method === 'PUT');
+      expect((retry.request.body as SessionRequest).finishedAt).toBeNull();
+      retry.flush(stored(liveSession.session()!.id, retry.request.body as SessionRequest, 2));
+      await settle();
+      expect(liveSession.saveState()).toBe('saved');
     });
 
     it('offers a forgotten session once, when its last logged set is over 3 hours old', async () => {
@@ -698,7 +736,8 @@ describe('LiveSession offline', () => {
     TestBed.configureTestingModule({
       imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
       providers: [
-        provideHttpClient(),
+        // The app's 401 handling: an ended login with unsent data keeps the page and asks to log in again.
+        provideHttpClient(withInterceptors([loginEndedInterceptor])),
         provideHttpClientTesting(),
         { provide: SessionConflictPrompt, useFactory: () => conflicts.prompt },
       ],
@@ -871,6 +910,64 @@ describe('LiveSession offline', () => {
     expect(await TestBed.inject(OfflineStore).readLiveSession(userId)).toBeNull();
   });
 
+  it('finishes on the device when the login has ended, asks to log in over the page, and sends it after', async () => {
+    await loadWithPreload();
+    const started = liveSession.begin(pushDay.routineId);
+    const firstSave = await nextRequest(isSave);
+    const id = firstSave.request.url.split('/').pop() ?? '';
+    firstSave.flush(stored(id, firstSave.request.body as SessionRequest, 1));
+    await started;
+    await settle();
+
+    // Every change is saved: only the finish waits when the 401 comes.
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(await finished).toBe('offline');
+    await settle();
+    const auth = TestBed.inject(AuthService);
+    expect(auth.loginExpired()).toBe(true);
+    expect(auth.currentUser()?.id).toBe(userId);
+    expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
+
+    const loggingIn = auth.login({ email: 'me@example.com', password: 'correct-horse-battery' });
+    http.expectOne('/api/auth/login').flush({ id: userId, email: 'me@example.com' });
+    await loggingIn;
+    TestBed.tick();
+    const resent = await nextRequest(isSave);
+    expect(resent.request.body).toMatchObject({ version: 1, finishedAt: '2026-11-28T18:00:00.000Z' });
+    resent.flush(stored(id, resent.request.body as SessionRequest, 2));
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    await settle();
+    expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(0);
+  });
+
+  it("forgets the previous user's sessions when another user logs in, sending none of them", async () => {
+    await loadWithPreload();
+    await beginOffline();
+    logBothSets();
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).error(offline);
+    await finished;
+    await beginOffline();
+
+    const anotherUserId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e02';
+    const loggingIn = TestBed.inject(AuthService).login({
+      email: 'other@example.com',
+      password: 'correct-horse-battery',
+    });
+    http.expectOne('/api/auth/login').flush({ id: anotherUserId, email: 'other@example.com' });
+    await loggingIn;
+    // The connection comes back in the same moment: forgetting comes first, whatever the effects' order.
+    window.dispatchEvent(new Event('online'));
+    TestBed.tick();
+    await settle();
+
+    http.expectNone(isSave);
+    expect(liveSession.session()).toBeNull();
+    expect(TestBed.inject(SessionPreload).finished()).toEqual([]);
+    expect(TestBed.inject(SessionPreload).preload()).toBeNull();
+  });
+
   describe('a session finished on this device, when it is sent', () => {
     // Finished without a connection, then the connection comes back: resolves with its finishing save.
     async function finishOfflineThenReconnect() {
@@ -934,6 +1031,23 @@ describe('LiveSession offline', () => {
       (await nextRequest(preloadRequest)).flush(preload);
       await settle();
       expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(0);
+    });
+
+    it('keeps it on the device, unasked, if the API ever refuses it for another session in progress', async () => {
+      const save = await finishOfflineThenReconnect();
+      const other = stored(
+        '00000000-0000-4000-8000-0000000000aa',
+        { ...(save.request.body as SessionRequest), finishedAt: null },
+        3,
+      );
+      save.flush(
+        { status: 409, reason: 'ANOTHER_IN_PROGRESS', session: other },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+
+      expect(conflicts.asked).toEqual([]);
+      expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
     });
 
     it('keeps it on the device, unasked, when the login has ended', async () => {

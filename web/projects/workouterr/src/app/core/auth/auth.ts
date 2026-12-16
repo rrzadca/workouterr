@@ -128,3 +128,15 @@ export class AuthService {
     this.expired.set(false);
   }
 }
+
+// For a service that holds a user's data in memory: follows the logged-in user's ID (`currentUser`'s, undefined while
+// nobody is known) and says when it is another user's than the last one seen, so the service forgets what it holds.
+// Nobody logged in is no switch: the user who logs in next may be the same.
+export function userSwitchDetector() {
+  let lastUserId: string | undefined;
+  return (userId: string | undefined) => {
+    const switched = !!userId && !!lastUserId && userId !== lastUserId;
+    lastUserId = userId ?? lastUserId;
+    return switched;
+  };
+}

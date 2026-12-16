@@ -176,7 +176,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
   the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
   on the version the answer carried), and at once when the page is hidden. A 409 or 404 stops saving and says so
-  (the dialogs come with sync). Starting a session saves it at once; starting one while another is in progress asks
+  until the conflict dialog is answered (Sync below). Starting a session saves it at once; starting one while another is in progress asks
   (`SessionInProgressDialog`, in `home`): back to it, or `discard()` it (DELETE on its version, after any save on its
   way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
   until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
@@ -233,14 +233,20 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Sync (`LiveSession`): what waits (the live session's unsent change, the unsent finished sessions) is sent again by a
   retry timer (`retryDelayMs`: 5 s, 15 s, 30 s, then every minute; reset by any save the API takes), when
   `Connectivity` turns online and when `loginExpired()` turns false. A 401 counts as `offline` and stops the retries
-  until the next login. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
+  (a waiting one too) until the next login; a finish that meets it finishes on the device like an offline one, and is
+  kept as unsent before it is sent, so `hasUnsent` finds it. One effect follows the user, the connection and the
+  login, so another user's login forgets the previous one's sessions (`SessionPreload.followUser` first) before
+  anything is sent. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
   `SessionConflictDialog` over any page, one question at a time) and applies the choice: save over the other version,
   save a copy under new IDs (`asNewSession`) when the API no longer takes this one, load the other one
   (`showRemote`), or finish (at `lastLoggedAt`) / discard the other session in progress first; a further conflict on
-  the other session asks again. The live session's conflict is asked about from `save()` once that save is over, so the
-  resolving save isn't taken for one still on its way. The session page goes back home when its session ends this way.
+  the other session asks again. The live session's conflict is asked about once its save is over (`save()` resolves
+  with it), so the resolving save isn't taken for one still on its way; conflicts are resolved one at a time, and
+  `finish()` refuses while one waits for its answer. A finish whose save meets a conflict leaves the session in
+  progress: the kept version is finished again. The session page goes back home when its session ends this way.
   Specs replace `SessionConflictPrompt` with a fake that answers in turn (`fakeConflictPrompt` in
-  `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal. The rotation
+  `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal; the
+  IndexedDB ones use the real `AuthService` with `loginEndedInterceptor`. The rotation
   is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
   (`PreloadAllModules`), so pages open after the connection drops; a reload offline needs the service worker (task 48).
   Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on

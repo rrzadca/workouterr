@@ -428,6 +428,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
         meanwhile the app asks again with its new version; if it was finished or discarded meanwhile, this one is
         simply saved
       - The same choices apply to a session finished offline whose finishing save meets a conflict
+      - Finishing online when the finishing save meets a conflict asks the same; the session stays in progress, and
+        the kept version is finished again. Finishing waits while a conflict is unanswered
   - A session started offline may use outdated targets (e.g. a session finished on another device hasn't been
     loaded yet); the app shows that it's offline and the targets can be adjusted by hand
 - API-first backend, so future native iOS/iPadOS apps can reuse it

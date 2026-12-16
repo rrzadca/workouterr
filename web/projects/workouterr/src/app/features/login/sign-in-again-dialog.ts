@@ -9,7 +9,7 @@ import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { LoginBody, type LoginRequest } from '@workouterr/api-client';
 import { AuthService } from '../../core/auth/auth';
-import { loginErrorKind } from './login';
+import { loginFormError, loginFormErrorKeys } from './login';
 
 // The `aria-describedby` target the app passes when it opens this dialog.
 export const signInAgainDescriptionId = 'sign-in-again-description';
@@ -48,21 +48,7 @@ export class SignInAgainDialog {
     { submission: { action: () => this.login() } },
   );
 
-  protected readonly emailErrorKey = computed(() => {
-    const email = this.loginForm.email();
-    if (!email.touched() || !email.invalid()) {
-      return null;
-    }
-    return email.value() ? 'login.emailTooLong' : 'login.emailRequired';
-  });
-  protected readonly passwordErrorKey = computed(() => {
-    const password = this.loginForm.password();
-    return password.touched() && password.invalid() ? 'login.passwordRequired' : null;
-  });
-  protected readonly loginErrorKey = computed(() => {
-    const error = this.loginForm().errors()[0];
-    return error ? `login.${error.kind}` : null;
-  });
+  protected readonly errorKeys = loginFormErrorKeys(this.loginForm);
   // Another address than the one whose data waits: the form warns that it will be deleted.
   protected readonly anotherUser = computed(
     () =>
@@ -74,8 +60,7 @@ export class SignInAgainDialog {
     try {
       await this.auth.login(this.credentials());
     } catch (error) {
-      const kind = loginErrorKind(error);
-      return kind ? { kind } : undefined;
+      return loginFormError(error);
     }
     this.dialogRef.close();
     if (this.auth.currentUser()?.id !== this.previousUser?.id) {
