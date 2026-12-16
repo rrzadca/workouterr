@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
-  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Health`, `Plans`,
+  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Export`, `Health`, `Plans`,
   `Progress`, `Registration`, `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
@@ -185,6 +185,16 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
   call, so a history edit shows at once. Archived exercises too; another user's exercise is 404.
+- Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
+  into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
+  looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
+  by a change that isn't backward compatible), the email, the settings and every exercise, routine, plan and session
+  (the one in progress too) in the types their endpoints answer with. `DataExportSchemaTransformer` adds it to the
+  document's components, its properties pointing at those types' components. `sets.csv` (`SetsCsv`): one row per
+  logged set, RFC 4180, UTF-8 without a BOM, invariant numbers (a weight keeps its stored places, `62.50`) and times
+  on the session's own clock with its offset. .NET 10's async ZIP still writes synchronously when an entry closes, so
+  the endpoint sets `AllowSynchronousIO` for its own request. `ExportEndpointTests` unzips an export and checks both
+  files.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
   with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain

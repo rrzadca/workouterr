@@ -577,6 +577,14 @@
       "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
       "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
       "serverError": "Something went wrong on our side. Try again in a moment."
+    },
+    "export": {
+      "title": "Your data",
+      "description": "A ZIP archive: workouterr-export.json (everything, with a format version) and sets.csv (one set per row). Neutral formats: English column names, decimal point, ISO 8601 dates.",
+      "submit": "Export data (ZIP)",
+      "saved": "Export ready: downloading {{fileName}}",
+      "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+      "serverError": "Something went wrong on our side. Try again in a moment."
     }
   },
   "newVersion": {

@@ -1,0 +1,205 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Export;
+using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
+using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Sessions;
+
+namespace Workouterr.Api.Tests.Features;
+
+public class ExportEndpointTests(ApiFactory factory)
+{
+    // 19:00 in Warsaw (UTC+1 in November), 13:00 in New York (UTC−5).
+    private static readonly DateTimeOffset StartedAt = new(2026, 11, 2, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task ExportData_ZipsTheWholeAccountAsJson_AndTheLoggedSetsAsCsv()
+    {
+        var gym = await LoggedInGymAsync("export@example.com");
+        // Finished, in the plan: bench with two logged sets and one not logged (no row), a note a CSV must quote, and
+        // a per-side row.
+        var finished = Guid.NewGuid();
+        await SaveAsync(gym.Client, finished, gym.Push.Id, StartedAt, "Europe/Warsaw", finishedAt: StartedAt.AddHours(1),
+            planEntryId: gym.Plan.Entries[0].Id,
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, "Felt \"easy\", go up",
+                Set(60m, 10, loggedAfterMinutes: 5), Set(70m, 5, loggedAfterMinutes: 8), Set(80m, 5, loggedAfterMinutes: null)),
+            Exercise(gym.Row, SessionExerciseKind.Routine, gym.Push.Entries[1].Id, note: null,
+                Set(22.5m, 12, loggedAfterMinutes: 15)));
+        // In progress, outside a plan: its logged set is exported too.
+        var inProgress = Guid.NewGuid();
+        await SaveAsync(gym.Client, inProgress, gym.Push.Id, StartedAt.AddDays(1), "America/New_York", finishedAt: null,
+            planEntryId: null,
+            Exercise(gym.Plank, SessionExerciseKind.Extra, null, note: null,
+                new ExerciseSetRequest(Guid.NewGuid(), TimeSeconds: 60, LoggedAt: StartedAt.AddDays(1).AddMinutes(3))));
+        // Another user's data stays out.
+        var other = await LoggedInGymAsync("export-other@example.com");
+        await SaveAsync(other.Client, Guid.NewGuid(), other.Push.Id, StartedAt, "Europe/Warsaw", StartedAt.AddHours(1),
+            planEntryId: null,
+            Exercise(other.Bench, SessionExerciseKind.Routine, other.Push.Entries[0].Id, note: null, Set(100m, 5, 1)));
+
+        using var response = await gym.Client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(ExportEndpoints.FileName, response.Content.Headers.ContentDisposition?.FileName);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        await using var archive = new ZipArchive(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        Assert.Equal(
+            [ExportEndpoints.JsonEntryName, ExportEndpoints.CsvEntryName],
+            archive.Entries.Select(entry => entry.FullName));
+
+        // The JSON: everything, in the types the endpoints answer with.
+        DataExport export;
+        await using (var json = await archive.GetEntry(ExportEndpoints.JsonEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken))
+        {
+            export = await JsonSerializer.DeserializeAsync<DataExport>(
+                json, JsonSerializerOptions.Web, TestContext.Current.CancellationToken)
+                ?? throw new InvalidOperationException("Empty export.");
+        }
+        Assert.Equal(DataExport.CurrentFormatVersion, export.FormatVersion);
+        Assert.Equal("export@example.com", export.Email);
+        Assert.Equal(Language.English, export.Settings.Language);
+        Assert.Equal(["Bench press", "Dumbbell row", "Plank"], export.Exercises.Select(exercise => exercise.Name));
+        Assert.Equal([true, true, true], export.Exercises.Select(exercise => exercise.IsUsed));
+        AssertSameJson(gym.Push, Assert.Single(export.Routines));
+        AssertSameJson(gym.Plan, Assert.Single(export.Plans));
+        Assert.Equal([finished, inProgress], export.Sessions.Select(session => session.Id));
+        AssertSameJson(await GetSessionAsync(gym.Client, finished), export.Sessions[0]);
+        Assert.Equal("PPL", export.Sessions[0].PlanName);
+
+        // The CSV: one row per logged set, neutral formats, times on the session's own clock.
+        string csv;
+        await using (var csvStream = await archive.GetEntry(ExportEndpoints.CsvEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken))
+        using (var reader = new StreamReader(csvStream, Encoding.UTF8))
+        {
+            csv = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        }
+        Assert.Equal(
+            "session_id,started_at,routine,plan,exercise,set_number,weight_kg,reps,time_seconds,per_side,"
+            + "target_weight_kg,target_reps,target_time_seconds,note,logged_at\r\n"
+            + $"{finished},2026-11-02T19:00:00+01:00,Push,PPL,Bench press,1,60.00,10,,false,60.00,10,,"
+            + "\"Felt \"\"easy\"\", go up\",2026-11-02T19:05:00+01:00\r\n"
+            + $"{finished},2026-11-02T19:00:00+01:00,Push,PPL,Bench press,2,70.00,5,,false,60.00,10,,"
+            + "\"Felt \"\"easy\"\", go up\",2026-11-02T19:08:00+01:00\r\n"
+            + $"{finished},2026-11-02T19:00:00+01:00,Push,PPL,Dumbbell row,1,22.50,12,,true,22.50,12,,,"
+            + "2026-11-02T19:15:00+01:00\r\n"
+            + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Plank,1,,,60,false,,,60,,2026-11-03T13:03:00-05:00\r\n",
+            csv);
+    }
+
+    [Fact]
+    public async Task ExportData_WithATimeZoneTheHostDoesNotKnow_FailsBeforeTheZipStarts()
+    {
+        var gym = await LoggedInGymAsync("export-zone@example.com");
+        var sessionId = Guid.NewGuid();
+        await SaveAsync(gym.Client, sessionId, gym.Push.Id, StartedAt, "Europe/Warsaw", StartedAt.AddHours(1),
+            planEntryId: null,
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, note: null, Set(60m, 10, 5)));
+        // Valid when saved, unknown to this host (an older time zone database, say).
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Sessions
+                .Where(session => session.Id == sessionId)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(session => session.TimeZone, "Nowhere/Unknown"),
+                    TestContext.Current.CancellationToken);
+        }
+
+        using var response = await gym.Client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task ExportData_RequiresLogin()
+    {
+        using var response = await factory.CreateClient().GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Helpers
+
+    /// <summary>A logged-in user with "Push" (bench press, per-side dumbbell row) in the active plan "PPL", and a
+    /// plank.</summary>
+    private sealed record Gym(
+        HttpClient Client, Guid Bench, Guid Row, Guid Plank, RoutineResponse Push, PlanResponse Plan);
+
+    private async Task<Gym> LoggedInGymAsync(string email)
+    {
+        await factory.CreateUserWithoutExercisesAsync(email);
+        var client = await factory.LogInAsync(email);
+        var bench = await PostAsync<ExerciseResponse>(client, "/api/exercises",
+            new ExerciseRequest("Bench press", TrackedMetrics.WeightReps, [MuscleGroup.Chest], WeightStep: 2.5m));
+        var row = await PostAsync<ExerciseResponse>(client, "/api/exercises",
+            new ExerciseRequest("Dumbbell row", TrackedMetrics.WeightReps, [MuscleGroup.Back], WeightStep: 2.5m,
+                PerSide: true));
+        var plank = await PostAsync<ExerciseResponse>(client, "/api/exercises",
+            new ExerciseRequest("Plank", TrackedMetrics.Time, [MuscleGroup.Core], TimeStepSeconds: 5));
+        var push = await PostAsync<RoutineResponse>(client, "/api/routines",
+            new RoutineRequest("Push",
+                [new(bench.Id, 3, RepLadder: [8, 10, 12]), new(row.Id, 3, RepLadder: [10, 12])]));
+        var plan = await PostAsync<PlanResponse>(client, "/api/plans", new PlanRequest("PPL", [new(push.Id)]));
+        return new Gym(client, bench.Id, row.Id, plank.Id, push, plan);
+    }
+
+    private static SessionExerciseRequest Exercise(
+        Guid exerciseId, SessionExerciseKind kind, Guid? routineEntryId, string? note,
+        params ExerciseSetRequest[] sets)
+    {
+        var first = sets[0];
+        return new SessionExerciseRequest(Guid.NewGuid(), exerciseId, kind, [.. sets], routineEntryId,
+            TargetWeight: first.Weight, TargetReps: first.Reps, TargetTimeSeconds: first.TimeSeconds, Note: note);
+    }
+
+    private static ExerciseSetRequest Set(decimal weight, int reps, int? loggedAfterMinutes) =>
+        new(Guid.NewGuid(), weight, reps,
+            LoggedAt: loggedAfterMinutes is { } minutes ? StartedAt.AddMinutes(minutes) : null);
+
+    private static async Task SaveAsync(HttpClient client, Guid id, Guid routineId, DateTimeOffset startedAt,
+        string timeZone, DateTimeOffset? finishedAt, Guid? planEntryId, params SessionExerciseRequest[] exercises)
+    {
+        var request = new SessionRequest(0, startedAt, timeZone, routineId, [.. exercises], finishedAt, planEntryId);
+        using var response = await client.PutAsJsonAsync(
+            $"/api/sessions/{id}", request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static async Task<SessionResponse> GetSessionAsync(HttpClient client, Guid id)
+    {
+        using var response = await client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<SessionResponse>(response);
+    }
+
+    private static async Task<T> PostAsync<T>(HttpClient client, string path, object request)
+    {
+        using var response = await client.PostAsJsonAsync(path, request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await ReadAsync<T>(response);
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<T>(TestContext.Current.CancellationToken)
+        ?? throw new InvalidOperationException("Empty response body.");
+
+    // Records compare their lists by reference: these compare by the JSON the API writes.
+    private static void AssertSameJson<T>(T expected, T actual) =>
+        Assert.Equal(
+            JsonSerializer.Serialize(expected, JsonSerializerOptions.Web),
+            JsonSerializer.Serialize(actual, JsonSerializerOptions.Web));
+}

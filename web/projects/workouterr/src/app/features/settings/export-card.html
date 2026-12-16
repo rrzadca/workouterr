@@ -1,0 +1,20 @@
+<rad-card *transloco="let t; prefix: 'settings.export'" class="shadow-card">
+  <rad-card-header>
+    <div class="flex flex-col gap-1">
+      <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('title') }}</h2>
+      <p class="text-label text-text-muted">{{ t('description') }}</p>
+    </div>
+  </rad-card-header>
+  <div class="flex flex-col gap-3">
+    @if (errorKey(); as error) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(error) }}
+      </p>
+    }
+
+    <rad-button icon="download" class="self-start" [loading]="exporting()" (click)="exportData()">
+      {{ t('submit') }}
+    </rad-button>
+  </div>
+</rad-card>

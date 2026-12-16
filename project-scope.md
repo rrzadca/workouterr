@@ -76,9 +76,12 @@ Public product, free to use. Anyone can register.
   linked to the user; once backups exist (milestone 3), deleted data disappears from them within 30 days
 - Export all data (exercises, routines, training plans, sessions) as a ZIP download, streamed by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
-    format version
-  - `sets.csv`: one row per logged set (date, routine, exercise, set number, values, per side, target, note)
-  - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone
+    format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
+    with their current entries) and every session, the one in progress too
+  - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
+    set number, values, per side, target, note, logged at), UTF-8 without a BOM
+  - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
+    the CSV, the session's own clock with its offset)
 - Language setting: English or Polish. Defaults to the browser language at registration (English if neither); an
   invite's language, chosen when it is created, wins over it. Before login (login and registration pages) the app
   shows the last language used on the device, else the browser's

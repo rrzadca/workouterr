@@ -140,6 +140,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   only the API can find (a wrong password, an address it refuses) is returned from the submission's action with the
   field's `fieldTree`, so it shows on that field (`isFieldRejected` in `core/api/request-error.ts` reads the 400's
   field names).
+- Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (Settings' preferences column, under Strava)
+  downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
+  `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
   whenever someone is logged in; `StravaCard` (in the preferences column, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and

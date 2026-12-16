@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Account;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Email;
+using Workouterr.Api.Features.Export;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Plans;
@@ -47,6 +48,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
 builder.Services.AddOpenApi(options => options
+    .AddDocumentTransformer<DataExportSchemaTransformer>()
     .AddDocumentTransformer<MiddlewareResponsesTransformer>()
     .AddDocumentTransformer<NonNullEnumsTransformer>()
     .AddSchemaTransformer<DecimalPlacesTransformer>()
@@ -114,6 +116,7 @@ application.MapSessionStartEndpoint();
 application.MapSessionPreloadEndpoint();
 application.MapSessionHistoryEndpoint();
 application.MapProgressEndpoints();
+application.MapExportEndpoints();
 application.MapStravaEndpoints();
 application.MapClientErrorEndpoints();
 
