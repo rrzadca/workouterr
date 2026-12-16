@@ -1,10 +1,17 @@
 import english from '../../../../public/i18n/en.json';
+import englishLegal from '../../../../public/i18n/legal/en.json';
 import polish from '../../../../public/i18n/pl.json';
+import polishLegal from '../../../../public/i18n/legal/pl.json';
 import { appLanguages, type Language } from './language';
 
 // Every language's file, checked against English: the same keys, the same placeholders in each text, and a plural
-// group (`pluralKey`) holding every form the language's plural rules can pick.
-const translations: Record<Language, unknown> = { en: english, pl: polish };
+// group (`pluralKey`) holding every form the language's plural rules can pick. The legal pages' scope
+// (`public/i18n/legal/`) is checked as part of its language's file, under `legal`, where Transloco puts it; its
+// sections' lists are flattened by position, so each language has as many paragraphs and items as English.
+const translations: Record<Language, unknown> = {
+  en: { ...english, legal: englishLegal },
+  pl: { ...polish, legal: polishLegal },
+};
 
 type Texts = Map<string, string>;
 
@@ -24,7 +31,7 @@ function placeholders(text: string) {
 }
 
 const pluralCategories = ['zero', 'one', 'two', 'few', 'many', 'other'];
-const englishTexts = flatten(english);
+const englishTexts = flatten(translations.en);
 
 describe('translation files', () => {
   it('has a file for every language the API knows', () => {

@@ -589,6 +589,7 @@ export const RegisterRequest = zod.object({
   displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
   inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),
   language: zod.union([zod.null(), Language]).optional(),
+  acceptedTermsVersion: zod.iso.date().nullish(),
 });
 
 export type RegisterRequest = zod.input<typeof RegisterRequest>;

@@ -96,7 +96,7 @@ public static class RegistrationEndpoints
 
         var result = await openRegistration.RegisterAsync(
             email, request.Password, User.DisplayNameFrom(request.DisplayName), request.Language ?? Language.English,
-            cancellationToken);
+            request.AcceptedTermsVersion, cancellationToken);
         return result.Succeeded ? TypedResults.Accepted((string?)null) : IdentityValidationProblem(result);
     }
 
@@ -116,7 +116,7 @@ public static class RegistrationEndpoints
         }
 
         var redemption = await invites.RedeemAsync(inviteToken, normalizedEmail, request.Password,
-            User.DisplayNameFrom(request.DisplayName), cancellationToken);
+            User.DisplayNameFrom(request.DisplayName), request.AcceptedTermsVersion, cancellationToken);
         if (redemption is not InviteRedemption.Redeemed { User: var user })
         {
             return redemption is InviteRedemption.Refused refused
@@ -182,7 +182,10 @@ public record RegisterRequest(
     [property: MaxLength(RegisterRequest.InviteTokenMaxLength)] string? InviteToken = null,
     // The new account's language without an invite: the browser's, English when left out. An invite's own language
     // (chosen when it was created) wins over it.
-    Language? Language = null)
+    Language? Language = null,
+    // The date the terms and privacy policy the form linked to took effect, sent once the user ticked the box (the
+    // form requires it). Optional so older clients keep registering; stored with the time of registration.
+    DateOnly? AcceptedTermsVersion = null)
 {
     // A token is 43 characters (32 bytes in base64url); the limit only keeps a pasted novel out of the hash.
     public const int InviteTokenMaxLength = 64;

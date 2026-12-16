@@ -30,6 +30,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/confirm-email-change/confirm-email-change').then((module) => module.ConfirmEmailChange),
   },
+  // The privacy policy and the terms: no guard, open to everyone (the registration form links to them).
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
+    data: { page: 'privacy' },
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
+    data: { page: 'terms' },
+  },
   // Shown when the API can't say who is logged in; no guard, so it never asks.
   {
     path: 'unreachable',

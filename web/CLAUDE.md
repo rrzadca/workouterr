@@ -22,7 +22,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
-  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
@@ -70,7 +70,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
   (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
   email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
-  registration says the invite can't be used. Terms and the privacy policy join the form with the legal pages.
+  registration says the invite can't be used. A required checkbox accepts the terms and the privacy policy (its
+  links open them in a new tab, so the form keeps what was typed); the registration sends `acceptedTermsVersion`.
+- Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
+  route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
+  first visit, so the rest of the app never downloads them; the service worker's lazy `legal` group keeps them once
+  seen), each page a title and sections (heading, paragraphs, list items), read whole with `translateObjectSignal`.
+  The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
+  `legalVersion`: the date the texts took effect, shown on both pages and sent with a registration. A change to
+  either text gets a new date.
 - Password reset and email change pages (no login needed): the login page's "Forgot password?" opens
   `/forgot-password` (`requireLoggedOut`), which asks for the link and always says to check the inbox. The emails'
   links open `/reset-password?user=&token=` (new password) and `/confirm-email-change?user=&token=` (confirms on
@@ -99,7 +107,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - UI text lives in `projects/workouterr/public/i18n/<lang>.json` (`en`, `pl`: Transloco, loaded over HTTP before the
   first render); templates use `*transloco="let t"`, specs provide the same JSON through `TranslocoTestingModule`.
   `translations.spec.ts` (`core/i18n/`) checks every file against English (same keys, same placeholders, every plural
-  form the language's `Intl.PluralRules` picks) and that a file exists for each language of the contract's `Language`.
+  form the language's `Intl.PluralRules` picks) and that a file exists for each language of the contract's `Language`;
+  the legal scope's files are checked with their language's, under `legal`.
 - Language (`core/i18n/language.ts`): `LanguageService.language()` is the language on screen, a signal: the account's
   once its settings arrive (`AccountSettingsService`), else this device's copy (`localStorage['workouterr.language']`),
   else the browser's first language the app has, else English. `use()` loads the language's text first, then switches

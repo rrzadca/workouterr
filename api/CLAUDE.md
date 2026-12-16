@@ -223,7 +223,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `InviteRedemption`): in one transaction, it deletes the invite (`ExecuteDelete`: of
   two redemptions at once, the second deletes nothing) and creates the account verified, in the invite's language,
   then logs the user in (`ReplacesCurrentLogin`). Both answer one 404 for an unknown, used, replaced or expired invite,
-  or one sent with another email. `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on):
+  or one sent with another email. Both kinds of registration take an optional `AcceptedTermsVersion` (the date the
+  terms and privacy policy the form showed took effect): `UserCreationService` stores it on the user with the creation
+  time (`User.AcceptedTermsVersion`, `User.TermsAcceptedAt`), null when it is left out (older clients, the CLI).
+  `RegistrationOptions.RequireInvite` (`Registration:RequireInvite`, default on):
   while on, a request without an invite token is a 400 on `InviteToken`. `ExpiredInvitesJob` (`expired-invites`)
   deletes invites past their expiry.
 - Open registration and email verification (`Features/Registration/OpenRegistrationService`): with `RequireInvite` off,

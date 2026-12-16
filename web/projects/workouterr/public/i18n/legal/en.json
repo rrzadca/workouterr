@@ -1,0 +1,195 @@
+{
+  "privacy": {
+    "title": "Privacy policy",
+    "sections": [
+      {
+        "heading": "Who looks after your data",
+        "paragraphs": [
+          "Workouterr (workouterr.app) is run by {{companyName}}, {{companyAddress}}, {{companyRegistration}}. We are the controller of the personal data described here, under the General Data Protection Regulation (GDPR).",
+          "Write to {{contactEmail}} with any question about your data or to use any of your rights."
+        ]
+      },
+      {
+        "heading": "What we keep",
+        "paragraphs": ["We keep only what the app needs to work:"],
+        "items": [
+          "Your account: email address, password (stored only as a one-way hash), optional display name, language, theme and rest-timer sound settings, when the account was created, and the version of these documents you accepted with the time you accepted it.",
+          "Your training: exercises, routines, training plans and sessions, with the logged sets (weights, repetitions, times), targets, marks, notes, start and finish times and the time zone.",
+          "Your Strava connection, if you connect one: the Strava athlete's ID and name, the access tokens Strava gives us, and the status of each upload.",
+          "Logins: an identifier for each signed-in device and when the login expires.",
+          "Security records: failed login, registration and similar attempts, stored only as hashes of the email address and network address, so we can limit repeated attempts.",
+          "Server logs: what the server did and the errors it met, tagged with your user ID. They never contain your email address, notes or workout values."
+        ]
+      },
+      {
+        "heading": "Your workout data and health",
+        "paragraphs": [
+          "Workout records (what you lift, how often, how you feel about a set) can say something about your health, which the GDPR treats as a special category of data. We process it only because you gave your explicit consent when you created your account (Article 9(2)(a) GDPR), and only to show it back to you in the app.",
+          "You can withdraw that consent at any time by deleting your account in Settings; everything is deleted at once. Withdrawing doesn't make the processing before it unlawful."
+        ]
+      },
+      {
+        "heading": "Why we use it",
+        "items": [
+          "To provide the app you signed up for: your account, the session tracker, history, progress and records (Article 6(1)(b) GDPR, performance of our contract with you).",
+          "To send the emails the app needs: invitations, address confirmation, password reset, notices about changes to your account. We send no marketing or newsletters (Article 6(1)(b) GDPR).",
+          "To keep the service secure and working: limiting repeated login attempts, logs and error reports (Article 6(1)(f) GDPR, our legitimate interest in a secure, working service)."
+        ]
+      },
+      {
+        "heading": "Who else handles it",
+        "paragraphs": [
+          "We don't sell your data or share it for advertising. These providers process it on our behalf, under data processing agreements, inside the European Union:"
+        ],
+        "items": [
+          "Hetzner Online GmbH (Germany): the server that runs the app and its database, in a data centre in the European Union.",
+          "Brevo (Sendinblue SAS, France): sends the app's emails, so it receives your email address and the email's text. Link and open tracking is switched off."
+        ]
+      },
+      {
+        "heading": "Strava, only if you connect it",
+        "paragraphs": [
+          "If you connect a Strava account in Settings, the app sends each finished session to it (unless you switch automatic uploads off): its start time and duration, the routine's name, the logged sets of exercises linked to Strava and the total weight lifted. Notes are never sent.",
+          "Strava, Inc. is based in the United States, so this data leaves the European Union, at your request. From then on Strava handles it as a separate controller, under its own privacy policy. Disconnecting stops further uploads; activities already on Strava stay there until you delete them on Strava."
+        ]
+      },
+      {
+        "heading": "How long we keep it",
+        "items": [
+          "Your account and training data: until you delete your account, then at once. We keep no backups, so nothing survives deletion.",
+          "An account whose email address was never confirmed: 7 days.",
+          "Logins: until they expire, at most 90 days.",
+          "Security records of failed attempts: about a day.",
+          "Server logs: 14 days.",
+          "Emails at Brevo: for the time Brevo's own policy sets for sending logs."
+        ]
+      },
+      {
+        "heading": "Your rights",
+        "paragraphs": ["Under the GDPR you have the right to:"],
+        "items": [
+          "access your data and receive a copy: Settings → Export data gives you everything in a ZIP file;",
+          "correct it: you can edit everything in the app;",
+          "delete it: Settings → Delete account;",
+          "take it elsewhere (data portability): the export uses open formats (JSON and CSV);",
+          "restrict processing or object to processing based on our legitimate interest;",
+          "withdraw your consent at any time;",
+          "complain to the supervisory authority: in Poland the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych, ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl), or the authority where you live or work."
+        ]
+      },
+      {
+        "heading": "Cookies and storage on your device",
+        "paragraphs": [
+          "The app sets one cookie, which keeps you logged in. It is strictly necessary, so it needs no consent. The browser's storage keeps your language and theme, the sidebar's width, the rest timer, and a copy of your training data so you can record a session without a connection. There is no analytics, tracking or advertising of any kind."
+        ]
+      },
+      {
+        "heading": "Security",
+        "paragraphs": [
+          "The app is served only over HTTPS, passwords are stored as hashes, and the database is not reachable from the internet. The service keeps no backups: should the server be lost, so would the data. Export your data now and then to keep your own copy."
+        ]
+      },
+      {
+        "heading": "Automated decisions",
+        "paragraphs": [
+          "The app suggests your next targets and routine from your own history. These are suggestions for you; we make no automated decisions about you with legal or similar effects, and no profiling."
+        ]
+      },
+      {
+        "heading": "Age",
+        "paragraphs": ["Workouterr is for people aged 16 or over."]
+      },
+      {
+        "heading": "Changes to this policy",
+        "paragraphs": [
+          "When this policy changes, the date at the top changes. We tell you about significant changes by email before they take effect."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of service",
+    "sections": [
+      {
+        "heading": "About these terms",
+        "paragraphs": [
+          "These terms govern the use of Workouterr, the web app at workouterr.app (the service), provided by {{companyName}}, {{companyAddress}}, {{companyRegistration}} (we). Contact: {{contactEmail}}.",
+          "They are the terms of service required by the Polish Act on providing services by electronic means. The privacy policy describes how we handle personal data."
+        ]
+      },
+      {
+        "heading": "The service",
+        "paragraphs": [
+          "Workouterr lets you record gym workouts: exercises, routines, training plans, live sessions with their sets, history, progress charts and personal records, a data export and, optionally, uploads to Strava. The service is free of charge."
+        ]
+      },
+      {
+        "heading": "What you need",
+        "items": [
+          "a current web browser (Safari, Chrome, Firefox or Edge) with JavaScript, cookies and local storage switched on;",
+          "an internet connection (a session started can be recorded without one and is sent once you are back online);",
+          "an email address you can read."
+        ]
+      },
+      {
+        "heading": "Your account",
+        "items": [
+          "You must be at least 16 years old.",
+          "An account is for one person. Keep your password to yourself; you are responsible for what is done with your account.",
+          "The agreement between us starts when you create your account and accept these terms, and lasts until either of us ends it.",
+          "You can end it at any time, without giving a reason, by deleting your account in Settings.",
+          "We can end it by email with 30 days' notice, for example if we close the service, and at once if you break these terms seriously or repeatedly."
+        ]
+      },
+      {
+        "heading": "Fair use",
+        "paragraphs": [
+          "Don't use the service against the law or these terms: don't enter unlawful content, don't try to get into other people's accounts or the server, don't disrupt the service or overload it with automated requests, and don't get around its limits or security."
+        ]
+      },
+      {
+        "heading": "Not medical advice",
+        "paragraphs": [
+          "Workouterr records what you do and suggests targets worked out from your own history. It is not medical or professional training advice. Train within your abilities, and ask a doctor before starting or changing training if you have any doubt about your health."
+        ]
+      },
+      {
+        "heading": "Your data",
+        "paragraphs": [
+          "What you record remains yours. You allow us to store and process it only to provide the service to you. You can export it at any time (Settings → Export data)."
+        ]
+      },
+      {
+        "heading": "Availability and data loss",
+        "paragraphs": [
+          "We do our best to keep the service running, but it is free and we don't promise it will always be available or free of errors; it may be paused for maintenance. The service keeps no backups: if the server fails, recorded data may be lost. Export your data now and then to keep your own copy.",
+          "We are not liable for damage resulting from the service being unavailable or from lost data, except damage we cause intentionally or through gross negligence, and where mandatory law says otherwise. If you are a consumer, your rights under mandatory consumer law are not affected."
+        ]
+      },
+      {
+        "heading": "Withdrawal",
+        "paragraphs": [
+          "If you are a consumer, you can withdraw from the agreement within 14 days of creating your account, without giving a reason, by deleting your account or writing to {{contactEmail}}. The service is free, so withdrawing costs nothing."
+        ]
+      },
+      {
+        "heading": "Complaints",
+        "paragraphs": [
+          "Send complaints about the service to {{contactEmail}}, describing the problem. We answer within 14 days. If you are a consumer, you can also turn to your local consumer ombudsman (miejski or powiatowy rzecznik konsumentów) or the Trade Inspection (Inspekcja Handlowa) for out-of-court help."
+        ]
+      },
+      {
+        "heading": "Changes to these terms",
+        "paragraphs": [
+          "We may change these terms for an important reason, such as a change in the law or in the service. We tell you by email at least 14 days before a change takes effect; if you don't accept it, you can delete your account before then."
+        ]
+      },
+      {
+        "heading": "Law and courts",
+        "paragraphs": [
+          "Polish law applies. If you are a consumer, this doesn't take away the protection the mandatory law of your country of residence gives you, and you can go to the court that the law gives you."
+        ]
+      }
+    ]
+  }
+}

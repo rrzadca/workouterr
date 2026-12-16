@@ -40,7 +40,13 @@
     "haveAccount": "Masz już konto?",
     "logIn": "Zaloguj się",
     "inviteGoneTitle": "Tego zaproszenia nie można użyć",
-    "inviteGone": "Wygasło, zostało już użyte albo zastąpiło je nowsze. Poproś o nowe albo zaloguj się, jeśli masz już konto."
+    "inviteGone": "Wygasło, zostało już użyte albo zastąpiło je nowsze. Poproś o nowe albo zaloguj się, jeśli masz już konto.",
+    "acceptTermsBefore": "Akceptuję",
+    "termsLink": "regulamin",
+    "acceptTermsBetween": "i",
+    "privacyLink": "politykę prywatności",
+    "acceptTermsAfter": " oraz zgadzam się na przetwarzanie moich danych treningowych w opisany w niej sposób.",
+    "termsRequired": "Zaakceptuj regulamin, aby założyć konto."
   },
   "passwordReset": {
     "forgotTitle": "Zresetuj hasło",
@@ -786,5 +792,10 @@
     "title": "Zaloguj się ponownie",
     "description": "Twoje logowanie wygasło. Trening jest zachowany na tym urządzeniu i zostanie zapisany po zalogowaniu.",
     "anotherUser": "Zalogowanie jako ktoś inny usunie niezapisane dane treningu z tego urządzenia."
+  },
+  "legalPage": {
+    "effective": "Obowiązuje od {{date}}",
+    "privacy": "Polityka prywatności",
+    "terms": "Regulamin"
   }
 }

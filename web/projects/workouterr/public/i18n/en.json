@@ -40,7 +40,13 @@
     "haveAccount": "Already have an account?",
     "logIn": "Log in",
     "inviteGoneTitle": "This invite can't be used",
-    "inviteGone": "It has expired, was already used, or a newer invite replaced it. Ask for a new one, or log in if you already have an account."
+    "inviteGone": "It has expired, was already used, or a newer invite replaced it. Ask for a new one, or log in if you already have an account.",
+    "acceptTermsBefore": "I accept the",
+    "termsLink": "terms of service",
+    "acceptTermsBetween": "and the",
+    "privacyLink": "privacy policy",
+    "acceptTermsAfter": ", and consent to the processing of my workout data as described there.",
+    "termsRequired": "Accept the terms to create your account."
   },
   "passwordReset": {
     "forgotTitle": "Reset your password",
@@ -786,5 +792,10 @@
     "title": "Log in again",
     "description": "Your login has ended. The session is kept on this device and is saved once you log in.",
     "anotherUser": "Logging in as someone else deletes the unsaved session data on this device."
+  },
+  "legalPage": {
+    "effective": "In effect from {{date}}",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service"
   }
 }

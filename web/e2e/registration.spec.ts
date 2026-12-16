@@ -17,6 +17,12 @@ test('an invited person registers from the email’s link and can log in again',
   await expect(emailInput).not.toBeEditable();
   await page.getByLabel('Name').fill('Ola');
   await page.getByLabel('Password').fill(e2ePassword);
+  // The terms open in a new tab, so the form keeps what was typed.
+  const termsTab = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'terms of service' }).click();
+  await expect((await termsTab).getByRole('heading', { name: 'Terms of service', level: 1 })).toBeVisible();
+  await (await termsTab).close();
+  await page.getByRole('checkbox', { name: /^I accept the terms of service/ }).check();
   await page.getByRole('button', { name: 'Create account' }).click();
 
   // Logged in straight away.

@@ -24,6 +24,8 @@ public partial class RegistrationTests(ApiFactory factory)
 {
     private const string NewPassword = "New-member-password";
 
+    private static readonly DateOnly TermsVersion = new(2026, 12, 16);
+
     [Fact]
     public async Task TheInviteFlow_RegistersAVerifiedUser_WhoCanLogIn()
     {
@@ -47,7 +49,7 @@ public partial class RegistrationTests(ApiFactory factory)
 
         // An English browser: the invite's language wins.
         using var registration = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(email, NewPassword, "  Ola  ", token, Language.English),
+            new RegisterRequest(email, NewPassword, "  Ola  ", token, Language.English, TermsVersion),
             TestContext.Current.CancellationToken);
 
         // Logged in straight away, on the same client.
@@ -58,7 +60,8 @@ public partial class RegistrationTests(ApiFactory factory)
         using var me = await browser.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
 
-        // Verified, in the invite's language, with the trimmed name and the starter exercises in that language.
+        // Verified, in the invite's language, with the trimmed name, the accepted terms and the starter exercises in
+        // that language.
         using (var scope = factory.Services.CreateScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -67,6 +70,8 @@ public partial class RegistrationTests(ApiFactory factory)
             Assert.True(user.EmailConfirmed);
             Assert.Equal(Language.Polish, user.Language);
             Assert.Equal("Ola", user.DisplayName);
+            Assert.Equal(TermsVersion, user.AcceptedTermsVersion);
+            Assert.Equal(user.CreatedAt, user.TermsAcceptedAt);
             Assert.True(await database.Exercises.AnyAsync(
                 exercise => exercise.UserId == user.Id && exercise.Name == "Wyciskanie sztangi na ławce płaskiej",
                 TestContext.Current.CancellationToken));

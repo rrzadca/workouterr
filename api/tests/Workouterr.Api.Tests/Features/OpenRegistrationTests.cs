@@ -46,6 +46,9 @@ public partial class OpenRegistrationTests(ApiFactory factory)
                 candidate => candidate.Email == email, TestContext.Current.CancellationToken);
             Assert.False(user.EmailConfirmed);
             Assert.Equal(Language.English, user.Language);
+            // An older client sends no terms version: the account is created without one.
+            Assert.Null(user.AcceptedTermsVersion);
+            Assert.Null(user.TermsAcceptedAt);
         }
 
         // Unverified: the same answer as a wrong password.
@@ -69,14 +72,16 @@ public partial class OpenRegistrationTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Register_InTheBrowsersLanguage_CreatesTheAccountAndSendsTheLinkInIt()
+    public async Task Register_InTheBrowsersLanguage_CreatesTheAccountWithTheAcceptedTerms_AndSendsTheLinkInIt()
     {
         const string email = "open-polish@example.com";
+        var termsVersion = new DateOnly(2026, 12, 16);
         await using var application = OpenRegistration();
         using var browser = ClientFrom(application, "203.0.113.11");
 
         using var registration = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(email, NewPassword, Language: Language.Polish), TestContext.Current.CancellationToken);
+            new RegisterRequest(email, NewPassword, Language: Language.Polish, AcceptedTermsVersion: termsVersion),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Accepted, registration.StatusCode);
         using (var scope = application.Services.CreateScope())
@@ -85,6 +90,8 @@ public partial class OpenRegistrationTests(ApiFactory factory)
             var user = await database.Users.SingleAsync(
                 candidate => candidate.Email == email, TestContext.Current.CancellationToken);
             Assert.Equal(Language.Polish, user.Language);
+            Assert.Equal(termsVersion, user.AcceptedTermsVersion);
+            Assert.Equal(user.CreatedAt, user.TermsAcceptedAt);
             Assert.True(await database.Exercises.AnyAsync(
                 exercise => exercise.UserId == user.Id && exercise.Name == "Wyciskanie sztangi na ławce płaskiej",
                 TestContext.Current.CancellationToken));
