@@ -311,6 +311,12 @@ Public product, free to use. Anyone can register.
 - Per-exercise progress over time (charts), from logged values, across all routines; one point per session:
   - WEIGHT + REPS: top set weight (its reps in the tooltip), with a toggle to total volume (Σ weight × reps)
   - REPS, TIME: best set
+  - Finished sessions only. A set counts when it was logged with at least 1 rep or 1 s: a failed attempt (0) is
+    never the best set, and a session without a set that counts has no point. The top set is the heaviest, the
+    most reps among sets equally heavy. An exercise twice in a session (e.g. an entry and an extra) gives one point
+  - Values as logged: per side, and the added weight of weighted bodyweight exercises (like the Strava description)
+  - Every exercise used in a session can be charted, archived ones too. On the iPad the tooltip is a tap: tapping a
+    bar shows its session's date and value under the chart (the latest until then)
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM

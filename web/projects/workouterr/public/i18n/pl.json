@@ -85,6 +85,8 @@
     "training": "Trening",
     "home": "Start",
     "history": "Historia",
+    "progress": "Postęp",
+    "charts": "Wykresy",
     "library": "Biblioteka",
     "exercises": "Ćwiczenia",
     "routines": "Rutyny",
@@ -436,6 +438,31 @@
       }
     },
     "deletedElsewhere": "Trening został usunięty na innym urządzeniu."
+  },
+  "progress": {
+    "title": "Postęp",
+    "exercise": "Ćwiczenie",
+    "archived": "{{name}} (zarchiwizowane)",
+    "loading": "Wczytywanie postępów…",
+    "loadFailed": "Nie udało się wczytać ćwiczeń.",
+    "chartLoadFailed": "Nie udało się wczytać postępów tego ćwiczenia.",
+    "tryAgain": "Spróbuj ponownie",
+    "noExercises": "Nie ma jeszcze czego pokazać. Postępy pojawią się tutaj, gdy zakończysz pierwszy trening.",
+    "noPoints": "Brak zapisanych serii tego ćwiczenia.",
+    "modes": {
+      "label": "Wykres",
+      "top": "Najcięższa seria",
+      "volume": "Objętość"
+    },
+    "subtitles": {
+      "top": "Najcięższa seria w każdym treningu",
+      "volume": "Objętość: Σ ciężar × powtórzenia",
+      "best": "Najlepsza seria w każdym treningu"
+    },
+    "acrossRoutines": "{{subtitle}} · ze wszystkich rutyn",
+    "chart": "{{exercise}}, jeden słupek na trening",
+    "latest": "Ostatnio ({{date}}):",
+    "chosen": "{{date}}:"
   },
   "settings": {
     "title": "Ustawienia",

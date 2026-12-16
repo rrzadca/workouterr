@@ -116,6 +116,26 @@
         class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase"
         [class]="hiddenWhenNarrow()"
       >
+        {{ t('nav.progress') }}
+      </span>
+      <a
+        routerLink="/progress"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="navLinkClasses()"
+        [radTooltip]="narrow() ? t('nav.charts') : ''"
+        radTooltipPosition="end"
+      >
+        <rad-icon name="chart-column" class="[--rad-icon-size:20px]" />
+        <span class="min-w-0 flex-1 truncate" [class]="narrow() ? 'landscape:sr-only' : ''">{{ t('nav.charts') }}</span>
+      </a>
+    </div>
+
+    <div class="flex flex-col gap-px">
+      <span
+        class="px-2.5 py-1 text-caption font-semibold tracking-caps text-text-faint uppercase"
+        [class]="hiddenWhenNarrow()"
+      >
         {{ t('nav.account') }}
       </span>
       <a

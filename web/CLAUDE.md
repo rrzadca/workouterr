@@ -22,7 +22,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
-  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `history`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
+  `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
@@ -242,6 +242,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   request already on its way may predate the change, so this asks again once it ends) and `ActivePlanService.reload()`
   (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
   session's target.
+- Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
+  marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
+  the top set and the volume (the radio group stand-in). `progress-format.ts` picks each bar's value and writes its
+  date (the session's own clock) and value with the session screen's `formatSet`. `ProgressChart` draws the bars
+  (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session shows under the
+  chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
+  so it opens on the newest. Online only.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every

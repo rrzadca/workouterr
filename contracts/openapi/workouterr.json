@@ -3483,6 +3483,70 @@
         }
       }
     },
+    "/api/progress/exercises/{exerciseId}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetExerciseProgress",
+        "parameters": [
+          {
+            "name": "exerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseProgressResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strava/exercise-types": {
       "get": {
         "tags": [
@@ -4137,6 +4201,29 @@
                 "$ref": "#/components/schemas/PreviousNumbersResponse"
               }
             ]
+          }
+        }
+      },
+      "ExerciseProgressResponse": {
+        "required": [
+          "exerciseId",
+          "metrics",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/TrackedMetrics"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPointResponse"
+            }
           }
         }
       },
@@ -4946,6 +5033,59 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ProgressPointResponse": {
+        "required": [
+          "sessionId",
+          "startedAt",
+          "timeZone",
+          "weight",
+          "reps",
+          "timeSeconds",
+          "volume"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "timeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "volume": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -6256,6 +6396,9 @@
     },
     {
       "name": "Plans"
+    },
+    {
+      "name": "Progress"
     },
     {
       "name": "Strava"

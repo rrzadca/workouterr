@@ -1,0 +1,28 @@
+<ul class="flex h-48 flex-row-reverse gap-1.5 overflow-x-auto" [attr.aria-label]="label()">
+  @for (item of newestFirst(); track item.bar.sessionId) {
+    @let chosen = item.bar.sessionId === chosenId();
+    <li class="flex h-full min-w-11 flex-1">
+      <button
+        type="button"
+        class="flex h-full w-full cursor-pointer flex-col items-center gap-1.5 rounded-sm focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+        [attr.aria-pressed]="chosen"
+        (click)="choose.emit(item.bar.sessionId)"
+      >
+        <span class="flex w-full flex-1 items-end" aria-hidden="true">
+          <span
+            class="min-h-0.75 w-full rounded-xs [transition:height_var(--dur-slow)_var(--ease-out)]"
+            [class]="chosen ? 'bg-highlight' : 'bg-accent opacity-80'"
+            [style.height.%]="item.height"
+          ></span>
+        </span>
+        <span
+          class="font-mono text-caption leading-none font-medium whitespace-nowrap"
+          [class]="chosen ? 'text-text-strong' : 'text-text-faint'"
+        >
+          {{ item.bar.label }}
+        </span>
+        <span class="sr-only">{{ item.bar.valueText }}</span>
+      </button>
+    </li>
+  }
+</ul>

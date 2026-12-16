@@ -6,6 +6,7 @@ using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Progress;
 using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
@@ -112,6 +113,7 @@ application.MapSessionEndpoints();
 application.MapSessionStartEndpoint();
 application.MapSessionPreloadEndpoint();
 application.MapSessionHistoryEndpoint();
+application.MapProgressEndpoints();
 application.MapStravaEndpoints();
 application.MapClientErrorEndpoints();
 

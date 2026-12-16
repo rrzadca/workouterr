@@ -176,6 +176,33 @@ export const ExercisePrefillResponse = zod.object({
 export type ExercisePrefillResponse = zod.input<typeof ExercisePrefillResponse>;
 export type ExercisePrefillResponseOutput = zod.output<typeof ExercisePrefillResponse>;
 
+export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
+
+export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
+export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
+
+export const ProgressPointResponse = zod.object({
+  sessionId: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+  volume: zod.number().nullable(),
+});
+
+export type ProgressPointResponse = zod.input<typeof ProgressPointResponse>;
+export type ProgressPointResponseOutput = zod.output<typeof ProgressPointResponse>;
+
+export const ExerciseProgressResponse = zod.object({
+  exerciseId: zod.uuid(),
+  metrics: TrackedMetrics,
+  points: zod.array(ProgressPointResponse),
+});
+
+export type ExerciseProgressResponse = zod.input<typeof ExerciseProgressResponse>;
+export type ExerciseProgressResponseOutput = zod.output<typeof ExerciseProgressResponse>;
+
 export const ExerciseReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -183,11 +210,6 @@ export const ExerciseReference = zod.object({
 
 export type ExerciseReference = zod.input<typeof ExerciseReference>;
 export type ExerciseReferenceOutput = zod.output<typeof ExerciseReference>;
-
-export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
-
-export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
-export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
 
 export const MuscleGroup = zod.enum(['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'CORE', 'LEGS']);
 
@@ -1414,6 +1436,19 @@ export const ListSessionsHeader = zod.object({
 
 export const ListSessionsResponseItem = SessionSummaryResponse;
 export const ListSessionsResponse = zod.array(ListSessionsResponseItem);
+
+export const GetExerciseProgressParams = zod.object({
+  exerciseId: zod.uuid(),
+});
+
+export const GetExerciseProgressHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetExerciseProgressResponse = ExerciseProgressResponse;
 
 export const ListStravaExerciseTypesHeader = zod.object({
   'X-Client-Version': zod
