@@ -1,0 +1,643 @@
+{
+  "description": "Personal records: computed from the logged sets of the finished sessions where the exercise was done, across all routines, each time, so an edited or deleted session changes them (project-scope.md, Progress → Personal records). input.sessions holds each session's sets of the exercise (when the exercise is in a session more than once, the sets of both). A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME), as for the charts. expected.best: WEIGHT_REPS the heaviest set (the most reps among sets equally heavy), REPS the most reps in a set, TIME the longest set; null when no set counts. expected.repMaxes, WEIGHT_REPS only: for each rep count logged, fewest reps first, the heaviest set with exactly that many reps (no estimated 1RM, and a heavier set with fewer reps fills no row). Each record names the session that first set it (the earliest start among equal sets). Values are as logged: per side, and the added weight of a weighted bodyweight exercise. C# only (records are online, from the API). Weights in kg, times in whole seconds. Session IDs end in 61…63.",
+  "cases": [
+    {
+      "description": "Never done: no records",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": []
+      },
+      "expected": {
+        "best": null,
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Weight and reps: the heaviest set, and the best weight for each rep count logged",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 65,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 70,
+                "reps": 5
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 67.5,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 72.5,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000062",
+          "startedAt": "2026-11-05T17:00:00Z",
+          "weight": 72.5,
+          "reps": 5
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 72.5,
+            "reps": 5
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 67.5,
+            "reps": 8
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 60,
+            "reps": 10
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 50,
+            "reps": 12
+          }
+        ]
+      }
+    },
+    {
+      "description": "Sets equally heavy: the heaviest weight is the one with the most reps",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 6
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 77.5,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000062",
+          "startedAt": "2026-11-05T17:00:00Z",
+          "weight": 80,
+          "reps": 8
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 80,
+            "reps": 5
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 80,
+            "reps": 6
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 80,
+            "reps": 8
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 77.5,
+            "reps": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "A record matched later keeps the session that first set it, whatever the order given",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000063",
+            "startedAt": "2026-11-09T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 70,
+                "reps": 8
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 70,
+                "reps": 8
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 80,
+          "reps": 5
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 80,
+            "reps": 5
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "weight": 70,
+            "reps": 8
+          }
+        ]
+      }
+    },
+    {
+      "description": "The rep-max table holds only the rep counts logged, each with the best weight of its own sets",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 3
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 100,
+          "reps": 3
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 100,
+            "reps": 3
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 60,
+            "reps": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "Decimal weights stay exact",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 82.25,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 82.5,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 82.75,
+                "reps": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 82.75,
+          "reps": 3
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 82.75,
+            "reps": 3
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 82.5,
+            "reps": 5
+          }
+        ]
+      }
+    },
+    {
+      "description": "A set not logged is ignored, however heavy",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": false,
+                "weight": 100,
+                "reps": 10
+              },
+              {
+                "logged": false,
+                "weight": 100,
+                "reps": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 60,
+          "reps": 10
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 60,
+            "reps": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "A failed attempt (0 reps) is no record and has no rep-max row",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 60,
+          "reps": 10
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 60,
+            "reps": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "Failed attempts only: no records",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": null,
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "No added weight (a weighted bodyweight exercise done at 0 kg): records of 0 kg",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 0,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 0,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 0,
+          "reps": 10
+        },
+        "repMaxes": [
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 0,
+            "reps": 8
+          },
+          {
+            "sessionId": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "weight": 0,
+            "reps": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "Reps: the most reps in one set, from the session that first did it; no rep-max table",
+      "input": {
+        "metrics": "REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "reps": 9
+              },
+              {
+                "logged": false,
+                "reps": 15
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "reps": 10
+        },
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Reps: failed attempts only (0 reps): no record",
+      "input": {
+        "metrics": "REPS",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "reps": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": null,
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Time: the longest set; sets not logged ignored",
+      "input": {
+        "metrics": "TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 45
+              },
+              {
+                "logged": true,
+                "timeSeconds": 60
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 50
+              },
+              {
+                "logged": false,
+                "timeSeconds": 90
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "timeSeconds": 60
+        },
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Time: a 0 s set is no record",
+      "input": {
+        "metrics": "TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": null,
+        "repMaxes": []
+      }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type { ExerciseProgressResponse, ExerciseResponse } from '@workouterr/api-client';
+import type { ExerciseProgressResponse, ExerciseResponse, PersonalRecordResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
 import { Progress } from './progress';
@@ -73,6 +73,17 @@ const plankProgress: ExerciseProgressResponse = {
       volume: null,
     },
   ],
+  records: {
+    best: {
+      sessionId: '5e5e5e5e-0000-4000-8000-000000000002',
+      startedAt: '2026-11-09T17:00:00Z',
+      timeZone: 'Europe/Warsaw',
+      weight: null,
+      reps: null,
+      timeSeconds: 75,
+    },
+    repMaxes: [],
+  },
 };
 const squatProgress: ExerciseProgressResponse = {
   exerciseId: squat.id,
@@ -81,7 +92,26 @@ const squatProgress: ExerciseProgressResponse = {
     { ...plankProgress.points[0], timeSeconds: null, weight: 70, reps: 5, volume: 1470 },
     { ...plankProgress.points[1], timeSeconds: null, weight: 72.5, reps: 3, volume: 652.5 },
   ],
+  records: {
+    best: { ...plankProgress.records.best!, timeSeconds: null, weight: 72.5, reps: 3 },
+    repMaxes: [
+      { ...plankProgress.records.best!, timeSeconds: null, weight: 72.5, reps: 3 },
+      {
+        ...plankProgress.records.best!,
+        sessionId: plankProgress.points[0].sessionId,
+        startedAt: plankProgress.points[0].startedAt,
+        timeSeconds: null,
+        weight: 70,
+        reps: 5,
+      },
+    ],
+  },
 };
+// The best record of each exercise done: the squat's and the plank's.
+const personalRecords: PersonalRecordResponse[] = [
+  { exerciseId: squat.id, record: squatProgress.records.best! },
+  { exerciseId: plank.id, record: plankProgress.records.best! },
+];
 
 describe('Progress', () => {
   let httpTesting: HttpTestingController;
@@ -104,10 +134,16 @@ describe('Progress', () => {
     httpTesting.verify();
   });
 
-  // The page with the exercises loaded; the first exercise's chart is asked for but not answered.
-  async function render(active: ExerciseResponse[], archived: ExerciseResponse[]) {
+  // The page with the exercises and the personal records loaded (none unless given); the first exercise's chart is
+  // asked for but not answered.
+  async function render(
+    active: ExerciseResponse[],
+    archived: ExerciseResponse[],
+    records: PersonalRecordResponse[] = [],
+  ) {
     const fixture = TestBed.createComponent(Progress);
     fixture.detectChanges();
+    httpTesting.expectOne('/api/progress/records').flush(records);
     httpTesting
       .expectOne((request) => request.url === '/api/exercises' && request.params.get('archived') === 'false')
       .flush(active);
@@ -143,7 +179,21 @@ describe('Progress', () => {
       return element.querySelector('[aria-live]')?.textContent?.replace(/\s+/g, ' ').trim();
     }
 
-    return { element, loader, tick, settle, bars, shown };
+    // The records cards' text, by card title.
+    function card(title: string) {
+      const heading = [...element.querySelectorAll('rad-card h2')].find(
+        (candidate) => candidate.textContent?.trim() === title,
+      );
+      return heading?.closest('rad-card') ?? null;
+    }
+
+    function rows(container: Element | null, selector: string) {
+      return [...(container?.querySelectorAll(selector) ?? [])].map((row) =>
+        row.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    }
+
+    return { element, loader, tick, settle, bars, shown, card, rows };
   }
 
   it('offers the exercises done, archived ones too, by name, and charts the first', async () => {
@@ -226,5 +276,84 @@ describe('Progress', () => {
     await settle();
 
     expect(element.textContent).toContain('No logged sets of this exercise yet.');
+  });
+
+  it('shows a weight exercise’s heaviest set and its rep-max table', async () => {
+    const { settle, card, rows } = await render([squat], []);
+    httpTesting.expectOne(`/api/progress/exercises/${squat.id}`).flush(squatProgress);
+    await settle();
+
+    const records = card('Exercise records');
+    expect(records?.textContent?.replace(/\s+/g, ' ')).toContain('Heaviest weight 72.5 kg × 3 Nov 9, 2026');
+    expect(rows(records, 'thead th')).toEqual(['Reps', 'Best weight', 'Date']);
+    expect(rows(records, 'tbody tr')).toEqual(['3 72.5 kg Nov 9, 2026', '5 70 kg Nov 2, 2026']);
+  });
+
+  it('shows a time exercise’s longest set, with no rep-max table', async () => {
+    const { settle, card } = await render([plank], []);
+    httpTesting.expectOne(`/api/progress/exercises/${plank.id}`).flush(plankProgress);
+    await settle();
+
+    const records = card('Exercise records');
+    expect(records?.textContent?.replace(/\s+/g, ' ')).toContain('Longest set 1:15 Nov 9, 2026');
+    expect(records?.querySelector('table')).toBeNull();
+  });
+
+  it('lists every exercise’s best record by name, archived ones too', async () => {
+    const { settle, card, rows } = await render(
+      [squat, plank],
+      [oldPullUp],
+      [
+        ...personalRecords,
+        { exerciseId: oldPullUp.id, record: { ...plankProgress.records.best!, timeSeconds: null, reps: 12 } },
+      ],
+    );
+    httpTesting.expectOne(`/api/progress/exercises/${plank.id}`).flush(plankProgress);
+    await settle();
+
+    expect(rows(card('Personal records'), 'li')).toEqual([
+      'Plank 1:15 Nov 9, 2026',
+      'Pull-up (archived) 12 reps Nov 9, 2026',
+      'Squat 72.5 kg × 3 Nov 9, 2026',
+    ]);
+  });
+
+  it('says when there are no personal records yet', async () => {
+    const { element, settle, card } = await render([squat], []);
+    httpTesting
+      .expectOne(`/api/progress/exercises/${squat.id}`)
+      .flush({ ...squatProgress, points: [], records: { best: null, repMaxes: [] } });
+    await settle();
+
+    expect(card('Exercise records')).toBeNull();
+    expect(element.textContent).toContain('No records yet.');
+  });
+
+  it('offers to load the personal records again when they fail', async () => {
+    const fixture = TestBed.createComponent(Progress);
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/progress/records').flush(null, { status: 500, statusText: 'Server Error' });
+    httpTesting.expectOne((request) => request.params.get('archived') === 'false').flush([squat]);
+    httpTesting.expectOne((request) => request.params.get('archived') === 'true').flush([]);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    httpTesting.expectOne(`/api/progress/exercises/${squat.id}`).flush(squatProgress);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain("Couldn't load your personal records.");
+    [...element.querySelectorAll<HTMLElement>('rad-button')]
+      .find((button) => button.textContent?.includes('Try again'))
+      ?.click();
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/progress/records').flush(personalRecords);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Personal records');
+    expect(element.textContent).not.toContain("Couldn't load your personal records.");
   });
 });

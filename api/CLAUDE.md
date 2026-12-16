@@ -15,9 +15,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). `Plans/`:
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
-  sessions' logged sets of one exercise → one point per session, oldest first). The TypeScript `domain` library repeats
-  the rules the browser needs offline, so a rule changes in both; rotation and charts are C# only (the browser gets
-  their answers from the API).
+  sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first). `Records/`:
+  `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
+  first set it). The TypeScript `domain` library repeats
+  the rules the browser needs offline, so a rule changes in both; rotation, charts and records are C# only (the
+  browser gets their answers from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.
@@ -178,10 +180,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
   values, targets, marks, notes and the start and finish times change.
 - Progress (`Features/Progress/`): `GET /api/progress/exercises/{exerciseId}` (`GetExerciseProgress`) answers the
-  exercise's tracked metrics and its chart points (`ChartRules.Points` over the finished sessions' logged sets of it,
-  every routine, swaps and extras included), each with its session's ID, start and time zone; worked out on every call,
-  so a history edit shows at once. Archived exercises too; another user's is 404. The personal records join it with
-  plan task 52.
+  exercise's tracked metrics, its chart points (`ChartRules.Points` over the finished sessions' logged sets of it,
+  every routine, swaps and extras included) and its records (`RecordRules.Records` over the same sets), each point
+  and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
+  the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
+  call, so a history edit shows at once. Archived exercises too; another user's exercise is 404.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
   with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain

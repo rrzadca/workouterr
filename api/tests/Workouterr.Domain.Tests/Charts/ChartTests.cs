@@ -1,10 +1,11 @@
 using Workouterr.Domain.Charts;
 using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Sessions;
 using Workouterr.Domain.Tests.DomainCases;
 
 namespace Workouterr.Domain.Tests.Charts;
 
-public record ChartInput(TrackedMetrics Metrics, IReadOnlyList<ChartSession> Sessions);
+public record ChartInput(TrackedMetrics Metrics, IReadOnlyList<SessionSets> Sessions);
 
 public class ChartTests
 {

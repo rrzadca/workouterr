@@ -32,7 +32,7 @@ function point(startedAt: string, values: Partial<ProgressPointResponse>): Progr
 }
 
 function progressOf(metrics: TrackedMetrics, points: ProgressPointResponse[]): ExerciseProgressResponse {
-  return { exerciseId: '0c1d2e3f-0000-4000-8000-000000000001', metrics, points };
+  return { exerciseId: '0c1d2e3f-0000-4000-8000-000000000001', metrics, points, records: { best: null, repMaxes: [] } };
 }
 
 describe('chartView', () => {

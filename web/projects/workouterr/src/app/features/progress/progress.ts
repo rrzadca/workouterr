@@ -5,18 +5,27 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadFormInputSelect } from '@rrzadca/radinf-ui/form-inputs/form-input-select';
+import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { GetExerciseProgressResponse, ListExercisesResponse } from '@workouterr/api-client';
+import {
+  GetExerciseProgressResponse,
+  ListExercisesResponse,
+  ListPersonalRecordsResponse,
+  type ExerciseResponse,
+} from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { valueFormatOf } from '../session/session-format';
 import { ProgressChart } from './progress-chart';
 import { chartBars, chartView, type ChartMode } from './progress-format';
+import { exerciseRecords, personalRecordRows } from './records-format';
 
 // Per-exercise progress (project scope, Progress; docs/design/screens/ProgressScreen.jsx): the chosen exercise's
-// chart over every finished session, across all routines, from `GET /api/progress/exercises/{id}`. The picker offers
-// the exercises used in a session, archived ones too, by name. Tapping a bar shows its session under the chart, the
-// latest until then. Online only. The records cards come with plan task 52.
+// chart over every finished session, across all routines, and its records, from `GET /api/progress/exercises/{id}`;
+// beside them every exercise's best record, from `GET /api/progress/records`. The picker offers the exercises used in
+// a session, archived ones too, by name. Tapping a bar shows its session under the chart, the latest until then.
+// Records are worked out by the API on each request, so the page shows a history edit once it opens again. Online
+// only.
 @Component({
   imports: [
     ProgressChart,
@@ -26,6 +35,7 @@ import { chartBars, chartView, type ChartMode } from './progress-format';
     RadFormInputRadio,
     RadFormInputRadioGroup,
     RadFormInputSelect,
+    RadIcon,
     RadSpinner,
     SidebarToggle,
     TranslocoDirective,
@@ -74,13 +84,12 @@ export class Progress {
     { parse: GetExerciseProgressResponse.parse },
   );
 
+  protected readonly personalRecords = httpResource(() => '/api/progress/records', {
+    parse: ListPersonalRecordsResponse.parse,
+  });
+
   protected readonly exerciseOptions = computed(() =>
-    (this.exercises() ?? []).map((exercise) => ({
-      value: exercise.id,
-      label: exercise.isArchived
-        ? this.transloco.translate('progress.archived', { name: exercise.name })
-        : exercise.name,
-    })),
+    (this.exercises() ?? []).map((exercise) => ({ value: exercise.id, label: this.nameOf(exercise) })),
   );
   protected readonly loaded = computed(() => this.exercises() !== null);
   protected readonly failed = computed(() => !!(this.activeExercises.error() || this.archivedExercises.error()));
@@ -91,7 +100,7 @@ export class Progress {
       return null;
     }
     const view = chartView(exercise.metrics, this.mode());
-    const format = valueFormatOf(exercise, this.languages.language(), this.transloco);
+    const format = this.formatOf(exercise);
     const bars = chartBars(this.progress.value(), view, format);
     const chosen = bars.find((bar) => bar.sessionId === this.chosenSessionId()) ?? bars.at(-1) ?? null;
     return {
@@ -100,7 +109,21 @@ export class Progress {
       chosen,
       isLatest: chosen === bars.at(-1),
       view,
+      records: exerciseRecords(this.progress.value().records, format),
     };
+  });
+  // Every exercise's best record, by name; null until both the records and the exercises have loaded.
+  protected readonly personalRecordRows = computed(() => {
+    const exercises = this.exercises();
+    if (!exercises || !this.personalRecords.hasValue()) {
+      return null;
+    }
+    return personalRecordRows(
+      this.personalRecords.value(),
+      exercises,
+      (exercise) => this.formatOf(exercise),
+      this.languages.language(),
+    ).map((row) => ({ ...row, name: this.nameOf(row.exercise) }));
   });
 
   protected pickExercise(id: string | null) {
@@ -128,5 +151,14 @@ export class Progress {
         resource.reload();
       }
     }
+  }
+
+  private formatOf(exercise: ExerciseResponse) {
+    return valueFormatOf(exercise, this.languages.language(), this.transloco);
+  }
+
+  // An exercise's name as the page writes it, `(archived)` after an archived one's.
+  private nameOf(exercise: ExerciseResponse) {
+    return exercise.isArchived ? this.transloco.translate('progress.archived', { name: exercise.name }) : exercise.name;
   }
 }

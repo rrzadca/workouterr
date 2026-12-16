@@ -322,6 +322,13 @@ Public product, free to use. Anyone can register.
     for 5, best for 8). No estimated 1RM
   - REPS: most reps in one set. TIME: longest set
   - Per-side exercises compare the per-side value; weighted exercises compare the added weight only
+  - Finished sessions only, and a set counts as on the charts (at least 1 rep or 1 s). Heaviest weight: the
+    heaviest set, the most reps among sets equally heavy (`80 kg × 8`). Rep-max table: only the rep counts logged,
+    each with the heaviest set of exactly that many reps, fewest reps first (a heavier set with fewer reps fills no
+    row)
+  - Each record shows the date of the session that first set it: a later equal set doesn't move it
+  - The progress page shows the chosen exercise's records beside its chart, and a "Personal records" list with every
+    exercise's best record (heaviest weight, most reps or longest set), archived ones too, by name
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
 
