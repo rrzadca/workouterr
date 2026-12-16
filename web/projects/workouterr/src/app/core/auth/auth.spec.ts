@@ -68,6 +68,47 @@ describe('Auth', () => {
     expect(await navigateAnsweringMe('/login', (me) => me.error(new ProgressEvent('error')))).toBe('/unreachable');
   });
 
+  it('goes in as the user this device remembers when the API is out of reach, and stays them for the load', async () => {
+    await navigateAnsweringMe('/', (me) => me.flush(user));
+    // A new page load, without a connection.
+    const auth = TestBed.inject(AuthService);
+    auth.forgetCurrentUser();
+
+    expect(await navigateAnsweringMe('/login', (me) => me.error(new ProgressEvent('error')))).toBe('/');
+    expect(auth.currentUser()).toEqual(user);
+    await router.navigateByUrl('/login');
+    httpTesting.expectNone('/api/auth/me');
+  });
+
+  it('goes in as the remembered user also while the API is down', async () => {
+    await navigateAnsweringMe('/', (me) => me.flush(user));
+    TestBed.inject(AuthService).forgetCurrentUser();
+
+    expect(
+      await navigateAnsweringMe('/login', (me) => me.flush(null, { status: 502, statusText: 'Bad Gateway' })),
+    ).toBe('/');
+  });
+
+  it('shows the unreachable page on a server error, even with a remembered user', async () => {
+    await navigateAnsweringMe('/', (me) => me.flush(user));
+    TestBed.inject(AuthService).forgetCurrentUser();
+
+    expect(
+      await navigateAnsweringMe('/login', (me) => me.flush(null, { status: 500, statusText: 'Internal Server Error' })),
+    ).toBe('/unreachable');
+  });
+
+  it('forgets the remembered user when the API says nobody is logged in', async () => {
+    await navigateAnsweringMe('/', (me) => me.flush(user));
+    TestBed.inject(AuthService).forgetCurrentUser();
+    expect(
+      await navigateAnsweringMe('/login', (me) => me.flush(null, { status: 401, statusText: 'Unauthorized' })),
+    ).toBe('/login');
+    TestBed.inject(AuthService).forgetCurrentUser();
+
+    expect(await navigateAnsweringMe('/', (me) => me.error(new ProgressEvent('error')))).toBe('/unreachable');
+  });
+
   it('asks the API again after a failure, and goes in once it answers', async () => {
     await navigateAnsweringMe('/', (me) => me.error(new ProgressEvent('error')));
 
@@ -138,6 +179,7 @@ describe('Auth', () => {
     await logout;
 
     expect(router.url).toBe('/login');
+    expect(await TestBed.inject(OfflineStore).readRememberedUser()).toBeNull();
   });
 
   describe('with session data on the device', () => {

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import type {
+  CurrentUserResponseOutput,
   ExercisePrefillResponse,
   SessionPreloadResponse,
   SessionResponse,
@@ -35,6 +36,10 @@ export interface StoredFinishedSession {
   readonly sent: boolean;
 }
 
+// The user the API last said is logged in on this device, so a load without a connection (a reload offline) still
+// knows whose data to show. Kept until logout, a 401 with nothing unsent, or another user's login.
+export type RememberedUser = CurrentUserResponseOutput;
+
 const databaseName = 'workouterr';
 // The one key of the stores that hold a single record.
 const currentKey = 'current';
@@ -43,6 +48,7 @@ interface OfflineSchema extends DBSchema {
   preload: { key: string; value: StoredPreload };
   liveSession: { key: string; value: StoredLiveSession };
   finishedSessions: { key: string; value: StoredFinishedSession };
+  currentUser: { key: string; value: RememberedUser };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -85,6 +91,16 @@ export class OfflineStore {
     await (await this.open()).delete('finishedSessions', sessionId);
   }
 
+  async readRememberedUser() {
+    return (await (await this.open()).get('currentUser', currentKey)) ?? null;
+  }
+
+  // Remembers the user, or (null) that nobody is logged in.
+  async rememberUser(user: RememberedUser | null) {
+    const database = await this.open();
+    await (user ? database.put('currentUser', user, currentKey) : database.delete('currentUser', currentKey));
+  }
+
   // Whether the user has something the API hasn't stored: a change to the session in progress, or a finished session.
   async hasUnsent(userId: string) {
     const live = await this.readLiveSession(userId);
@@ -113,13 +129,26 @@ export class OfflineStore {
     await transaction.done;
   }
 
-  // Opened once, on first use. Version 1: a new store is a new version, created in `upgrade`.
+  // Opened once, on first use. A new store is a new version, created in `upgrade` from the version the device has
+  // (0 when it has no database yet), so a device on any older version gets every store it lacks.
+  // Version 1: the session data. Version 2: the remembered user.
   private open() {
-    this.database ??= openDB<OfflineSchema>(databaseName, 1, {
-      upgrade(database) {
-        database.createObjectStore('preload');
-        database.createObjectStore('liveSession');
-        database.createObjectStore('finishedSessions');
+    this.database ??= openDB<OfflineSchema>(databaseName, 2, {
+      upgrade(database, oldVersion) {
+        if (oldVersion < 1) {
+          database.createObjectStore('preload');
+          database.createObjectStore('liveSession');
+          database.createObjectStore('finishedSessions');
+        }
+        if (oldVersion < 2) {
+          database.createObjectStore('currentUser');
+        }
+      },
+      // A newer build (another tab, after a deploy) needs a newer version: this connection closes so its upgrade isn't
+      // blocked. This build can't open that version, so its next calls fail; the newer build has the data.
+      blocking: () => {
+        void this.database?.then((database) => database.close());
+        this.database = null;
       },
     });
     return this.database;

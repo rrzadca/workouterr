@@ -4,7 +4,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 
-// Where the guards send the app when the API can't be reached. Offline use comes with the service worker.
+// Where the guards send the app when the API can't be reached and this device remembers no logged-in user (with one,
+// the app opens offline as that user: `AuthService`).
 @Component({
   imports: [RadButton, RadIcon, TranslocoDirective],
   selector: 'app-unreachable',

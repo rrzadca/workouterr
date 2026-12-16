@@ -23,7 +23,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
+  `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
@@ -36,7 +36,20 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Every `/api` request carries the build version (`package.json` `version`) in the client version header
   (`src/app/core/api/client-version.ts`); the header name is checked against the contract's operation header
   schemas. A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
-  "new version" dialog whose only action is a reload.
+  "new version" dialog (`NewVersionDialog`, reason `required`) whose only action is a reload.
+- Service worker (`@angular/service-worker`, production builds only: `ng serve` and the end-to-end tests run without
+  it): `projects/workouterr/ngsw-config.json` prefetches the app shell (index.html, scripts, styles, translations,
+  logos, the `.woff2` fonts) when the worker installs, so a reload without a connection still opens the app;
+  navigations under `/api/` never get index.html. `/api` requests pass through uncached (offline the worker answers
+  504, which `isUnreachable` counts). Caddy serves `ngsw.json` and `ngsw-worker.js` with `no-cache`, so a deploy is
+  found on the next load. `AppUpdate` (`core/app-update/`, created by an app initializer) turns `updateReady` true when
+  the worker has downloaded a new build; the start page offers it (`NewVersionDialog`, reason `offered`, with
+  "Later") once per load when no session is in progress or being started. `AppUpdate.reload()` (both dialogs' button)
+  first has the worker download the newest build (`checkForUpdate`), as a plain reload reopens the cached one. A
+  worker that can no longer serve its build (`unrecoverable`) marks it outdated, the 426 prompt. Specs provide
+  `FakeSwUpdate` (`provideFakeSwUpdate`) to send the worker's news, or the real one switched off
+  (`provideServiceWorker('ngsw-worker.js', { enabled: false })`) where it doesn't matter; `reloadPage` (a token) stands
+  in for `location.reload`.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
   it answers) and logs in and out, and registers (the API logs the new user in); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
@@ -44,8 +57,11 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   unsent session data (`OfflineStore.hasUnsent`): then the page and `currentUser` stay, `loginExpired()` turns true and
   `Shell` opens `SignInAgainDialog` (`features/login/`; no way to close it but logging in) over it. It is the
   shell's, not `App`'s, so its form code stays out of the first download (a dynamic `import()` in `App` made the e2e
-  dev server fail to load modules). Every login, registration and `/api/auth/me` answer first deletes the other users'
-  stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` and `SessionPreload` forget the previous user's from
+  dev server fail to load modules). The user the API last answered with is remembered in IndexedDB
+  (`OfflineStore.rememberUser`; forgotten on logout and on a 401 that shows the login page): when `/api/auth/me` can't
+  reach the API (`isUnreachable`), that user stands in for the answer for the load, so a reload offline opens their
+  stored session; without one (or on a server error) the guards show `/unreachable`. Every login, registration and
+  `/api/auth/me` answer first deletes the other users' stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` and `SessionPreload` forget the previous user's from
   memory when `currentUser`'s ID changes. Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
@@ -215,8 +231,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
   `ThemeService`.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
-  through `idb` (database `workouterr`, version 1: stores `preload`, `liveSession`, `finishedSessions`; a new store is
-  a new version, created in `upgrade`), every record with its user's ID, and never reads another user's.
+  through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
+  version 2 `currentUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
+  older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
+  closes when a newer build needs to upgrade (`blocking`), so a tab left on an old build can't hold the upgrade up.
   `Connectivity.online()` is `navigator.onLine` and its events, set to false by a request that couldn't reach the API
   (`isUnreachable` in `core/api/request-error.ts`: status 0, 502, 503, 504) and back to true by one that got an
   answer; the offline badge (start page, session header) shows it. `SessionPreload` (root) holds the preload
@@ -248,7 +266,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal; the
   IndexedDB ones use the real `AuthService` with `loginEndedInterceptor`. The rotation
   is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
-  (`PreloadAllModules`), so pages open after the connection drops; a reload offline needs the service worker (task 48).
+  (`PreloadAllModules`), so pages open after the connection drops; a reload offline is the service worker's (above).
   Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on
   real timers, so specs that touch it wait for requests in a short polling loop instead of fake timers.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the

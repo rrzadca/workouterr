@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -8,6 +8,7 @@ import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import type { RoutineResponse } from '@workouterr/api-client';
+import { AppUpdate } from '../../core/app-update/app-update';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
@@ -23,6 +24,11 @@ import {
   type SessionInProgressDialogData,
 } from './session-in-progress-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import {
+  NewVersionDialog,
+  type NewVersionDialogData,
+  newVersionDescriptionId,
+} from '../../layout/new-version-dialog/new-version-dialog';
 
 // The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to; else
 // the active plan's suggestion (the next routine in its rotation), or a hint to set a plan; and every routine to start
@@ -31,6 +37,8 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 // there), or discard it and start. A session that looks forgotten opens its own page, which offers to finish it.
 // Routines and the plan come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
 // page shows the copy kept on this device, says so, and still starts any routine.
+// A new build of the app, once the service worker has downloaded it, is offered here: the one page that knows no
+// session is in progress (project scope, Non-functional requirements → old clients: never during a session).
 @Component({
   imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective],
   selector: 'app-home',
@@ -43,6 +51,7 @@ export class Home {
   private readonly liveSession = inject(LiveSession);
   private readonly dialog = inject(RadDialog);
   private readonly preload = inject(SessionPreload);
+  private readonly appUpdate = inject(AppUpdate);
   protected readonly connectivity = inject(Connectivity);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
@@ -104,6 +113,14 @@ export class Home {
     // The rotation and the prefill move with every finished session, so the page asks again each time it opens.
     void this.loadPreload();
     void this.loadSession();
+    // Once per page load, when a new build is ready and no session is in progress or being started. `untracked`:
+    // opening the dialog renders its content, whose signal reads must not become this effect's dependencies.
+    effect(() => {
+      const idle = this.sessionLoad() === 'loaded' && !this.liveSession.session() && !this.starting();
+      if (idle && this.appUpdate.updateReady()) {
+        untracked(() => this.offerNewVersion());
+      }
+    });
   }
 
   protected retry() {
@@ -178,6 +195,16 @@ export class Home {
       ariaDescribedby: sessionInProgressDescriptionId,
     });
     return firstValueFrom(dialogRef.closed);
+  }
+
+  private offerNewVersion() {
+    if (this.appUpdate.takeOffer()) {
+      this.dialog.open<unknown, NewVersionDialogData>(NewVersionDialog, {
+        data: { reason: 'offered' },
+        size: 'sm',
+        ariaDescribedby: newVersionDescriptionId,
+      });
+    }
   }
 
   private async loadPreload() {

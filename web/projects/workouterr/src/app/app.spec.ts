@@ -1,6 +1,7 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
@@ -9,7 +10,7 @@ import english from '../../public/i18n/en.json';
 import { ClientVersionService } from './core/api/client-version';
 import { App } from './app';
 import { appIcons } from './shared/icons';
-import { reloadPage } from './layout/new-version-dialog/new-version-dialog';
+import { reloadPage } from './core/app-update/app-update';
 
 describe('App', () => {
   let reloadPageSpy: ReturnType<typeof vi.fn<() => void>>;
@@ -25,7 +26,12 @@ describe('App', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [provideRouter([]), provideRadIcons(appIcons), { provide: reloadPage, useValue: reloadPageSpy }],
+      providers: [
+        provideRouter([]),
+        provideRadIcons(appIcons),
+        provideServiceWorker('ngsw-worker.js', { enabled: false }),
+        { provide: reloadPage, useValue: reloadPageSpy },
+      ],
     });
   });
 
@@ -55,6 +61,7 @@ describe('App', () => {
     expect(await dialog.getRole()).toBe('alertdialog');
     expect(await dialog.getTitleText()).toBe('New version available');
     expect(await dialog.getText()).toContain('Workouterr has been updated.');
+    expect(await dialog.getAllHarnesses(RadButtonHarness)).toHaveLength(1);
     const reload = await dialog.getHarness(RadButtonHarness.with({ text: 'Reload' }));
     expect(await reload.getIcon()).toBe('refresh-cw');
   });

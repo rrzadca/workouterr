@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { SessionPreloadResponse, SessionResponse } from '@workouterr/api-client';
+import { openDB } from 'idb';
 import { OfflineStore } from './offline-store';
 
 const me = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
@@ -120,5 +121,42 @@ describe('OfflineStore', () => {
     expect(await store.readLiveSession(someoneElse)).toBeNull();
     expect(await store.readFinishedSessions(someoneElse)).toEqual([]);
     expect(await store.readFinishedSessions(me)).toHaveLength(1);
+  });
+
+  it('remembers the logged-in user until told nobody is', async () => {
+    expect(await store.readRememberedUser()).toBeNull();
+
+    await store.rememberUser({ id: me, email: 'me@example.com' });
+    expect(await store.readRememberedUser()).toEqual({ id: me, email: 'me@example.com' });
+
+    await store.rememberUser(null);
+    expect(await store.readRememberedUser()).toBeNull();
+  });
+
+  it("upgrades a device's version 1 database, keeping its session data", async () => {
+    // The database as the builds before version 2 left it.
+    const versionOne = await openDB('workouterr', 1, {
+      upgrade(database) {
+        database.createObjectStore('preload');
+        database.createObjectStore('liveSession');
+        database.createObjectStore('finishedSessions');
+      },
+    });
+    await versionOne.put('preload', { userId: me, preload }, 'current');
+    versionOne.close();
+
+    await store.rememberUser({ id: me, email: 'me@example.com' });
+
+    expect(await store.readPreload(me)).toEqual({ userId: me, preload });
+    expect(await store.readRememberedUser()).toEqual({ id: me, email: 'me@example.com' });
+  });
+
+  it('closes its connection when a newer build needs to upgrade the database', async () => {
+    await store.readRememberedUser();
+
+    const newer = await openDB('workouterr', 3);
+
+    expect(newer.version).toBe(3);
+    newer.close();
   });
 });
