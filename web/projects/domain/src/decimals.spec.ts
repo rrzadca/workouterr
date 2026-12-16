@@ -1,4 +1,4 @@
-import { addDecimals } from './decimal';
+import { addDecimals } from './decimals';
 
 describe('addDecimals', () => {
   it.each([

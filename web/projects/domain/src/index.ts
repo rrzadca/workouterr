@@ -1,5 +1,12 @@
+export { addDecimals } from './decimals';
 export type { TrackedMetrics } from './exercises/tracked-metrics';
+export { applyProgression } from './progression/progression';
 export type { ProgressionMark } from './progression/progression-mark';
+export type { ProgressionStrategy } from './progression/progression-strategy';
 export type { Target } from './progression/target';
-export type { SessionSet } from './sessions/session-set';
+export type { PastSession, PastSessionExercise } from './sessions/past-session';
+export { findPrefill } from './sessions/prefill';
+export type { Prefill } from './sessions/prefill';
 export { preSelectMark } from './sessions/pre-select';
+export type { SessionExerciseKind } from './sessions/session-exercise-kind';
+export type { SessionSet } from './sessions/session-set';

@@ -1,4 +1,5 @@
 import { TrackedMetrics } from '../exercises/tracked-metrics';
+import { required } from '../metric-values';
 import { ProgressionMark } from '../progression/progression-mark';
 import { Target } from '../progression/target';
 import { SessionSet } from './session-set';
@@ -33,11 +34,4 @@ function meetsTarget(set: SessionSet, target: Target, metrics: TrackedMetrics) {
     case 'TIME':
       return required(set.timeSeconds) >= required(target.timeSeconds);
   }
-}
-
-function required(value: number | undefined) {
-  if (value === undefined) {
-    throw new Error('A value the tracked metrics need is missing.');
-  }
-  return value;
 }
