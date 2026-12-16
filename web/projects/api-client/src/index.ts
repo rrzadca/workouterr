@@ -123,6 +123,144 @@ export const CurrentUserResponse = zod.object({
 export type CurrentUserResponse = zod.input<typeof CurrentUserResponse>;
 export type CurrentUserResponseOutput = zod.output<typeof CurrentUserResponse>;
 
+export const Theme = zod.enum(['light', 'dark']);
+
+export type Theme = zod.input<typeof Theme>;
+export type ThemeOutput = zod.output<typeof Theme>;
+
+export const Language = zod.enum(['en', 'pl']);
+
+export type Language = zod.input<typeof Language>;
+export type LanguageOutput = zod.output<typeof Language>;
+
+export const SettingsResponse = zod.object({
+  displayName: zod.string().nullable(),
+  theme: zod.union([zod.null(), Theme]),
+  restTimerSound: zod.boolean(),
+  language: Language,
+  pendingEmail: zod.string().nullish(),
+});
+
+export type SettingsResponse = zod.input<typeof SettingsResponse>;
+export type SettingsResponseOutput = zod.output<typeof SettingsResponse>;
+
+export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
+
+export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
+export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
+
+export const MuscleGroup = zod.enum(['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'CORE', 'LEGS']);
+
+export type MuscleGroup = zod.input<typeof MuscleGroup>;
+export type MuscleGroupOutput = zod.output<typeof MuscleGroup>;
+
+export const ExerciseResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  description: zod.string().nullable(),
+  metrics: TrackedMetrics,
+  weightStep: zod.number().nullable(),
+  timeStepSeconds: zod.int().nullable(),
+  perSide: zod.boolean(),
+  muscleGroups: zod.array(MuscleGroup),
+  isArchived: zod.boolean(),
+  isUsed: zod.boolean().nullish(),
+  stravaExerciseType: zod.string().nullish(),
+});
+
+export type ExerciseResponse = zod.input<typeof ExerciseResponse>;
+export type ExerciseResponseOutput = zod.output<typeof ExerciseResponse>;
+
+export const RoutineEntryResponse = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  sets: zod.int(),
+  restSeconds: zod.int(),
+  repLadder: zod.array(zod.int()).nullable(),
+});
+
+export type RoutineEntryResponse = zod.input<typeof RoutineEntryResponse>;
+export type RoutineEntryResponseOutput = zod.output<typeof RoutineEntryResponse>;
+
+export const RoutineResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  description: zod.string().nullable(),
+  entries: zod.array(RoutineEntryResponse),
+  isArchived: zod.boolean(),
+});
+
+export type RoutineResponse = zod.input<typeof RoutineResponse>;
+export type RoutineResponseOutput = zod.output<typeof RoutineResponse>;
+
+export const SessionExerciseKind = zod.enum(['ROUTINE', 'SWAPPED', 'EXTRA']);
+
+export type SessionExerciseKind = zod.input<typeof SessionExerciseKind>;
+export type SessionExerciseKindOutput = zod.output<typeof SessionExerciseKind>;
+
+export const ProgressionMark = zod.enum(['KEEP', 'INCREASE', 'DECREASE']);
+
+export type ProgressionMark = zod.input<typeof ProgressionMark>;
+export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
+
+export const ExerciseSetResponse = zod.object({
+  id: zod.uuid(),
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+  loggedAt: zod.iso.datetime({ offset: true }).nullable(),
+});
+
+export type ExerciseSetResponse = zod.input<typeof ExerciseSetResponse>;
+export type ExerciseSetResponseOutput = zod.output<typeof ExerciseSetResponse>;
+
+export const SessionExerciseResponse = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  exerciseName: zod.string(),
+  kind: SessionExerciseKind,
+  routineEntryId: zod.uuid().nullable(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+  mark: zod.union([zod.null(), ProgressionMark]),
+  note: zod.string().nullable(),
+  sets: zod.array(ExerciseSetResponse),
+});
+
+export type SessionExerciseResponse = zod.input<typeof SessionExerciseResponse>;
+export type SessionExerciseResponseOutput = zod.output<typeof SessionExerciseResponse>;
+
+export const SessionResponse = zod.object({
+  id: zod.uuid(),
+  version: zod.int(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  finishedAt: zod.iso.datetime({ offset: true }).nullable(),
+  routineId: zod.uuid(),
+  routineName: zod.string(),
+  planName: zod.string().nullable(),
+  exercises: zod.array(SessionExerciseResponse),
+  planEntryId: zod.uuid().nullable(),
+});
+
+export type SessionResponse = zod.input<typeof SessionResponse>;
+export type SessionResponseOutput = zod.output<typeof SessionResponse>;
+
+export const DataExport = zod.object({
+  formatVersion: zod.int(),
+  exportedAt: zod.iso.datetime({ offset: true }),
+  email: zod.string(),
+  settings: SettingsResponse,
+  exercises: zod.array(ExerciseResponse),
+  routines: zod.array(RoutineResponse),
+  plans: zod.array(PlanResponse),
+  sessions: zod.array(SessionResponse),
+});
+
+export type DataExport = zod.input<typeof DataExport>;
+export type DataExportOutput = zod.output<typeof DataExport>;
+
 export const RoutineReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -176,11 +314,6 @@ export const ExercisePrefillResponse = zod.object({
 export type ExercisePrefillResponse = zod.input<typeof ExercisePrefillResponse>;
 export type ExercisePrefillResponseOutput = zod.output<typeof ExercisePrefillResponse>;
 
-export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
-
-export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
-export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
-
 export const ProgressPointResponse = zod.object({
   sessionId: zod.uuid(),
   startedAt: zod.iso.datetime({ offset: true }),
@@ -232,11 +365,6 @@ export const ExerciseReference = zod.object({
 export type ExerciseReference = zod.input<typeof ExerciseReference>;
 export type ExerciseReferenceOutput = zod.output<typeof ExerciseReference>;
 
-export const MuscleGroup = zod.enum(['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'CORE', 'LEGS']);
-
-export type MuscleGroup = zod.input<typeof MuscleGroup>;
-export type MuscleGroupOutput = zod.output<typeof MuscleGroup>;
-
 export const exerciseRequestNameMax = 100;
 
 export const exerciseRequestNameRegExp = new RegExp('.*\\S.*');
@@ -271,23 +399,6 @@ export const ExerciseRequest = zod.object({
 export type ExerciseRequest = zod.input<typeof ExerciseRequest>;
 export type ExerciseRequestOutput = zod.output<typeof ExerciseRequest>;
 
-export const ExerciseResponse = zod.object({
-  id: zod.uuid(),
-  name: zod.string(),
-  description: zod.string().nullable(),
-  metrics: TrackedMetrics,
-  weightStep: zod.number().nullable(),
-  timeStepSeconds: zod.int().nullable(),
-  perSide: zod.boolean(),
-  muscleGroups: zod.array(MuscleGroup),
-  isArchived: zod.boolean(),
-  isUsed: zod.boolean().nullish(),
-  stravaExerciseType: zod.string().nullish(),
-});
-
-export type ExerciseResponse = zod.input<typeof ExerciseResponse>;
-export type ExerciseResponseOutput = zod.output<typeof ExerciseResponse>;
-
 export const exerciseSetRequestWeightMin = 0;
 export const exerciseSetRequestWeightMax = 1000;
 export const exerciseSetRequestWeightMultipleOf = 0.01;
@@ -313,17 +424,6 @@ export const ExerciseSetRequest = zod.object({
 
 export type ExerciseSetRequest = zod.input<typeof ExerciseSetRequest>;
 export type ExerciseSetRequestOutput = zod.output<typeof ExerciseSetRequest>;
-
-export const ExerciseSetResponse = zod.object({
-  id: zod.uuid(),
-  weight: zod.number().nullable(),
-  reps: zod.int().nullable(),
-  timeSeconds: zod.int().nullable(),
-  loggedAt: zod.iso.datetime({ offset: true }).nullable(),
-});
-
-export type ExerciseSetResponse = zod.input<typeof ExerciseSetResponse>;
-export type ExerciseSetResponseOutput = zod.output<typeof ExerciseSetResponse>;
 
 export const HealthStatus = zod.enum(['Unhealthy', 'Degraded', 'Healthy']);
 
@@ -355,11 +455,6 @@ export const InviteResponse = zod.object({
 
 export type InviteResponse = zod.input<typeof InviteResponse>;
 export type InviteResponseOutput = zod.output<typeof InviteResponse>;
-
-export const Language = zod.enum(['en', 'pl']);
-
-export type Language = zod.input<typeof Language>;
-export type LanguageOutput = zod.output<typeof Language>;
 
 export const loginRequestEmailMax = 256;
 
@@ -422,16 +517,6 @@ export const PlanWithArchivedRoutinesProblem = zod.object({
 
 export type PlanWithArchivedRoutinesProblem = zod.input<typeof PlanWithArchivedRoutinesProblem>;
 export type PlanWithArchivedRoutinesProblemOutput = zod.output<typeof PlanWithArchivedRoutinesProblem>;
-
-export const SessionExerciseKind = zod.enum(['ROUTINE', 'SWAPPED', 'EXTRA']);
-
-export type SessionExerciseKind = zod.input<typeof SessionExerciseKind>;
-export type SessionExerciseKindOutput = zod.output<typeof SessionExerciseKind>;
-
-export const ProgressionMark = zod.enum(['KEEP', 'INCREASE', 'DECREASE']);
-
-export type ProgressionMark = zod.input<typeof ProgressionMark>;
-export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
 
 export const ProgressionStrategyResponse = zod.object({
   metrics: TrackedMetrics,
@@ -579,17 +664,6 @@ export const RoutineEntryRequest = zod.object({
 export type RoutineEntryRequest = zod.input<typeof RoutineEntryRequest>;
 export type RoutineEntryRequestOutput = zod.output<typeof RoutineEntryRequest>;
 
-export const RoutineEntryResponse = zod.object({
-  id: zod.uuid(),
-  exerciseId: zod.uuid(),
-  sets: zod.int(),
-  restSeconds: zod.int(),
-  repLadder: zod.array(zod.int()).nullable(),
-});
-
-export type RoutineEntryResponse = zod.input<typeof RoutineEntryResponse>;
-export type RoutineEntryResponseOutput = zod.output<typeof RoutineEntryResponse>;
-
 export const RoutineInPlansProblem = zod.object({
   type: zod.string().nullish(),
   title: zod.string().nullish(),
@@ -618,17 +692,6 @@ export const RoutineRequest = zod.object({
 export type RoutineRequest = zod.input<typeof RoutineRequest>;
 export type RoutineRequestOutput = zod.output<typeof RoutineRequest>;
 
-export const RoutineResponse = zod.object({
-  id: zod.uuid(),
-  name: zod.string(),
-  description: zod.string().nullable(),
-  entries: zod.array(RoutineEntryResponse),
-  isArchived: zod.boolean(),
-});
-
-export type RoutineResponse = zod.input<typeof RoutineResponse>;
-export type RoutineResponseOutput = zod.output<typeof RoutineResponse>;
-
 export const RoutineWithArchivedExercisesProblem = zod.object({
   type: zod.string().nullish(),
   title: zod.string().nullish(),
@@ -645,39 +708,6 @@ export const SessionConflictReason = zod.enum(['STALE_VERSION', 'ANOTHER_IN_PROG
 
 export type SessionConflictReason = zod.input<typeof SessionConflictReason>;
 export type SessionConflictReasonOutput = zod.output<typeof SessionConflictReason>;
-
-export const SessionExerciseResponse = zod.object({
-  id: zod.uuid(),
-  exerciseId: zod.uuid(),
-  exerciseName: zod.string(),
-  kind: SessionExerciseKind,
-  routineEntryId: zod.uuid().nullable(),
-  targetWeight: zod.number().nullable(),
-  targetReps: zod.int().nullable(),
-  targetTimeSeconds: zod.int().nullable(),
-  mark: zod.union([zod.null(), ProgressionMark]),
-  note: zod.string().nullable(),
-  sets: zod.array(ExerciseSetResponse),
-});
-
-export type SessionExerciseResponse = zod.input<typeof SessionExerciseResponse>;
-export type SessionExerciseResponseOutput = zod.output<typeof SessionExerciseResponse>;
-
-export const SessionResponse = zod.object({
-  id: zod.uuid(),
-  version: zod.int(),
-  startedAt: zod.iso.datetime({ offset: true }),
-  timeZone: zod.string(),
-  finishedAt: zod.iso.datetime({ offset: true }).nullable(),
-  routineId: zod.uuid(),
-  routineName: zod.string(),
-  planName: zod.string().nullable(),
-  exercises: zod.array(SessionExerciseResponse),
-  planEntryId: zod.uuid().nullable(),
-});
-
-export type SessionResponse = zod.input<typeof SessionResponse>;
-export type SessionResponseOutput = zod.output<typeof SessionResponse>;
 
 export const SessionConflictProblem = zod.object({
   type: zod.string().nullish(),
@@ -795,22 +825,6 @@ export const SessionSummaryResponse = zod.object({
 export type SessionSummaryResponse = zod.input<typeof SessionSummaryResponse>;
 export type SessionSummaryResponseOutput = zod.output<typeof SessionSummaryResponse>;
 
-export const Theme = zod.enum(['light', 'dark']);
-
-export type Theme = zod.input<typeof Theme>;
-export type ThemeOutput = zod.output<typeof Theme>;
-
-export const SettingsResponse = zod.object({
-  displayName: zod.string().nullable(),
-  theme: zod.union([zod.null(), Theme]),
-  restTimerSound: zod.boolean(),
-  language: Language,
-  pendingEmail: zod.string().nullish(),
-});
-
-export type SettingsResponse = zod.input<typeof SettingsResponse>;
-export type SettingsResponseOutput = zod.output<typeof SettingsResponse>;
-
 export const StravaAuthorizationResponse = zod.object({
   url: zod.string(),
 });
@@ -887,6 +901,11 @@ export const StravaStatusResponse = zod.object({
 export type StravaStatusResponse = zod.input<typeof StravaStatusResponse>;
 export type StravaStatusResponseOutput = zod.output<typeof StravaStatusResponse>;
 
+export const Stream = zod.instanceof(Blob);
+
+export type Stream = zod.input<typeof Stream>;
+export type StreamOutput = zod.output<typeof Stream>;
+
 export const updateSettingsRequestDisplayNameMax = 50;
 
 export const UpdateSettingsRequest = zod.object({
@@ -958,6 +977,15 @@ export const GetSessionPreloadHeader = zod.object({
 });
 
 export const GetSessionPreloadResponse = SessionPreloadResponse;
+
+export const ExportDataHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ExportDataResponse = zod.unknown();
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod
