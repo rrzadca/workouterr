@@ -481,7 +481,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 - [x] ~~**55. Backups.**~~ Cancelled (2026-12-16): V1 has no backups. Ticked so it is not picked up; the number stays
   so later tasks keep theirs.
   Scope: Tech stack and hosting → Operations (backups).
-- [ ] **56. Legal pages.** Privacy policy and terms in English and Polish, linked from registration.
+- [x] **56. Legal pages.** Privacy policy and terms in English and Polish, linked from registration.
   Scope: Non-functional requirements → Privacy.
   Done when: both pages are live in both languages.
 - [ ] **57. Production hardening.** Security headers (CSP, HSTS), dependency updates, review of rate limits, logs and

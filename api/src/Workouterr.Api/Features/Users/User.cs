@@ -24,6 +24,14 @@ public class User : IdentityUser<Guid>
     /// pending one.</summary>
     public string? PendingEmail { get; set; }
 
+    /// <summary>The version of the terms and privacy policy the user accepted at registration: the date they took
+    /// effect, which the legal pages show. Null for accounts created before the legal pages, by the CLI, or by a
+    /// client that sent none.</summary>
+    public DateOnly? AcceptedTermsVersion { get; set; }
+
+    /// <summary>When the user accepted <see cref="AcceptedTermsVersion"/>; null when they have no version.</summary>
+    public DateTimeOffset? TermsAcceptedAt { get; set; }
+
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 

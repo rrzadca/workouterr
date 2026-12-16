@@ -5465,6 +5465,13 @@
                 "$ref": "#/components/schemas/Language"
               }
             ]
+          },
+          "acceptedTermsVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

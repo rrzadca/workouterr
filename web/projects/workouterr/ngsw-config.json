@@ -9,6 +9,14 @@
       "resources": {
         "files": ["/index.html", "/favicon.ico", "/*.js", "/*.css", "/i18n/*.json", "/brand/*.png", "/media/*.woff2"]
       }
+    },
+    {
+      "name": "legal",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/i18n/legal/*.json"]
+      }
     }
   ],
   "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**"]

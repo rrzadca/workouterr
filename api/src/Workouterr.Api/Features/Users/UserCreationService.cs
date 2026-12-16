@@ -26,13 +26,16 @@ public class UserCreationService(
     /// <param name="displayName">Already trimmed; null for none.</param>
     /// <param name="emailConfirmed">Whether the address is already proven: true for the owner's CLI and an invite,
     /// false for open registration, which sends a verification link.</param>
+    /// <param name="acceptedTermsVersion">The terms version the registration form showed and the user accepted; stored
+    /// with the time of creation. Null for the CLI.</param>
     /// <returns>Identity's result; an address taken by an account created at the same moment fails as
     /// <c>DuplicateUserName</c>, like one taken earlier.</returns>
     public async Task<(IdentityResult Result, User User)> CreateAsync(
         string email, string password, Language language = Language.English, string? displayName = null,
-        bool emailConfirmed = true)
+        bool emailConfirmed = true, DateOnly? acceptedTermsVersion = null)
     {
         // The email doubles as the user name, the field Identity looks users up by.
+        var now = timeProvider.GetUtcNow();
         var user = new User
         {
             UserName = email,
@@ -40,7 +43,9 @@ public class UserCreationService(
             EmailConfirmed = emailConfirmed,
             Language = language,
             DisplayName = displayName,
-            CreatedAt = timeProvider.GetUtcNow(),
+            CreatedAt = now,
+            AcceptedTermsVersion = acceptedTermsVersion,
+            TermsAcceptedAt = acceptedTermsVersion is null ? null : now,
         };
 
         // UserManager saves through this same scoped AppDbContext, so its insert joins the transaction: if copying the

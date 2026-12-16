@@ -7,11 +7,13 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
+import { RadFormInputCheckboxHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../shared/icons';
+import { legalVersion } from '../legal/legal-details';
 import { Register } from './register';
 
 @Component({ template: '' })
@@ -80,6 +82,7 @@ describe('Register', () => {
       name: await nameField.getHarness(RadFormInputTextHarness),
       passwordField,
       password: await passwordField.getHarness(RadFormInputTextHarness),
+      terms: await loader.getHarness(RadFormInputCheckboxHarness.with({ label: /^I accept the terms of service/ })),
       submitButton: await loader.getHarness(RadButtonHarness.with({ text: 'Create account' })),
     };
   }
@@ -133,10 +136,33 @@ describe('Register', () => {
     httpTesting.expectNone('/api/auth/register');
   });
 
+  it('asks to accept the terms before sending anything', async () => {
+    const { element, password, terms, submitButton } = await openForm();
+    await password.setValue('correct-horse-battery');
+
+    await submitButton.click();
+
+    expect(await terms.isInvalid()).toBe(true);
+    expect(element.querySelector('#terms-error')?.textContent).toContain('Accept the terms to create your account.');
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('links to the terms and the privacy policy in a new tab, keeping the form', async () => {
+    const { element } = await openForm();
+
+    const links = [...element.querySelectorAll<HTMLAnchorElement>('rad-form-input-checkbox a')];
+
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href'), link.target])).toEqual([
+      ['terms of service', '/terms', '_blank'],
+      ['privacy policy', '/privacy', '_blank'],
+    ]);
+  });
+
   it('registers with the invite and goes home, logged in', async () => {
-    const { name, password, submitButton } = await openForm();
+    const { name, password, terms, submitButton } = await openForm();
     await name.setValue('Ola');
     await password.setValue('correct-horse-battery');
+    await terms.check();
 
     await submitButton.click();
     const request = httpTesting.expectOne('/api/auth/register');
@@ -147,6 +173,8 @@ describe('Register', () => {
       inviteToken,
       // The language on screen (jsdom's browser speaks English), for a registration without an invite.
       language: 'en',
+      // The version of the texts the box links to.
+      acceptedTermsVersion: legalVersion,
     });
     request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'invited@example.com' });
     // Logging in deletes other users' stored data first: IndexedDB answers on real timers, so wait for the page.
@@ -154,8 +182,9 @@ describe('Register', () => {
   });
 
   it('says the invite can’t be used when it is gone by the time the form is sent', async () => {
-    const { element, password, submitButton, settle } = await openForm();
+    const { element, password, terms, submitButton, settle } = await openForm();
     await password.setValue('correct-horse-battery');
+    await terms.check();
 
     await submitButton.click();
     httpTesting
@@ -167,8 +196,9 @@ describe('Register', () => {
   });
 
   it('asks to wait after too many failed attempts', async () => {
-    const { element, password, submitButton, settle } = await openForm();
+    const { element, password, terms, submitButton, settle } = await openForm();
     await password.setValue('correct-horse-battery');
+    await terms.check();
 
     await submitButton.click();
     httpTesting

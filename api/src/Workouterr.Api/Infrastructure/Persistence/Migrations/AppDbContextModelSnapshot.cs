@@ -835,6 +835,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("AcceptedTermsVersion")
+                        .HasColumnType("date")
+                        .HasColumnName("accepted_terms_version");
+
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer")
                         .HasColumnName("access_failed_count");
@@ -916,6 +920,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
+
+                    b.Property<DateTimeOffset?>("TermsAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("terms_accepted_at");
 
                     b.Property<string>("Theme")
                         .HasMaxLength(16)

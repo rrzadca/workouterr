@@ -460,6 +460,15 @@ It prints the invite's ID and expiry, never the link: the email is the only copy
 replaces the earlier one; an address that already has an account is refused. The `expired-invites` job deletes invites
 past their 7 days.
 
+### Contact address
+
+The privacy policy and the terms give `privacy@workouterr.app` for privacy requests and complaints
+(`web/projects/workouterr/src/app/features/legal/legal-details.ts`), so the address must receive mail. The domain's
+`MX` records still point at OVH's mail (section 3), so OVH can forward it: OVH Control Panel → Web Cloud → Emails →
+`workouterr.app` → Redirection → Add a redirection from `privacy@workouterr.app` to the owner's inbox (a copy is not
+kept at OVH). Check it by sending a message to the address from another account. Brevo only sends, so it is not
+involved.
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which

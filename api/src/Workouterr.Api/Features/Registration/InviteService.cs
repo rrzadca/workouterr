@@ -108,7 +108,7 @@ public partial class InviteService(
     /// invite's. The token alone would do, but an email that doesn't match is a client bug or someone else's link.
     /// </param>
     public async Task<InviteRedemption> RedeemAsync(
-        string token, string normalizedEmail, string password, string? displayName,
+        string token, string normalizedEmail, string password, string? displayName, DateOnly? acceptedTermsVersion,
         CancellationToken cancellationToken)
     {
         var invite = await FindAsync(token, cancellationToken);
@@ -125,7 +125,8 @@ public partial class InviteService(
             return new InviteRedemption.NotFound();
         }
 
-        var (result, user) = await userCreation.CreateAsync(invite.Email, password, invite.Language, displayName);
+        var (result, user) = await userCreation.CreateAsync(invite.Email, password, invite.Language, displayName,
+            acceptedTermsVersion: acceptedTermsVersion);
         if (!result.Succeeded)
         {
             // Disposing the transaction without a commit keeps the invite. An account with the address can only have

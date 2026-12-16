@@ -46,6 +46,24 @@
           />
         </rad-form-field>
 
+        @let termsError = termsErrorKey();
+        <div class="flex flex-col gap-1.5">
+          <rad-form-input-checkbox
+            size="lg"
+            [formField]="registerForm.acceptedTerms"
+            [ariaDescribedby]="termsError ? 'terms-error' : undefined"
+          >
+            {{ t('register.acceptTermsBefore') }}
+            <a routerLink="/terms" target="_blank">{{ t('register.termsLink') }}</a>
+            {{ t('register.acceptTermsBetween') }}
+            <a routerLink="/privacy" target="_blank">{{ t('register.privacyLink') }}</a
+            >{{ t('register.acceptTermsAfter') }}
+          </rad-form-input-checkbox>
+          @if (termsError) {
+            <p id="terms-error" class="text-caption text-status-danger">{{ t(termsError) }}</p>
+          }
+        </div>
+
         @if (registerErrorKey(); as registerError) {
           <p
             role="alert"

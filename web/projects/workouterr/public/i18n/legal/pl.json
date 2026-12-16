@@ -1,0 +1,195 @@
+{
+  "privacy": {
+    "title": "Polityka prywatności",
+    "sections": [
+      {
+        "heading": "Kto odpowiada za Twoje dane",
+        "paragraphs": [
+          "Workouterr (workouterr.app) prowadzi {{companyName}}, {{companyAddress}}, {{companyRegistration}}. Jesteśmy administratorem opisanych tu danych osobowych w rozumieniu ogólnego rozporządzenia o ochronie danych (RODO) i przetwarzamy je zgodnie z RODO oraz prawem polskim, w tym ustawą z dnia 10 maja 2018 r. o ochronie danych osobowych.",
+          "W sprawie swoich danych i aby skorzystać ze swoich praw, napisz na {{contactEmail}}."
+        ]
+      },
+      {
+        "heading": "Jakie dane przechowujemy",
+        "paragraphs": ["Przechowujemy tylko to, czego aplikacja potrzebuje do działania:"],
+        "items": [
+          "Twoje konto: adres e-mail, hasło (przechowywane wyłącznie jako jednokierunkowy skrót), opcjonalne imię, język, motyw i ustawienie dźwięku licznika przerwy, datę założenia konta oraz zaakceptowaną wersję tych dokumentów wraz z chwilą akceptacji.",
+          "Twoje treningi: ćwiczenia, rutyny, plany treningowe i sesje z zapisanymi seriami (ciężar, powtórzenia, czas), celami, ocenami, notatkami, godzinami rozpoczęcia i zakończenia oraz strefą czasową.",
+          "Połączenie ze Stravą, jeśli je utworzysz: identyfikator i imię i nazwisko sportowca w Stravie, tokeny dostępu wydane przez Stravę oraz stan każdego przesłania.",
+          "Logowania: identyfikator każdego zalogowanego urządzenia i termin wygaśnięcia logowania.",
+          "Zapisy bezpieczeństwa: nieudane próby logowania, rejestracji i podobne, przechowywane wyłącznie jako skróty adresu e-mail i adresu sieciowego, abyśmy mogli ograniczać powtarzane próby.",
+          "Logi serwera: co robił serwer i jakie napotkał błędy, oznaczone Twoim identyfikatorem użytkownika. Nigdy nie zawierają adresu e-mail, notatek ani wartości z treningów."
+        ]
+      },
+      {
+        "heading": "Dane treningowe a zdrowie",
+        "paragraphs": [
+          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej przy zakładaniu konta (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji.",
+          "Zgodę możesz w każdej chwili wycofać, usuwając konto w Ustawieniach; wszystkie dane są wtedy usuwane od razu. Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania sprzed jej wycofania."
+        ]
+      },
+      {
+        "heading": "W jakim celu",
+        "items": [
+          "Aby świadczyć usługę, na którą się zapisałeś: konto, zapis sesji, historia, postępy i rekordy (art. 6 ust. 1 lit. b RODO, wykonanie umowy).",
+          "Aby wysyłać e-maile, których aplikacja potrzebuje: zaproszenia, potwierdzenie adresu, reset hasła, powiadomienia o zmianach konta. Nie wysyłamy reklam ani newsletterów (art. 6 ust. 1 lit. b RODO).",
+          "Aby usługa była bezpieczna i działała: ograniczanie powtarzanych prób logowania, logi i zgłoszenia błędów (art. 6 ust. 1 lit. f RODO, nasz prawnie uzasadniony interes w bezpiecznej, działającej usłudze)."
+        ]
+      },
+      {
+        "heading": "Kto jeszcze ma dostęp",
+        "paragraphs": [
+          "Nie sprzedajemy Twoich danych ani nie udostępniamy ich do celów reklamowych. W naszym imieniu, na podstawie umów powierzenia, przetwarzają je ci dostawcy, w Unii Europejskiej:"
+        ],
+        "items": [
+          "Hetzner Online GmbH (Niemcy): serwer, na którym działa aplikacja i jej baza danych, w centrum danych w Unii Europejskiej.",
+          "Brevo (Sendinblue SAS, Francja): wysyła e-maile aplikacji, więc otrzymuje Twój adres e-mail i treść wiadomości. Śledzenie kliknięć i otwarć jest wyłączone."
+        ]
+      },
+      {
+        "heading": "Strava, tylko jeśli ją połączysz",
+        "paragraphs": [
+          "Jeśli połączysz konto Strava w Ustawieniach, aplikacja wysyła do niego każdą zakończoną sesję (chyba że wyłączysz automatyczne przesyłanie): godzinę rozpoczęcia i czas trwania, nazwę rutyny, zapisane serie ćwiczeń powiązanych ze Stravą oraz łączny podniesiony ciężar. Notatki nigdy nie są wysyłane.",
+          "Strava, Inc. ma siedzibę w Stanach Zjednoczonych, więc te dane opuszczają Unię Europejską, na Twoje żądanie. Od tej chwili Strava przetwarza je jako odrębny administrator, według własnej polityki prywatności. Rozłączenie zatrzymuje kolejne przesyłanie; aktywności już przesłane zostają w Stravie, dopóki ich tam nie usuniesz."
+        ]
+      },
+      {
+        "heading": "Jak długo przechowujemy dane",
+        "items": [
+          "Konto i dane treningowe: do usunięcia konta, a wtedy od razu. Nie robimy kopii zapasowych, więc po usunięciu nic nie zostaje.",
+          "Konto, którego adres e-mail nie został potwierdzony: 7 dni.",
+          "Logowania: do wygaśnięcia, najwyżej 90 dni.",
+          "Zapisy nieudanych prób: około doby.",
+          "Logi serwera: 14 dni.",
+          "E-maile w Brevo: przez czas określony we własnych zasadach Brevo dla logów wysyłki."
+        ]
+      },
+      {
+        "heading": "Twoje prawa",
+        "paragraphs": ["Zgodnie z RODO masz prawo:"],
+        "items": [
+          "dostępu do danych i otrzymania ich kopii: Ustawienia → Eksportuj dane daje wszystko w pliku ZIP;",
+          "sprostowania: wszystko możesz edytować w aplikacji;",
+          "usunięcia: Ustawienia → Usuń konto;",
+          "przenoszenia danych: eksport używa otwartych formatów (JSON i CSV);",
+          "ograniczenia przetwarzania lub sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie;",
+          "wycofania zgody w każdej chwili;",
+          "wniesienia skargi do organu nadzorczego: Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl) lub organu w kraju, w którym mieszkasz lub pracujesz."
+        ]
+      },
+      {
+        "heading": "Pliki cookie i dane na Twoim urządzeniu",
+        "paragraphs": [
+          "Aplikacja ustawia jeden plik cookie, który utrzymuje Cię zalogowanym. Jest niezbędny, więc nie wymaga zgody. Pamięć przeglądarki przechowuje język i motyw, szerokość paska bocznego, licznik przerwy oraz kopię danych treningowych, abyś mógł zapisać sesję bez połączenia. Nie ma żadnej analityki, śledzenia ani reklam."
+        ]
+      },
+      {
+        "heading": "Bezpieczeństwo",
+        "paragraphs": [
+          "Aplikacja działa wyłącznie przez HTTPS, hasła są przechowywane jako skróty, a baza danych nie jest dostępna z internetu. Usługa nie robi kopii zapasowych: utrata serwera oznaczałaby utratę danych. Co jakiś czas eksportuj dane, aby mieć własną kopię."
+        ]
+      },
+      {
+        "heading": "Zautomatyzowane decyzje",
+        "paragraphs": [
+          "Aplikacja proponuje kolejne cele i rutynę na podstawie Twojej własnej historii. To podpowiedzi dla Ciebie; nie podejmujemy wobec Ciebie zautomatyzowanych decyzji wywołujących skutki prawne lub podobnie istotne i nie profilujemy."
+        ]
+      },
+      {
+        "heading": "Wiek",
+        "paragraphs": ["Workouterr jest przeznaczony dla osób, które ukończyły 16 lat."]
+      },
+      {
+        "heading": "Zmiany tej polityki",
+        "paragraphs": [
+          "Gdy ta polityka się zmienia, zmienia się data na górze. O istotnych zmianach informujemy e-mailem, zanim wejdą w życie."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Regulamin",
+    "sections": [
+      {
+        "heading": "O regulaminie",
+        "paragraphs": [
+          "Regulamin określa zasady korzystania z Workouterr, aplikacji internetowej pod adresem workouterr.app (usługa), świadczonej przez {{companyName}}, {{companyAddress}}, {{companyRegistration}} (my). Kontakt: {{contactEmail}}.",
+          "To regulamin, o którym mowa w ustawie o świadczeniu usług drogą elektroniczną. Polityka prywatności opisuje, jak przetwarzamy dane osobowe."
+        ]
+      },
+      {
+        "heading": "Usługa",
+        "paragraphs": [
+          "Workouterr pozwala zapisywać treningi na siłowni: ćwiczenia, rutyny, plany treningowe, sesje na żywo z seriami, historię, wykresy postępów i rekordy, eksport danych oraz, opcjonalnie, przesyłanie do Stravy. Usługa jest bezpłatna."
+        ]
+      },
+      {
+        "heading": "Czego potrzebujesz",
+        "items": [
+          "aktualnej przeglądarki (Safari, Chrome, Firefox lub Edge) z włączonym JavaScriptem, plikami cookie i pamięcią lokalną;",
+          "połączenia z internetem (rozpoczętą sesję można zapisywać bez niego; zostanie wysłana po powrocie połączenia);",
+          "adresu e-mail, do którego masz dostęp."
+        ]
+      },
+      {
+        "heading": "Twoje konto",
+        "items": [
+          "Musisz mieć ukończone 16 lat.",
+          "Konto jest dla jednej osoby. Nie udostępniaj hasła; odpowiadasz za to, co dzieje się na Twoim koncie.",
+          "Umowa między nami zostaje zawarta, gdy zakładasz konto i akceptujesz regulamin, na czas nieokreślony, do jej rozwiązania przez którąkolwiek ze stron.",
+          "Możesz ją rozwiązać w każdej chwili, bez podania przyczyny, usuwając konto w Ustawieniach.",
+          "Możemy ją rozwiązać e-mailem z 30-dniowym wyprzedzeniem, na przykład gdy zamykamy usługę, a ze skutkiem natychmiastowym, jeśli poważnie lub uporczywie naruszasz regulamin."
+        ]
+      },
+      {
+        "heading": "Zasady korzystania",
+        "paragraphs": [
+          "Nie korzystaj z usługi niezgodnie z prawem lub regulaminem: nie wprowadzaj treści bezprawnych, nie próbuj dostać się do cudzych kont ani do serwera, nie zakłócaj działania usługi ani nie przeciążaj jej automatycznymi żądaniami i nie obchodź jej ograniczeń ani zabezpieczeń."
+        ]
+      },
+      {
+        "heading": "To nie porada medyczna",
+        "paragraphs": [
+          "Workouterr zapisuje, co robisz, i proponuje cele wyliczone z Twojej własnej historii. Nie jest poradą medyczną ani profesjonalną poradą treningową. Trenuj w granicach swoich możliwości, a jeśli masz wątpliwości co do swojego zdrowia, przed rozpoczęciem lub zmianą treningów skonsultuj się z lekarzem."
+        ]
+      },
+      {
+        "heading": "Twoje dane",
+        "paragraphs": [
+          "To, co zapisujesz, pozostaje Twoje. Pozwalasz nam przechowywać i przetwarzać te dane tylko po to, by świadczyć Ci usługę. W każdej chwili możesz je wyeksportować (Ustawienia → Eksportuj dane)."
+        ]
+      },
+      {
+        "heading": "Dostępność i utrata danych",
+        "paragraphs": [
+          "Staramy się, aby usługa działała, ale jest bezpłatna i nie gwarantujemy, że zawsze będzie dostępna i wolna od błędów; może być wstrzymywana na czas prac. Usługa nie robi kopii zapasowych: w razie awarii serwera zapisane dane mogą zostać utracone. Co jakiś czas eksportuj dane, aby mieć własną kopię.",
+          "Nie odpowiadamy za szkody wynikłe z niedostępności usługi lub utraty danych, z wyjątkiem szkód wyrządzonych umyślnie lub przez rażące niedbalstwo oraz gdy bezwzględnie obowiązujące przepisy stanowią inaczej. Jeśli jesteś konsumentem, nie ogranicza to Twoich praw wynikających z bezwzględnie obowiązujących przepisów konsumenckich."
+        ]
+      },
+      {
+        "heading": "Odstąpienie od umowy",
+        "paragraphs": [
+          "Jeśli jesteś konsumentem, możesz odstąpić od umowy w ciągu 14 dni od założenia konta, bez podania przyczyny, usuwając konto lub pisząc na {{contactEmail}}. Usługa jest bezpłatna, więc odstąpienie nic nie kosztuje."
+        ]
+      },
+      {
+        "heading": "Reklamacje",
+        "paragraphs": [
+          "Reklamacje dotyczące usługi wysyłaj na {{contactEmail}}, opisując problem. Odpowiadamy w ciągu 14 dni. Jeśli jesteś konsumentem, możesz też skorzystać z pozasądowej pomocy miejskiego lub powiatowego rzecznika konsumentów albo Inspekcji Handlowej."
+        ]
+      },
+      {
+        "heading": "Zmiany regulaminu",
+        "paragraphs": [
+          "Możemy zmienić regulamin z ważnej przyczyny, takiej jak zmiana przepisów lub usługi. Informujemy o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie; jeśli jej nie akceptujesz, możesz do tego czasu usunąć konto."
+        ]
+      },
+      {
+        "heading": "Prawo i sądy",
+        "paragraphs": [
+          "Obowiązuje prawo polskie. Jeśli jesteś konsumentem, nie odbiera Ci to ochrony, jaką dają bezwzględnie obowiązujące przepisy kraju Twojego zamieszkania, i możesz zwrócić się do sądu właściwego według tych przepisów."
+        ]
+      }
+    ]
+  }
+}
