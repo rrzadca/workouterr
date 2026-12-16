@@ -21,8 +21,9 @@
 			file_server
 		}
 
-		# Everything else (index.html, translations, icons) is checked on every load, so a deploy is picked up at
-		# once. Client-side routes (/login, …) are served index.html; Angular's router takes it from there.
+		# Everything else (index.html, translations, icons, the service worker's ngsw.json and ngsw-worker.js) is
+		# checked on every load, so a deploy is picked up at once: the worker finds the new build through ngsw.json.
+		# Client-side routes (/login, …) are served index.html; Angular's router takes it from there.
 		handle {
 			header Cache-Control "no-cache"
 			try_files {path} /index.html

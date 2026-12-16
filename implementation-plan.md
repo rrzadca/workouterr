@@ -441,7 +441,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   session then retry, a different user's login wipes stored data. Unit tests with fake timers and fake IndexedDB.
   Scope: Non-functional requirements → Sync, Conflicts; Tech stack and hosting → Auth (expired login).
   Done when: the tests cover each case, and logged sets are never discarded without asking.
-- [ ] **48. Service worker.** `@angular/service-worker` caches the app shell; update check on load offers a reload,
+- [x] **48. Service worker.** `@angular/service-worker` caches the app shell; update check on load offers a reload,
   never during a session.
   Scope: Non-functional requirements → App shell, old clients.
   Done when: reloading in airplane mode reopens the app with the session.

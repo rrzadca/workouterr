@@ -10,6 +10,7 @@ import {
   RegisterResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
+import { isUnreachable } from '../api/request-error';
 import { OfflineStore } from '../offline/offline-store';
 
 // Set on the auth calls, whose 401 means "not logged in" or "wrong password" rather than "the login has ended".
@@ -19,7 +20,9 @@ export const handlesUnauthorized = new HttpContextToken(() => false);
 // app learns about it by asking /api/auth/me, and about its end from a 401. A login that ends while this device holds
 // session data the API hasn't stored keeps the page and the user (`loginExpired`), and the app asks to log in again over
 // it (project scope, Accounts → expired login). Whoever logs in, the device keeps only their data: another user's is
-// deleted, never sent to the wrong account.
+// deleted, never sent to the wrong account. The device remembers who the API last said is logged in, so a load without
+// a connection (a reload offline, the service worker serving the app) goes on as that user, and their stored session
+// opens; the API's first answer to a later request (a 401) says whether the login still holds.
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -40,8 +43,10 @@ export class AuthService {
   readonly loginExpired = this.expired.asReadonly();
 
   // Asks the API until it answers, then not again this load: login, logout and 401s keep `currentUser` up to date.
-  // Only a 401 means nobody is logged in. Any other failure (no connection, API down) rejects and leaves the user
-  // unknown, so the next call asks again: a working login cookie must not be taken for a logged-out device.
+  // Only a 401 means nobody is logged in. When the API can't be reached, the user this device remembers stands in for
+  // the answer (for this load: a 401 later ends it). Without one, or on any other failure (a server error), it rejects
+  // and leaves the user unknown, so the next call asks again: a working login cookie must not be taken for a logged-out
+  // device.
   async loadCurrentUser(): Promise<CurrentUserResponseOutput | null> {
     const knownUser = this.user();
     if (knownUser !== undefined) {
@@ -54,8 +59,7 @@ export class AuthService {
 
   // Nobody is logged in on this device any more: forget the user and show the login page.
   private async showLoggedOut() {
-    this.user.set(null);
-    this.expired.set(false);
+    await this.setUser(null);
     await this.router.navigateByUrl('/login');
   }
 
@@ -66,6 +70,9 @@ export class AuthService {
         await firstValueFrom(this.http.get('/api/auth/me', { context: this.authContext })),
       );
     } catch (error) {
+      if (isUnreachable(error)) {
+        return this.rememberedUserOrThrow(error);
+      }
       if (!(error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized)) {
         throw error;
       }
@@ -73,6 +80,17 @@ export class AuthService {
     }
     await this.setUser(user);
     return user;
+  }
+
+  // The user this device remembers, as the current one; rejects with the request's error without one. Their stored data
+  // is all the device holds (another user's login deleted the rest), so nothing needs deleting.
+  private async rememberedUserOrThrow(error: unknown) {
+    const remembered = await this.store.readRememberedUser();
+    if (!remembered) {
+      throw error;
+    }
+    this.user.set(remembered);
+    return remembered;
   }
 
   // Rejects with the HttpErrorResponse: 401 for a wrong email or password, others when the API can't answer.
@@ -119,11 +137,12 @@ export class AuthService {
   }
 
   // Someone is known to be logged in (or nobody): the device keeps only their stored data, deleted before anything can
-  // read it.
+  // read it, and remembers them for a load without a connection.
   private async setUser(user: CurrentUserResponseOutput | null) {
     if (user) {
       await this.store.keepOnlyUser(user.id);
     }
+    await this.store.rememberUser(user);
     this.user.set(user);
     this.expired.set(false);
   }

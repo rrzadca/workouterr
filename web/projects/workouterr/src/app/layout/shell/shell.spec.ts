@@ -363,9 +363,12 @@ describe('Shell', () => {
     await logOut.click();
     expect(await logOut.isLoading()).toBe(true);
     httpTesting.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    // The device forgets the user in IndexedDB first, which answers on real timers.
+    await new Promise((resolve) => setTimeout(resolve, 20));
     await fixture.whenStable();
 
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
+    expect(await TestBed.inject(OfflineStore).readRememberedUser()).toBeNull();
   });
 
   describe('when the login ends with session data waiting to be sent', () => {

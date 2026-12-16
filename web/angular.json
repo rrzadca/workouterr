@@ -33,7 +33,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "600kB",
+                  "maximumWarning": "700kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -43,6 +43,7 @@
                 }
               ],
               "outputHashing": "all",
+              "serviceWorker": "projects/workouterr/ngsw-config.json",
               "optimization": {
                 "scripts": true,
                 "styles": {

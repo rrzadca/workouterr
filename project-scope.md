@@ -439,6 +439,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
     `426 Upgrade Required` and the app shows "new version, reload" (unsynced data stays in browser storage)
   - The service worker checks for updates on load and offers a reload, never while a session is in progress
+    - The start page offers it (a dialog: reload, or later, which keeps this build until the next load), as the page
+      that knows no session is in progress; once per load. Its reload, and the 426 one, first has the worker download
+      the newest build, so the reload doesn't reopen the cached old one
+    - A build the worker can no longer serve (a file it lost that the server no longer has) gets the 426 prompt
   - `/v2` routes only when a native app actually needs them
 - Light and dark theme (see Accounts), readable in a dim gym; the full-screen rest-timer cue is clearly visible
   in both
@@ -502,6 +506,10 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     - The form starts with the user's email; another address shows that logging in deletes the unsent data, and
       opens the start page. Without unsent data a 401 opens the login page as usual. Any login (and opening the app
       with another user's cookie) deletes every other user's data on the device
+  - The device remembers the user the API last said is logged in (IndexedDB, with the session data), so opening the
+    app without a connection goes on as that user and their stored session opens. Only "can't reach the API" does
+    this (no connection, the API down or being deployed); a server error still shows the "can't reach" page. The
+    API's next answer decides: a 401 ends the login as above. Logout and another user's login forget the user
   - Cookie is `HttpOnly`, `Secure`, `SameSite=Strict`; the session ID is rotated on login
   - CSRF: state-changing requests must be JSON and carry an `Origin` header matching the app's domain
     - "Matching" compares the Origin's host and port with the request's `Host` header, so no domain is configured;
