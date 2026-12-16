@@ -73,12 +73,12 @@ export class Login {
 }
 
 // The form's own errors, each a key under `login.` in the translations.
-type LoginErrorKind = 'invalidCredentials' | 'tooManyAttempts' | 'unreachable' | 'serverError';
+export type LoginErrorKind = 'invalidCredentials' | 'tooManyAttempts' | 'unreachable' | 'serverError';
 
 // What a failed login shows on the form. A 426 shows nothing: the "new version" dialog already covers the page. A
 // response that isn't an HttpErrorResponse failed the contract's schema, a bug like a 403 or 415 from the CSRF guard:
 // the user can only try again later.
-function loginErrorKind(error: unknown): LoginErrorKind | null {
+export function loginErrorKind(error: unknown): LoginErrorKind | null {
   if (!(error instanceof HttpErrorResponse)) {
     return 'serverError';
   }

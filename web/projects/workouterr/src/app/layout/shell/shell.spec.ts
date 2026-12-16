@@ -6,11 +6,15 @@ import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import type { ActivePlanResponse, SettingsResponse } from '@workouterr/api-client';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
+import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
+import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { RadTooltipHarness } from '@rrzadca/radinf-ui/tooltip/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
+import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../shared/icons';
 import { ThemeService } from '../../core/theme/theme';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
@@ -362,5 +366,96 @@ describe('Shell', () => {
     await fixture.whenStable();
 
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
+  });
+
+  describe('when the login ends with session data waiting to be sent', () => {
+    const user = { id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' };
+    const someoneElse = { id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e02', email: 'other@example.com' };
+    // IndexedDB answers on real timers.
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    // Logged in with an unsent change on the device, on the exercises page, and then the login ends.
+    async function renderExpired() {
+      const rendered = await render();
+      await TestBed.inject(OfflineStore).writeLiveSession({
+        userId: user.id,
+        session: {
+          id: '3b000000-0000-4000-8000-000000000001',
+          version: 1,
+          startedAt: '2026-11-28T17:00:00.000Z',
+          timeZone: 'Europe/Warsaw',
+          finishedAt: null,
+          routineId: '7a1c2b3d-0000-4000-8000-000000000001',
+          routineName: 'Push day',
+          planName: null,
+          planEntryId: null,
+          exercises: [],
+        },
+        start: null,
+        prefills: [],
+        unsaved: true,
+      });
+      await TestBed.inject(Router).navigateByUrl('/exercises');
+      const auth = TestBed.inject(AuthService);
+      await auth.loginEnded();
+      await rendered.fixture.whenStable();
+      // Dialogs render in the CDK's overlay container at the end of <body>, outside the shell's element.
+      const documentLoader = TestbedHarnessEnvironment.documentRootLoader(rendered.fixture);
+      const dialog = await documentLoader.getHarness(RadDialogHarness);
+      const field = async (label: string) =>
+        (await dialog.getHarness(RadFormFieldHarness.with({ label }))).getHarness(RadFormInputTextHarness);
+      const logIn = async (email: string, answer: typeof user) => {
+        await (await field('Email')).setValue(email);
+        await (await field('Password')).setValue('correct-horse-battery');
+        // A native click: a harness click waits for the page to settle, which includes the login it starts.
+        document.querySelector<HTMLButtonElement>('.cdk-overlay-container button[type="submit"]')?.click();
+        await wait();
+        httpTesting.expectOne('/api/auth/login').flush(answer);
+        await wait();
+        // Logged in again, the account's settings and plan are asked for again: not what these tests check, but the
+        // page settles only once they are answered.
+        httpTesting.match('/api/settings').forEach((request) => request.flush(defaultSettings));
+        httpTesting
+          .match('/api/plans/active')
+          .forEach((request) => request.flush(null, { status: 204, statusText: 'No Content' }));
+        await rendered.fixture.whenStable();
+      };
+      return { ...rendered, auth, documentLoader, dialog, field, logIn };
+    }
+
+    it("opens the login form over the page, with the user's email, and stays open on Escape", async () => {
+      const { documentLoader, dialog, field } = await renderExpired();
+
+      expect(await dialog.getRole()).toBe('alertdialog');
+      expect(await dialog.getTitleText()).toBe('Log in again');
+      expect(await dialog.getText()).toContain('The session is kept on this device');
+      expect(await (await field('Email')).getValue()).toBe('me@example.com');
+      expect(TestBed.inject(Router).url).toBe('/exercises');
+
+      await dialog.close();
+      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(1);
+    });
+
+    it('closes once the same user logs in, on the same page, the data kept', async () => {
+      const { documentLoader, auth, logIn } = await renderExpired();
+
+      await logIn('me@example.com', user);
+
+      expect(auth.loginExpired()).toBe(false);
+      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/exercises');
+      expect(await TestBed.inject(OfflineStore).hasUnsent(user.id)).toBe(true);
+    });
+
+    it("warns that another user's login deletes the data, deletes it, and opens the start page", async () => {
+      const { dialog, field, logIn } = await renderExpired();
+
+      await (await field('Email')).setValue('other@example.com');
+      expect(await dialog.getText()).toContain('Logging in as someone else deletes');
+      await logIn('other@example.com', someoneElse);
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(await TestBed.inject(OfflineStore).readLiveSession(user.id)).toBeNull();
+    });
   });
 });

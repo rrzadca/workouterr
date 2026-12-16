@@ -68,4 +68,57 @@ describe('OfflineStore', () => {
     await store.deleteFinishedSession(earlier.id);
     expect(await store.readFinishedSessions(me)).toHaveLength(1);
   });
+
+  it('knows whether the user has something the API has not stored', async () => {
+    const inProgress = session('3b000000-0000-4000-8000-000000000001', '2026-11-22T17:00:00Z');
+    expect(await store.hasUnsent(me)).toBe(false);
+
+    await store.writeLiveSession({ userId: me, session: inProgress, start: null, prefills: [], unsaved: false });
+    await store.writeFinishedSession({
+      userId: me,
+      session: session('3b000000-0000-4000-8000-000000000002', '2026-11-21T17:00:00Z'),
+      sent: true,
+    });
+    expect(await store.hasUnsent(me)).toBe(false);
+
+    await store.writeLiveSession({ userId: me, session: inProgress, start: null, prefills: [], unsaved: true });
+    expect(await store.hasUnsent(me)).toBe(true);
+    expect(await store.hasUnsent(someoneElse)).toBe(false);
+
+    await store.writeLiveSession({ userId: me, session: inProgress, start: null, prefills: [], unsaved: false });
+    await store.writeFinishedSession({
+      userId: me,
+      session: session('3b000000-0000-4000-8000-000000000003', '2026-11-20T17:00:00Z'),
+      sent: false,
+    });
+    expect(await store.hasUnsent(me)).toBe(true);
+  });
+
+  it("deletes every other user's records, unsent ones included, and keeps the user's own", async () => {
+    await store.writePreload({ userId: someoneElse, preload });
+    await store.writeLiveSession({
+      userId: someoneElse,
+      session: session('3b000000-0000-4000-8000-000000000001', '2026-11-22T17:00:00Z'),
+      start: null,
+      prefills: [],
+      unsaved: true,
+    });
+    await store.writeFinishedSession({
+      userId: someoneElse,
+      session: session('3b000000-0000-4000-8000-000000000002', '2026-11-21T17:00:00Z'),
+      sent: false,
+    });
+    await store.writeFinishedSession({
+      userId: me,
+      session: session('3b000000-0000-4000-8000-000000000003', '2026-11-20T17:00:00Z'),
+      sent: false,
+    });
+
+    await store.keepOnlyUser(me);
+
+    expect(await store.readPreload(someoneElse)).toBeNull();
+    expect(await store.readLiveSession(someoneElse)).toBeNull();
+    expect(await store.readFinishedSessions(someoneElse)).toEqual([]);
+    expect(await store.readFinishedSessions(me)).toHaveLength(1);
+  });
 });

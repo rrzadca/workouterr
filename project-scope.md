@@ -396,6 +396,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     idempotent `PUT /api/sessions/:id` (debounced while online, sent when the connection is back; finishing is the
     same PUT with a finish time), so retries never create duplicates. The session schema comes from the OpenAPI
     document (C# types in the API, generated TypeScript types and zod schema in the browser)
+    - What can't be sent (no connection, a server error) is tried again by itself: after 5 s, 15 s, 30 s, then once a
+      minute while something waits; a save that gets through starts the count again. It is also sent when the
+      browser says the connection is back, on the next load and with the next change. A 401 stops the retries until
+      the next login
   - Conflicts: a session has a version number; a save based on an old version gets `409 Conflict`. The app asks
     whether to keep this device's version (overwrite) or load the other one; logged sets are never discarded
     silently. Starting a session offline while another one is in progress elsewhere also gets `409`, and the app
@@ -412,6 +416,18 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       again, and discarding it again is the way back
     - A save based on an older version is the `409` even when it would also break a rule of the stored session (such
       as logging a set in a session another device finished): the app shows the stored session instead
+    - The conflict dialog shows both versions (routine, start, logged sets, in progress or finished) and can't be
+      closed without a choice. Its choices, by case:
+      - Changed on another device, still in progress there: keep this device's (saved over the other version) or
+        load the other
+      - Finished on another device: keep this device's sets as a new session (a copy under new IDs; a finished
+        session can't take other sets) or keep only the finished one
+      - Discarded on another device (the `404`): keep this device's sets as a new session, or discard them here too
+      - Another session in progress (a session started offline): finish the other one (at its last logged set,
+        offered only when it has one), discard it, or discard this one and load the other. If the other one changed
+        meanwhile the app asks again with its new version; if it was finished or discarded meanwhile, this one is
+        simply saved
+      - The same choices apply to a session finished offline whose finishing save meets a conflict
   - A session started offline may use outdated targets (e.g. a session finished on another device hasn't been
     loaded yet); the app shows that it's offline and the targets can be adjusted by hand
 - API-first backend, so future native iOS/iPadOS apps can reuse it
@@ -481,6 +497,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - If the login expires with unsynced session data, the data stays in browser storage, the login form opens over
     the session, and the sync is retried after login. If a different user logs in on that device, the previous
     user's stored data is deleted, never synced to the wrong account
+    - The form starts with the user's email; another address shows that logging in deletes the unsent data, and
+      opens the start page. Without unsent data a 401 opens the login page as usual. Any login (and opening the app
+      with another user's cookie) deletes every other user's data on the device
   - Cookie is `HttpOnly`, `Secure`, `SameSite=Strict`; the session ID is rotated on login
   - CSRF: state-changing requests must be JSON and carry an `Origin` header matching the app's domain
     - "Matching" compares the Origin's host and port with the request's `Host` header, so no domain is configured;

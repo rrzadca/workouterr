@@ -56,9 +56,10 @@ describe('Login', () => {
     const password = await passwordField.getHarness(RadFormInputTextHarness);
     const submitButton = await loader.getHarness(RadButtonHarness.with({ text: 'Log in' }));
 
-    // The submission's action runs over several promises after the response arrives.
+    // The submission's action runs over several promises after the response arrives, and a login reads IndexedDB
+    // (which answers on real timers) to keep only the user's own data.
     async function settle() {
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 20));
       await fixture.whenStable();
     }
 

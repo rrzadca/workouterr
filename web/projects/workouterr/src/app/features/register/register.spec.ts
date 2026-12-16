@@ -54,8 +54,9 @@ describe('Register', () => {
     const element = harness.routeNativeElement!;
     const loader = TestbedHarnessEnvironment.loader(harness.fixture);
 
+    // A registration logs in, which reads IndexedDB (answering on real timers) to keep only the user's own data.
     async function settle() {
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 20));
       await harness.fixture.whenStable();
     }
 

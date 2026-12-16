@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { GetSessionPreloadResponse, type SessionPreloadResponse, type SessionResponse } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 import { isUnreachable } from '../../core/api/request-error';
@@ -28,6 +28,21 @@ export class SessionPreload {
   // Sessions finished on this device that the preload doesn't hold yet: unsent ones wait for the connection.
   readonly finished = signal<readonly StoredFinishedSession[]>([]);
   readonly unsent = computed(() => this.finished().filter((record) => !record.sent));
+
+  constructor() {
+    // Another user logged in: nothing of the previous one's stays on screen (their stored data is deleted already).
+    let shownUserId: string | undefined;
+    effect(() => {
+      const userId = this.auth.currentUser()?.id;
+      untracked(() => {
+        if (userId && shownUserId && userId !== shownUserId) {
+          this.preload.set(null);
+          this.finished.set([]);
+        }
+        shownUserId = userId ?? shownUserId;
+      });
+    });
+  }
 
   // The stored copy (once per page load), then the API's unless `fresh` is false and it was already asked this page
   // load. Resolves with the preload, from either; null when there is neither (never loaded online on this device).
@@ -75,6 +90,13 @@ export class SessionPreload {
     const record = { userId, session, sent };
     await this.store.writeFinishedSession(record);
     this.finished.update((finished) => [...finished.filter((other) => other.session.id !== session.id), record]);
+  }
+
+  // Forgets a finished session this device no longer sends: the user chose the other device's version, or it was
+  // saved again under new IDs.
+  async dropFinished(sessionId: string) {
+    await this.store.deleteFinishedSession(sessionId);
+    this.finished.update((finished) => finished.filter((record) => record.session.id !== sessionId));
   }
 
   private async readStored(userId: string) {

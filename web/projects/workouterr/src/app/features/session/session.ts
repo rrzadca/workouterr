@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
@@ -153,6 +153,13 @@ export class Session {
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.exercises() !== null);
 
   constructor() {
+    // The session ended while the page showed it (the user took another device's finished or discarded version):
+    // back to the start page.
+    effect(() => {
+      if (this.sessionLoad() === 'loaded' && this.session() === null) {
+        void this.router.navigate(['/']);
+      }
+    });
     void this.loadSession();
     const clock = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));

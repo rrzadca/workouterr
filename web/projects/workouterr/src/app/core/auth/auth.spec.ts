@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import type { SessionResponse } from '@workouterr/api-client';
+import { OfflineStore } from '../offline/offline-store';
 import { AuthService } from './auth';
 import { requireLoggedOut, requireLogin } from './auth-guards';
 import { loginEndedInterceptor } from './login-ended-interceptor';
@@ -118,8 +120,8 @@ describe('Auth', () => {
       .get('/api/sessions')
       .subscribe({ error: () => undefined });
     httpTesting.expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
-    // The interceptor starts the navigation without waiting for it.
-    await new Promise((resolve) => setTimeout(resolve));
+    // The interceptor starts the navigation without waiting for it, after IndexedDB says nothing waits to be sent.
+    await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
     expect(router.url).toBe('/login');
@@ -136,5 +138,78 @@ describe('Auth', () => {
     await logout;
 
     expect(router.url).toBe('/login');
+  });
+
+  describe('with session data on the device', () => {
+    const someoneElse = { id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e02', email: 'other@example.com' };
+    const session: SessionResponse = {
+      id: '3b000000-0000-4000-8000-000000000001',
+      version: 0,
+      startedAt: '2026-11-22T17:00:00Z',
+      timeZone: 'Europe/Warsaw',
+      finishedAt: null,
+      routineId: '7a1c2b3d-0000-4000-8000-000000000001',
+      routineName: 'Legs',
+      planName: null,
+      planEntryId: null,
+      exercises: [],
+    };
+    // IndexedDB answers on real timers.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    async function storeUnsentSession() {
+      await TestBed.inject(OfflineStore).writeLiveSession({
+        userId: user.id,
+        session,
+        start: null,
+        prefills: [],
+        unsaved: true,
+      });
+    }
+
+    function answer401() {
+      TestBed.inject(HttpClient)
+        .put('/api/sessions/x', {})
+        .subscribe({ error: () => undefined });
+      httpTesting.expectOne('/api/sessions/x').flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
+
+    it('keeps the page and the user when the login ends with unsent data, until the user logs in again', async () => {
+      await navigateAnsweringMe('/', (me) => me.flush(user));
+      await storeUnsentSession();
+      const auth = TestBed.inject(AuthService);
+
+      answer401();
+      await settle();
+
+      expect(auth.loginExpired()).toBe(true);
+      expect(auth.currentUser()).toEqual(user);
+      expect(router.url).toBe('/');
+
+      const login = auth.login({ email: user.email, password: 'correct-horse-battery' });
+      httpTesting.expectOne('/api/auth/login').flush(user);
+      await login;
+
+      expect(auth.loginExpired()).toBe(false);
+      expect(await TestBed.inject(OfflineStore).readLiveSession(user.id)).not.toBeNull();
+    });
+
+    it("deletes the previous user's data when someone else logs in", async () => {
+      await navigateAnsweringMe('/', (me) => me.flush(user));
+      await storeUnsentSession();
+      const auth = TestBed.inject(AuthService);
+      answer401();
+      await settle();
+
+      const login = auth.login({ email: someoneElse.email, password: 'correct-horse-battery' });
+      httpTesting.expectOne('/api/auth/login').flush(someoneElse);
+      await login;
+
+      expect(auth.currentUser()).toEqual(someoneElse);
+      expect(auth.loginExpired()).toBe(false);
+      // Read as the previous user: their record would be found if it were still there.
+      expect(await TestBed.inject(OfflineStore).readLiveSession(user.id)).toBeNull();
+      expect(await TestBed.inject(OfflineStore).hasUnsent(user.id)).toBe(false);
+    });
   });
 });

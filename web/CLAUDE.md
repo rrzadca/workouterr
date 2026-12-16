@@ -40,7 +40,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
   it answers) and logs in and out, and registers (the API logs the new user in); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
-  call not marked `handlesUnauthorized` ends the login and shows the login page. Pages after login are children of
+  call not marked `handlesUnauthorized` ends the login and shows the login page, unless IndexedDB holds the user's
+  unsent session data (`OfflineStore.hasUnsent`): then the page and `currentUser` stay, `loginExpired()` turns true and
+  `Shell` opens `SignInAgainDialog` (`features/login/`; no way to close it but logging in) over it. It is the
+  shell's, not `App`'s, so its form code stays out of the first download (a dynamic `import()` in `App` made the e2e
+  dev server fail to load modules). Every login, registration and `/api/auth/me` answer first deletes the other users'
+  stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` and `SessionPreload` forget the previous user's from
+  memory when `currentUser`'s ID changes. Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
@@ -223,7 +229,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Saved on
   this device"), a server error `failed`. Starting offline keeps the unsaved version-0 session, discarding it is local;
   finishing offline puts it in `finishedSessions`, sent (`sendFinished`) on the next load, when `Connectivity` comes
-  back online, and after an online finish. Conflicts and 401s on those sends wait for sync (plan task 47). The rotation
+  back online, and after an online finish.
+- Sync (`LiveSession`): what waits (the live session's unsent change, the unsent finished sessions) is sent again by a
+  retry timer (`retryDelayMs`: 5 s, 15 s, 30 s, then every minute; reset by any save the API takes), when
+  `Connectivity` turns online and when `loginExpired()` turns false. A 401 counts as `offline` and stops the retries
+  until the next login. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
+  `SessionConflictDialog` over any page, one question at a time) and applies the choice: save over the other version,
+  save a copy under new IDs (`asNewSession`) when the API no longer takes this one, load the other one
+  (`showRemote`), or finish (at `lastLoggedAt`) / discard the other session in progress first; a further conflict on
+  the other session asks again. The live session's conflict is asked about from `save()` once that save is over, so the
+  resolving save isn't taken for one still on its way. The session page goes back home when its session ends this way.
+  Specs replace `SessionConflictPrompt` with a fake that answers in turn (`fakeConflictPrompt` in
+  `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal. The rotation
   is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
   (`PreloadAllModules`), so pages open after the connection drops; a reload offline needs the service worker (task 48).
   Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on

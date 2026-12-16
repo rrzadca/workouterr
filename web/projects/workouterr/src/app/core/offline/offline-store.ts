@@ -9,7 +9,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 // The session data kept on this device (IndexedDB, through `idb`'s promises), so a session starts, goes on and finishes
 // without a connection (project scope, Non-functional requirements → flaky connectivity). Every record names the user
-// it belongs to: another user's is never read (deleting it on their login comes with sync, plan task 47).
+// it belongs to: another user's is never read, and a login as another user deletes it (`keepOnlyUser`).
 
 // The preload (`GET /api/sessions/preload`): routines, exercises, the active plan and the history prefill reads.
 export interface StoredPreload {
@@ -83,6 +83,34 @@ export class OfflineStore {
 
   async deleteFinishedSession(sessionId: string) {
     await (await this.open()).delete('finishedSessions', sessionId);
+  }
+
+  // Whether the user has something the API hasn't stored: a change to the session in progress, or a finished session.
+  async hasUnsent(userId: string) {
+    const live = await this.readLiveSession(userId);
+    const finished = await this.readFinishedSessions(userId);
+    return !!live?.unsaved || finished.some((record) => !record.sent);
+  }
+
+  // Deletes every record of any other user, unsent ones included: a different user logged in on this device, and the
+  // previous one's data must never be sent to their account (project scope, Accounts → expired login).
+  async keepOnlyUser(userId: string) {
+    const transaction = (await this.open()).transaction(['preload', 'liveSession', 'finishedSessions'], 'readwrite');
+    const stores = [
+      transaction.objectStore('preload'),
+      transaction.objectStore('liveSession'),
+      transaction.objectStore('finishedSessions'),
+    ];
+    await Promise.all(
+      stores.map(async (store) => {
+        for (let cursor = await store.openCursor(); cursor; cursor = await cursor.continue()) {
+          if (cursor.value.userId !== userId) {
+            await cursor.delete();
+          }
+        }
+      }),
+    );
+    await transaction.done;
   }
 
   // Opened once, on first use. Version 1: a new store is a new version, created in `upgrade`.
