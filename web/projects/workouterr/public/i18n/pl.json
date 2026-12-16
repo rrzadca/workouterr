@@ -462,7 +462,28 @@
     "acrossRoutines": "{{subtitle}} · ze wszystkich rutyn",
     "chart": "{{exercise}}, jeden słupek na trening",
     "latest": "Ostatnio ({{date}}):",
-    "chosen": "{{date}}:"
+    "chosen": "{{date}}:",
+    "records": {
+      "title": "Rekordy ćwiczenia",
+      "subtitle": "Liczone z zapisanych serii, bez szacowanego 1RM",
+      "best": {
+        "WEIGHT_REPS": "Najcięższy ciężar",
+        "REPS": "Najwięcej powtórzeń",
+        "TIME": "Najdłuższa seria"
+      },
+      "repMaxes": "Najlepszy ciężar dla każdej liczby powtórzeń",
+      "columns": {
+        "reps": "Powtórzenia",
+        "weight": "Najlepszy ciężar",
+        "date": "Data"
+      }
+    },
+    "personalRecords": {
+      "title": "Rekordy osobiste",
+      "subtitle": "Przeliczane z historii po każdej edycji",
+      "none": "Nie ma jeszcze rekordów. Pojawią się tutaj, gdy zakończysz trening.",
+      "loadFailed": "Nie udało się wczytać rekordów osobistych."
+    }
   },
   "settings": {
     "title": "Ustawienia",

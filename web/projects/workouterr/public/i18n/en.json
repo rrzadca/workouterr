@@ -462,7 +462,28 @@
     "acrossRoutines": "{{subtitle}} · from all routines",
     "chart": "{{exercise}}, one bar per session",
     "latest": "Latest ({{date}}):",
-    "chosen": "{{date}}:"
+    "chosen": "{{date}}:",
+    "records": {
+      "title": "Exercise records",
+      "subtitle": "From your logged sets, no estimated 1RM",
+      "best": {
+        "WEIGHT_REPS": "Heaviest weight",
+        "REPS": "Most reps",
+        "TIME": "Longest set"
+      },
+      "repMaxes": "Best weight for each rep count",
+      "columns": {
+        "reps": "Reps",
+        "weight": "Best weight",
+        "date": "Date"
+      }
+    },
+    "personalRecords": {
+      "title": "Personal records",
+      "subtitle": "Recalculated from your history after every edit",
+      "none": "No records yet. They show up here once you finish a session.",
+      "loadFailed": "Couldn't load your personal records."
+    }
   },
   "settings": {
     "title": "Settings",

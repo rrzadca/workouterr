@@ -414,13 +414,22 @@ describe('Shell', () => {
         document.querySelector<HTMLButtonElement>('.cdk-overlay-container button[type="submit"]')?.click();
         await wait();
         httpTesting.expectOne('/api/auth/login').flush(answer);
-        await wait();
         // Logged in again, the account's settings and plan are asked for again: not what these tests check, but the
-        // page settles only once they are answered.
-        httpTesting.match('/api/settings').forEach((request) => request.flush(defaultSettings));
-        httpTesting
-          .match('/api/plans/active')
-          .forEach((request) => request.flush(null, { status: 204, statusText: 'No Content' }));
+        // page settles only once they are answered. They follow IndexedDB's work (another user's data is deleted
+        // first), so they are polled for rather than awaited for a fixed time, which a slow CI runner outlasts.
+        let settingsAnswered = false;
+        let planAnswered = false;
+        for (let attempt = 0; attempt < 50 && !(settingsAnswered && planAnswered); attempt++) {
+          await wait();
+          httpTesting.match('/api/settings').forEach((request) => {
+            request.flush(defaultSettings);
+            settingsAnswered = true;
+          });
+          httpTesting.match('/api/plans/active').forEach((request) => {
+            request.flush(null, { status: 204, statusText: 'No Content' });
+            planAnswered = true;
+          });
+        }
         await rendered.fixture.whenStable();
       };
       return { ...rendered, auth, documentLoader, dialog, field, logIn };

@@ -461,7 +461,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Progress.
   Design: `docs/design/screens/ProgressScreen.jsx`, `docs/design/components/workout/VolumeChart.js`.
   Done when: chart values match hand-computed ones in domain tests.
-- [ ] **52. Personal records.** Records computed from history (heaviest weight, rep-max table, most reps, longest
+- [x] **52. Personal records.** Records computed from history (heaviest weight, rep-max table, most reps, longest
   set; per side and added weight rules), endpoint, screen.
   Scope: Progress → Personal records.
   Design: `docs/design/screens/ProgressScreen.jsx` (records cards).

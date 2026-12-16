@@ -72,6 +72,106 @@
           <p class="py-8 text-center text-text-muted">{{ t('progress.noPoints') }}</p>
         }
       </rad-card>
+
+      <div class="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        @if (chart.records.best; as best) {
+          <rad-card class="shadow-card">
+            <rad-card-header>
+              <h2 class="text-title-3 font-semibold tracking-title text-text-strong">
+                {{ t('progress.records.title') }}
+              </h2>
+              <p class="text-label text-text-muted">{{ t('progress.records.subtitle') }}</p>
+            </rad-card-header>
+            <div class="flex flex-col gap-3">
+              <div class="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border-hairline bg-accent-soft p-3.5">
+                <span class="flex items-center gap-1.5 text-text-muted">
+                  <rad-icon name="trophy" class="[--rad-icon-size:14px]" />
+                  <span class="truncate text-caption font-semibold tracking-caps uppercase">
+                    {{ t('progress.records.best.' + chart.exercise.metrics) }}
+                  </span>
+                </span>
+                <span class="font-mono text-metric font-semibold text-text-strong tabular-nums">
+                  {{ best.valueText }}
+                </span>
+                <span class="text-label text-text-muted">{{ best.date }}</span>
+              </div>
+
+              @if (chart.records.repMaxes.length > 0) {
+                <table
+                  class="w-full border-separate border-spacing-0 overflow-hidden rounded-md border border-border-hairline"
+                >
+                  <caption class="sr-only">
+                    {{
+                      t('progress.records.repMaxes')
+                    }}
+                  </caption>
+                  <thead class="bg-surface-sunken">
+                    <tr>
+                      @for (column of ['reps', 'weight', 'date']; track column) {
+                        <th
+                          scope="col"
+                          class="border-b border-border-hairline px-3 py-2 text-left text-caption font-semibold tracking-caps text-text-faint uppercase"
+                        >
+                          {{ t('progress.records.columns.' + column) }}
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of chart.records.repMaxes; track row.reps) {
+                      <tr class="h-11 font-mono last:[&>td]:border-b-0">
+                        <td class="border-b border-border-hairline px-3 font-medium text-text-default">
+                          {{ row.reps }}
+                        </td>
+                        <td class="border-b border-border-hairline px-3 font-semibold text-text-strong">
+                          {{ row.weightText }}
+                        </td>
+                        <td class="border-b border-border-hairline px-3 text-label text-text-faint">{{ row.date }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </div>
+          </rad-card>
+        }
+
+        <rad-card class="shadow-card">
+          <rad-card-header>
+            <h2 class="text-title-3 font-semibold tracking-title text-text-strong">
+              {{ t('progress.personalRecords.title') }}
+            </h2>
+            <p class="text-label text-text-muted">{{ t('progress.personalRecords.subtitle') }}</p>
+          </rad-card-header>
+          @if (personalRecordRows(); as rows) {
+            @if (rows.length > 0) {
+              <ul [attr.aria-label]="t('progress.personalRecords.title')">
+                @for (row of rows; track row.exercise.id) {
+                  <li class="flex min-h-11 items-center gap-2.5">
+                    <rad-icon name="trophy" class="text-highlight [--rad-icon-size:16px]" />
+                    <span class="min-w-0 flex-1 truncate text-text-strong">{{ row.name }}</span>
+                    <span class="font-mono text-label font-semibold whitespace-nowrap text-text-strong">
+                      {{ row.valueText }}
+                    </span>
+                    <span class="font-mono text-caption whitespace-nowrap text-text-faint">{{ row.date }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="py-4 text-center text-text-muted">{{ t('progress.personalRecords.none') }}</p>
+            }
+          } @else if (personalRecords.error()) {
+            <div class="flex flex-col items-start gap-3">
+              <p role="alert" class="text-text-muted">{{ t('progress.personalRecords.loadFailed') }}</p>
+              <rad-button icon="refresh-cw" (click)="personalRecords.reload()">{{ t('progress.tryAgain') }}</rad-button>
+            </div>
+          } @else {
+            <div class="flex justify-center py-4">
+              <rad-spinner [label]="t('progress.loading')" />
+            </div>
+          }
+        </rad-card>
+      </div>
     } @else if (progress.error()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('progress.chartLoadFailed') }}</p>

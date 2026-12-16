@@ -9,8 +9,8 @@ using Workouterr.Domain.Sessions;
 
 namespace Workouterr.Api.Tests.Features;
 
-// The chart values themselves are the domain tests' (contracts/domain-cases/charts.json): these check what the endpoint
-// gives the rule and what it answers.
+// The chart values and records themselves are the domain tests' (contracts/domain-cases/charts.json, records.json):
+// these check what the endpoints give the rules and what they answer.
 public class ProgressEndpointTests(ApiFactory factory)
 {
     private static readonly DateTimeOffset StartedAt = new(2026, 11, 2, 18, 0, 0, TimeSpan.Zero);
@@ -48,6 +48,36 @@ public class ProgressEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task GetExerciseProgress_GivesTheRecordsOfTheFinishedSessions()
+    {
+        var gym = await LoggedInGymAsync("progress-records@example.com");
+        var push = await FinishAsync(gym, gym.Push, daysLater: 0, timeZone: "Europe/Warsaw",
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id,
+                Set(60m, 10), Set(70m, 5), Set(100m, 5, logged: false)));
+        var legs = await FinishAsync(gym, gym.Legs, daysLater: 3, timeZone: "America/New_York",
+            Exercise(gym.Plank, SessionExerciseKind.Routine, gym.Legs.Entries[0].Id, TimedSet(60)),
+            Exercise(gym.Bench, SessionExerciseKind.Extra, null, Set(62.5m, 8)));
+        // In progress: no record until finished.
+        await SaveAsync(gym, gym.Push, Guid.NewGuid(), StartedAt.AddDays(5), "Europe/Warsaw", finished: false,
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, Set(90m, 5)));
+
+        var bench = (await GetProgressAsync(gym.Client, gym.Bench)).Records;
+        var plank = (await GetProgressAsync(gym.Client, gym.Plank)).Records;
+
+        var heaviest = new RecordResponse(push, StartedAt, "Europe/Warsaw", 70m, 5, null);
+        Assert.Equal(heaviest, bench.Best);
+        Assert.Equal(
+            [
+                heaviest,
+                new RecordResponse(legs, StartedAt.AddDays(3), "America/New_York", 62.5m, 8, null),
+                new RecordResponse(push, StartedAt, "Europe/Warsaw", 60m, 10, null),
+            ],
+            bench.RepMaxes);
+        Assert.Equal(new RecordResponse(legs, StartedAt.AddDays(3), "America/New_York", null, null, 60), plank.Best);
+        Assert.Empty(plank.RepMaxes);
+    }
+
+    [Fact]
     public async Task GetExerciseProgress_SkipsAFinishedSessionWithoutALoggedSet()
     {
         var gym = await LoggedInGymAsync("progress-unlogged@example.com");
@@ -71,8 +101,65 @@ public class ProgressEndpointTests(ApiFactory factory)
         var edited = exercise with { Sets = [exercise.Sets[0] with { Weight = 65m, Reps = 9 }] };
         await SaveAsync(gym, gym.Push, sessionId, StartedAt, "Europe/Warsaw", finished: true, edited, version: 1);
 
-        var point = Assert.Single((await GetProgressAsync(gym.Client, gym.Bench)).Points);
+        var progress = await GetProgressAsync(gym.Client, gym.Bench);
+        var point = Assert.Single(progress.Points);
         Assert.Equal((65m, 9, 585m), (point.Weight, point.Reps, point.Volume));
+        // The records follow it too (plan task 52's "done when"), on the progress page and in the list.
+        Assert.Equal((65m, 9), (progress.Records.Best?.Weight, progress.Records.Best?.Reps));
+        Assert.Equal([9], progress.Records.RepMaxes.Select(repMax => repMax.Reps));
+        var record = Assert.Single(await ListRecordsAsync(gym.Client)).Record;
+        Assert.Equal((65m, 9), (record.Weight, record.Reps));
+    }
+
+    [Fact]
+    public async Task ListPersonalRecords_GivesEachExercisesBestRecord_FromFinishedSessions()
+    {
+        var gym = await LoggedInGymAsync("records-list@example.com");
+        await FinishAsync(gym, gym.Push, daysLater: 0, timeZone: "Europe/Warsaw",
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, Set(70m, 5), Set(60m, 10)));
+        // Bench twice in one session, as two extras: their sets are joined, and the failed attempt (0 reps) is none.
+        var legs = await FinishAsync(gym, gym.Legs, daysLater: 3, timeZone: "America/New_York",
+            Exercise(gym.Plank, SessionExerciseKind.Routine, gym.Legs.Entries[0].Id, TimedSet(45), TimedSet(60)),
+            Exercise(gym.Bench, SessionExerciseKind.Extra, null, Set(70m, 6)),
+            Exercise(gym.Bench, SessionExerciseKind.Extra, null, Set(50m, 12), Set(72.5m, 0)));
+        // In progress: no record until finished.
+        await SaveAsync(gym, gym.Push, Guid.NewGuid(), StartedAt.AddDays(5), "Europe/Warsaw", finished: false,
+            Exercise(gym.Bench, SessionExerciseKind.Routine, gym.Push.Entries[0].Id, Set(90m, 5)));
+        // Another user's records stay theirs.
+        var other = await LoggedInGymAsync("records-list-other@example.com");
+        await FinishAsync(other, other.Push, daysLater: 0, timeZone: "Europe/Warsaw",
+            Exercise(other.Bench, SessionExerciseKind.Routine, other.Push.Entries[0].Id, Set(100m, 5)));
+
+        var records = await ListRecordsAsync(gym.Client);
+
+        Assert.Equal(
+            [
+                new PersonalRecordResponse(
+                    gym.Bench, new RecordResponse(legs, StartedAt.AddDays(3), "America/New_York", 70m, 6, null)),
+                new PersonalRecordResponse(
+                    gym.Plank, new RecordResponse(legs, StartedAt.AddDays(3), "America/New_York", null, null, 60)),
+            ],
+            records.OrderBy(record => record.ExerciseId == gym.Bench ? 0 : 1));
+    }
+
+    [Fact]
+    public async Task ListPersonalRecords_LeavesOutAnExerciseWithoutASetThatCounts()
+    {
+        var gym = await LoggedInGymAsync("records-none@example.com");
+        await FinishAsync(gym, gym.Legs, daysLater: 0, timeZone: "Europe/Warsaw",
+            Exercise(gym.Plank, SessionExerciseKind.Routine, gym.Legs.Entries[0].Id,
+                TimedSet(60, logged: false), TimedSet(0)));
+
+        Assert.Empty(await ListRecordsAsync(gym.Client));
+    }
+
+    [Fact]
+    public async Task ListPersonalRecords_RequiresLogin()
+    {
+        using var response = await factory.CreateClient().GetAsync(
+            "/api/progress/records", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -170,6 +257,13 @@ public class ProgressEndpointTests(ApiFactory factory)
             $"/api/progress/exercises/{exerciseId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync<ExerciseProgressResponse>(response);
+    }
+
+    private static async Task<List<PersonalRecordResponse>> ListRecordsAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync("/api/progress/records", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<List<PersonalRecordResponse>>(response);
     }
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response) =>

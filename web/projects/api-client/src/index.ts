@@ -194,10 +194,31 @@ export const ProgressPointResponse = zod.object({
 export type ProgressPointResponse = zod.input<typeof ProgressPointResponse>;
 export type ProgressPointResponseOutput = zod.output<typeof ProgressPointResponse>;
 
+export const RecordResponse = zod.object({
+  sessionId: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+});
+
+export type RecordResponse = zod.input<typeof RecordResponse>;
+export type RecordResponseOutput = zod.output<typeof RecordResponse>;
+
+export const ExerciseRecordsResponse = zod.object({
+  best: zod.union([zod.null(), RecordResponse]),
+  repMaxes: zod.array(RecordResponse),
+});
+
+export type ExerciseRecordsResponse = zod.input<typeof ExerciseRecordsResponse>;
+export type ExerciseRecordsResponseOutput = zod.output<typeof ExerciseRecordsResponse>;
+
 export const ExerciseProgressResponse = zod.object({
   exerciseId: zod.uuid(),
   metrics: TrackedMetrics,
   points: zod.array(ProgressPointResponse),
+  records: ExerciseRecordsResponse,
 });
 
 export type ExerciseProgressResponse = zod.input<typeof ExerciseProgressResponse>;
@@ -349,6 +370,14 @@ export const LoginRequest = zod.object({
 
 export type LoginRequest = zod.input<typeof LoginRequest>;
 export type LoginRequestOutput = zod.output<typeof LoginRequest>;
+
+export const PersonalRecordResponse = zod.object({
+  exerciseId: zod.uuid(),
+  record: RecordResponse,
+});
+
+export type PersonalRecordResponse = zod.input<typeof PersonalRecordResponse>;
+export type PersonalRecordResponseOutput = zod.output<typeof PersonalRecordResponse>;
 
 export const PlanEntryRequest = zod.object({
   routineId: zod.uuid(),
@@ -1449,6 +1478,16 @@ export const GetExerciseProgressHeader = zod.object({
 });
 
 export const GetExerciseProgressResponse = ExerciseProgressResponse;
+
+export const ListPersonalRecordsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListPersonalRecordsResponseItem = PersonalRecordResponse;
+export const ListPersonalRecordsResponse = zod.array(ListPersonalRecordsResponseItem);
 
 export const ListStravaExerciseTypesHeader = zod.object({
   'X-Client-Version': zod

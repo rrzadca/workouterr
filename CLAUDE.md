@@ -40,8 +40,8 @@ offline code. Record each run in its table.
   OpenAPI document.
 - API changes are **backward compatible**: add optional fields, keep existing ones. After any API change,
   regenerate `contracts/openapi/workouterr.json` and `web/projects/api-client`.
-- Domain rules (progression, prefill, pre-select in C# and TypeScript; rotation and chart values in C# only): change
-  the cases in `contracts/domain-cases/` first, then make the implementations pass them.
+- Domain rules (progression, prefill, pre-select in C# and TypeScript; rotation, chart values and personal records in
+  C# only): change the cases in `contracts/domain-cases/` first, then make the implementations pass them.
 - Logs carry the user ID only: emails, notes and workout values stay out of them.
 - Schema changes are EF Core migrations, applied by the migration bundle during deploy.
 

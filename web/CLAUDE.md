@@ -248,7 +248,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   date (the session's own clock) and value with the session screen's `formatSet`. `ProgressChart` draws the bars
   (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session shows under the
   chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
-  so it opens on the newest. Online only.
+  so it opens on the newest. Below it, two records cards: the exercise's (best record tile, and for WEIGHT_REPS the
+  rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
+  `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
+  that set it. Online only.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every

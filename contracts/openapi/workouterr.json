@@ -3547,6 +3547,54 @@
         }
       }
     },
+    "/api/progress/records": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "ListPersonalRecords",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PersonalRecordResponse"
+                  }
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strava/exercise-types": {
       "get": {
         "tags": [
@@ -4208,7 +4256,8 @@
         "required": [
           "exerciseId",
           "metrics",
-          "points"
+          "points",
+          "records"
         ],
         "type": "object",
         "properties": {
@@ -4223,6 +4272,34 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgressPointResponse"
+            }
+          },
+          "records": {
+            "$ref": "#/components/schemas/ExerciseRecordsResponse"
+          }
+        }
+      },
+      "ExerciseRecordsResponse": {
+        "required": [
+          "best",
+          "repMaxes"
+        ],
+        "type": "object",
+        "properties": {
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordResponse"
+              }
+            ]
+          },
+          "repMaxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordResponse"
             }
           }
         }
@@ -4594,6 +4671,22 @@
           "CORE",
           "LEGS"
         ]
+      },
+      "PersonalRecordResponse": {
+        "required": [
+          "exerciseId",
+          "record"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record": {
+            "$ref": "#/components/schemas/RecordResponse"
+          }
+        }
       },
       "PlanEntryRequest": {
         "required": [
@@ -5086,6 +5179,51 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "RecordResponse": {
+        "required": [
+          "sessionId",
+          "startedAt",
+          "timeZone",
+          "weight",
+          "reps",
+          "timeSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "timeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

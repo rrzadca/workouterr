@@ -74,6 +74,11 @@ export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat
   }
 }
 
+// A set's weight alone: `80 kg`, `20 kg/side`.
+export function formatWeight(values: SetValues, format: ValueFormat) {
+  return withSide(weight(values, format), format);
+}
+
 function weight(values: SetValues, format: ValueFormat) {
   return format.translate('session.values.weight', { value: formatDecimal(values.weight ?? 0, format.language) });
 }

@@ -5,12 +5,6 @@ using static Workouterr.Domain.MetricValues;
 namespace Workouterr.Domain.Charts;
 
 /// <summary>
-/// A finished session as an exercise's chart needs it: its sets of that exercise, in order (when the exercise is in
-/// the session more than once, the sets of each).
-/// </summary>
-public sealed record ChartSession(Guid Id, DateTimeOffset StartedAt, IReadOnlyList<SessionSet> Sets);
-
-/// <summary>
 /// One session's point on an exercise's chart: the session's best set, with only the exercise's tracked metrics set
 /// (for WEIGHT_REPS the top set: its weight is the chart's value, its reps the tooltip's), and for WEIGHT_REPS the
 /// volume.
@@ -40,7 +34,7 @@ public static class ChartRules
     /// </summary>
     /// <param name="sessions">The user's finished sessions with the exercise, in any order.</param>
     /// <exception cref="ArgumentException">A logged set lacks a value its metrics need.</exception>
-    public static IReadOnlyList<ChartPoint> Points(TrackedMetrics metrics, IEnumerable<ChartSession> sessions) =>
+    public static IReadOnlyList<ChartPoint> Points(TrackedMetrics metrics, IEnumerable<SessionSets> sessions) =>
         sessions
             .OrderBy(session => session.StartedAt)
             .ThenBy(session => session.Id)
@@ -48,7 +42,7 @@ public static class ChartRules
             .OfType<ChartPoint>()
             .ToList();
 
-    private static ChartPoint? PointOf(TrackedMetrics metrics, ChartSession session)
+    private static ChartPoint? PointOf(TrackedMetrics metrics, SessionSets session)
     {
         var logged = session.Sets.Where(set => set.Logged).ToList();
         return metrics switch
