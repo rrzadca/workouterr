@@ -17,6 +17,12 @@
           {{ t('session.screenStaysOn') }}
         </rad-badge>
       }
+      @if (!connectivity.online()) {
+        <rad-badge variant="warning">
+          <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
+          {{ t('offline.badge') }}
+        </rad-badge>
+      }
       <span role="status" class="flex items-center gap-2 text-label text-text-muted">
         @switch (liveSession.saveState()) {
           @case ('saving') {
@@ -25,6 +31,10 @@
           @case ('saved') {
             <rad-icon name="circle-check" class="text-status-success [--rad-icon-size:16px]" />
             {{ t('session.save.saved') }}
+          }
+          @case ('offline') {
+            <rad-icon name="circle-check" class="[--rad-icon-size:16px]" />
+            {{ t('session.save.offline') }}
           }
           @case ('failed') {
             <rad-icon name="circle-alert" class="text-status-danger [--rad-icon-size:16px]" />

@@ -372,6 +372,54 @@ export const PlanWithArchivedRoutinesProblem = zod.object({
 export type PlanWithArchivedRoutinesProblem = zod.input<typeof PlanWithArchivedRoutinesProblem>;
 export type PlanWithArchivedRoutinesProblemOutput = zod.output<typeof PlanWithArchivedRoutinesProblem>;
 
+export const SessionExerciseKind = zod.enum(['ROUTINE', 'SWAPPED', 'EXTRA']);
+
+export type SessionExerciseKind = zod.input<typeof SessionExerciseKind>;
+export type SessionExerciseKindOutput = zod.output<typeof SessionExerciseKind>;
+
+export const ProgressionMark = zod.enum(['KEEP', 'INCREASE', 'DECREASE']);
+
+export type ProgressionMark = zod.input<typeof ProgressionMark>;
+export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
+
+export const ProgressionStrategyResponse = zod.object({
+  metrics: TrackedMetrics,
+  repLadder: zod.array(zod.int()).nullable(),
+  weightStep: zod.number().nullable(),
+  timeStepSeconds: zod.int().nullable(),
+});
+
+export type ProgressionStrategyResponse = zod.input<typeof ProgressionStrategyResponse>;
+export type ProgressionStrategyResponseOutput = zod.output<typeof ProgressionStrategyResponse>;
+
+export const PreloadSessionExerciseResponse = zod.object({
+  id: zod.uuid(),
+  exerciseId: zod.uuid(),
+  kind: SessionExerciseKind,
+  routineEntryId: zod.uuid().nullable(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+  mark: zod.union([zod.null(), ProgressionMark]),
+  strategy: zod.union([zod.null(), ProgressionStrategyResponse]),
+  note: zod.string().nullable(),
+  sets: zod.array(PreviousSetResponse),
+});
+
+export type PreloadSessionExerciseResponse = zod.input<typeof PreloadSessionExerciseResponse>;
+export type PreloadSessionExerciseResponseOutput = zod.output<typeof PreloadSessionExerciseResponse>;
+
+export const PreloadSessionResponse = zod.object({
+  id: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  routineName: zod.string(),
+  exercises: zod.array(PreloadSessionExerciseResponse),
+});
+
+export type PreloadSessionResponse = zod.input<typeof PreloadSessionResponse>;
+export type PreloadSessionResponseOutput = zod.output<typeof PreloadSessionResponse>;
+
 export const ProblemDetails = zod.object({
   type: zod.string().nullish(),
   title: zod.string().nullish(),
@@ -382,11 +430,6 @@ export const ProblemDetails = zod.object({
 
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
-
-export const ProgressionMark = zod.enum(['KEEP', 'INCREASE', 'DECREASE']);
-
-export type ProgressionMark = zod.input<typeof ProgressionMark>;
-export type ProgressionMarkOutput = zod.output<typeof ProgressionMark>;
 
 export const registerRequestEmailMax = 256;
 
@@ -552,11 +595,6 @@ export const SessionConflictReason = zod.enum(['STALE_VERSION', 'ANOTHER_IN_PROG
 export type SessionConflictReason = zod.input<typeof SessionConflictReason>;
 export type SessionConflictReasonOutput = zod.output<typeof SessionConflictReason>;
 
-export const SessionExerciseKind = zod.enum(['ROUTINE', 'SWAPPED', 'EXTRA']);
-
-export type SessionExerciseKind = zod.input<typeof SessionExerciseKind>;
-export type SessionExerciseKindOutput = zod.output<typeof SessionExerciseKind>;
-
 export const SessionExerciseResponse = zod.object({
   id: zod.uuid(),
   exerciseId: zod.uuid(),
@@ -635,6 +673,16 @@ export const SessionExerciseRequest = zod.object({
 
 export type SessionExerciseRequest = zod.input<typeof SessionExerciseRequest>;
 export type SessionExerciseRequestOutput = zod.output<typeof SessionExerciseRequest>;
+
+export const SessionPreloadResponse = zod.object({
+  routines: zod.array(RoutineResponse),
+  exercises: zod.array(ExerciseResponse),
+  activePlan: zod.union([zod.null(), ActivePlanResponse]),
+  history: zod.array(PreloadSessionResponse),
+});
+
+export type SessionPreloadResponse = zod.input<typeof SessionPreloadResponse>;
+export type SessionPreloadResponseOutput = zod.output<typeof SessionPreloadResponse>;
 
 export const sessionRequestVersionMin = 0;
 export const sessionRequestVersionMax = 2147483647;
@@ -835,6 +883,15 @@ export const GetExercisePrefillHeader = zod.object({
 });
 
 export const GetExercisePrefillResponse = ExercisePrefillResponse;
+
+export const GetSessionPreloadHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetSessionPreloadResponse = SessionPreloadResponse;
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod

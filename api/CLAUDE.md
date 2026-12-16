@@ -160,6 +160,14 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   with its first `PUT`. `GET /api/sessions/prefill/{exerciseId}` (`GetExercisePrefill`) answers the same for one
   exercise without an entry (a swap or an extra, added mid-session): `PrefillRules.Find` with no entry, so the last
   time it was done in any session, `isFromThisEntry` always false.
+- Session preload (`SessionPreloadEndpoint`): `GET /api/sessions/preload` (`GetSessionPreload`) answers what the app
+  keeps in IndexedDB to start and finish sessions offline: the active routines, the active exercises plus those the
+  session in progress holds, the active plan with its rotation (`PlanEndpoints.FindActivePlanAsync`, shared with
+  `GetActivePlan`), and `history`: only the past session exercises `PrefillRules.Find` picks (for each active routine
+  entry with it, and for each exercise sent without one), each with its target, mark, entry strategy
+  (`ProgressionStrategyResponse`), note and logged sets, grouped by session, latest first. Prefill over that history
+  finds what it finds over the whole one, so the browser runs the same rule on it (the start endpoints'
+  `LoadHistoryAsync` and `LoadPreviousAsync` are shared).
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
   with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain

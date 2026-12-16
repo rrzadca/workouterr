@@ -7,7 +7,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -25,7 +25,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Uncaught errors also go to the API's log.
     { provide: ErrorHandler, useClass: ClientErrorHandler },
-    provideRouter(routes),
+    // Every lazy page is downloaded in the background once the app has started, so a page opened after the connection
+    // drops (the session screen, started offline) is already there.
+    provideRouter(routes, withPreloading(PreloadAllModules)),
     provideRadIcons(appIcons),
     provideHttpClient(withFetch(), withInterceptors([clientVersionInterceptor, loginEndedInterceptor])),
     provideTransloco({

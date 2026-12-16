@@ -7,9 +7,18 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type { ActivePlanResponse, RoutineResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
+import { type HttpRequest } from '@angular/common/http';
+import type {
+  ActivePlanResponse,
+  ExerciseResponse,
+  RoutineResponse,
+  SessionPreloadResponse,
+  SessionRequest,
+  SessionStartResponse,
+} from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
+import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../shared/icons';
 import { startSession } from '../session/session-changes';
 import { Home } from './home';
@@ -47,6 +56,19 @@ const pushDayStart: SessionStartResponse = {
     },
   ],
 };
+
+const benchPress: ExerciseResponse = {
+  id: pushDay.entries[0].exerciseId,
+  name: 'Bench press',
+  description: null,
+  metrics: 'WEIGHT_REPS',
+  weightStep: 2.5,
+  timeStepSeconds: null,
+  perSide: false,
+  muscleGroups: ['CHEST'],
+  isArchived: false,
+};
+const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
 
 const pullDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000002', name: 'Pull day' };
 const legDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000003', name: 'Leg day' };
@@ -98,20 +120,41 @@ describe('Home', () => {
 
   afterEach(() => httpTesting.verify());
 
-  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  // fake-indexeddb answers on timers too: a little longer than a tick.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-  // The page as a logged-in user opens it: the active plan (none by default) loads with the rest.
+  // The next request the filter matches, once the IndexedDB reads before it are done.
+  async function nextRequest(match: string | ((request: HttpRequest<unknown>) => boolean)) {
+    const matches =
+      typeof match === 'string' ? (request: HttpRequest<unknown>) => request.urlWithParams === match : match;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const found = httpTesting.match(matches);
+      if (found.length > 0) {
+        return found[0];
+      }
+      await settle();
+    }
+    throw new Error(`No request for ${String(match)}.`);
+  }
+
+  const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
+
+  function preloadOf(routines: RoutineResponse[], activePlan: ActivePlanResponse | null): SessionPreloadResponse {
+    return { routines, exercises: [benchPress], activePlan, history: [] };
+  }
+
+  // The page as a logged-in user opens it: the preload (routines, the active plan, none by default) and the session in
+  // progress. `offline`: the preload can't be had, and the page shows the one this device kept.
   async function render(
     inProgress: unknown,
     {
       routines = [pushDay],
       activePlan = null,
-    }: { routines?: RoutineResponse[]; activePlan?: ActivePlanResponse | null } = {},
+      offline = false,
+    }: { routines?: RoutineResponse[]; activePlan?: ActivePlanResponse | null; offline?: boolean } = {},
   ) {
     const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
-    httpTesting
-      .expectOne('/api/auth/me')
-      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+    httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
     await loggingIn;
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
@@ -119,22 +162,21 @@ describe('Home', () => {
     httpTesting
       .expectOne('/api/settings')
       .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
-    httpTesting.expectOne('/api/routines?archived=false').flush(routines);
-    const activePlanRequest = httpTesting.expectOne('/api/plans/active');
-    if (activePlan) {
-      activePlanRequest.flush(activePlan);
+    const preloadRequest = await nextRequest('/api/sessions/preload');
+    if (offline) {
+      preloadRequest.error(new ProgressEvent('error'));
     } else {
-      activePlanRequest.flush(null, { status: 204, statusText: 'No Content' });
+      preloadRequest.flush(preloadOf(routines, activePlan));
     }
-    const inProgressRequest = httpTesting.expectOne('/api/sessions/in-progress');
-    if (inProgress) {
+    const inProgressRequest = await nextRequest('/api/sessions/in-progress');
+    if (offline) {
+      inProgressRequest.error(new ProgressEvent('error'));
+    } else if (inProgress) {
       inProgressRequest.flush(inProgress);
-      await settle();
-      httpTesting.expectOne(`/api/sessions/start/${pushDay.id}`).flush(pushDayStart);
-      await settle();
     } else {
       inProgressRequest.flush(null, { status: 204, statusText: 'No Content' });
     }
+    await settle();
     await fixture.whenStable();
     return {
       fixture,
@@ -149,10 +191,10 @@ describe('Home', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     await (await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
-    httpTesting.expectOne(`/api/sessions/start/${pushDay.id}`).flush(pushDayStart);
-    await settle();
-    const save = httpTesting.expectOne((request) => request.method === 'PUT');
+    const save = await nextRequest(isSave);
     const body = save.request.body as SessionRequest;
+    // Started from the preload: its start data isn't asked for.
+    httpTesting.expectNone(`/api/sessions/start/${pushDay.id}`);
     expect(body).toMatchObject({ version: 0, routineId: pushDay.id });
     save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
     await settle();
@@ -168,11 +210,13 @@ describe('Home', () => {
     routine: RoutineResponse,
   ) {
     await (await loader.getHarness(RadButtonHarness.with({ text }))).click();
-    httpTesting.expectOne(`/api/sessions/start/${routine.id}`).flush({ ...pushDayStart, routineId: routine.id });
-    await settle();
-    const save = httpTesting.expectOne((request) => request.method === 'PUT');
+    const save = await nextRequest(isSave);
     const body = save.request.body as SessionRequest;
-    save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
+    expect(body.routineId).toBe(routine.id);
+    save.flush({
+      ...startSession({ ...pushDayStart, routineId: routine.id }, body.startedAt, body.timeZone),
+      version: 1,
+    });
     await settle();
     return body;
   }
@@ -227,6 +271,29 @@ describe('Home', () => {
     expect(await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).toBeTruthy();
   });
 
+  it('without a connection, shows the routines this device kept, says so, and starts one on the device', async () => {
+    await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay], null) });
+    const { fixture, element, loader } = await render(null, { offline: true });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect(element.textContent).toContain('Offline');
+    expect(element.textContent).toContain('Targets may be out of date');
+    expect(element.textContent).toContain('Push day');
+
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
+    (await nextRequest(isSave)).error(new ProgressEvent('error'));
+    await settle();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(['/session']);
+  });
+
+  it('without a connection and nothing kept on this device, offers to try again', async () => {
+    const { element } = await render(null, { offline: true });
+
+    expect(element.textContent).toContain(english.home.loadFailed);
+  });
+
   describe('starting with a session in progress', () => {
     async function openQuestion() {
       const session = inProgress();
@@ -264,10 +331,7 @@ describe('Home', () => {
       httpTesting
         .expectOne({ method: 'DELETE', url: `/api/sessions/${session.id}?version=2` })
         .flush(null, { status: 204, statusText: 'No Content' });
-      await settle();
-      httpTesting.expectOne(`/api/sessions/start/${pushDay.id}`).flush(pushDayStart);
-      await settle();
-      const save = httpTesting.expectOne((request) => request.method === 'PUT');
+      const save = await nextRequest(isSave);
       const body = save.request.body as SessionRequest;
       expect(save.request.url).not.toContain(session.id);
       save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });

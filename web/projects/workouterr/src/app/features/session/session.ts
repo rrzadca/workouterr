@@ -1,5 +1,4 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { httpResource } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -11,7 +10,6 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
   type ExerciseResponse,
-  ListExercisesResponse,
   type MuscleGroup,
   type PreviousNumbersResponse,
   type SessionExerciseResponse,
@@ -22,6 +20,7 @@ import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-
 import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
 import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog';
 import { FinishSessionDialog, finishSessionDescriptionId, type FinishSessionDialogData } from './finish-session-dialog';
+import { Connectivity } from '../../core/offline/connectivity';
 import { LiveSession } from './live-session';
 import { NoteAndMarkDialog, noteAndMarkDescriptionId, type NoteAndMarkDialogData } from './note-and-mark-dialog';
 import { RestEndCue } from './rest-end-cue';
@@ -30,6 +29,7 @@ import { RestTimerCard } from './rest-timer-card';
 import { ScreenWakeLock } from './screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
 import { SessionExercise } from './session-exercise';
+import { SessionPreload } from './session-preload';
 import { formatClock, formatSet } from './session-format';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
@@ -71,24 +71,20 @@ export class Session {
   protected readonly liveSession = inject(LiveSession);
   protected readonly restTimer = inject(RestTimer);
   protected readonly wakeLock = inject(ScreenWakeLock);
+  protected readonly connectivity = inject(Connectivity);
+  private readonly preload = inject(SessionPreload);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // What a swap, an added exercise or a discard couldn't do, until the next try.
   protected readonly changeError = signal<RequestErrorKind | 'changedElsewhere' | null>(null);
   private readonly now = signal(Date.now());
-  private readonly activeExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: false } }), {
-    parse: ListExercisesResponse.parse,
-  });
-  private readonly archivedExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: true } }), {
-    parse: ListExercisesResponse.parse,
-  });
+  // Every exercise the card or the picker may need, from the preload (so the page works offline): the active ones and
+  // those of the session in progress.
   protected readonly exercises = computed(() => {
-    if (!this.activeExercises.hasValue() || !this.archivedExercises.hasValue()) {
-      return null;
-    }
-    return new Map<string, ExerciseResponse>(
-      [...this.activeExercises.value(), ...this.archivedExercises.value()].map((exercise) => [exercise.id, exercise]),
-    );
+    const preload = this.preload.preload();
+    return preload
+      ? new Map<string, ExerciseResponse>(preload.exercises.map((exercise) => [exercise.id, exercise]))
+      : null;
   });
   protected readonly entries = this.liveSession.entries;
   protected readonly session = this.liveSession.session;
@@ -150,8 +146,9 @@ export class Session {
       values,
     });
   });
+  // Loaded, but with no preload to show its exercises: none on this device, and the API couldn't be asked.
   protected readonly failed = computed(
-    () => this.sessionLoad() === 'failed' || !!(this.activeExercises.error() || this.archivedExercises.error()),
+    () => this.sessionLoad() === 'failed' || (this.sessionLoad() === 'loaded' && this.exercises() === null),
   );
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.exercises() !== null);
 
@@ -162,14 +159,7 @@ export class Session {
   }
 
   protected retry() {
-    for (const resource of [this.activeExercises, this.archivedExercises]) {
-      if (resource.error()) {
-        resource.reload();
-      }
-    }
-    if (this.sessionLoad() === 'failed') {
-      void this.loadSession();
-    }
+    void this.loadSession();
   }
 
   protected loggedCount(exercise: SessionExerciseResponse) {
@@ -326,9 +316,16 @@ export class Session {
   private async loadSession() {
     this.sessionLoad.set('loading');
     try {
-      if (!(await this.liveSession.load())) {
+      const session = await this.liveSession.load();
+      if (!session) {
         await this.router.navigate(['/']);
         return;
+      }
+      // A preload older than the session (it came from another device, or one of its exercises was archived since)
+      // is asked for again.
+      const exercises = this.exercises();
+      if (!exercises || session.exercises.some((exercise) => !exercises.has(exercise.exerciseId))) {
+        await this.preload.refresh();
       }
       this.sessionLoad.set('loaded');
       this.openedIndex.set(this.nextIndex());

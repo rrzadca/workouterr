@@ -385,6 +385,12 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Preloaded for offline use (IndexedDB, refreshed on every online load, after every finished session and after
     every history edit): all active routines and exercises with their prefill data (latest targets and marks,
     previous numbers), so any routine can be started and finished offline
+    - The prefill data is history, not answers: the past session exercises the prefill rule picks (each active routine
+      entry's last time, each exercise's last time), and the browser runs the same rule (TypeScript) over them and the
+      sessions finished on the device since, so a second session done offline starts from the first one. Every
+      session starts from the preload, online or not, so both paths are the same
+    - The rotation stays C# only: after a session finished offline the suggestion moves at the next online load
+    - Every app page is downloaded once the app has started, so pages open after the connection drops
   - Session history, charts and records are online only
   - Sync: the client generates UUIDs for sessions and everything in them; the whole session is saved with an
     idempotent `PUT /api/sessions/:id` (debounced while online, sent when the connection is back; finishing is the

@@ -23,7 +23,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `home`, `session`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
+  `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
   `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
@@ -180,6 +180,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   exactly with the domain library's `addDecimals` (weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
+  Since plan task 46 the start data and prefills come from the preload (see Offline below).
   Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,
   extra / remove, note, mark), each with a `can…` the card uses to offer it; a skipped exercise is one with no sets.
   `change()` runs `preSelectMarks` (the domain library's `preSelectMark`) on every routine exercise whose mark isn't
@@ -207,6 +208,26 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
   again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
   `ThemeService`.
+- Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
+  through `idb` (database `workouterr`, version 1: stores `preload`, `liveSession`, `finishedSessions`; a new store is
+  a new version, created in `upgrade`), every record with its user's ID, and never reads another user's.
+  `Connectivity.online()` is `navigator.onLine` and its events, set to false by a request that couldn't reach the API
+  (`isUnreachable` in `core/api/request-error.ts`: status 0, 502, 503, 504) and back to true by one that got an
+  answer; the offline badge (start page, session header) shows it. `SessionPreload` (root) holds the preload
+  (`GET /api/sessions/preload`), read from IndexedDB once per page load and asked for again on every visit of the start
+  page (`load({ fresh: true })`, which reads its routines and active plan from it) and after every sent finished session,
+  plus the sessions finished on this device that it doesn't hold yet. Every session starts from it (`startOf`,
+  `prefillOf`: `preloaded-start.ts`, `findPrefill` over the preload's history and those finished sessions), online or
+  not; the API's start endpoints only for what it doesn't hold. `LiveSession` writes the session (with its start data,
+  prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an
+  unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Saved on
+  this device"), a server error `failed`. Starting offline keeps the unsaved version-0 session, discarding it is local;
+  finishing offline puts it in `finishedSessions`, sent (`sendFinished`) on the next load, when `Connectivity` comes
+  back online, and after an online finish. Conflicts and 401s on those sends wait for sync (plan task 47). The rotation
+  is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
+  (`PreloadAllModules`), so pages open after the connection drops; a reload offline needs the service worker (task 48).
+  Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on
+  real timers, so specs that touch it wait for requests in a short polling loop instead of fake timers.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice

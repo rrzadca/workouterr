@@ -110,6 +110,7 @@ application.MapRoutineEndpoints();
 application.MapPlanEndpoints();
 application.MapSessionEndpoints();
 application.MapSessionStartEndpoint();
+application.MapSessionPreloadEndpoint();
 application.MapStravaEndpoints();
 application.MapClientErrorEndpoints();
 

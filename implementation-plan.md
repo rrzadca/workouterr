@@ -432,7 +432,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Routines → Progression rules; Session tracking → Prefill; Tech stack and hosting → Domain rules, Weight
   values.
   Done when: the TypeScript tests pass every progression and prefill case with no copied fixtures.
-- [ ] **46. Offline data.** Preload endpoint (active routines, exercises, prefill data, rotation suggestion), stored in
+- [x] **46. Offline data.** Preload endpoint (active routines, exercises, prefill data, rotation suggestion), stored in
   IndexedDB, refreshed on online load and after each finished session; sessions start and finish offline with the
   TypeScript rules; offline indicator.
   Scope: Non-functional requirements → flaky connectivity (preload, sync).

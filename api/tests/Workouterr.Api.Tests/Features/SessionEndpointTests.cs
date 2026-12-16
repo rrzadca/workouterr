@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Infrastructure.Persistence;
@@ -716,6 +717,105 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // Preload
+
+    [Fact]
+    public async Task Preload_HasTheActiveRoutinesAndExercises_AndNoHistoryYet()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-preload-empty@example.com");
+        var archived = await CreateRoutineAsync(gym.Client, new RoutineRequest("Old legs", [new(gym.Exercises.Plank, 1)]));
+        using var archive = await gym.Client.PostAsync(
+            $"/api/routines/{archived.Id}/archive", null, TestContext.Current.CancellationToken);
+
+        var preload = await GetPreloadAsync(gym);
+
+        Assert.Equal([gym.Routine.Id], preload.Routines.Select(routine => routine.Id));
+        Assert.Equal(["Plank", "Pull-up", "Squat"], preload.Exercises.Select(exercise => exercise.Name));
+        Assert.Null(preload.ActivePlan);
+        Assert.Empty(preload.History);
+    }
+
+    [Fact]
+    public async Task Preload_HistoryHoldsOnlyWhatPrefillFinds_AndGivesTheSameTargetsAsStart()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-preload-history@example.com");
+        // Day 1: both done, squat with a pull-up swapped in. Day 2: both done. Day 3: squat skipped, plank done.
+        var (day1, _) = await FinishSessionAsync(gym, 1, session => session with
+        {
+            Exercises = [.. session.Exercises, new(Guid.NewGuid(), gym.Exercises.PullUp, SessionExerciseKind.Extra,
+                [new(Guid.NewGuid(), Reps: 12, LoggedAt: StartedAt.AddDays(1).AddMinutes(30))], TargetReps: 12)],
+        });
+        var (day2, _) = await FinishSessionAsync(gym, 2, session => WithTargets(session,
+            squat => squat with { TargetWeight = 42.5m, Note = "Heavy." },
+            plank => plank with { Sets = [plank.Sets[0] with { LoggedAt = StartedAt.AddDays(2).AddMinutes(20) }] }));
+        var (day3, _) = await FinishSessionAsync(gym, 3, session => WithTargets(session,
+            squat => squat with { Sets = [] },
+            plank => plank with
+            {
+                TargetTimeSeconds = 50,
+                Sets = [plank.Sets[0] with { TimeSeconds = 50, LoggedAt = StartedAt.AddDays(3).AddMinutes(20) }],
+            }));
+
+        var preload = await GetPreloadAsync(gym);
+
+        // Latest first: day 3's plank (both its entry's and its exercise's last time), day 2's squat (the same), day
+        // 1's pull-up (its last time). Day 1's squat and plank are never a prefill: left out.
+        Assert.Equal([day3, day2, day1], preload.History.Select(session => session.Id));
+        Assert.Equal([gym.Exercises.Plank], preload.History[0].Exercises.Select(exercise => exercise.ExerciseId));
+        Assert.Equal([gym.Exercises.Squat], preload.History[1].Exercises.Select(exercise => exercise.ExerciseId));
+        Assert.Equal([gym.Exercises.PullUp], preload.History[2].Exercises.Select(exercise => exercise.ExerciseId));
+        var squat = preload.History[1].Exercises[0];
+        Assert.Equal((42.5m, 8, ProgressionMark.Increase, "Heavy."),
+            (squat.TargetWeight, squat.TargetReps, squat.Mark, squat.Note));
+        Assert.Equal(new ProgressionStrategyResponse(TrackedMetrics.WeightReps, [8, 10, 12], 2.5m, null), squat.Strategy,
+            new ProgressionStrategyComparer());
+        Assert.Equal([(40m, 8)], squat.Sets.Select(set => (set.Weight!.Value, set.Reps!.Value)));
+        var pullUp = preload.History[2].Exercises[0];
+        Assert.Equal((SessionExerciseKind.Extra, null, null), (pullUp.Kind, pullUp.Mark, pullUp.Strategy));
+
+        // Prefill over the preloaded history finds what the start endpoint finds over all of it.
+        var history = preload.History.Select(session => new PastSession(session.StartedAt, session.Exercises
+            .Select(exercise => new PastSessionExercise(exercise.Id, exercise.ExerciseId, exercise.Kind,
+                new Target(exercise.TargetWeight, exercise.TargetReps, exercise.TargetTimeSeconds), exercise.Sets.Count,
+                exercise.RoutineEntryId,
+                exercise.Strategy is { } strategy
+                    ? new ProgressionStrategy(strategy.Metrics, strategy.RepLadder, strategy.WeightStep,
+                        strategy.TimeStepSeconds)
+                    : null,
+                exercise.Mark))
+            .ToList())).ToList();
+        var start = await GetStartAsync(gym);
+        var preloadedTargets = start.Entries
+            .Select(entry => PrefillRules.Find(entry.ExerciseId, entry.RoutineEntryId, history)!.Target)
+            .Select(target => (target.Weight, target.Reps, target.TimeSeconds));
+        Assert.Equal(Targets(start), preloadedTargets);
+        var pullUpPrefill = await GetPrefillAsync(gym, gym.Exercises.PullUp);
+        Assert.Equal(pullUpPrefill.TargetReps, PrefillRules.Find(gym.Exercises.PullUp, null, history)!.Target.Reps);
+    }
+
+    [Fact]
+    public async Task Preload_HasTheActivePlan_AndTheExercisesOfTheSessionInProgress()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-preload-plan@example.com");
+        using var created = await gym.Client.PostAsJsonAsync("/api/plans",
+            new PlanRequest("Rotation", [new PlanEntryRequest(gym.Routine.Id)]), TestContext.Current.CancellationToken);
+        var plan = await ReadAsync<PlanResponse>(created);
+        using var activate = await gym.Client.PutAsJsonAsync("/api/plans/active", new ActivePlanRequest(plan.Id),
+            TestContext.Current.CancellationToken);
+        // The session in progress holds the pull-up as an extra, archived since.
+        using var save = await SaveAsync(gym,
+            WithExercises(gym, exercises => exercises.Add(gym.Extra(gym.Exercises.PullUp))));
+        using var archive = await gym.Client.PostAsync(
+            $"/api/exercises/{gym.Exercises.PullUp}/archive", null, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, archive.StatusCode);
+
+        var preload = await GetPreloadAsync(gym);
+
+        Assert.Equal(plan.Id, preload.ActivePlan?.Plan.Id);
+        Assert.Equal(plan.Entries[0].Id, preload.ActivePlan?.Rotation.NextEntryId);
+        Assert.Contains(preload.Exercises, exercise => exercise.Id == gym.Exercises.PullUp && exercise.IsArchived);
+    }
+
     [Fact]
     public async Task Endpoints_RequireLogin()
     {
@@ -728,8 +828,9 @@ public class SessionEndpointTests(ApiFactory factory)
         using var delete = await client.DeleteAsync($"/api/sessions/{id}?version=1", TestContext.Current.CancellationToken);
         using var start = await client.GetAsync($"/api/sessions/start/{id}", TestContext.Current.CancellationToken);
         using var prefill = await client.GetAsync($"/api/sessions/prefill/{id}", TestContext.Current.CancellationToken);
+        using var preload = await client.GetAsync("/api/sessions/preload", TestContext.Current.CancellationToken);
 
-        Assert.All([get, save, delete, start, prefill], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        Assert.All([get, save, delete, start, prefill, preload], response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
     }
 
     // Helpers
@@ -827,6 +928,25 @@ public class SessionEndpointTests(ApiFactory factory)
             $"/api/sessions/prefill/{exerciseId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync<ExercisePrefillResponse>(response);
+    }
+
+    private static async Task<SessionPreloadResponse> GetPreloadAsync(Gym gym)
+    {
+        using var response = await gym.Client.GetAsync("/api/sessions/preload", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadAsync<SessionPreloadResponse>(response);
+    }
+
+    /// <summary>Records compare lists by reference: the ladder by its rungs.</summary>
+    private sealed class ProgressionStrategyComparer : IEqualityComparer<ProgressionStrategyResponse?>
+    {
+        public bool Equals(ProgressionStrategyResponse? first, ProgressionStrategyResponse? second) =>
+            first is null || second is null
+                ? first == second
+                : (first with { RepLadder = null }) == (second with { RepLadder = null })
+                    && (first.RepLadder ?? []).SequenceEqual(second.RepLadder ?? []);
+
+        public int GetHashCode(ProgressionStrategyResponse? strategy) => strategy?.Metrics.GetHashCode() ?? 0;
     }
 
     private static List<(decimal? Weight, int? Reps, int? TimeSeconds)> Targets(SessionStartResponse start) =>

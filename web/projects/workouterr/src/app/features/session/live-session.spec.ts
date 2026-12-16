@@ -1,16 +1,21 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import type {
   ExercisePrefillResponse,
   ExerciseResponse,
+  SessionPreloadResponse,
   SessionRequest,
   SessionResponse,
   SessionStartResponse,
 } from '@workouterr/api-client';
+import { AuthService } from '../../core/auth/auth';
+import { Connectivity } from '../../core/offline/connectivity';
+import { OfflineStore } from '../../core/offline/offline-store';
 import { forgottenAfterMs, LiveSession, saveDelayMs } from './live-session';
-import { logSet } from './session-changes';
+import { changeTarget, logSet } from './session-changes';
+import { SessionPreload } from './session-preload';
 
 const pushDay: SessionStartResponse = {
   routineId: '7a1c2b3d-0000-4000-8000-000000000001',
@@ -215,7 +220,9 @@ describe('LiveSession', () => {
     await begin();
     logFirstSet();
     await vi.advanceTimersByTimeAsync(saveDelayMs);
-    http.expectOne((request) => request.method === 'PUT').error(new ProgressEvent('error'));
+    http
+      .expectOne((request) => request.method === 'PUT')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
     expect(liveSession.saveState()).toBe('failed');
 
@@ -351,7 +358,9 @@ describe('LiveSession', () => {
 
       const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
       await settle();
-      http.expectOne((request) => request.method === 'PUT').error(new ProgressEvent('error'));
+      http
+        .expectOne((request) => request.method === 'PUT')
+        .flush(null, { status: 500, statusText: 'Internal Server Error' });
 
       await expect(finished).rejects.toBeDefined();
       expect(liveSession.session()?.finishedAt).toBeNull();
@@ -375,5 +384,218 @@ describe('LiveSession', () => {
       const save = http.expectOne((request) => request.method === 'PUT');
       save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
     });
+  });
+});
+
+// Offline (project scope, Non-functional requirements → flaky connectivity): a logged-in user whose preload is on the
+// device. A page load is a new TestBed over the same IndexedDB.
+describe('LiveSession offline', () => {
+  const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
+  const bench = pushDay.entries[0];
+  const preload: SessionPreloadResponse = {
+    routines: [
+      {
+        id: pushDay.routineId,
+        name: pushDay.routineName,
+        description: null,
+        isArchived: false,
+        entries: [
+          { id: bench.routineEntryId, exerciseId: bench.exerciseId, sets: 2, restSeconds: 120, repLadder: [8, 10] },
+        ],
+      },
+    ],
+    exercises: [
+      {
+        id: bench.exerciseId,
+        name: bench.exerciseName,
+        description: null,
+        metrics: 'WEIGHT_REPS',
+        weightStep: 2.5,
+        timeStepSeconds: null,
+        perSide: false,
+        muscleGroups: ['CHEST'],
+        isArchived: false,
+      },
+    ],
+    activePlan: null,
+    history: [],
+  };
+
+  let liveSession: LiveSession;
+  let http: HttpTestingController;
+
+  // A page load: the user logged in, the preload asked for (and stored) with the first `load`.
+  async function loadPage() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    liveSession = TestBed.inject(LiveSession);
+    http = TestBed.inject(HttpTestingController);
+    const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
+    http.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
+    await loggingIn;
+  }
+
+  // Lets IndexedDB and the awaited requests move on (fake-indexeddb answers on real timers).
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  // Waits until a request matching the filter is made, as IndexedDB reads come before it.
+  async function nextRequest(match: (request: HttpRequest<unknown>) => boolean) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const found = http.match(match);
+      if (found.length > 0) {
+        return found[0];
+      }
+      await settle();
+    }
+    throw new Error('No such request.');
+  }
+
+  const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
+  const offline = new ProgressEvent('error');
+
+  // The first load: the preload arrives, and no session is in progress.
+  async function loadWithPreload() {
+    const loaded = liveSession.load();
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    (await nextRequest((request) => request.url === '/api/sessions/in-progress')).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    return loaded;
+  }
+
+  // Starts Push day with no connection: its first save can't reach the API.
+  async function beginOffline() {
+    const started = liveSession.begin(pushDay.routineId);
+    (await nextRequest(isSave)).error(offline);
+    expect(await started).toBe(true);
+  }
+
+  function logBothSets() {
+    liveSession.change((session) =>
+      session.exercises[0].sets.reduce(
+        (changed, set) => logSet(changed, changed.exercises[0].id, set.id, '2026-11-28T17:05:00.000Z'),
+        session,
+      ),
+    );
+  }
+
+  beforeEach(async () => {
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    await loadPage();
+  });
+
+  afterEach(() => {
+    // Logged in, the account's settings may be asked for (the rest timer reads them): not what these tests check.
+    http.match('/api/settings');
+    http.verify();
+  });
+
+  it('starts from the preload without a connection, and keeps the session on the device', async () => {
+    await loadWithPreload();
+
+    await beginOffline();
+
+    // No start data was asked for: the preload had it.
+    http.expectNone(`/api/sessions/start/${pushDay.routineId}`);
+    expect(liveSession.saveState()).toBe('offline');
+    expect(liveSession.session()).toMatchObject({ version: 0, routineName: 'Push day' });
+    expect(liveSession.session()?.exercises[0].sets).toHaveLength(2);
+    await settle();
+    const stored = await TestBed.inject(OfflineStore).readLiveSession(userId);
+    expect(stored).toMatchObject({ unsaved: true, session: { id: liveSession.session()?.id } });
+  });
+
+  it('after a reload, finds the session on the device and sends its changes', async () => {
+    await loadWithPreload();
+    await beginOffline();
+    logBothSets();
+    await settle();
+    const sessionId = liveSession.session()?.id;
+    http.match(isSave);
+
+    await loadPage();
+    const loaded = liveSession.load();
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).error(offline);
+    const save = await nextRequest(isSave);
+    const body = save.request.body as SessionRequest;
+
+    // Its own change went first: the API wasn't asked what is in progress.
+    http.expectNone('/api/sessions/in-progress');
+    expect(await loaded).toMatchObject({ id: sessionId });
+    expect(body.version).toBe(0);
+    expect(body.exercises[0].sets.every((set) => set.loggedAt)).toBe(true);
+    save.flush(stored(sessionId ?? '', body, 1));
+    await settle();
+    expect(liveSession.saveState()).toBe('saved');
+    expect(liveSession.session()?.version).toBe(1);
+  });
+
+  it('finishes without a connection, and sends the session once the connection is back', async () => {
+    await loadWithPreload();
+    await beginOffline();
+    logBothSets();
+
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).error(offline);
+
+    expect(await finished).toBe('offline');
+    expect(liveSession.session()).toBeNull();
+    expect(TestBed.inject(SessionPreload).unsent()).toHaveLength(1);
+    expect(TestBed.inject(Connectivity).online()).toBe(false);
+
+    window.dispatchEvent(new Event('online'));
+    TestBed.tick();
+    const save = await nextRequest(isSave);
+    const body = save.request.body as SessionRequest;
+    expect(body.finishedAt).toBe('2026-11-28T18:00:00.000Z');
+    save.flush(stored(save.request.url.split('/').pop() ?? '', body, 1));
+    // Sent: the preload is asked for again, and holds it from now on.
+    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    await settle();
+    expect(TestBed.inject(SessionPreload).finished()).toHaveLength(0);
+  });
+
+  it('starts the next session from one finished on the device, its mark applied', async () => {
+    await loadWithPreload();
+    await beginOffline();
+    // 40 kg × 10 is the ladder's top: increase adds the step and starts again at its bottom.
+    liveSession.change((session) =>
+      changeTarget(session, session.exercises[0].id, { weight: 40, reps: 10, timeSeconds: null }),
+    );
+    logBothSets();
+    expect(liveSession.session()?.exercises[0].mark).toBe('INCREASE');
+    const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+    (await nextRequest(isSave)).error(offline);
+    await finished;
+
+    await beginOffline();
+
+    expect(liveSession.session()?.exercises[0]).toMatchObject({ targetWeight: 42.5, targetReps: 8 });
+    expect(liveSession.entries().get(bench.routineEntryId)?.previous).toMatchObject({
+      isFromThisEntry: true,
+      sets: [
+        { weight: 40, reps: 10, timeSeconds: null },
+        { weight: 40, reps: 10, timeSeconds: null },
+      ],
+    });
+  });
+
+  it('discards a session that never reached the API on this device only', async () => {
+    await loadWithPreload();
+    await beginOffline();
+
+    expect(await liveSession.discard()).toBe(true);
+
+    http.expectNone((request) => request.method === 'DELETE');
+    expect(liveSession.session()).toBeNull();
+    await settle();
+    expect(await TestBed.inject(OfflineStore).readLiveSession(userId)).toBeNull();
   });
 });
