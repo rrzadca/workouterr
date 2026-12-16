@@ -30,7 +30,7 @@ import { ScreenWakeLock } from './screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
 import { SessionExercise } from './session-exercise';
 import { SessionPreload } from './session-preload';
-import { formatClock, formatSet } from './session-format';
+import { formatClock, formatSet, valueFormatOf } from './session-format';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
@@ -133,13 +133,7 @@ export class Session {
     if (!exercise || !details || index < 0) {
       return null;
     }
-    const language = this.languages.language();
-    const values = formatSet(exercise.sets[index], {
-      metrics: details.metrics,
-      perSide: details.perSide,
-      language,
-      translate: (key, params) => this.transloco.translate(key, params),
-    });
+    const values = formatSet(exercise.sets[index], valueFormatOf(details, this.languages.language(), this.transloco));
     return this.transloco.translate('session.rest.nextSet', {
       number: index + 1,
       exercise: exercise.exerciseName,

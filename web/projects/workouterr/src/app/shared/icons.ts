@@ -28,6 +28,7 @@ export const appIcons = {
   'arrow-down': { paths: ['M12 5v14', 'm19 12-7 7-7-7'] },
   'arrow-right': { paths: ['M5 12h14', 'm12 5 7 7-7 7'] },
   'arrow-up': { paths: ['m5 12 7-7 7 7', 'M12 19V5'] },
+  'chart-column': { paths: ['M3 3v16a2 2 0 0 0 2 2h16', 'M18 17V9', 'M13 17V5', 'M8 17v-3'] },
   'chevron-down': { paths: ['m6 9 6 6 6-6'] },
   'chevron-left': { paths: ['m15 18-6-6 6-6'] },
   'chevron-right': { paths: ['m9 18 6-6-6-6'] },

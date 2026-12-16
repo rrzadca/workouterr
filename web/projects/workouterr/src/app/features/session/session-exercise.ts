@@ -39,7 +39,7 @@ import {
   type SetValues,
   type TargetSource,
 } from './session-changes';
-import { formatLoggedSets, formatSet, formatTarget, type ValueFormat } from './session-format';
+import { formatLoggedSets, formatSet, formatTarget, valueFormatOf } from './session-format';
 import { SetLine } from './set-line';
 
 // One exercise of the live session (docs/design/screens/SessionExercise.jsx): its name and target, the numbers from
@@ -95,12 +95,9 @@ export class SessionExercise {
       remove: canRemoveExercise(exercise),
     };
   });
-  protected readonly valueFormat = computed<ValueFormat>(() => ({
-    metrics: this.details().metrics,
-    perSide: this.details().perSide,
-    language: this.languages.language(),
-    translate: (key, params) => this.transloco.translate(key, params),
-  }));
+  protected readonly valueFormat = computed(() =>
+    valueFormatOf(this.details(), this.languages.language(), this.transloco),
+  );
   // Null until every tracked metric of the target has a value.
   protected readonly targetSummary = computed(() =>
     hasValues(this.target(), this.details().metrics)

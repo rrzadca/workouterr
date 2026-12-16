@@ -456,7 +456,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Session tracking → Session history.
   Design: `docs/design/screens/HistoryScreen.jsx` (plus marks and start / finish time in edit mode).
   Done when: editing a mark changes the next session's prefill.
-- [ ] **51. Progress charts.** Chart values in `Workouterr.Domain` (top set and volume for WEIGHT + REPS, best set for
+- [x] **51. Progress charts.** Chart values in `Workouterr.Domain` (top set and volume for WEIGHT + REPS, best set for
   REPS / TIME), endpoint, chart screen.
   Scope: Progress.
   Design: `docs/design/screens/ProgressScreen.jsx`, `docs/design/components/workout/VolumeChart.js`.

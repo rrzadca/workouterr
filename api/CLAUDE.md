@@ -4,7 +4,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
   (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Health`, `Plans`,
-  `Registration`, `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
+  `Progress`, `Registration`, `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
   (scheduled jobs). A new
@@ -14,8 +14,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   routine entry if any, finished sessions → target and the session exercise it comes from, or null) and
   `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). `Plans/`:
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
-  entry and the entry each of its routines counts as). The TypeScript `domain` library repeats the rules the browser
-  needs offline, so a rule changes in both; rotation is C# only (the browser gets its answer from the API).
+  entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
+  sessions' logged sets of one exercise → one point per session, oldest first). The TypeScript `domain` library repeats
+  the rules the browser needs offline, so a rule changes in both; rotation and charts are C# only (the browser gets
+  their answers from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.
@@ -175,6 +177,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`GetSession`) answers one session with its rows, 404 for another user's. Edits and deletions are the live session's
   `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
   values, targets, marks, notes and the start and finish times change.
+- Progress (`Features/Progress/`): `GET /api/progress/exercises/{exerciseId}` (`GetExerciseProgress`) answers the
+  exercise's tracked metrics and its chart points (`ChartRules.Points` over the finished sessions' logged sets of it,
+  every routine, swaps and extras included), each with its session's ID, start and time zone; worked out on every call,
+  so a history edit shows at once. Archived exercises too; another user's is 404. The personal records join it with
+  plan task 52.
 - Email (`Features/Email/`): a feature composes an email with `EmailTemplates.Compose` (template, the recipient's
   language, address, placeholder values; `ComposeWithLink` for the templates whose one placeholder is `{link}`, built
   with `EmailOptions.AppLink`) and sends it with `IEmailSender`; `SmtpEmailSender` (MailKit) sends plain

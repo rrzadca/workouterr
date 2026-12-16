@@ -85,6 +85,8 @@
     "training": "Training",
     "home": "Home",
     "history": "History",
+    "progress": "Progress",
+    "charts": "Charts",
     "library": "Library",
     "exercises": "Exercises",
     "routines": "Routines",
@@ -436,6 +438,31 @@
       }
     },
     "deletedElsewhere": "The session was deleted on another device."
+  },
+  "progress": {
+    "title": "Progress",
+    "exercise": "Exercise",
+    "archived": "{{name}} (archived)",
+    "loading": "Loading your progress…",
+    "loadFailed": "Couldn't load your exercises.",
+    "chartLoadFailed": "Couldn't load this exercise's progress.",
+    "tryAgain": "Try again",
+    "noExercises": "Nothing to chart yet. Your progress shows up here once you finish a session.",
+    "noPoints": "No logged sets of this exercise yet.",
+    "modes": {
+      "label": "Chart",
+      "top": "Top set",
+      "volume": "Volume"
+    },
+    "subtitles": {
+      "top": "Heaviest set of each session",
+      "volume": "Volume: Σ weight × reps",
+      "best": "Best set of each session"
+    },
+    "acrossRoutines": "{{subtitle}} · from all routines",
+    "chart": "{{exercise}}, one bar per session",
+    "latest": "Latest ({{date}}):",
+    "chosen": "{{date}}:"
   },
   "settings": {
     "title": "Settings",
