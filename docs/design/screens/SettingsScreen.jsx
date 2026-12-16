@@ -67,7 +67,7 @@ function SettingsScreen({ settings, setSettings, notify, onLogout }) {
             <Button icon="download" onClick={() => notify({ tone: 'success', title: 'Eksport gotowy', message: 'Pobieranie workouterr-export.zip' })}>Eksportuj dane (ZIP)</Button>
           </Card>
 
-          <Card title="Usuń konto" subtitle="Usunięcie jest natychmiastowe i obejmuje wszystkie dane. Z kopii zapasowych znikną w ciągu 30 dni.">
+          <Card title="Usuń konto" subtitle="Usunięcie jest natychmiastowe i obejmuje wszystkie dane.">
             <Button variant="danger" icon="trash-2" onClick={() => setDel(true)}>Usuń konto</Button>
           </Card>
         </div>

@@ -73,7 +73,7 @@ Public product, free to use. Anyone can register.
     address is registered
   - A password change or reset ends any link sent before it (the security stamp)
 - Delete account (and all its data), confirmed with the password. Deletion is immediate and removes everything
-  linked to the user; once backups exist (milestone 3), deleted data disappears from them within 30 days
+  linked to the user (there are no backups that keep a copy)
   - Every device is logged out; the device that deleted forgets the account's stored session data, unsent changes
     included. Another device keeps its copy until someone logs in there (its login has ended)
   - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
@@ -612,12 +612,12 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     the log. Read with `journalctl` and `jq`; no grouping or alerts. Nothing is sent to a third party, so still no
     cookie banner
   - `/api/health` endpoint (API + database) watched by a free external uptime check that sends email alerts
-  - Backups (from milestone 3): nightly encrypted `pg_dump`, copied off the server to EU storage, kept 30 days,
-    with a restore test into a scratch database (monthly or from the deploy script). Until then the data export is
-    the manual fallback, and losing the server means losing the data
+  - No backups (cancelled in milestone 3, 2026-12-16): losing the server means losing the data. The data export is
+    the manual fallback
 
 ## Out of scope for V1
 
+- Database backups (see Operations)
 - AI features (routine/plan suggestions, post-session summaries)
 - Google and Apple login (Apple becomes mandatory alongside Google once the iOS app ships)
 - Native iPhone/iPad apps
@@ -651,4 +651,4 @@ No deadline; side project at its own pace. Suggested milestones:
      email (needs the email service), rate limiting, scheduled cleanup jobs
 2. **History and progress**: session history (with edits), per-exercise charts, personal records, data export
 3. **Public launch**: open registration (invite check turned off), demo accounts, privacy policy and terms,
-   production hardening including nightly backups with a tested restore
+   production hardening

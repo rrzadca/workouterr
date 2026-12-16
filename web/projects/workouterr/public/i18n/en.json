@@ -588,7 +588,7 @@
     },
     "deleteAccount": {
       "title": "Delete account",
-      "description": "Deletion is immediate and covers all your data. It disappears from backups within 30 days.",
+      "description": "Deletion is immediate and covers all your data.",
       "open": "Delete account",
       "dialogTitle": "Delete your account?",
       "dialogDescription": "Your exercises, routines, plans and every session will be deleted, and every device logged out. This can't be undone.",

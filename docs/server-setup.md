@@ -462,6 +462,6 @@ past their 7 days.
 
 ## Rebuilding
 
-The server holds no state that the repo or the password manager can't restore, apart from the database itself (see
-Backups in `project-scope.md`). To start over: create a new server as above, point the DNS records at it, recreate
-`.env`, and deploy.
+The server holds no state that the repo or the password manager can't restore, apart from the database itself, which
+has no backup (Operations in `project-scope.md`): a new server starts with an empty database. To start over: create a
+new server as above, point the DNS records at it, recreate `.env`, and deploy.

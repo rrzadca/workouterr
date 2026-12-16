@@ -478,10 +478,9 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Accounts → Delete account.
   Design: `docs/design/screens/SettingsScreen.jsx` (delete card and dialog).
   Done when: an API test shows no rows left for the user.
-- [ ] **55. Backups.** Nightly encrypted `pg_dump` to EU storage off the server, kept 30 days; restore test into a
-  scratch database.
+- [x] ~~**55. Backups.**~~ Cancelled (2026-12-16): V1 has no backups. Ticked so it is not picked up; the number stays
+  so later tasks keep theirs.
   Scope: Tech stack and hosting → Operations (backups).
-  Done when: a restore from last night's backup succeeds.
 - [ ] **56. Legal pages.** Privacy policy and terms in English and Polish, linked from registration.
   Scope: Non-functional requirements → Privacy.
   Done when: both pages are live in both languages.
