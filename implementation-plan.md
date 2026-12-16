@@ -427,7 +427,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Training plans.
   Design: `docs/design/screens/PlansScreen.jsx`, rotation chips in `StartScreen.jsx`.
   Done when: the rotation cases from the scope pass and the start screen suggests the next routine.
-- [ ] **45. Progression and prefill (TypeScript).** The `domain` library gains progression (exact decimal handling)
+- [x] **45. Progression and prefill (TypeScript).** The `domain` library gains progression (exact decimal handling)
   and prefill, running the same JSON cases, for offline sessions.
   Scope: Routines → Progression rules; Session tracking → Prefill; Tech stack and hosting → Domain rules, Weight
   values.

@@ -9,15 +9,16 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `preSelectMark` for `ProgressionRules.Apply` / `PrefillRules.Find` / `PreSelectRules.Mark`). Generic UI components
   come from radinf-ui (below), not from a project here.
 - The domain library is imported from source as `@workouterr/domain` (a `tsconfig.json` path to
-  `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and
-  `ng lint` cover it: its `build` (ng-packagr) is never shipped. Its specs import the shared cases from
+  `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and `ng lint`
+  cover it: its `build` (ng-packagr) is never shipped. Its specs import the shared cases from
   `../contracts/domain-cases/` directly and read them with `loadDomainCases` (`src/testing/`, with the zod shapes the
   files share in `case-schemas.ts`), a strict zod parse like the C# tests, then run each case as its own test
   (`it.each`, compared with `toStrictEqual`). IDs are `z.guid()`, any GUID like C#'s, as the cases' IDs are readable
-  rather than RFC 4122. Weights are plain numbers with at most 2 places (the API's limit): rules that only compare
-  them use them as they are, and every sum goes through `addDecimals` (`src/decimals.ts`, whole hundredths), which
-  the app's steppers use too. Instants are ISO 8601 strings, ordered with `Date.parse`. The library sticks to the
-  workspace's ES2022 (no `toSorted` or `findLast`).
+  rather than RFC 4122. Weights are plain numbers with at most 2 places (the API's limit, checked by the case schemas):
+  rules that only compare them use them as they are, and every sum goes through `addDecimals` (`src/decimals.ts`, whole
+  hundredths), which the app's steppers use too. Instants are ISO 8601 strings (`Z` or an offset, like C#'s
+  `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
+  `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,

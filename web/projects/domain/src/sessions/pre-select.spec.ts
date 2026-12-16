@@ -16,6 +16,6 @@ const cases = loadDomainCases(preSelectFile, PreSelectInput, ProgressionMark);
 
 describe('preSelectMark', () => {
   it.each(cases)('$description', ({ input, expected }) => {
-    expect(preSelectMark(input.metrics, input.target, input.routineSetCount, input.sets)).toBe(expected);
+    expect(preSelectMark(input.metrics, input.target, input.routineSetCount, input.sets)).toStrictEqual(expected);
   });
 });
