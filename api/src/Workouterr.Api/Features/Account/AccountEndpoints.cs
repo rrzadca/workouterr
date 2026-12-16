@@ -61,6 +61,13 @@ public static class AccountEndpoints
         // Answers the settings, without a pending address.
         account.MapDelete("/email", CancelEmailChange)
             .WithName("CancelEmailChange");
+
+        // Settings' delete card. A POST rather than DELETE /api/account: it carries the password in a body, which a DELETE
+        // shouldn't. Deletes everything at once and logs every device out, this one included.
+        account.MapPost("/delete", DeleteAccount)
+            .WithName("DeleteAccount")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
     }
 
     private static async Task<Results<Accepted, ProblemHttpResult>> RequestPasswordReset(
@@ -214,6 +221,41 @@ public static class AccountEndpoints
         return TypedResults.Ok(SettingsResponse.From(user));
     }
 
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> DeleteAccount(
+        DeleteAccountRequest request, ClaimsPrincipal principal, HttpContext httpContext,
+        UserManager<User> userManager, SignInManager<User> signInManager, AccountDeletionService accountDeletion,
+        AuthRateLimiter rateLimiter, CancellationToken cancellationToken)
+    {
+        if (await userManager.GetUserAsync(principal) is not { } user)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        // Before the password is checked, like a login: someone at an unlocked device can't guess on.
+        var start = await rateLimiter.StartAsync(AuthAction.DeleteAccount, user.NormalizedEmail!,
+            httpContext.Connection.RemoteIpAddress, cancellationToken);
+        if (start.Attempt is null)
+        {
+            return AuthRateLimiter.TooManyAttempts(httpContext, start.RetryAfter!.Value);
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        {
+            return IncorrectPassword(nameof(DeleteAccountRequest.Password));
+        }
+
+        // The deletion removes the email's attempts, this one included (AuthRateLimiter.ForgetEmailAsync).
+        if (!await accountDeletion.DeleteAsync(user, cancellationToken))
+        {
+            // Deleted by a request at the same moment: this login is gone with it.
+            return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        // Clears this browser's cookie; its login row went with the user, like every other device's.
+        await signInManager.SignOutAsync();
+        return TypedResults.NoContent();
+    }
+
     private static ValidationProblem IncorrectPassword(string field) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = ["Incorrect password."] });
 
@@ -244,6 +286,10 @@ public record ChangePasswordRequest(
 public record ChangeEmailRequest(
     [property: Required, MinLength(1), MaxLength(User.EmailMaxLength), EmailAddress] string NewEmail,
     // The current password: an unlocked device alone can't move the account to another address.
+    [property: Required, MinLength(1)] string Password);
+
+public record DeleteAccountRequest(
+    // The current password: an unlocked device alone can't delete the account.
     [property: Required, MinLength(1)] string Password);
 
 /// <param name="UserId">The <c>user</c> in the confirmation link.</param>

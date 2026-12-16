@@ -1,0 +1,9 @@
+<rad-card *transloco="let t; prefix: 'settings.deleteAccount'" class="shadow-card">
+  <rad-card-header>
+    <div class="flex flex-col gap-1">
+      <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('title') }}</h2>
+      <p class="text-label text-text-muted">{{ t('description') }}</p>
+    </div>
+  </rad-card-header>
+  <rad-button variant="danger" icon="trash-2" class="self-start" (click)="openDelete()">{{ t('open') }}</rad-button>
+</rad-card>

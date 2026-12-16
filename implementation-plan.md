@@ -473,7 +473,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 
 ## Milestone 3 — Public launch
 
-- [ ] **54. Delete account.** Password-confirmed, immediate deletion of everything linked to the user, other devices
+- [x] **54. Delete account.** Password-confirmed, immediate deletion of everything linked to the user, other devices
   logged out.
   Scope: Accounts → Delete account.
   Design: `docs/design/screens/SettingsScreen.jsx` (delete card and dialog).

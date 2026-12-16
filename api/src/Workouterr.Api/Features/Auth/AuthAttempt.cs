@@ -47,4 +47,7 @@ public enum AuthAction
 
     /// <summary>Sending the pending email change's link again. Every one counts, as each sends an email.</summary>
     ResendEmailChange,
+
+    /// <summary>Deleting the account in Settings: the password is checked, so failures count, like a login's.</summary>
+    DeleteAccount,
 }

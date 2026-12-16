@@ -13,6 +13,7 @@ import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workou
 import { requestErrorKind } from '../../core/api/request-error';
 import { appLanguages, type Language, LanguageService } from '../../core/i18n/language';
 import { AccountSettingsService } from './account-settings';
+import { DeleteAccountCard } from './delete-account-card';
 import { EmailCard } from './email-card';
 import { ExportCard } from './export-card';
 import { PasswordCard } from './password-card';
@@ -20,10 +21,11 @@ import { StravaCard } from './strava-card';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The account's settings: the profile (display name), email and password, the preferences (language, rest-timer
-// sound), Strava and the data export; account deletion joins later. The theme is the sidebar's sun / moon button, not a setting here.
+// sound), Strava, the data export and deleting the account. The theme is the sidebar's sun / moon button, not a setting here.
 @Component({
   imports: [
     SidebarToggle,
+    DeleteAccountCard,
     EmailCard,
     ExportCard,
     FormField,

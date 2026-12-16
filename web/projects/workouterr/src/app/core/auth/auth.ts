@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   type CurrentUserResponseOutput,
+  type DeleteAccountRequest,
   GetCurrentUserResponse,
   type LoginRequest,
   LoginResponse,
@@ -113,6 +114,19 @@ export class AuthService {
   // Leaves `currentUser` in place when the request fails: the cookie is still there, so the device is still logged in.
   async logout() {
     await firstValueFrom(this.http.post('/api/auth/logout', null, { context: this.authContext }));
+    await this.showLoggedOut();
+  }
+
+  // Deletes the account with everything in it; the API logs every device out, this one included. This device then
+  // forgets the user's stored session data, unsent changes too (they have no account to go to), and shows the login
+  // page. Rejects with the HttpErrorResponse, leaving everything as it was: 400 for a wrong password (on `password`),
+  // 429 after too many failed attempts.
+  async deleteAccount(request: DeleteAccountRequest) {
+    await firstValueFrom(this.http.post('/api/account/delete', request));
+    const userId = this.user()?.id;
+    if (userId) {
+      await this.store.forgetUser(userId);
+    }
     await this.showLoggedOut();
   }
 

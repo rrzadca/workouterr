@@ -74,6 +74,11 @@ Public product, free to use. Anyone can register.
   - A password change or reset ends any link sent before it (the security stamp)
 - Delete account (and all its data), confirmed with the password. Deletion is immediate and removes everything
   linked to the user; once backups exist (milestone 3), deleted data disappears from them within 30 days
+  - Every device is logged out; the device that deleted forgets the account's stored session data, unsent changes
+    included. Another device keeps its copy until someone logs in there (its login has ended)
+  - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
+    tokens go with it, and the athlete can remove the app on Strava's side)
+  - Failed password attempts are rate limited like a password change
 - Export all data (exercises, routines, training plans, sessions) as a ZIP download, streamed by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
     format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
