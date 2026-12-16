@@ -48,9 +48,9 @@
           <app-metric-steppers
             limits="target"
             [values]="targetValues(exercise)"
-            [metrics]="row.details?.metrics ?? 'REPS'"
-            [weightStep]="row.details?.weightStep ?? 1"
-            [timeStep]="row.details?.timeStepSeconds ?? 1"
+            [metrics]="row.metrics"
+            [weightStep]="row.weightStep"
+            [timeStep]="row.timeStep"
             [label]="t('history.editor.targetOf', { name })"
             (valuesChange)="changeTarget(exercise.id, $event)"
           />
@@ -64,9 +64,9 @@
               <app-metric-steppers
                 limits="set"
                 [values]="set"
-                [metrics]="row.details?.metrics ?? 'REPS'"
-                [weightStep]="row.details?.weightStep ?? 1"
-                [timeStep]="row.details?.timeStepSeconds ?? 1"
+                [metrics]="row.metrics"
+                [weightStep]="row.weightStep"
+                [timeStep]="row.timeStep"
                 [label]="t('history.editor.setOf', { number: index + 1, name })"
                 (valuesChange)="changeSet(exercise.id, set.id, $event)"
               />

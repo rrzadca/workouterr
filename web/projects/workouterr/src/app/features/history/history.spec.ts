@@ -306,7 +306,7 @@ describe('History', () => {
     await settle();
 
     expect(exercises()[0]).toContain('Squat Decrease');
-    expect(refreshPreload).toHaveBeenCalled();
+    expect(refreshPreload).toHaveBeenCalledWith({ afterChange: true });
     expect(reloadActivePlan).toHaveBeenCalled();
   });
 
@@ -394,6 +394,6 @@ describe('History', () => {
 
     expect(rows()).toEqual(['12 Thu Push Outside a plan 45 min · 0 sets']);
     expect(element.querySelector('#history-session-title')?.textContent?.trim()).toBe('Push');
-    expect(refreshPreload).toHaveBeenCalled();
+    expect(refreshPreload).toHaveBeenCalledWith({ afterChange: true });
   });
 });

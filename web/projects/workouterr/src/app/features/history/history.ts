@@ -17,8 +17,6 @@ import {
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
-import { formatDecimal } from '../../shared/utils/format';
-import { pluralKey } from '../../shared/utils/plural';
 import { ActivePlanService } from '../plans/active-plan';
 import { SessionPreload } from '../session/session-preload';
 import {
@@ -27,7 +25,7 @@ import {
   type DeleteSessionDialogData,
   type DeleteSessionResult,
 } from './delete-session-dialog';
-import { byMonth, dayTile, durationOf, exerciseView } from './history-format';
+import { byMonth, dayTile, exerciseView, markBadges, sessionDate, sessionStats } from './history-format';
 import {
   SessionEditorDialog,
   sessionEditorDescriptionId,
@@ -53,10 +51,14 @@ export class History {
   private readonly preload = inject(SessionPreload);
   private readonly activePlans = inject(ActivePlanService);
 
+  protected readonly markBadges = markBadges;
+
   // The session picked in the list; until then (or once it leaves the list) the latest.
   private readonly pickedId = signal<string | null>(null);
 
   protected readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
+  // The list once loaded, else empty.
+  private readonly sessionList = computed(() => (this.sessions.hasValue() ? this.sessions.value() : []));
   private readonly activeExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: false } }), {
     parse: ListExercisesResponse.parse,
   });
@@ -72,7 +74,7 @@ export class History {
     );
   });
   protected readonly selected = computed(() => {
-    const sessions = this.sessions.hasValue() ? this.sessions.value() : [];
+    const sessions = this.sessionList();
     return sessions.find((session) => session.id === this.pickedId()) ?? sessions.at(0) ?? null;
   });
   // Only the ID: the list is loaded again after every change, which mustn't ask for the session again.
@@ -90,7 +92,7 @@ export class History {
     () => !!(this.sessions.error() || this.activeExercises.error() || this.archivedExercises.error()),
   );
   protected readonly months = computed(() =>
-    byMonth(this.sessions.hasValue() ? this.sessions.value() : [], this.languages.language()).map((month) => ({
+    byMonth(this.sessionList(), this.languages.language()).map((month) => ({
       label: month.label,
       sessions: month.sessions.map((session) => ({ session, ...this.rowOf(session) })),
     })),
@@ -103,16 +105,16 @@ export class History {
     }
     const session = this.detail.value();
     const language = this.languages.language();
-    const translate = (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params);
+    const format = this.formatIn(language);
     return {
       session,
       subtitle: this.transloco.translate('history.startedAt', {
-        date: this.dateOf(session, { dateStyle: 'full' }),
-        time: this.dateOf(session, { timeStyle: 'short' }),
+        date: sessionDate(session, language, { dateStyle: 'full' }),
+        time: sessionDate(session, language, { timeStyle: 'short' }),
         timeZone: session.timeZone,
       }),
       exercises: session.exercises.map((exercise) =>
-        exerciseView(exercise, exercises.get(exercise.exerciseId), { language, translate }),
+        exerciseView(exercise, exercises.get(exercise.exerciseId), format),
       ),
     };
   });
@@ -156,7 +158,7 @@ export class History {
   protected openDelete(session: SessionResponse) {
     this.dialog
       .open<DeleteSessionResult, DeleteSessionDialogData>(DeleteSessionDialog, {
-        data: { session, date: this.dateOf(session, { dateStyle: 'medium' }) },
+        data: { session, date: sessionDate(session, this.languages.language(), { dateStyle: 'medium' }) },
         role: 'alertdialog',
         size: 'sm',
         ariaDescribedby: deleteSessionDescriptionId,
@@ -181,7 +183,7 @@ export class History {
 
   // The next session in the list is shown, else the one before.
   private onDeleted(sessionId: string) {
-    const sessions = this.sessions.hasValue() ? this.sessions.value() : [];
+    const sessions = this.sessionList();
     const index = sessions.findIndex((session) => session.id === sessionId);
     const rest = sessions.filter((session) => session.id !== sessionId);
     this.pickedId.set(rest.at(Math.min(Math.max(index, 0), rest.length - 1))?.id ?? null);
@@ -192,32 +194,22 @@ export class History {
   // The prefill and the rotation are worked out from the history: the device's copies follow it. Neither failing
   // matters here: the preload is asked again on the start page, the plan with it.
   private afterHistoryChanged() {
-    void this.preload.refresh();
+    void this.preload.refresh({ afterChange: true });
     this.activePlans.reload();
   }
 
   private rowOf(session: SessionSummaryResponse) {
     const language = this.languages.language();
-    const duration = durationOf(session.startedAt, session.finishedAt);
-    const parts = [
-      duration.hours > 0
-        ? this.transloco.translate('history.duration.hoursMinutes', duration)
-        : this.transloco.translate('history.duration.minutes', duration),
-      this.transloco.translate(pluralKey('history.setCount', session.loggedSets, language), {
-        count: session.loggedSets,
-      }),
-    ];
-    if (session.weightLifted > 0) {
-      parts.push(
-        this.transloco.translate('history.weightLifted', { value: formatDecimal(session.weightLifted, language) }),
-      );
-    }
-    return { tile: dayTile(session.startedAt, session.timeZone, language), stats: parts.join(' · ') };
+    return {
+      tile: dayTile(session.startedAt, session.timeZone, language),
+      stats: sessionStats(session, this.formatIn(language)),
+    };
   }
 
-  private dateOf(session: Pick<SessionResponse, 'startedAt' | 'timeZone'>, style: Intl.DateTimeFormatOptions) {
-    return new Intl.DateTimeFormat(this.languages.language(), { ...style, timeZone: session.timeZone }).format(
-      new Date(session.startedAt),
-    );
+  private formatIn(language: string) {
+    return {
+      language,
+      translate: (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params),
+    };
   }
 }

@@ -17,8 +17,10 @@ import { isStatus, requestErrorKind, type RequestErrorKind } from '../../core/ap
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
 import { fromZonedDateTimeLocal, toZonedDateTimeLocal } from '../../shared/utils/zoned-time';
 import { MetricSteppers } from '../session/metric-steppers';
+import { markOptions } from '../session/note-and-mark-dialog';
 import { SessionApi, sessionConflict } from '../session/session-api';
 import { targetOf, toSessionRequest, type SetValues } from '../session/session-changes';
+import { metricsOf } from './history-format';
 
 export interface SessionEditorDialogData {
   readonly session: SessionResponse;
@@ -33,9 +35,6 @@ export type SessionEditorResult =
 
 // The `aria-describedby` target the page passes when it opens this dialog.
 export const sessionEditorDescriptionId = 'session-editor-description';
-
-// Down, keep, up: the order the design shows them in.
-const markOptions: readonly ProgressionMark[] = ['DECREASE', 'KEEP', 'INCREASE'];
 
 // Editing a past session (project scope, Session tracking → Session history): the logged sets' values, the targets,
 // notes and marks, and the start and finish times, on the clock of the session's own time zone. What the session holds
@@ -69,6 +68,8 @@ export class SessionEditorDialog {
   private readonly openedFinish = toZonedDateTimeLocal(this.data.session.finishedAt ?? '', this.timeZone);
   // No later than now, on the session's clock.
   protected readonly latest = toZonedDateTimeLocal(new Date().toISOString(), this.timeZone);
+  private readonly openedWith = JSON.stringify(toSessionRequest(this.data.session));
+  protected readonly requestClose = closeAskingAboutChanges(() => this.hasChanges());
 
   protected readonly draft = signal<SessionResponse>(structuredClone(this.data.session));
   protected readonly startText = signal(this.openedStart);
@@ -93,11 +94,19 @@ export class SessionEditorDialog {
     const now = Date.now();
     return Date.parse(finishedAt) < Date.parse(startedAt) || Date.parse(finishedAt) > now;
   });
-  // The exercises that were done, with the logged sets only.
+  // The exercises that were done (the template shows only their logged sets), each with its metrics and steps.
   protected readonly exercises = computed(() =>
     this.draft()
       .exercises.filter((exercise) => exercise.sets.some((set) => set.loggedAt !== null))
-      .map((exercise) => ({ exercise, details: this.data.exercises.get(exercise.exerciseId) })),
+      .map((exercise) => {
+        const details = this.data.exercises.get(exercise.exerciseId);
+        return {
+          exercise,
+          metrics: details?.metrics ?? metricsOf(exercise),
+          weightStep: details?.weightStep ?? 1,
+          timeStep: details?.timeStepSeconds ?? 1,
+        };
+      }),
   );
   protected readonly saving = signal(false);
   protected readonly errorKind = signal<RequestErrorKind | 'conflict' | 'invalid' | null>(null);
@@ -111,9 +120,6 @@ export class SessionEditorDialog {
       finishedAt: this.finishedAt() ?? this.data.session.finishedAt,
     }),
   );
-  private readonly openedWith = JSON.stringify(toSessionRequest(this.data.session));
-  protected readonly requestClose = closeAskingAboutChanges(() => this.hasChanges());
-
   protected targetValues(exercise: SessionExerciseResponse) {
     return targetOf(exercise);
   }

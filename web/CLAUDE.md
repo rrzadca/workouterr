@@ -233,13 +233,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - History (`src/app/features/history/`, `/history`): the finished sessions (`GET /api/sessions`) by month beside the
   chosen one (`GET /api/sessions/{id}`, keyed on its ID alone, as the list loads again after every change); the page
   loads every exercise, archived ones too, for metrics and steps. `history-format.ts` holds what the page writes
-  (months, day tiles and every date in the session's own time zone, durations, each exercise's logged sets against its
-  target). `SessionEditorDialog` edits the logged sets, targets, marks, notes and the start and finish times, which
-  `shared/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
+  (months, day tiles and every date in the session's own time zone, durations, the list rows' stats, the mark badges,
+  each exercise's logged sets against its target). `SessionEditorDialog` edits the logged sets, targets, marks, notes
+  and the start and finish times, which `shared/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
   its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
   version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
-  After every change the page calls `SessionPreload.refresh()` (the next prefill) and `ActivePlanService.reload()`
-  (the rotation). Online only.
+  After every change the page calls `SessionPreload.refresh({ afterChange: true })` (the next prefill: a preload
+  request already on its way may predate the change, so this asks again once it ends) and `ActivePlanService.reload()`
+  (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
+  session's target.
 - Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every

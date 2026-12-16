@@ -17,8 +17,8 @@ export interface NoteAndMarkDialogData {
 // The `aria-describedby` target the page passes when it opens this dialog.
 export const noteAndMarkDescriptionId = 'note-and-mark-description';
 
-// Down, keep, up: the order the design shows them in.
-const markOptions: readonly ProgressionMark[] = ['DECREASE', 'KEEP', 'INCREASE'];
+// Down, keep, up: the order the design shows them in (also the history editor's).
+export const markOptions: readonly ProgressionMark[] = ['DECREASE', 'KEEP', 'INCREASE'];
 
 // The note and mark of one exercise in the live session (project scope, Session tracking → the note and mark dialog):
 // a free-text note and, for a routine entry's exercise, the mark for the next session (pre-selected until the user

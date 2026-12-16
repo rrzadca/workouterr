@@ -4,8 +4,11 @@
 // The moment's wall-clock time in the zone, to the minute: `2026-11-28T18:05`.
 export function toZonedDateTimeLocal(iso: string, timeZone: string) {
   const fields = wallClock(Date.parse(iso), timeZone);
-  const two = (value: number) => String(value).padStart(2, '0');
-  return `${fields.year}-${two(fields.month)}-${two(fields.day)}` + `T${two(fields.hour)}:${two(fields.minute)}`;
+  const padTwoDigits = (value: number) => String(value).padStart(2, '0');
+  return (
+    `${fields.year}-${padTwoDigits(fields.month)}-${padTwoDigits(fields.day)}` +
+    `T${padTwoDigits(fields.hour)}:${padTwoDigits(fields.minute)}`
+  );
 }
 
 // A `datetime-local` value read as a wall-clock time in the zone, as an ISO moment; null when it can't be read. A time

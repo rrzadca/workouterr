@@ -6,6 +6,8 @@ import type {
   SessionSummaryResponse,
   TrackedMetrics,
 } from '@workouterr/api-client';
+import { formatDecimal } from '../../shared/utils/format';
+import { pluralKey } from '../../shared/utils/plural';
 import { formatSet, formatTarget } from '../session/session-format';
 import { targetOf, type SetValues } from '../session/session-changes';
 
@@ -34,6 +36,37 @@ export function byMonth(sessions: readonly SessionSummaryResponse[], language: s
     }
   }
   return groups;
+}
+
+// The session's start as the language writes it in the style, on its own clock ("Saturday, 28 November 2026").
+export function sessionDate(
+  session: Pick<SessionSummaryResponse, 'startedAt' | 'timeZone'>,
+  language: string,
+  style: Intl.DateTimeFormatOptions,
+) {
+  return new Intl.DateTimeFormat(language, { ...style, timeZone: session.timeZone }).format(
+    new Date(session.startedAt),
+  );
+}
+
+// The list row's line under the date: duration, logged sets and, with any weight, the weight lifted
+// (`1 h 12 min · 18 sets · 4 520 kg`).
+export function sessionStats(session: SessionSummaryResponse, format: ExerciseViewFormat) {
+  const duration = durationOf(session.startedAt, session.finishedAt);
+  const parts = [
+    duration.hours > 0
+      ? format.translate('history.duration.hoursMinutes', duration)
+      : format.translate('history.duration.minutes', duration),
+    format.translate(pluralKey('history.setCount', session.loggedSets, format.language), {
+      count: session.loggedSets,
+    }),
+  ];
+  if (session.weightLifted > 0) {
+    parts.push(
+      format.translate('history.weightLifted', { value: formatDecimal(session.weightLifted, format.language) }),
+    );
+  }
+  return parts.join(' · ');
 }
 
 // The list's date tile: the day of the month and the short weekday ("28", "Sat").
@@ -66,6 +99,13 @@ export interface ExerciseView {
   readonly sets: readonly { readonly id: string; readonly text: string; readonly metTarget: boolean }[];
   readonly note: string | null;
 }
+
+// The detail's badge for each mark.
+export const markBadges: Record<ProgressionMark, { readonly icon: string; readonly variant: 'primary' | 'neutral' }> = {
+  INCREASE: { icon: 'arrow-up', variant: 'primary' },
+  DECREASE: { icon: 'arrow-down', variant: 'neutral' },
+  KEEP: { icon: 'equal', variant: 'neutral' },
+};
 
 export interface ExerciseViewFormat {
   readonly language: string;
@@ -113,8 +153,9 @@ export function meetsTarget(set: SetValues, target: SetValues, metrics: TrackedM
   }
 }
 
-// The metrics an exercise's values hold, for one whose exercise didn't load (never deleted, so not expected).
-function metricsOf(exercise: SessionExerciseResponse): TrackedMetrics {
+// The metrics an exercise's values hold: what the page and the editor fall back on when the exercise isn't in the
+// loaded list (exercises are never deleted, so only a list loaded before a new one was made).
+export function metricsOf(exercise: SessionExerciseResponse): TrackedMetrics {
   const values = [targetOf(exercise), ...exercise.sets];
   if (values.some((value) => value.weight !== null && value.weight !== undefined)) {
     return 'WEIGHT_REPS';

@@ -106,25 +106,11 @@
                       <rad-badge size="sm" variant="primary">{{ t('history.kind.extra') }}</rad-badge>
                     }
                     <span class="flex-1"></span>
-                    @switch (exercise.mark) {
-                      @case ('INCREASE') {
-                        <rad-badge size="sm" variant="primary">
-                          <rad-icon name="arrow-up" class="[--rad-icon-size:13px]" />
-                          {{ t('session.marks.INCREASE') }}
-                        </rad-badge>
-                      }
-                      @case ('DECREASE') {
-                        <rad-badge size="sm">
-                          <rad-icon name="arrow-down" class="[--rad-icon-size:13px]" />
-                          {{ t('session.marks.DECREASE') }}
-                        </rad-badge>
-                      }
-                      @case ('KEEP') {
-                        <rad-badge size="sm">
-                          <rad-icon name="equal" class="[--rad-icon-size:13px]" />
-                          {{ t('session.marks.KEEP') }}
-                        </rad-badge>
-                      }
+                    @if (exercise.mark; as mark) {
+                      <rad-badge size="sm" [variant]="markBadges[mark].variant">
+                        <rad-icon [name]="markBadges[mark].icon" class="[--rad-icon-size:13px]" />
+                        {{ t('session.marks.' + mark) }}
+                      </rad-badge>
                     }
                   </div>
                   @if (!exercise.skipped) {
