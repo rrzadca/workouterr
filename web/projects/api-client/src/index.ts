@@ -261,6 +261,13 @@ export const DataExport = zod.object({
 export type DataExport = zod.input<typeof DataExport>;
 export type DataExportOutput = zod.output<typeof DataExport>;
 
+export const DeleteAccountRequest = zod.object({
+  password: zod.string().min(1),
+});
+
+export type DeleteAccountRequest = zod.input<typeof DeleteAccountRequest>;
+export type DeleteAccountRequestOutput = zod.output<typeof DeleteAccountRequest>;
+
 export const RoutineReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -1145,6 +1152,17 @@ export const ResendEmailChangeHeader = zod.object({
 });
 
 export const ResendEmailChangeResponse = zod.void();
+
+export const DeleteAccountHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteAccountBody = DeleteAccountRequest;
+
+export const DeleteAccountResponse = zod.void();
 
 export const GetSettingsHeader = zod.object({
   'X-Client-Version': zod

@@ -265,6 +265,15 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   and `UserName`, which changes the security stamp (every device logs in again), and queues `EMAIL_CHANGED` (`{email}`)
   to the old address; one 404 otherwise. Every reset, change and confirmation changes the stamp, so a pending email
   link sent before a password change stops working. `SettingsResponse.pendingEmail` is optional.
+- Account deletion (`Features/Account/AccountDeletionService`): `POST /api/account/delete` (`DeleteAccount`: the
+  password, 400 on `Password` when wrong; `AuthAction.DeleteAccount`, failures counted; a POST, as a DELETE shouldn't
+  carry a body) deletes the user's row with one `ExecuteDelete`, and the database cascades to everything linked to it
+  (logins, so every device is logged out; exercises, routines, plans, sessions, the Strava connection and uploads), in
+  one statement. Any table holding a user's data must cascade from the user: `AccountDeletionTests` finds every table
+  the model links to `users` and fails until its rows are counted there. Strava is revoked first, best effort
+  (`RevokeBeforeAccountDeletionAsync`: unlike a disconnect, a Strava that can't be reached doesn't stop the deletion).
+  The endpoint then signs this browser out (its cookie). The rate limiter's rows for the email are removed on success;
+  the log line carries the user ID only. Task 58's expired demo users reuse the service.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,

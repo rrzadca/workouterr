@@ -5,7 +5,8 @@
   </div>
 
   @if (settings.hasValue()) {
-    <!-- Two columns, as in the mockup: the account (profile, email, password), and the preferences with Strava. -->
+    <!-- Two columns, as in the mockup: the account (profile, email, password), and the preferences with Strava, the
+         export and the account's deletion. -->
     <div class="grid grid-cols-1 items-start gap-4 p-gutter-screen md:grid-cols-2">
       <div class="flex min-w-0 flex-col gap-4">
         <rad-card class="shadow-card">
@@ -109,6 +110,7 @@
 
         <app-strava-card />
         <app-export-card />
+        <app-delete-account-card />
       </div>
     </div>
   } @else if (settings.error()) {

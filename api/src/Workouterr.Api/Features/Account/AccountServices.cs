@@ -8,6 +8,7 @@ public static class AccountServices
     {
         services.AddScoped<PasswordService>();
         services.AddScoped<EmailChangeService>();
+        services.AddScoped<AccountDeletionService>();
 
         // As for the verification link (AddRegistration): UserManager's reset and email change tokens come from these
         // providers, each with its own options (lifespan).

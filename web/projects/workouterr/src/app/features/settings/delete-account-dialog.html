@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'settings.deleteAccount'">
+  <h2 radDialogTitle>{{ t('dialogTitle') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('dialogDescription') }}</p>
+
+  <form [formRoot]="confirmationForm" class="mt-4 flex flex-col gap-3">
+    @let passwordError = passwordErrorKey();
+    <rad-form-field [label]="t('password')" [error]="passwordError ? t(passwordError) : undefined">
+      <rad-form-input-text
+        type="password"
+        autocomplete="current-password"
+        size="lg"
+        [formField]="confirmationForm.password"
+      />
+    </rad-form-field>
+
+    @if (deleteErrorKey(); as deleteError) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(deleteError) }}
+      </p>
+    }
+
+    <!-- Inside the form, so "Delete forever" submits it. -->
+    <rad-dialog-footer>
+      <rad-button size="lg" [disabled]="confirmationForm().submitting()" (click)="cancel()">
+        {{ t('cancel') }}
+      </rad-button>
+      <rad-button type="submit" variant="danger" size="lg" [loading]="confirmationForm().submitting()">
+        {{ t('confirm') }}
+      </rad-button>
+    </rad-dialog-footer>
+  </form>
+</ng-container>

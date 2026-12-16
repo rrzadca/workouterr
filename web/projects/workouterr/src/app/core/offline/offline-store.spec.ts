@@ -123,6 +123,34 @@ describe('OfflineStore', () => {
     expect(await store.readFinishedSessions(me)).toHaveLength(1);
   });
 
+  it("deletes every record of a deleted account's user, unsent ones included, and keeps everyone else's", async () => {
+    await store.writePreload({ userId: me, preload });
+    await store.writeLiveSession({
+      userId: me,
+      session: session('3b000000-0000-4000-8000-000000000001', '2026-11-22T17:00:00Z'),
+      start: null,
+      prefills: [],
+      unsaved: true,
+    });
+    await store.writeFinishedSession({
+      userId: me,
+      session: session('3b000000-0000-4000-8000-000000000002', '2026-11-21T17:00:00Z'),
+      sent: false,
+    });
+    await store.writeFinishedSession({
+      userId: someoneElse,
+      session: session('3b000000-0000-4000-8000-000000000003', '2026-11-20T17:00:00Z'),
+      sent: false,
+    });
+
+    await store.forgetUser(me);
+
+    expect(await store.readPreload(me)).toBeNull();
+    expect(await store.readLiveSession(me)).toBeNull();
+    expect(await store.readFinishedSessions(me)).toEqual([]);
+    expect(await store.readFinishedSessions(someoneElse)).toHaveLength(1);
+  });
+
   it('remembers the logged-in user until told nobody is', async () => {
     expect(await store.readRememberedUser()).toBeNull();
 

@@ -10,7 +10,8 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 // The session data kept on this device (IndexedDB, through `idb`'s promises), so a session starts, goes on and finishes
 // without a connection (project scope, Non-functional requirements → flaky connectivity). Every record names the user
-// it belongs to: another user's is never read, and a login as another user deletes it (`keepOnlyUser`).
+// it belongs to: another user's is never read, and a login as another user deletes it (`keepOnlyUser`), like deleting
+// the account deletes the user's own (`forgetUser`).
 
 // The preload (`GET /api/sessions/preload`): routines, exercises, the active plan and the history prefill reads.
 export interface StoredPreload {
@@ -109,6 +110,15 @@ export class OfflineStore {
   // Deletes every record of any other user, unsent ones included: a different user logged in on this device, and the
   // previous one's data must never be sent to their account (project scope, Accounts → expired login).
   async keepOnlyUser(userId: string) {
+    await this.deleteRecords((recordUserId) => recordUserId !== userId);
+  }
+
+  // Deletes every record of the user, unsent ones included: their account is gone, and nothing of it stays on the device.
+  async forgetUser(userId: string) {
+    await this.deleteRecords((recordUserId) => recordUserId === userId);
+  }
+
+  private async deleteRecords(isDeleted: (recordUserId: string) => boolean) {
     const transaction = (await this.open()).transaction(['preload', 'liveSession', 'finishedSessions'], 'readwrite');
     const stores = [
       transaction.objectStore('preload'),
@@ -118,7 +128,7 @@ export class OfflineStore {
     await Promise.all(
       stores.map(async (store) => {
         for (let cursor = await store.openCursor(); cursor; cursor = await cursor.continue()) {
-          if (cursor.value.userId !== userId) {
+          if (isDeleted(cursor.value.userId)) {
             await cursor.delete();
           }
         }

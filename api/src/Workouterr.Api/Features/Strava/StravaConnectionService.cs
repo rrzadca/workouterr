@@ -93,6 +93,27 @@ public partial class StravaConnectionService(
         LogDisconnected(logger);
     }
 
+    /// <summary>Revokes the user's grant at Strava, if they have a connection, before their account is deleted (the
+    /// database deletes the connection with the user). Unlike <see cref="DisconnectAsync"/>, a Strava that can't be
+    /// reached doesn't stop it: the deletion goes ahead, the tokens go with the account, and the athlete can still
+    /// remove the app on Strava's side.</summary>
+    public async Task RevokeBeforeAccountDeletionAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(userId, cancellationToken) is not { } connection)
+        {
+            return;
+        }
+
+        try
+        {
+            await RevokeAsync(connection, cancellationToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            LogRevokeFailed(logger, (int?)exception.StatusCode);
+        }
+    }
+
     /// <summary>
     /// An access token that works for at least <see cref="RefreshMargin"/>. An older one is refreshed first, and the
     /// rotated refresh token is saved at once: Strava stops accepting the old one as soon as it is used. One refresh
@@ -162,6 +183,10 @@ public partial class StravaConnectionService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Strava disconnected")]
     private static partial void LogDisconnected(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Strava couldn't revoke the deleted account's grant ({StatusCode}); the account is deleted anyway")]
+    private static partial void LogRevokeFailed(ILogger logger, int? statusCode);
 
     [LoggerMessage(Level = LogLevel.Warning,
         Message = "Strava rejected the refresh token ({StatusCode}): already revoked, so nothing to revoke")]

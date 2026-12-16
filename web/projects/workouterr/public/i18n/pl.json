@@ -585,6 +585,22 @@
       "saved": "Eksport gotowy: pobieranie {{fileName}}",
       "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
       "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
+    },
+    "deleteAccount": {
+      "title": "Usuń konto",
+      "description": "Usunięcie jest natychmiastowe i obejmuje wszystkie dane. Z kopii zapasowych znikną w ciągu 30 dni.",
+      "open": "Usuń konto",
+      "dialogTitle": "Usunąć konto?",
+      "dialogDescription": "Ćwiczenia, rutyny, plany i wszystkie treningi zostaną usunięte, a wszystkie urządzenia wylogowane. Tego nie da się cofnąć.",
+      "password": "Potwierdź hasłem",
+      "passwordRequired": "Wpisz hasło.",
+      "incorrectPassword": "Złe hasło.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń na zawsze",
+      "deleted": "Konto zostało usunięte.",
+      "tooManyAttempts": "Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.",
+      "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
+      "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
     }
   },
   "newVersion": {
