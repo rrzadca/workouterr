@@ -4,15 +4,21 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
-  `projects/domain`: the domain rules the browser needs offline (pre-select so far), plain TypeScript mirroring
-  `api/src/Workouterr.Domain` (same folders, same rules). Generic UI components come from radinf-ui (below), not
-  from a project here.
+  `projects/domain`: the domain rules the browser needs offline (progression, prefill, pre-select), plain TypeScript
+  mirroring `api/src/Workouterr.Domain` (same folders, same rules, `applyProgression` / `findPrefill` /
+  `preSelectMark` for `ProgressionRules.Apply` / `PrefillRules.Find` / `PreSelectRules.Mark`). Generic UI components
+  come from radinf-ui (below), not from a project here.
 - The domain library is imported from source as `@workouterr/domain` (a `tsconfig.json` path to
-  `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and
-  `ng lint` cover it: its `build` (ng-packagr) is never shipped. Its specs import the shared cases from
-  `../contracts/domain-cases/` directly and read them with `loadDomainCases` (`src/testing/`), a strict zod parse
-  like the C# tests, then run each case as its own test (`it.each`). Weights stay plain numbers there while the
-  rules only compare them; a rule that computes with weights needs exact decimals first.
+  `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and `ng lint`
+  cover it: its `build` (ng-packagr) is never shipped. Its specs import the shared cases from
+  `../contracts/domain-cases/` directly and read them with `loadDomainCases` (`src/testing/`, with the zod shapes the
+  files share in `case-schemas.ts`), a strict zod parse like the C# tests, then run each case as its own test
+  (`it.each`, compared with `toStrictEqual`). IDs are `z.guid()`, any GUID like C#'s, as the cases' IDs are readable
+  rather than RFC 4122. Weights are plain numbers with at most 2 places (the API's limit, checked by the case schemas):
+  rules that only compare them use them as they are, and every sum goes through `addDecimals` (`src/decimals.ts`, whole
+  hundredths), which the app's steppers use too. Instants are ISO 8601 strings (`Z` or an offset, like C#'s
+  `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
+  `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
@@ -171,7 +177,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   data, or a swap's or an extra's prefill) and no set is logged, the first set is the target's (`targetSetId`), and
   `changeSetOrTarget` makes its change the target's, so every set not logged copies it.
   `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
-  exactly with `addDecimals` (`shared/utils/decimal.ts`, weights in whole hundredths).
+  exactly with the domain library's `addDecimals` (weights in whole hundredths).
   `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
   Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,

@@ -2,7 +2,7 @@ import { Component, input, linkedSignal, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
-import { addDecimals } from '../../shared/utils/decimal';
+import { addDecimals } from '@workouterr/domain';
 import { parseWholeNumber } from '../../shared/utils/format';
 
 // A number with − and + buttons (docs/design/components/forms/Stepper.js): a whole number by default, or a weight
