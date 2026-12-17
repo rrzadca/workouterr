@@ -68,33 +68,42 @@ export const ActivePlanResponse = zod.object({
 export type ActivePlanResponse = zod.input<typeof ActivePlanResponse>;
 export type ActivePlanResponseOutput = zod.output<typeof ActivePlanResponse>;
 
+export const changeEmailRequestNewEmailMin = 1;
 export const changeEmailRequestNewEmailMax = 256;
 
 export const changeEmailRequestNewEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
+export const changeEmailRequestPasswordMin = 1;
 
 export const ChangeEmailRequest = zod.object({
-  newEmail: zod.string().min(1).max(changeEmailRequestNewEmailMax).regex(changeEmailRequestNewEmailRegExp),
-  password: zod.string().min(1),
+  newEmail: zod
+    .string()
+    .min(changeEmailRequestNewEmailMin)
+    .max(changeEmailRequestNewEmailMax)
+    .regex(changeEmailRequestNewEmailRegExp),
+  password: zod.string().min(changeEmailRequestPasswordMin),
 });
 
 export type ChangeEmailRequest = zod.input<typeof ChangeEmailRequest>;
 export type ChangeEmailRequestOutput = zod.output<typeof ChangeEmailRequest>;
 
+export const changePasswordRequestCurrentPasswordMin = 1;
+
 export const changePasswordRequestNewPasswordMin = 12;
 
 export const ChangePasswordRequest = zod.object({
-  currentPassword: zod.string().min(1),
+  currentPassword: zod.string().min(changePasswordRequestCurrentPasswordMin),
   newPassword: zod.string().min(changePasswordRequestNewPasswordMin),
 });
 
 export type ChangePasswordRequest = zod.input<typeof ChangePasswordRequest>;
 export type ChangePasswordRequestOutput = zod.output<typeof ChangePasswordRequest>;
 
+export const confirmEmailChangeRequestTokenMin = 1;
 export const confirmEmailChangeRequestTokenMax = 1024;
 
 export const ConfirmEmailChangeRequest = zod.object({
   userId: zod.uuid(),
-  token: zod.string().min(1).max(confirmEmailChangeRequestTokenMax),
+  token: zod.string().min(confirmEmailChangeRequestTokenMin).max(confirmEmailChangeRequestTokenMax),
 });
 
 export type ConfirmEmailChangeRequest = zod.input<typeof ConfirmEmailChangeRequest>;
@@ -261,8 +270,10 @@ export const DataExport = zod.object({
 export type DataExport = zod.input<typeof DataExport>;
 export type DataExportOutput = zod.output<typeof DataExport>;
 
+export const deleteAccountRequestPasswordMin = 1;
+
 export const DeleteAccountRequest = zod.object({
-  password: zod.string().min(1),
+  password: zod.string().min(deleteAccountRequestPasswordMin),
 });
 
 export type DeleteAccountRequest = zod.input<typeof DeleteAccountRequest>;
@@ -372,9 +383,11 @@ export const ExerciseReference = zod.object({
 export type ExerciseReference = zod.input<typeof ExerciseReference>;
 export type ExerciseReferenceOutput = zod.output<typeof ExerciseReference>;
 
+export const exerciseRequestNameMin = 1;
 export const exerciseRequestNameMax = 100;
 
 export const exerciseRequestNameRegExp = new RegExp('.*\\S.*');
+export const exerciseRequestMuscleGroupsMin = 1;
 
 export const exerciseRequestDescriptionMax = 2000;
 
@@ -382,15 +395,16 @@ export const exerciseRequestWeightStepMin = 0.01;
 export const exerciseRequestWeightStepMax = 100;
 export const exerciseRequestWeightStepMultipleOf = 0.01;
 
+export const exerciseRequestTimeStepSecondsMin = 1;
 export const exerciseRequestTimeStepSecondsMax = 600;
 
 export const exerciseRequestPerSideDefault = false;
 export const exerciseRequestStravaExerciseTypeMax = 64;
 
 export const ExerciseRequest = zod.object({
-  name: zod.string().min(1).max(exerciseRequestNameMax).regex(exerciseRequestNameRegExp),
+  name: zod.string().min(exerciseRequestNameMin).max(exerciseRequestNameMax).regex(exerciseRequestNameRegExp),
   metrics: TrackedMetrics,
-  muscleGroups: zod.array(MuscleGroup).min(1),
+  muscleGroups: zod.array(MuscleGroup).min(exerciseRequestMuscleGroupsMin),
   description: zod.string().max(exerciseRequestDescriptionMax).nullish(),
   weightStep: zod
     .number()
@@ -398,7 +412,7 @@ export const ExerciseRequest = zod.object({
     .max(exerciseRequestWeightStepMax)
     .multipleOf(exerciseRequestWeightStepMultipleOf)
     .nullish(),
-  timeStepSeconds: zod.int().min(1).max(exerciseRequestTimeStepSecondsMax).nullish(),
+  timeStepSeconds: zod.int().min(exerciseRequestTimeStepSecondsMin).max(exerciseRequestTimeStepSecondsMax).nullish(),
   perSide: zod.boolean().default(exerciseRequestPerSideDefault),
   stravaExerciseType: zod.string().max(exerciseRequestStravaExerciseTypeMax).nullish(),
 });
@@ -463,11 +477,14 @@ export const InviteResponse = zod.object({
 export type InviteResponse = zod.input<typeof InviteResponse>;
 export type InviteResponseOutput = zod.output<typeof InviteResponse>;
 
+export const loginRequestEmailMin = 1;
 export const loginRequestEmailMax = 256;
 
+export const loginRequestPasswordMin = 1;
+
 export const LoginRequest = zod.object({
-  email: zod.string().min(1).max(loginRequestEmailMax),
-  password: zod.string().min(1),
+  email: zod.string().min(loginRequestEmailMin).max(loginRequestEmailMax),
+  password: zod.string().min(loginRequestPasswordMin),
 });
 
 export type LoginRequest = zod.input<typeof LoginRequest>;
@@ -497,16 +514,18 @@ export const PlanReference = zod.object({
 export type PlanReference = zod.input<typeof PlanReference>;
 export type PlanReferenceOutput = zod.output<typeof PlanReference>;
 
+export const planRequestNameMin = 1;
 export const planRequestNameMax = 100;
 
 export const planRequestNameRegExp = new RegExp('.*\\S.*');
+export const planRequestEntriesMin = 1;
 export const planRequestEntriesMax = 20;
 
 export const planRequestDescriptionMax = 2000;
 
 export const PlanRequest = zod.object({
-  name: zod.string().min(1).max(planRequestNameMax).regex(planRequestNameRegExp),
-  entries: zod.array(PlanEntryRequest).min(1).max(planRequestEntriesMax),
+  name: zod.string().min(planRequestNameMin).max(planRequestNameMax).regex(planRequestNameRegExp),
+  entries: zod.array(PlanEntryRequest).min(planRequestEntriesMin).max(planRequestEntriesMax),
   description: zod.string().max(planRequestDescriptionMax).nullish(),
 });
 
@@ -574,6 +593,7 @@ export const ProblemDetails = zod.object({
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
 
+export const registerRequestEmailMin = 1;
 export const registerRequestEmailMax = 256;
 
 export const registerRequestEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
@@ -584,7 +604,7 @@ export const registerRequestDisplayNameMax = 50;
 export const registerRequestInviteTokenMax = 64;
 
 export const RegisterRequest = zod.object({
-  email: zod.string().min(1).max(registerRequestEmailMax).regex(registerRequestEmailRegExp),
+  email: zod.string().min(registerRequestEmailMin).max(registerRequestEmailMax).regex(registerRequestEmailRegExp),
   password: zod.string().min(registerRequestPasswordMin),
   displayName: zod.string().max(registerRequestDisplayNameMax).nullish(),
   inviteToken: zod.string().max(registerRequestInviteTokenMax).nullish(),
@@ -595,6 +615,7 @@ export const RegisterRequest = zod.object({
 export type RegisterRequest = zod.input<typeof RegisterRequest>;
 export type RegisterRequestOutput = zod.output<typeof RegisterRequest>;
 
+export const reportClientErrorRequestMessageMin = 1;
 export const reportClientErrorRequestMessageMax = 1000;
 
 export const reportClientErrorRequestStackMax = 8000;
@@ -602,7 +623,7 @@ export const reportClientErrorRequestStackMax = 8000;
 export const reportClientErrorRequestPathMax = 500;
 
 export const ReportClientErrorRequest = zod.object({
-  message: zod.string().min(1).max(reportClientErrorRequestMessageMax),
+  message: zod.string().min(reportClientErrorRequestMessageMin).max(reportClientErrorRequestMessageMax),
   stack: zod.string().max(reportClientErrorRequestStackMax).nullish(),
   path: zod.string().max(reportClientErrorRequestPathMax).nullish(),
 });
@@ -610,52 +631,62 @@ export const ReportClientErrorRequest = zod.object({
 export type ReportClientErrorRequest = zod.input<typeof ReportClientErrorRequest>;
 export type ReportClientErrorRequestOutput = zod.output<typeof ReportClientErrorRequest>;
 
+export const requestPasswordResetRequestEmailMin = 1;
 export const requestPasswordResetRequestEmailMax = 256;
 
 export const requestPasswordResetRequestEmailRegExp = new RegExp('^[^@\\r\\n]+@[^@\\r\\n]+$');
 
 export const RequestPasswordResetRequest = zod.object({
-  email: zod.string().min(1).max(requestPasswordResetRequestEmailMax).regex(requestPasswordResetRequestEmailRegExp),
+  email: zod
+    .string()
+    .min(requestPasswordResetRequestEmailMin)
+    .max(requestPasswordResetRequestEmailMax)
+    .regex(requestPasswordResetRequestEmailRegExp),
 });
 
 export type RequestPasswordResetRequest = zod.input<typeof RequestPasswordResetRequest>;
 export type RequestPasswordResetRequestOutput = zod.output<typeof RequestPasswordResetRequest>;
 
+export const resendVerificationRequestEmailMin = 1;
 export const resendVerificationRequestEmailMax = 256;
 
 export const ResendVerificationRequest = zod.object({
-  email: zod.string().min(1).max(resendVerificationRequestEmailMax),
+  email: zod.string().min(resendVerificationRequestEmailMin).max(resendVerificationRequestEmailMax),
 });
 
 export type ResendVerificationRequest = zod.input<typeof ResendVerificationRequest>;
 export type ResendVerificationRequestOutput = zod.output<typeof ResendVerificationRequest>;
 
+export const resetPasswordRequestTokenMin = 1;
 export const resetPasswordRequestTokenMax = 1024;
 
 export const resetPasswordRequestNewPasswordMin = 12;
 
 export const ResetPasswordRequest = zod.object({
   userId: zod.uuid(),
-  token: zod.string().min(1).max(resetPasswordRequestTokenMax),
+  token: zod.string().min(resetPasswordRequestTokenMin).max(resetPasswordRequestTokenMax),
   newPassword: zod.string().min(resetPasswordRequestNewPasswordMin),
 });
 
 export type ResetPasswordRequest = zod.input<typeof ResetPasswordRequest>;
 export type ResetPasswordRequestOutput = zod.output<typeof ResetPasswordRequest>;
 
+export const routineEntryRequestSetsMin = 1;
 export const routineEntryRequestSetsMax = 20;
 
 export const routineEntryRequestRestSecondsDefault = 60;
 export const routineEntryRequestRestSecondsMin = 0;
 export const routineEntryRequestRestSecondsMax = 600;
 
+export const routineEntryRequestRepLadderItemMin = 1;
 export const routineEntryRequestRepLadderItemMax = 100;
 
+export const routineEntryRequestRepLadderMin = 1;
 export const routineEntryRequestRepLadderMax = 10;
 
 export const RoutineEntryRequest = zod.object({
   exerciseId: zod.uuid(),
-  sets: zod.int().min(1).max(routineEntryRequestSetsMax),
+  sets: zod.int().min(routineEntryRequestSetsMin).max(routineEntryRequestSetsMax),
   id: zod.uuid().nullish(),
   restSeconds: zod
     .int()
@@ -663,8 +694,8 @@ export const RoutineEntryRequest = zod.object({
     .max(routineEntryRequestRestSecondsMax)
     .default(routineEntryRequestRestSecondsDefault),
   repLadder: zod
-    .array(zod.int().min(1).max(routineEntryRequestRepLadderItemMax))
-    .min(1)
+    .array(zod.int().min(routineEntryRequestRepLadderItemMin).max(routineEntryRequestRepLadderItemMax))
+    .min(routineEntryRequestRepLadderMin)
     .max(routineEntryRequestRepLadderMax)
     .nullish(),
 });
@@ -684,6 +715,7 @@ export const RoutineInPlansProblem = zod.object({
 export type RoutineInPlansProblem = zod.input<typeof RoutineInPlansProblem>;
 export type RoutineInPlansProblemOutput = zod.output<typeof RoutineInPlansProblem>;
 
+export const routineRequestNameMin = 1;
 export const routineRequestNameMax = 100;
 
 export const routineRequestNameRegExp = new RegExp('.*\\S.*');
@@ -692,7 +724,7 @@ export const routineRequestEntriesMax = 30;
 export const routineRequestDescriptionMax = 2000;
 
 export const RoutineRequest = zod.object({
-  name: zod.string().min(1).max(routineRequestNameMax).regex(routineRequestNameRegExp),
+  name: zod.string().min(routineRequestNameMin).max(routineRequestNameMax).regex(routineRequestNameRegExp),
   entries: zod.array(RoutineEntryRequest).max(routineRequestEntriesMax),
   description: zod.string().max(routineRequestDescriptionMax).nullish(),
 });
@@ -736,8 +768,10 @@ export const sessionExerciseRequestTargetWeightMin = 0;
 export const sessionExerciseRequestTargetWeightMax = 1000;
 export const sessionExerciseRequestTargetWeightMultipleOf = 0.01;
 
+export const sessionExerciseRequestTargetRepsMin = 1;
 export const sessionExerciseRequestTargetRepsMax = 100;
 
+export const sessionExerciseRequestTargetTimeSecondsMin = 1;
 export const sessionExerciseRequestTargetTimeSecondsMax = 3600;
 
 export const sessionExerciseRequestNoteMax = 1000;
@@ -754,8 +788,12 @@ export const SessionExerciseRequest = zod.object({
     .max(sessionExerciseRequestTargetWeightMax)
     .multipleOf(sessionExerciseRequestTargetWeightMultipleOf)
     .nullish(),
-  targetReps: zod.int().min(1).max(sessionExerciseRequestTargetRepsMax).nullish(),
-  targetTimeSeconds: zod.int().min(1).max(sessionExerciseRequestTargetTimeSecondsMax).nullish(),
+  targetReps: zod.int().min(sessionExerciseRequestTargetRepsMin).max(sessionExerciseRequestTargetRepsMax).nullish(),
+  targetTimeSeconds: zod
+    .int()
+    .min(sessionExerciseRequestTargetTimeSecondsMin)
+    .max(sessionExerciseRequestTargetTimeSecondsMax)
+    .nullish(),
   mark: zod.union([zod.null(), ProgressionMark]).optional(),
   note: zod.string().max(sessionExerciseRequestNoteMax).nullish(),
 });
@@ -776,6 +814,7 @@ export type SessionPreloadResponseOutput = zod.output<typeof SessionPreloadRespo
 export const sessionRequestVersionMin = 0;
 export const sessionRequestVersionMax = 2147483647;
 
+export const sessionRequestTimeZoneMin = 1;
 export const sessionRequestTimeZoneMax = 64;
 
 export const sessionRequestExercisesMax = 40;
@@ -783,7 +822,7 @@ export const sessionRequestExercisesMax = 40;
 export const SessionRequest = zod.object({
   version: zod.int().min(sessionRequestVersionMin).max(sessionRequestVersionMax),
   startedAt: zod.iso.datetime({ offset: true }),
-  timeZone: zod.string().min(1).max(sessionRequestTimeZoneMax),
+  timeZone: zod.string().min(sessionRequestTimeZoneMin).max(sessionRequestTimeZoneMax),
   routineId: zod.uuid(),
   exercises: zod.array(SessionExerciseRequest).max(sessionRequestExercisesMax),
   finishedAt: zod.iso.datetime({ offset: true }).nullish(),
@@ -933,11 +972,12 @@ export const UpdateStravaConnectionRequest = zod.object({
 export type UpdateStravaConnectionRequest = zod.input<typeof UpdateStravaConnectionRequest>;
 export type UpdateStravaConnectionRequestOutput = zod.output<typeof UpdateStravaConnectionRequest>;
 
+export const verifyEmailRequestTokenMin = 1;
 export const verifyEmailRequestTokenMax = 1024;
 
 export const VerifyEmailRequest = zod.object({
   userId: zod.uuid(),
-  token: zod.string().min(1).max(verifyEmailRequestTokenMax),
+  token: zod.string().min(verifyEmailRequestTokenMin).max(verifyEmailRequestTokenMax),
 });
 
 export type VerifyEmailRequest = zod.input<typeof VerifyEmailRequest>;

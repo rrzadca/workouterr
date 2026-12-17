@@ -35,16 +35,18 @@ ssh "$server" true # fail now, not after ten minutes of checks
 commit=$(git -C "$repo" rev-parse --short HEAD)
 echo "Deploying $commit to $server."
 
-step "API: format, build, OpenAPI document, tests"
+step "API: format, build, vulnerable packages, OpenAPI document, tests"
 cd "$repo/api"
 dotnet format --verify-no-changes
 dotnet build --nologo
+scripts/check-vulnerable-packages.sh
 scripts/check-openapi.sh
 dotnet test
 
-step "Web: install, lint, format, API client, build, tests"
+step "Web: install, vulnerable packages, lint, format, API client, build, tests"
 cd "$repo/web"
 npm ci
+scripts/check-vulnerable-packages.sh
 npm run lint
 npm run format:check
 scripts/check-api-client.sh

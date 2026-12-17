@@ -348,6 +348,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   commit the result with it).
 - `scripts/check-api-client.sh`: regenerate the client and fail if `projects/api-client` differs from the committed or
   staged one (run by the deploy script).
+- `scripts/check-vulnerable-packages.sh`: fail when a package the browser gets (`dependencies`) has a known
+  vulnerability (`npm audit --omit=dev`; run by the deploy script and CI). Plain `npm audit` also lists the dev
+  tooling's.
 - `npm test -- --watch=false`: run the unit tests of every project once; `npm test` watches.
   `npx ng test domain --watch=false`: only the domain library's.
 - `npm run e2e`: the end-to-end tests (Docker must be running). Arguments go to Playwright: `npm run e2e -- --ui`,

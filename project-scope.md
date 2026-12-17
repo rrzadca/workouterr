@@ -34,8 +34,8 @@ Public product, free to use. Anyone can register.
     limit, as each can send an email
     - Known trade-off: the rest of the answer isn't timed to match. Registering an address with a verified account
       only hashes the password, while a new or unverified one also stores the account and its starter exercises, so
-      it answers a few database round trips later. Accepted for now, reviewed with the other limits in production
-      hardening
+      it answers a few database round trips later. Kept at the production hardening review (2026-12-16): the gap is
+      small next to the internet's own jitter, and the rate limit caps how often anyone can measure it
 - **Invites** (private beta, until public launch):
   - Only the owner creates invites, with the CLI script (`invite create <email>`); no admin UI in V1
   - An invite is a single-use token tied to one email address, sent in a translated email (the invitee's
@@ -564,8 +564,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
       sliding 15-minute window, each action counted on its own. Past either, the action answers `429` with
       `Retry-After`, even to the right password. A success clears the email's failures, not the network's. Unknown
       emails are counted like registered ones. Emails and addresses are stored as SHA-256 hashes
-    - Known trade-off: someone failing on purpose can block an email for 15 minutes; accepted for a private beta,
-      reviewed with the other limits in production hardening
+    - Known trade-off: someone failing on purpose can block an email for 15 minutes. Kept at the production
+      hardening review (2026-12-16): it delays a login and exposes nothing, and the per-network limit caps how many
+      emails one attacker can block
 - Weight values are never handled as floating point (PostgreSQL `numeric`, C# `decimal`, exact handling in
   TypeScript). A TypeScript rule that only compares weights may keep them as plain numbers: two-decimal values keep
   their order and equality as doubles. Any rule that computes with weights uses exact decimals
@@ -632,6 +633,27 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - `/api/health` endpoint (API + database) watched by a free external uptime check that sends email alerts
   - No backups (cancelled in milestone 3, 2026-12-16): losing the server means losing the data. The data export is
     the manual fallback
+  - Production hardening (task 57, 2026-12-16), the checklist the launch waits for:
+    - Security headers, set by Caddy on every response (the API's too): a Content-Security-Policy allowing only the
+      app's own origin (`style-src 'unsafe-inline'`, as Angular adds component styles as `<style>` elements; a nonce
+      would go stale in the service worker's cached index.html), `frame-ancestors 'none'`, `nosniff`,
+      `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, no `Server` header, and HSTS for a
+      year on the public domain (never on localhost, where it would push every local dev server to HTTPS). Checked
+      on the local stack in WebKit and Chromium: no violation but zod's eval probe (it tries `new Function` once per
+      load, is refused and falls back; a console line only, nothing breaks or is reported)
+    - Dependencies: the newest patch and minor versions within the pinned majors (.NET 10 LTS SDK and packages,
+      Angular 22, TypeScript 6); a new major stays a deliberate upgrade of its own. The deploy script and CI fail on
+      a known vulnerability in a NuGet package (direct or transitive) or in an npm package the browser gets; npm's
+      dev tooling findings are fixed with the updates instead of blocking a deploy
+    - Rate limits: every endpoint that takes a password or sends an email is limited (login, registration, password
+      reset, change password and email, resend links, account deletion); the token lookups (invite, verification)
+      aren't, as their tokens can't be guessed. Both known trade-offs above are kept
+    - Logs: every line carries IDs, counts or names only; the framework's request lines are off (Warning), the
+      browser reports its page path without the query, and an unhandled exception names the route's pattern, not the
+      path (a path can hold an invite token). Npgsql leaves the rows' values out of its errors (no `Include Error
+      Detail`)
+    - Alerts: the uptime check's email stays the only one (no error alerts, as above); it watches the production
+      `/api/health`
 
 ## Out of scope for V1
 

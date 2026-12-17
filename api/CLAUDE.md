@@ -31,7 +31,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - Logging (`Infrastructure/Diagnostics/`): `ILogger` with `[LoggerMessage]` methods. Outside Development the console
   writes one JSON object per line (`appsettings.json`; Development keeps the readable `simple` format). `UserLogScope`
   adds the logged-in user's `UserId` to every line of a request; never log an email, a note or a workout value.
-  `UnhandledExceptionLogger` logs each unhandled exception once, at Error, with the user's ID, and answers 500 Problem
+  `UnhandledExceptionLogger` logs each unhandled exception once, at Error, with the user's ID and the failed route's
+  pattern (from `IExceptionHandlerFeature.Endpoint`, never the path, which can hold a token), and answers 500 Problem
   Details; `BadRequestExceptionHandler`, registered before it, answers `BadHttpRequestException` 400 without
   logging. `POST /api/client-errors` logs the Angular app's uncaught errors the same way, at most 30 a minute for all
   callers together (rate limiter, 429). `EmailRedaction` replaces anything shaped like an email with `[email]` in
@@ -347,5 +348,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - `scripts/check-openapi.sh`: rebuild the API (`--no-incremental`) and fail if `contracts/openapi/workouterr.json`
   differs from the committed or staged one (run by the deploy script). A `dotnet build` that recompiles the API regenerates
   the document; commit it with the change.
+- `scripts/check-vulnerable-packages.sh`: fail when a NuGet package, direct or transitive, has a known
+  vulnerability (run by the deploy script and CI).
 - `dotnet test`: run the domain and API tests (Docker must be running: API tests start their own PostgreSQL container).
 - `dotnet format --verify-no-changes`: check formatting (run by the deploy script); `dotnet format` fixes it.

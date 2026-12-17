@@ -33,6 +33,7 @@ jobs:
           global-json-file: api/global.json
       - run: dotnet format --verify-no-changes
       - run: dotnet build --nologo
+      - run: scripts/check-vulnerable-packages.sh
       - run: scripts/check-openapi.sh
       # The API tests start PostgreSQL with Testcontainers; the runner has Docker.
       - run: dotnet test
@@ -58,6 +59,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: scripts/check-vulnerable-packages.sh
       - run: npm run lint
       - run: npm run format:check
       - run: scripts/check-api-client.sh

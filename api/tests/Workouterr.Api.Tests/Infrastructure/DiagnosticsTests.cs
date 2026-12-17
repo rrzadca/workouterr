@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,8 +36,38 @@ public class DiagnosticsTests(ApiFactory factory)
         var records = application.Services.GetFakeLogCollector().GetSnapshot();
         var error = Assert.Single(records, record => record.Exception is TestException);
         Assert.Equal(LogLevel.Error, error.Level);
+        Assert.Contains("GET /api/health", error.Message);
         Assert.Equal(user.Id.ToString(), UserIdOf(error));
         Assert.All(records, record => Assert.DoesNotContain(email, Describe(record), StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A path can carry a secret (the invite lookup's token): the line names the route's pattern instead.
+    [Fact]
+    public async Task UnhandledException_IsLoggedWithTheRoutePattern_NotThePath()
+    {
+        const string token = "secret-invite-token";
+        var logger = new FakeLogger<UnhandledExceptionLogger>();
+        var exceptionLogger = new UnhandledExceptionLogger(
+            logger, factory.Services.GetRequiredService<IProblemDetailsService>());
+        var context = new DefaultHttpContext { RequestServices = factory.Services };
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Path = $"/api/auth/invites/{token}";
+        context.Response.Body = new MemoryStream();
+        var exception = new TestException();
+        // What UseExceptionHandler hands over: the endpoint that failed, on its feature (the context's is cleared).
+        context.Features.Set<IExceptionHandlerFeature>(new ExceptionHandlerFeature
+        {
+            Error = exception,
+            Path = context.Request.Path,
+            Endpoint = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/auth/invites/{token}"),
+                0, EndpointMetadataCollection.Empty, "GetInvite"),
+        });
+
+        await exceptionLogger.TryHandleAsync(context, exception, TestContext.Current.CancellationToken);
+
+        var error = Assert.Single(logger.Collector.GetSnapshot());
+        Assert.Equal("Unhandled exception on GET /api/auth/invites/{token}", error.Message);
+        Assert.DoesNotContain(token, Describe(error));
     }
 
     // The task's "done when", app side: an error the app reports lands in the same log, with the user's ID.
