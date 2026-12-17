@@ -11,6 +11,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { UpdateSettingsBody, updateSettingsRequestDisplayNameMax } from '@workouterr/api-client';
 import { requestErrorKind } from '../../core/api/request-error';
+import { AuthService } from '../../core/auth/auth';
 import { appLanguages, type Language, LanguageService } from '../../core/i18n/language';
 import { AccountSettingsService } from './account-settings';
 import { DeleteAccountCard } from './delete-account-card';
@@ -22,6 +23,8 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The account's settings: the profile (display name), email and password, the preferences (language, rest-timer
 // sound), Strava, the data export and deleting the account. The theme is the sidebar's sun / moon button, not a setting here.
+// A demo account has no email or password to change and expires by itself, so it gets none of those three cards (the API
+// refuses their requests too).
 @Component({
   imports: [
     SidebarToggle,
@@ -49,12 +52,15 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 })
 export class Settings {
   private readonly accountSettings = inject(AccountSettingsService);
+  private readonly auth = inject(AuthService);
   private readonly languages = inject(LanguageService);
 
   protected readonly settings = this.accountSettings.settings;
   // For the "too long" message: the contract's limit, so the text never repeats the number.
   protected readonly displayNameMaxLength = updateSettingsRequestDisplayNameMax;
   protected readonly languageOptions = appLanguages;
+
+  protected readonly isDemo = computed(() => this.auth.currentUser()?.isDemo === true);
 
   // The form starts from the saved name, and starts again from it after each save (the API's trimmed value).
   protected readonly profile = linkedSignal(() => ({

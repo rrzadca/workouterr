@@ -35,6 +35,22 @@ public class EmailTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task SendAsync_SkipsADemoAccountsAddress()
+    {
+        // Mailpit refuses every domain but example.com, so a send that got as far as SMTP would throw.
+        var address = $"demo-skipped@{UserCreationService.DemoAddressDomain}";
+        var message = factory.Services.GetRequiredService<EmailTemplates>()
+            .Compose(EmailTemplate.Test, Language.English, address);
+
+        await factory.Services.GetRequiredService<IEmailSender>()
+            .SendAsync(message, TestContext.Current.CancellationToken);
+
+        Assert.Contains(factory.Services.GetFakeLogCollector().GetSnapshot(), record =>
+            record.Category == typeof(SmtpEmailSender).FullName
+            && record.Message == "Email Test skipped: the address can't receive email");
+    }
+
+    [Fact]
     public async Task SendAsync_LogsTheTemplate_NotTheAddress()
     {
         var address = "logged-email@example.com";

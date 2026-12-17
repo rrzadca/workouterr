@@ -51,7 +51,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`provideServiceWorker('ngsw-worker.js', { enabled: false })`) where it doesn't matter; `reloadPage` (a token) stands
   in for `location.reload`.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
-  it answers) and logs in and out, and registers (the API logs the new user in); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
+  it answers) and logs in and out, registers (the API logs the new user in) and creates a demo account (`createDemo`:
+  the login page's "Try the demo" button sends the language on screen and the device's time zone; a 429 counts the
+  network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
   call not marked `handlesUnauthorized` ends the login and shows the login page, unless IndexedDB holds the user's
   unsent session data (`OfflineStore.hasUnsent`): then the page and `currentUser` stay, `loginExpired()` turns true and
@@ -67,6 +69,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
   so every narrow-only class carries `landscape:`); every page is lazy-loaded (`loadComponent`).
+- Demo accounts: `CurrentUserResponse.isDemo` (optional) marks one; Settings hides the email, password and delete
+  cards for it (the API refuses those requests with 403 too). Its address is a placeholder never shown: the template
+  gives it a display name, which the sidebar shows instead.
 - Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
   (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
   email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the

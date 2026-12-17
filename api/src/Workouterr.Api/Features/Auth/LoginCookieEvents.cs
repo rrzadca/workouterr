@@ -16,8 +16,10 @@ public class LoginCookieEvents(SignInManager<User> signInManager, LoginStore log
     // store on every request when it checks every time; this checks every time and renews once a day.
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        // Null when the user is gone or their stamp changed (password change or reset, account deletion).
-        if (await signInManager.ValidateSecurityStampAsync(context.Principal) is null)
+        // Null when the user is gone or their stamp changed (password change or reset, account deletion). A demo
+        // account's login ends when the account expires, though ExpiredDemoUsersJob deletes it only at its next run.
+        var user = await signInManager.ValidateSecurityStampAsync(context.Principal);
+        if (user is null || user.DemoExpiresAt <= timeProvider.GetUtcNow())
         {
             context.RejectPrincipal();
             // Also deletes the login from the store and the cookie from the browser.

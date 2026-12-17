@@ -124,9 +124,26 @@ export const ConnectStravaRequest = zod.object({
 export type ConnectStravaRequest = zod.input<typeof ConnectStravaRequest>;
 export type ConnectStravaRequestOutput = zod.output<typeof ConnectStravaRequest>;
 
+export const Language = zod.enum(['en', 'pl']);
+
+export type Language = zod.input<typeof Language>;
+export type LanguageOutput = zod.output<typeof Language>;
+
+export const createDemoRequestTimeZoneMin = 1;
+export const createDemoRequestTimeZoneMax = 64;
+
+export const CreateDemoRequest = zod.object({
+  language: Language,
+  timeZone: zod.string().min(createDemoRequestTimeZoneMin).max(createDemoRequestTimeZoneMax),
+});
+
+export type CreateDemoRequest = zod.input<typeof CreateDemoRequest>;
+export type CreateDemoRequestOutput = zod.output<typeof CreateDemoRequest>;
+
 export const CurrentUserResponse = zod.object({
   id: zod.uuid(),
   email: zod.string(),
+  isDemo: zod.boolean().nullish(),
 });
 
 export type CurrentUserResponse = zod.input<typeof CurrentUserResponse>;
@@ -136,11 +153,6 @@ export const Theme = zod.enum(['light', 'dark']);
 
 export type Theme = zod.input<typeof Theme>;
 export type ThemeOutput = zod.output<typeof Theme>;
-
-export const Language = zod.enum(['en', 'pl']);
-
-export type Language = zod.input<typeof Language>;
-export type LanguageOutput = zod.output<typeof Language>;
 
 export const SettingsResponse = zod.object({
   displayName: zod.string().nullable(),
@@ -1204,6 +1216,17 @@ export const DeleteAccountHeader = zod.object({
 export const DeleteAccountBody = DeleteAccountRequest;
 
 export const DeleteAccountResponse = zod.void();
+
+export const CreateDemoHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const CreateDemoBody = CreateDemoRequest;
+
+export const CreateDemoResponse = CurrentUserResponse;
 
 export const GetSettingsHeader = zod.object({
   'X-Client-Version': zod

@@ -1,0 +1,98 @@
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
+using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Json;
+using Workouterr.Domain.Progression;
+
+namespace Workouterr.Api.Features.Demo;
+
+/// <summary>
+/// What every demo account starts with besides the starter exercises, read once from <c>demo-template.json</c>
+/// (embedded): routines made of starter exercises, a plan rotating them, and the days of the session history. Texts are
+/// in every language; the history's sets are worked out by <see cref="DemoAccountBuilder"/>, so the file holds only
+/// each routine entry's first target. <c>DemoTemplateTests</c> checks it against the API's limits.
+/// </summary>
+/// <param name="DisplayName">The demo user's display name: the sidebar shows it, as the address is a placeholder.</param>
+/// <param name="Sessions">One finished session per item, done for the plan's routines in turn, oldest first.</param>
+public record DemoTemplate(
+    TranslatedText DisplayName,
+    List<DemoRoutine> Routines,
+    DemoPlan Plan,
+    List<DemoSession> Sessions)
+{
+    private const string ResourceName = "demo-template.json";
+
+    public static DemoTemplate Parse(string json) => EmbeddedJson.Parse<DemoTemplate>(json, "demo template");
+
+    public static string ReadResource() => EmbeddedJson.Read(ResourceName);
+}
+
+/// <param name="Key">How the plan names the routine; never shown.</param>
+public record DemoRoutine(
+    string Key,
+    TranslatedText Name,
+    List<DemoRoutineEntry> Entries,
+    TranslatedText? Description = null)
+{
+    /// <summary>The request a user would send to create it, so the copy goes through the same limits (its test checks
+    /// them) as a routine made in the app.</summary>
+    /// <param name="exerciseIds">The user's exercise for each entry's <see cref="DemoRoutineEntry.Exercise"/>.</param>
+    public RoutineRequest ToRequest(Language language, IReadOnlyDictionary<string, Guid> exerciseIds) => new(
+        Name.In(language),
+        Entries.Select(entry => new RoutineEntryRequest(
+                exerciseIds[entry.Exercise], entry.Sets, RestSeconds: entry.RestSeconds, RepLadder: entry.RepLadder))
+            .ToList(),
+        Description?.In(language));
+}
+
+/// <param name="Exercise">A starter exercise, by its English name.</param>
+/// <param name="Target">The target of the entry's first session in the history: weight and reps for WEIGHT_REPS, reps
+/// for REPS, the time for TIME.</param>
+public record DemoRoutineEntry(
+    string Exercise,
+    int Sets,
+    int RestSeconds,
+    Target Target,
+    List<int>? RepLadder = null);
+
+/// <param name="Routines">The rotation, by <see cref="DemoRoutine.Key"/>.</param>
+public record DemoPlan(
+    TranslatedText Name,
+    List<string> Routines,
+    TranslatedText? Description = null)
+{
+    public PlanRequest ToRequest(Language language, IReadOnlyDictionary<string, Guid> routineIds) => new(
+        Name.In(language),
+        Routines.Select(key => new PlanEntryRequest(routineIds[key])).ToList(),
+        Description?.In(language));
+}
+
+/// <param name="DaysAgo">The session's day, counted back from the day the account is created (1 is yesterday), so
+/// the history always looks recent.</param>
+/// <param name="StartTime">The start, on the visitor's own clock.</param>
+public record DemoSession(int DaysAgo, TimeOnly StartTime);
+
+/// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>
+public record DemoAccount(
+    List<Routine> Routines,
+    Plan Plan,
+    List<Session> Sessions);
+
+/// <summary>The template's exercise names, mapped to the user's copies of the starter exercises.</summary>
+public static class DemoExercises
+{
+    /// <summary>Each starter exercise's English name (how the template names it) → the user's copy, found by its name in
+    /// the language it was copied in.</summary>
+    public static Dictionary<string, Exercise> ByTemplateName(
+        IEnumerable<StarterExercise> starterExercises, IEnumerable<Exercise> userExercises, Language language)
+    {
+        var byName = userExercises.ToDictionary(exercise => exercise.Name);
+        return starterExercises
+            .Where(starter => byName.ContainsKey(starter.Name.In(language).Trim()))
+            .ToDictionary(
+                starter => starter.Name.In(Language.English),
+                starter => byName[starter.Name.In(language).Trim()]);
+    }
+}

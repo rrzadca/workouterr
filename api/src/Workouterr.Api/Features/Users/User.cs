@@ -32,6 +32,14 @@ public class User : IdentityUser<Guid>
     /// <summary>When the user accepted <see cref="AcceptedTermsVersion"/>; null when they have no version.</summary>
     public DateTimeOffset? TermsAcceptedAt { get; set; }
 
+    /// <summary>When a demo account ends (<c>Features/Demo</c>): its login stops working and
+    /// <c>ExpiredDemoUsersJob</c> deletes it. Null for every real account.</summary>
+    public DateTimeOffset? DemoExpiresAt { get; set; }
+
+    /// <summary>A temporary account made by the login page's "Demo" button: no password, a placeholder address that no
+    /// email reaches, and no account changes. Not a column: EF maps only properties it can write.</summary>
+    public bool IsDemo => DemoExpiresAt is not null;
+
     /// <summary>Shown instead of the email (avatar initial, greetings); null when the user hasn't set one.</summary>
     public string? DisplayName { get; set; }
 

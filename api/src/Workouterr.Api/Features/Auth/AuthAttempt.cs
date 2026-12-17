@@ -13,8 +13,9 @@ public class AuthAttempt
 
     public AuthAction Action { get; set; }
 
-    /// <summary>SHA-256 of the normalized email the attempt was for, registered or not.</summary>
-    public required byte[] EmailHash { get; set; }
+    /// <summary>SHA-256 of the normalized email the attempt was for, registered or not; null for an action limited
+    /// per network only (<see cref="AuthAction.CreateDemo"/>).</summary>
+    public byte[]? EmailHash { get; set; }
 
     /// <summary>SHA-256 of the client's address (an IPv6 address by its /64 network), or null when the request had
     /// none.</summary>
@@ -50,4 +51,8 @@ public enum AuthAction
 
     /// <summary>Deleting the account in Settings: the password is checked, so failures count, like a login's.</summary>
     DeleteAccount,
+
+    /// <summary>Creating a demo account from the login page. Limited per network only (there is no email), and every
+    /// one counts: each stores a whole account.</summary>
+    CreateDemo,
 }

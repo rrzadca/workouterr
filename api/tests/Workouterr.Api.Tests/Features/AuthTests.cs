@@ -21,7 +21,7 @@ public class AuthTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var loggedIn = await response.Content.ReadFromJsonAsync<CurrentUserResponse>(
             TestContext.Current.CancellationToken);
-        Assert.Equal(new CurrentUserResponse(user.Id, "login@example.com"), loggedIn);
+        Assert.Equal(new CurrentUserResponse(user.Id, "login@example.com", IsDemo: false), loggedIn);
 
         // The client keeps the cookie the login set, so the next request is signed in.
         var currentUser = await client.GetFromJsonAsync<CurrentUserResponse>(

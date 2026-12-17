@@ -203,7 +203,6 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("attempted_at");
 
                     b.Property<byte[]>("EmailHash")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("bytea")
                         .HasColumnName("email_hash");
@@ -853,6 +852,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("DemoExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("demo_expires_at");
 
                     b.Property<string>("DisplayName")
                         .HasMaxLength(50)

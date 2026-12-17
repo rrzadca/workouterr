@@ -9,6 +9,7 @@ import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../core/auth/auth';
+import { LanguageService } from '../../core/i18n/language';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 
 @Component({
@@ -28,6 +29,7 @@ import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 })
 export class Login {
   private readonly auth = inject(AuthService);
+  private readonly languages = inject(LanguageService);
   private readonly router = inject(Router);
 
   protected readonly credentials = signal<LoginRequest>({ email: '', password: '' });
@@ -42,6 +44,10 @@ export class Login {
 
   protected readonly errorKeys = loginFormErrorKeys(this.loginForm);
 
+  protected readonly creatingDemo = signal(false);
+  // The "Demo" button's failure, as a translation key; cleared by the next try.
+  protected readonly demoErrorKey = signal<`login.${DemoErrorKind}` | null>(null);
+
   // Runs only when the form is valid. A returned error goes on the form, where `errorKeys.login` shows it.
   private async login() {
     try {
@@ -51,6 +57,41 @@ export class Login {
     }
     await this.router.navigateByUrl('/');
     return undefined;
+  }
+
+  // A new demo account in the language on screen, its history on this device's clock, and the visitor logged in to it.
+  protected async startDemo() {
+    this.demoErrorKey.set(null);
+    this.creatingDemo.set(true);
+    try {
+      await this.auth.createDemo({
+        language: this.languages.language(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+    } catch (error) {
+      const kind = demoErrorKind(error);
+      this.demoErrorKey.set(kind ? `login.${kind}` : null);
+      return;
+    } finally {
+      this.creatingDemo.set(false);
+    }
+    await this.router.navigateByUrl('/');
+  }
+}
+
+type DemoErrorKind = 'tooManyDemos' | 'unreachable' | 'serverError';
+
+// What a failed demo shows under its button: a login's answers, except that a 429 counts the network's demos, and a 401
+// (no password is checked) can't happen.
+function demoErrorKind(error: unknown): DemoErrorKind | null {
+  const kind = loginErrorKind(error);
+  switch (kind) {
+    case 'tooManyAttempts':
+      return 'tooManyDemos';
+    case 'invalidCredentials':
+      return 'serverError';
+    default:
+      return kind;
   }
 }
 

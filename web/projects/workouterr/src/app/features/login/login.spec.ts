@@ -55,6 +55,7 @@ describe('Login', () => {
     const email = await emailField.getHarness(RadFormInputTextHarness);
     const password = await passwordField.getHarness(RadFormInputTextHarness);
     const submitButton = await loader.getHarness(RadButtonHarness.with({ text: 'Log in' }));
+    const demoButton = await loader.getHarness(RadButtonHarness.with({ text: 'Try the demo' }));
 
     // The submission's action runs over several promises after the response arrives, and a login reads IndexedDB
     // (which answers on real timers) to keep only the user's own data.
@@ -65,7 +66,7 @@ describe('Login', () => {
 
     const submit = () => submitButton.click();
 
-    return { element, emailField, passwordField, email, password, submitButton, submit, settle };
+    return { element, emailField, passwordField, email, password, submitButton, demoButton, submit, settle };
   }
 
   it('shows each field with its icon and no errors at first', async () => {
@@ -174,5 +175,56 @@ describe('Login', () => {
     expect(
       await loginAnswering((login) => login.flush(null, { status: 426, statusText: 'Upgrade Required' })),
     ).toBeNull();
+  });
+
+  describe('the demo button', () => {
+    it("creates a demo in the language on screen and this device's time zone, and goes home", async () => {
+      const { demoButton } = await render();
+
+      await demoButton.click();
+      expect(await demoButton.isLoading()).toBe(true);
+      const request = httpTesting.expectOne({ method: 'POST', url: '/api/auth/demo' });
+      expect(request.request.body).toEqual({
+        language: 'en',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'demo-1@demo.invalid', isDemo: true });
+
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    });
+
+    // The failure shows under the button, and the page stays.
+    async function demoAnswering(answer: (request: ReturnType<HttpTestingController['expectOne']>) => void) {
+      const { element, demoButton, settle } = await render();
+      await demoButton.click();
+      answer(httpTesting.expectOne('/api/auth/demo'));
+      await settle();
+      expect(TestBed.inject(Router).url).toBe('/login');
+      expect(await demoButton.isLoading()).toBe(false);
+      return element.querySelector('[role="alert"]')?.textContent ?? null;
+    }
+
+    it('asks to wait after too many demos from this network', async () => {
+      expect(
+        await demoAnswering((request) =>
+          request.flush(
+            { title: 'Too many failed attempts' },
+            { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '600' } },
+          ),
+        ),
+      ).toContain('Too many demos from your network.');
+    });
+
+    it('blames the connection when the API never answers', async () => {
+      expect(await demoAnswering((request) => request.error(new ProgressEvent('error')))).toContain(
+        'Check your connection',
+      );
+    });
+
+    it('blames the server when the API answers with an error', async () => {
+      expect(
+        await demoAnswering((request) => request.flush(null, { status: 500, statusText: 'Internal Server Error' })),
+      ).toContain('Something went wrong on our side.');
+    });
   });
 });
