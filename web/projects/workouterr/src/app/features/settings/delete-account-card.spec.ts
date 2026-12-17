@@ -100,7 +100,7 @@ describe('DeleteAccountCard', () => {
   }
 
   it("deletes the account, forgets the device's data and shows the login page", async () => {
-    const { documentLoader, dialog, password, submit, settle } = await openDialog();
+    const { documentLoader, dialog, password, submit } = await openDialog();
     expect(await dialog.getTitleText()).toBe('Delete your account?');
 
     await password.setValue('Correct-horse-1');
@@ -108,14 +108,15 @@ describe('DeleteAccountCard', () => {
     const request = httpTesting.expectOne({ method: 'POST', url: '/api/account/delete' });
     expect(request.request.body).toEqual({ password: 'Correct-horse-1' });
     request.flush(null, { status: 204, statusText: 'No Content' });
-    await settle();
+    // The toast comes last, once the device's data is gone and the login page shows; however long that takes.
+    const toast = await vi.waitFor(() => documentLoader.getHarness(RadToastHarness));
 
+    expect(await toast.getMessage()).toBe('Your account was deleted.');
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
     expect(await TestBed.inject(OfflineStore).readLiveSession(user.id)).toBeNull();
     expect(await TestBed.inject(OfflineStore).readRememberedUser()).toBeNull();
     expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
-    expect(await (await documentLoader.getHarness(RadToastHarness)).getMessage()).toBe('Your account was deleted.');
   });
 
   it('asks for the password without sending anything', async () => {
