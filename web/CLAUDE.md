@@ -300,7 +300,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`GET /api/sessions/preload`), read from IndexedDB once per page load and asked for again on every visit of the start
   page and the routines page (`load({ fresh: true })`; the start page reads its active plan from it) and after every
   sent finished session,
-  plus the sessions finished on this device that it doesn't hold yet. Every session starts from it (`startOf`,
+  plus the sessions finished on this device that it doesn't hold yet; `recentSessions` joins both for the start page's
+  week (`WeekCard`, `features/home/week-card/`). Every session starts from it (`startOf`,
   `prefillOf`: `preloaded-start.ts`, `findPrefill` over the preload's history and those finished sessions), online or
   not; the API's start endpoints only for what it doesn't hold. `LiveSession` writes the session (with its start data,
   prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an

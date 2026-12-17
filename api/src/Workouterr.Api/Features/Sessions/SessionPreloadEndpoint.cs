@@ -12,6 +12,10 @@ namespace Workouterr.Api.Features.Sessions;
 
 public static class SessionPreloadEndpoint
 {
+    /// <summary>How far back the recent sessions go. The app shows those of its current week: 7 days, and up to 26
+    /// hours more when a session was done in a time zone far from the device's.</summary>
+    private static readonly TimeSpan RecentSessionsWindow = TimeSpan.FromDays(9);
+
     public static void MapSessionPreloadEndpoint(this IEndpointRouteBuilder endpoints)
     {
         // A read the app stores on the device (IndexedDB) on every online load and after every finished session, so a
@@ -31,7 +35,7 @@ public static class SessionPreloadEndpoint
     /// on the device added, as they are newer than all of them.
     /// </summary>
     private static async Task<Ok<SessionPreloadResponse>> GetSessionPreload(
-        ClaimsPrincipal user, AppDbContext database)
+        ClaimsPrincipal user, AppDbContext database, TimeProvider timeProvider)
     {
         var userId = user.UserId();
         var routines = await database.Routines.AsNoTracking()
@@ -77,13 +81,29 @@ public static class SessionPreloadEndpoint
             .ThenBy(session => session.Id)
             .ToList();
 
+        var recentSince = timeProvider.GetUtcNow() - RecentSessionsWindow;
+        var recentSessions = await database.Sessions
+            .Where(session => session.UserId == userId && session.FinishedAt != null
+                && session.StartedAt >= recentSince)
+            .OrderByDescending(session => session.StartedAt)
+            .ThenBy(session => session.Id)
+            .Select(session => new RecentSessionResponse(
+                session.Id,
+                session.StartedAt,
+                session.TimeZone,
+                session.FinishedAt!.Value,
+                session.RoutineName,
+                session.Exercises.SelectMany(exercise => exercise.Sets).Count(set => set.LoggedAt != null)))
+            .ToListAsync();
+
         return TypedResults.Ok(new SessionPreloadResponse(
             routines.Select(RoutineResponse.From).ToList(),
             // Whether an exercise is used only matters to its editor, which is online.
             exercises.Select(exercise => ExerciseResponse.From(exercise, isUsed: false) with { IsUsed = null })
                 .ToList(),
             await PlanEndpoints.FindActivePlanAsync(database, userId),
-            preloadHistory));
+            preloadHistory,
+            recentSessions));
     }
 
     private static PreloadSessionExerciseResponse ToResponse(

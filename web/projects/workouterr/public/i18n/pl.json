@@ -133,7 +133,11 @@
     "changePlan": "Zmień plan",
     "noPlan": "Brak aktywnego planu",
     "noPlanHint": "Zacznij dowolną rutynę na stronie Rutyny albo ustaw plan, a aplikacja będzie podpowiadać kolejny trening.",
-    "setPlan": "Ustaw plan"
+    "setPlan": "Ustaw plan",
+    "week": {
+      "title": "Ten tydzień",
+      "sessionFinished": "{{date}}: trening ukończony"
+    }
   },
   "sessionStart": {
     "start": "Zacznij",

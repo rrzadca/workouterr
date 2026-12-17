@@ -22,6 +22,8 @@
       @if (!connectivity.online()) {
         <p role="status" class="text-label text-text-muted">{{ t('offline.hint') }}</p>
       }
+      <app-week-card [sessions]="recentSessions()" />
+
       @if (inProgress(); as session) {
         <section class="rounded-xl bg-brand-navy p-6" [attr.aria-label]="t('home.inProgress')">
           <span class="text-caption font-semibold tracking-caps text-text-on-accent/55 uppercase">

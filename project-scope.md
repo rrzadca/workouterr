@@ -230,6 +230,9 @@ Public product, free to use. Anyone can register.
   can pick any routine; the rotation continues from the routine actually done
   - The start page offers only the session in progress or the plan's suggestion, never a list of routines (decided
     2026-12-17). Any active routine starts from its Start button in the Routines page's list
+  - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
+    session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
+    phone in a list under the week. A session counts on its local date (see below), one finished offline at once
   - Without a connection the Routines page lists the routines kept on the device, to start but not to edit
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is

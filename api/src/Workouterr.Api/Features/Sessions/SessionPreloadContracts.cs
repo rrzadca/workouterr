@@ -14,11 +14,28 @@ namespace Workouterr.Api.Features.Sessions;
 /// exercises prefill can be worked out from. The browser runs the same prefill rule over that history and the sessions
 /// it finished itself since, so a second session done offline starts from the first one.
 /// </summary>
+/// <param name="Routines">The active routines, by name.</param>
+/// <param name="Exercises">The active exercises and those the session in progress holds, by name.</param>
+/// <param name="ActivePlan">The active plan with its rotation; null without one.</param>
+/// <param name="History">What prefill reads, latest first.</param>
+/// <param name="RecentSessions">Every session finished lately, latest first: what the start page shows on the
+/// current week's days. Optional, as it was added later.</param>
 public record SessionPreloadResponse(
     List<RoutineResponse> Routines,
     List<ExerciseResponse> Exercises,
     ActivePlanResponse? ActivePlan,
-    List<PreloadSessionResponse> History);
+    List<PreloadSessionResponse> History,
+    List<RecentSessionResponse>? RecentSessions = null);
+
+/// <summary>A finished session as the start page's week shows it: when it was done (dated by its start, on the local
+/// date in its time zone), its routine's name then, and its logged sets' count.</summary>
+public record RecentSessionResponse(
+    Guid Id,
+    DateTimeOffset StartedAt,
+    string TimeZone,
+    DateTimeOffset FinishedAt,
+    string RoutineName,
+    int LoggedSets);
 
 /// <summary>
 /// A finished session, with only its exercises that can be a prefill: for each routine entry of an active routine the

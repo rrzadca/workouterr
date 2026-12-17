@@ -22,6 +22,13 @@ test("editing a past session's mark changes the next session's target", async ({
   // Its only set: the summary comes up and finishes the session.
   await page.getByRole('dialog', { name: 'All sets done' }).getByRole('button', { name: 'Finish session' }).click();
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  // The start page's week shows the session on its day.
+  const trainedDay = page
+    .getByRole('region', { name: 'This week' })
+    .getByRole('listitem')
+    .filter({ hasText: 'session finished' });
+  await expect(trainedDay.getByText('Push day')).toBeVisible();
+  await expect(trainedDay.getByText('1 set')).toBeVisible();
 
   // History shows the latest session; its editor changes the mark to decrease.
   await openFromSidebar(page, 'History');

@@ -1,0 +1,59 @@
+<section
+  *transloco="let t"
+  class="@container rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
+  aria-labelledby="home-week"
+>
+  <h2 id="home-week" class="text-title-3 font-semibold text-text-strong">{{ t('home.week.title') }}</h2>
+  <ul class="mt-3.5 grid grid-cols-7 @lg:gap-x-2">
+    @for (day of days(); track day.day) {
+      <li class="flex min-w-0 flex-col items-center gap-1.5" [attr.aria-current]="day.isToday ? 'date' : null">
+        <span class="sr-only">
+          {{ day.sessions.length > 0 ? t('home.week.sessionFinished', { date: day.fullDate }) : day.fullDate }}
+        </span>
+        <span
+          aria-hidden="true"
+          class="text-caption"
+          [class]="day.isToday ? 'font-semibold text-text-strong' : 'text-text-muted'"
+        >
+          {{ day.weekday }}
+        </span>
+        <span
+          aria-hidden="true"
+          class="flex size-9 items-center justify-center rounded-pill font-mono text-label @lg:size-11"
+          [class]="day.sessions.length > 0 ? 'bg-accent text-text-on-accent' : 'bg-surface-sunken text-text-muted'"
+          [class.outline-2]="day.isToday"
+          [class.outline-offset-2]="day.isToday"
+          [class.outline-accent]="day.isToday"
+        >
+          @if (day.sessions.length > 0) {
+            <rad-icon name="check" class="[--rad-icon-size:20px]" />
+          } @else {
+            {{ day.dayOfMonth }}
+          }
+        </span>
+        @for (session of day.sessions; track session.id) {
+          <div class="mt-1 hidden w-full text-center text-caption text-text-muted @lg:block">
+            <p class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{ session.routineName }}</p>
+            <p>{{ session.duration }}</p>
+            <p>{{ session.loggedSets }}</p>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+  @if (daysWithSessions().length > 0) {
+    <ul class="mt-4 flex flex-col gap-3 border-t border-border-hairline pt-3.5 @lg:hidden">
+      @for (day of daysWithSessions(); track day.day) {
+        @for (session of day.sessions; track session.id) {
+          <li class="flex gap-3">
+            <span class="w-10 shrink-0 text-label text-text-muted">{{ day.weekday }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-label font-semibold wrap-break-word text-text-strong">{{ session.routineName }}</p>
+              <p class="text-caption text-text-muted">{{ session.duration }} · {{ session.loggedSets }}</p>
+            </div>
+          </li>
+        }
+      }
+    </ul>
+  }
+</section>

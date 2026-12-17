@@ -1,12 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { GetSessionPreloadResponse, type SessionPreloadResponse, type SessionResponse } from '@workouterr/api-client';
+import {
+  GetSessionPreloadResponse,
+  type RecentSessionResponse,
+  type SessionPreloadResponse,
+  type SessionResponse,
+} from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 import { isUnreachable } from '../../core/api/request-error';
 import { AuthService, userSwitchDetector } from '../../core/auth/auth';
 import { Connectivity } from '../../core/offline/connectivity';
 import { OfflineStore, type StoredFinishedSession } from '../../core/offline/offline-store';
 import { preloadedPrefill, preloadedStart } from './preloaded-start';
+import { loggedSetCount } from './session-changes';
+
+// A session finished on this device as the API sends the recent ones; null while it is in progress.
+function asRecentSession(session: SessionResponse): RecentSessionResponse | null {
+  const { id, startedAt, timeZone, finishedAt, routineName, exercises } = session;
+  return finishedAt
+    ? { id, startedAt, timeZone, finishedAt, routineName, loggedSets: loggedSetCount(exercises) }
+    : null;
+}
 
 // What the device needs to start and finish any routine without a connection (project scope, Non-functional
 // requirements → flaky connectivity): the preload (`GET /api/sessions/preload`), kept in IndexedDB and refreshed on every
@@ -29,6 +43,13 @@ export class SessionPreload {
   readonly preload = signal<SessionPreloadResponse | null>(null);
   // Sessions finished on this device that the preload doesn't hold yet: unsent ones wait for the connection.
   readonly finished = signal<readonly StoredFinishedSession[]>([]);
+  // Every session finished lately (about the last week), on any device: this device's own, and the API's others (one
+  // just sent is in both for a moment). A preload stored before the API sent them has none.
+  readonly recentSessions = computed(() => {
+    const own = this.finished().flatMap(({ session }) => asRecentSession(session) ?? []);
+    const ownIds = new Set(own.map((session) => session.id));
+    return [...own, ...(this.preload()?.recentSessions ?? []).filter((session) => !ownIds.has(session.id))];
+  });
   readonly unsent = computed(() => this.finished().filter((record) => !record.sent));
 
   constructor() {

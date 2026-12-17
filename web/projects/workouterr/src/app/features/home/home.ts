@@ -17,18 +17,19 @@ import { loggedSetCount, setCount } from '../session/session-changes';
 import { SessionPreload } from '../session/session-preload';
 import { SessionStarter } from '../session/session-starter';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { WeekCard } from './week-card/week-card';
 import { openNewVersionDialog } from '../../layout/new-version-dialog/new-version-dialog';
 
-// The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to; else
-// the active plan's suggestion (the next routine in its rotation) to start, or a hint to pick a routine or set a plan.
-// Any other routine starts from the routines page. A session that looks forgotten opens its own page, which offers to
-// finish it.
-// The plan comes from the preload (`SessionPreload`), refreshed on every visit: without a connection the page shows the
-// copy kept on this device, says so, and still starts the suggestion.
+// The start page (docs/design/screens/StartScreen.jsx): the current week with its finished sessions, then the session in
+// progress, if there is one, to go back to; else the active plan's suggestion (the next routine in its rotation) to
+// start, or a hint to pick a routine or set a plan. Any other routine starts from the routines page. A session that
+// looks forgotten opens its own page, which offers to finish it.
+// The plan and the week come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
+// page shows the copy kept on this device, says so, and still starts the suggestion.
 // A new build of the app, once the service worker has downloaded it, is offered here: the one page that knows no
 // session is in progress (project scope, Non-functional requirements → old clients: never during a session).
 @Component({
-  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective],
+  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
   providers: [SessionStarter],
   selector: 'app-home',
   templateUrl: './home.html',
@@ -86,6 +87,7 @@ export class Home {
       steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
+  protected readonly recentSessions = this.preload.recentSessions;
   protected readonly failed = computed(() => this.sessionLoad() === 'failed' || this.preloadLoad() === 'failed');
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.preloadLoad() === 'loaded');
 

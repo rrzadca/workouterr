@@ -133,7 +133,11 @@
     "changePlan": "Change plan",
     "noPlan": "No active plan",
     "noPlanHint": "Start a routine from the Routines page, or set a plan and the app will suggest your next session.",
-    "setPlan": "Set a plan"
+    "setPlan": "Set a plan",
+    "week": {
+      "title": "This week",
+      "sessionFinished": "{{date}}: session finished"
+    }
   },
   "sessionStart": {
     "start": "Start",

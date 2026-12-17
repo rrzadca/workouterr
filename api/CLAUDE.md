@@ -172,7 +172,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   entry with it, and for each exercise sent without one), each with its target, mark, entry strategy
   (`ProgressionStrategyResponse`), note and logged sets, grouped by session, latest first. Prefill over that history
   finds what it finds over the whole one, so the browser runs the same rule on it (the start endpoints'
-  `LoadHistoryAsync` and `LoadPreviousAsync` are shared).
+  `LoadHistoryAsync` and `LoadPreviousAsync` are shared). `recentSessions` (optional) has every session finished in
+  the last 9 days (times, routine name, logged sets' count), for the start page's week.
 - Session history (`SessionHistoryEndpoint`): `GET /api/sessions` (`ListSessions`) answers every finished session,
   latest start first, as `SessionSummaryResponse` (times, names, version, the logged sets' count and the weight
   lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year); paging

@@ -605,6 +605,18 @@ export const ProblemDetails = zod.object({
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
 
+export const RecentSessionResponse = zod.object({
+  id: zod.uuid(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  timeZone: zod.string(),
+  finishedAt: zod.iso.datetime({ offset: true }),
+  routineName: zod.string(),
+  loggedSets: zod.int(),
+});
+
+export type RecentSessionResponse = zod.input<typeof RecentSessionResponse>;
+export type RecentSessionResponseOutput = zod.output<typeof RecentSessionResponse>;
+
 export const registerRequestEmailMin = 1;
 export const registerRequestEmailMax = 256;
 
@@ -818,6 +830,7 @@ export const SessionPreloadResponse = zod.object({
   exercises: zod.array(ExerciseResponse),
   activePlan: zod.union([zod.null(), ActivePlanResponse]),
   history: zod.array(PreloadSessionResponse),
+  recentSessions: zod.array(RecentSessionResponse).nullish(),
 });
 
 export type SessionPreloadResponse = zod.input<typeof SessionPreloadResponse>;
