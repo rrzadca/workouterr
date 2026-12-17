@@ -520,7 +520,7 @@
     "weightUnit": "Weight unit",
     "weightUnitValue": "kg · 2 decimal places",
     "restTimerSound": "Sound when rest ends",
-    "restTimerSoundDescription": "The full-screen cue always shows.",
+    "restTimerSoundDescription": "The message on screen always shows.",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment.",
     "strava": {
@@ -745,6 +745,9 @@
     "finish": {
       "action": "Finish session",
       "title": "Finish the session?",
+      "completedTitle": "All sets done",
+      "completedDescription": "Logged sets: {{logged}}. Time: {{time}}.",
+      "summary": "Session summary",
       "forgottenTitle": "Finish this session?",
       "forgottenDescription": "The last set was logged on {{time}}.",
       "description": "Logged sets: {{logged}} of {{total}}. Sets not logged are left out.",

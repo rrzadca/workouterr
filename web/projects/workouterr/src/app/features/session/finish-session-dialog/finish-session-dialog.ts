@@ -21,15 +21,19 @@ import { newEntryLadder, restStepSeconds } from '../../routines/routine-editor-d
 import { Stepper } from '../../routines/stepper/stepper';
 import { LiveSession } from '../live-session';
 import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../save-to-routine';
-import { loggedSetCount, setCount } from '../session-changes';
-import { fromDateTimeLocal, toDateTimeLocal } from '../session-format';
+import { canAddExercise, hasLoggedSet, loggedSetCount, setCount } from '../session-changes';
+import { formatClock, formatLoggedSets, fromDateTimeLocal, toDateTimeLocal, valueFormatOf } from '../session-format';
 
 export interface FinishSessionDialogData {
   // Every exercise, archived ones too, for each one's name, metrics and steps.
   readonly exercises: ReadonlyMap<string, ExerciseResponse>;
-  // Set when the session looks forgotten: the last logged set's time, suggested as the finish time.
-  readonly forgottenSince: string | null;
+  // Why it opens: the user asked to finish; every set is logged (`completed`: the summary); or the session looks
+  // forgotten, with the last logged set's time, suggested as the finish time.
+  readonly reason: 'asked' | 'completed' | { readonly forgottenSince: string };
 }
+
+// What it closes with: nothing when the session goes on as it is (back, Escape, the backdrop).
+export type FinishSessionDialogResult = 'finished' | 'addExercise';
 
 // One swapped or extra exercise the dialog offers to save into the routine, as the user sets it.
 interface SaveRow extends ExerciseToSave {
@@ -45,9 +49,9 @@ export const finishSessionDescriptionId = 'finish-session-description';
 // finishing, forgotten session). It says how many sets were logged (the others are ignored) and offers to save each
 // swapped or extra exercise that was done into the routine, with its sets, rest time and progression; a swap takes the
 // place of the entry it replaced. For a forgotten session it asks "Finish this session?" with the last logged set's
-// time as the finish time, editable. Finishing saves the session first, then the routine: when only the routine fails,
-// the session stays finished and the dialog offers to try the routine again. Closes with true once the session is
-// finished, with nothing when it isn't (back, Escape, the backdrop).
+// time as the finish time, editable. Once the session's last set is logged it is the summary instead: the time, and what
+// was logged for each exercise, with "Add exercise" (the page picks it) beside "Finish session". Finishing saves the session first, then the routine: when only the routine fails,
+// the session stays finished and the dialog offers to try the routine again.
 @Component({
   imports: [
     RadButton,
@@ -62,13 +66,15 @@ export const finishSessionDescriptionId = 'finish-session-description';
   templateUrl: './finish-session-dialog.html',
 })
 export class FinishSessionDialog {
-  private readonly dialogRef = inject<RadDialogRef<boolean>>(RadDialogRef);
+  private readonly dialogRef = inject<RadDialogRef<FinishSessionDialogResult>>(RadDialogRef);
   private readonly liveSession = inject(LiveSession);
   private readonly routineApi = inject(RoutineApi);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly data = inject<FinishSessionDialogData>(RAD_DIALOG_DATA);
+  private readonly forgottenSince = typeof this.data.reason === 'object' ? this.data.reason.forgottenSince : null;
+  protected readonly completed = this.data.reason === 'completed';
   protected readonly descriptionId = finishSessionDescriptionId;
   protected readonly limits = {
     setsMax: routineEntryRequestSetsMax,
@@ -82,21 +88,35 @@ export class FinishSessionDialog {
   protected readonly routineName = this.session?.routineName ?? '';
   protected readonly logged = loggedSetCount(this.session?.exercises ?? []);
   protected readonly total = setCount(this.session?.exercises ?? []);
+  protected readonly canAddExercise = this.session !== null && canAddExercise(this.session);
+  // The summary: how long the session took so far, and each exercise's logged sets (`10 · 10 · 9 @ 40 kg`).
+  protected readonly elapsed = this.session ? formatClock(Date.now() - Date.parse(this.session.startedAt)) : '';
+  protected readonly summary = (this.session?.exercises ?? []).filter(hasLoggedSet).map((exercise) => {
+    const details = this.data.exercises.get(exercise.exerciseId);
+    const logged = exercise.sets.filter((set) => set.loggedAt !== null);
+    return {
+      id: exercise.id,
+      name: exercise.exerciseName,
+      sets: details
+        ? formatLoggedSets(logged, valueFormatOf(details, this.languages.language(), this.transloco))
+        : String(logged.length),
+    };
+  });
   // The earliest finish time the field allows (the API refuses one before the start) and the latest (now).
   protected readonly earliest = this.session ? toDateTimeLocal(this.session.startedAt) : '';
   protected readonly latest = toDateTimeLocal(new Date().toISOString());
-  protected readonly forgottenAt = this.data.forgottenSince
+  protected readonly forgottenAt = this.forgottenSince
     ? new Intl.DateTimeFormat(this.languages.language(), { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(this.data.forgottenSince),
+        new Date(this.forgottenSince),
       )
     : null;
 
   protected readonly rows = signal<readonly SaveRow[]>(
     exercisesToOffer(this.session?.exercises ?? []).map((exercise) => this.rowOf(exercise)),
   );
-  protected readonly finishTime = signal(this.data.forgottenSince ? toDateTimeLocal(this.data.forgottenSince) : '');
+  protected readonly finishTime = signal(this.forgottenSince ? toDateTimeLocal(this.forgottenSince) : '');
   protected readonly finishTimeInvalid = computed(() => {
-    if (!this.data.forgottenSince) {
+    if (!this.forgottenSince) {
       return false;
     }
     const finishedAt = fromDateTimeLocal(this.finishTime());
@@ -117,6 +137,10 @@ export class FinishSessionDialog {
     this.rows.update((rows) => rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
   }
 
+  protected addExercise() {
+    this.dialogRef.close('addExercise');
+  }
+
   protected async finish() {
     if (this.state() === 'saving' || this.finishTimeInvalid() || this.invalidRow()) {
       return;
@@ -129,17 +153,17 @@ export class FinishSessionDialog {
     }
     this.state.set('finished');
     if (await this.saveIntoRoutine()) {
-      this.dialogRef.close(true);
+      this.dialogRef.close('finished');
     }
   }
 
   // After the routine's save failed: the session is finished either way.
   protected close() {
-    this.dialogRef.close(this.state() === 'finished' ? true : undefined);
+    this.dialogRef.close(this.state() === 'finished' ? 'finished' : undefined);
   }
 
   private async finishSession() {
-    const finishedAt = this.data.forgottenSince ? fromDateTimeLocal(this.finishTime()) : new Date().toISOString();
+    const finishedAt = this.forgottenSince ? fromDateTimeLocal(this.finishTime()) : new Date().toISOString();
     try {
       await this.liveSession.finish(finishedAt ?? new Date().toISOString());
       return true;

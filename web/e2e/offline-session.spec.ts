@@ -27,6 +27,8 @@ test('a session finished offline syncs once the connection is back', async ({ pa
   await card.getByRole('button', { name: 'Log set 2' }).click();
   await card.getByRole('button', { name: 'Log set 3' }).click();
   await page.getByRole('dialog', { name: 'Bench press: note and mark' }).getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog', { name: 'All sets done' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(saveStatus).toHaveText('Saved on this device');
 
   await page.getByRole('button', { name: 'Finish session' }).click();

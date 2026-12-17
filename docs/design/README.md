@@ -31,11 +31,11 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   the email), password, Strava, export, delete account.
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.
-- **Changed:** the rest timer gets +15 s / −15 s next to skip; registration's name field is an optional display
-  name; the live session shows one exercise card at a time (the exercise list switches between them), and an
+- **Changed:** the end of a rest is a dialog, not a full-screen overlay; the rest timer gets +15 s / −15 s next to
+  skip; registration's name field is an optional display name; the live session shows one exercise card at a time (the exercise list switches between them), and an
   exercise's note and mark move from its card into a dialog that opens after its last set. The card's target is text
   only, with no steppers: without history the first set sets it (until a set is logged), and every set changes on its
   own otherwise.
-- **Not in the mockups** (designed from the existing components when built): forgotten-session prompt, 409 conflict
+- **Not in the mockups** (designed from the existing components when built): forgotten-session prompt, session summary, 409 conflict
   dialog, offline badge, sign-in-again overlay, "new version" prompt, invite registration, "check your inbox",
   email verification and password reset screens, plan archive, editing marks and times in history, legal pages.

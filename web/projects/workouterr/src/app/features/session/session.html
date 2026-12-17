@@ -65,7 +65,7 @@
       <rad-button variant="ghost" class="phone:ml-auto" (click)="discard()">{{
         t('session.discard.action')
       }}</rad-button>
-      <rad-button variant="primary" icon="flag" (click)="finish()">{{ t('session.finish.action') }}</rad-button>
+      <rad-button variant="primary" icon="flag" (click)="finish('asked')">{{ t('session.finish.action') }}</rad-button>
     }
   </div>
 
@@ -130,7 +130,7 @@
               [prefill]="prefillOf(exercise)"
               [nextSetId]="nextSetIdOf(exercise)"
               (swapRequested)="swap(exercise)"
-              (noteAndMarkRequested)="openNoteAndMark(exercise)"
+              (noteAndMarkRequested)="openNoteAndMark(exercise, $event.afterLog)"
             />
           }
         }
@@ -199,10 +199,6 @@
         </div>
       </aside>
     </div>
-
-    @if (restTimer.cueShown()) {
-      <app-rest-end-cue [nextSet]="nextSetSummary()" [soundOn]="restTimer.soundOn()" (dismissed)="dismissCue()" />
-    }
   } @else {
     <div class="flex justify-center p-gutter-section">
       <rad-spinner [label]="t('session.loading')" />

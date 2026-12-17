@@ -28,6 +28,7 @@ import {
   isSkipped,
   loggedSetCount,
   logSet,
+  nextSet,
   removeExercise,
   removeSet,
   restoreExercise,
@@ -76,7 +77,8 @@ export class SessionExercise {
   // The set to do next, when it is one of this exercise's.
   readonly nextSetId = input.required<string | null>();
   readonly swapRequested = output();
-  readonly noteAndMarkRequested = output();
+  // `afterLog`: by itself, after the exercise's last set to log; otherwise from the button.
+  readonly noteAndMarkRequested = output<{ readonly afterLog: boolean }>();
 
   protected readonly target = computed(() => targetOf(this.exercise()));
   protected readonly weightStep = computed(() => this.details().weightStep ?? 1);
@@ -128,7 +130,7 @@ export class SessionExercise {
   }
 
   // Logging a set starts the rest after it, with the entry's rest time (again, when a rest is running); an extra
-  // exercise has the default one. When it leaves no set to log, whatever their order, the note and mark come next.
+  // exercise has the default one; the session's last set to log has no rest after it. When it leaves no set to log, whatever their order, the note and mark come next.
   protected log(setId: string) {
     const exerciseId = this.exercise().id;
     this.liveSession.change((session) => logSet(session, exerciseId, setId, new Date().toISOString()));
@@ -136,10 +138,11 @@ export class SessionExercise {
     if (!session) {
       return;
     }
-    this.restTimer.start(session.id, this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault);
+    const restSeconds = this.entry()?.restSeconds ?? routineEntryRequestRestSecondsDefault;
+    this.restTimer.start(session.id, nextSet(session) ? restSeconds : 0);
     const exercise = session.exercises.find((candidate) => candidate.id === exerciseId);
     if (exercise && loggedSetCount([exercise]) === exercise.sets.length) {
-      this.noteAndMarkRequested.emit();
+      this.noteAndMarkRequested.emit({ afterLog: true });
     }
   }
 

@@ -41,7 +41,14 @@ test('a finished session progresses the target of the next one', async ({ page, 
   await typeInto(pushUpCard.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '12');
   await pushUpCard.getByRole('button', { name: 'Log set 1' }).click();
   await page.getByRole('dialog', { name: 'Push-up: note and mark' }).getByRole('button', { name: 'Done' }).click();
-  await expect(pushUpCard.getByRole('button', { name: 'Undo set 1' })).toBeVisible(); // no set left: it stays
+
+  // No set left: the summary, which Escape closes, leaving the screen as it was.
+  const summary = page.getByRole('dialog', { name: 'All sets done' });
+  await expect(summary).toContainText('8 · 8 @ 40 kg');
+  await expect(summary.getByRole('button', { name: 'Add exercise' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(summary).toBeHidden();
+  await expect(pushUpCard.getByRole('button', { name: 'Undo set 1' })).toBeVisible();
 
   // Any exercise opens from the exercise list, and its button brings the dialog back with the mark chosen.
   await openFromExerciseList(page, 'Bench press', '1. Bench press · 2/2');

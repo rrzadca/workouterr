@@ -326,7 +326,7 @@ describe('Session', () => {
     expect(saved.exercises[0].sets.map((set) => !!set.loggedAt)).toEqual([true, false, false]);
   });
 
-  it("starts the entry's rest when a set is logged, and covers the page with the cue when it ends", async () => {
+  it("starts the entry's rest when a set is logged, and opens a dialog with the next set when it ends", async () => {
     const { fixture, element, text, button, lastSave } = await render();
     const restCard = () => element.querySelector('section[aria-label="Rest"]');
     expect(text(element)).toContain('The rest starts by itself when you log a set.');
@@ -343,14 +343,16 @@ describe('Session', () => {
     // The end, here brought forward: the cue names the set to do next.
     TestBed.inject(RestTimer).adjust(-135);
     await fixture.whenStable();
-    const cue = element.querySelector('[role="alertdialog"]');
-    expect(text(cue)).toContain('Rest over');
-    expect(text(cue)).toContain('Set 2 · Bench press · 40 kg × 10');
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const dialog = await documentLoader.getHarness(RadDialogHarness);
+    expect(await dialog.getTitleText()).toBe('Rest over');
+    expect(await dialog.getText()).toContain('Set 2 · Bench press · 40 kg × 10');
     expect(document.activeElement?.textContent).toContain('Next');
 
-    await (await loader.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
+    await (await dialog.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
     await fixture.whenStable();
-    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+    expect(TestBed.inject(RestTimer).cueShown()).toBe(false);
     expect(restCard()).toBeNull();
     lastSave();
   });
@@ -410,17 +412,35 @@ describe('Session', () => {
     ).toBe(false);
   });
 
-  it("opens the exercise of the next set when the rest's cue closes", async () => {
-    const { fixture, loader, card, button, openFromList, lastSave } = await render();
+  it("opens the exercise of the next set when the rest's end dialog closes", async () => {
+    const { fixture, card, button, openFromList, lastSave } = await render();
     await (await button('Log set 1', 'Bench press')).click();
     await openFromList('Plank');
 
     TestBed.inject(RestTimer).adjust(-120);
     await fixture.whenStable();
-    await (await loader.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const dialog = await documentLoader.getHarness(RadDialogHarness);
+    await (await dialog.getHarness(RadButtonHarness.with({ text: 'Next' }))).click();
     await fixture.whenStable();
     expect(card('Bench press')).not.toBeNull();
     lastSave();
+  });
+
+  it("opens the rest's end dialog once, and closes it when the page is left", async () => {
+    const { fixture, button, lastSave } = await render();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    await (await button('Log set 1', 'Bench press')).click();
+    TestBed.inject(RestTimer).adjust(-120);
+    await fixture.whenStable();
+
+    // The save's answer replaces the session while the dialog is open.
+    lastSave();
+    await fixture.whenStable();
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(1);
+
+    fixture.destroy();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   it("offers the note and mark once the exercise's last set to log is logged, in any order", async () => {
@@ -480,6 +500,82 @@ describe('Session', () => {
     await done();
     expect(card('Plank')).not.toBeNull();
     lastSave();
+  });
+
+  describe("once the session's last set is logged", () => {
+    // Every set logged, the plank's last by a tap, and the note and mark that tap brings up closed.
+    async function complete() {
+      const page = await render();
+      const documentLoader = TestbedHarnessEnvironment.documentRootLoader(page.fixture);
+      TestBed.inject(LiveSession).change((session) => ({
+        ...session,
+        exercises: session.exercises.map((exercise, index) => ({
+          ...exercise,
+          sets: exercise.sets.map((set, setIndex) => ({
+            ...set,
+            timeSeconds: index === 1 ? 30 : null,
+            loggedAt: index === 1 && setIndex === 1 ? null : new Date().toISOString(),
+          })),
+        })),
+      }));
+      await page.openFromList('Plank');
+      await (await page.button('Log set 2', 'Plank')).click();
+      await page.fixture.whenStable();
+      const noteAndMark = await documentLoader.getHarness(RadDialogHarness);
+      expect(await noteAndMark.getTitleText()).toBe('Plank: note and mark');
+      await noteAndMark.close();
+      await page.fixture.whenStable();
+      return { ...page, documentLoader, summary: await documentLoader.getHarness(RadDialogHarness) };
+    }
+
+    it('sums the session up, without a rest, and offers it only after a log', async () => {
+      const { fixture, element, loader, documentLoader, summary, lastSave } = await complete();
+      expect(await summary.getTitleText()).toBe('All sets done');
+      const summaryText = await summary.getText();
+      expect(summaryText).toContain('Logged sets: 5.');
+      expect(summaryText).toContain('10 · 10 · 10 @ 40 kg');
+      expect(summaryText).toContain('30 s · 30 s');
+      expect(TestBed.inject(RestTimer).rest()).toBeNull();
+
+      await summary.close();
+      await fixture.whenStable();
+      expect(element.querySelector('article[aria-label="Plank"]')).not.toBeNull();
+      await (
+        await loader.getHarness(
+          RadButtonHarness.with({ text: 'Note and mark', ancestor: 'article[aria-label="Plank"]' }),
+        )
+      ).click();
+      await (await documentLoader.getHarness(RadDialogHarness)).close();
+      await fixture.whenStable();
+      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toHaveLength(0);
+      lastSave();
+    });
+
+    it('opens the exercise picker from the summary', async () => {
+      const { fixture, documentLoader, summary, lastSave } = await complete();
+      await (await summary.getHarness(RadButtonHarness.with({ text: 'Add exercise' }))).click();
+      await fixture.whenStable();
+      const picker = await documentLoader.getHarness(RadDialogHarness);
+      expect(await picker.getTitleText()).toBe(english.session.addExerciseTitle);
+      await picker.close();
+      lastSave();
+    });
+
+    it('finishes the session from the summary', async () => {
+      const { summary } = await complete();
+      await (await summary.getHarness(RadButtonHarness.with({ text: 'Finish session' }))).click();
+      const save = await nextRequest((request) => request.method === 'PUT');
+      const body = save.request.body as SessionRequest;
+      expect(body.finishedAt).not.toBeNull();
+      save.flush({ message: 'Down' }, { status: 500, statusText: 'Server error' });
+    });
+
+    it('takes the summary along when the page is left', async () => {
+      const { fixture, lastSave } = await complete();
+      lastSave();
+      fixture.destroy();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
   });
 
   it('asks a swapped or extra exercise for the note only', async () => {

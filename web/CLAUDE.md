@@ -239,7 +239,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
   swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
   session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
-  there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
+  there), and the summary (reason `completed`: each exercise's logged sets, "Add exercise" beside "Finish session") the
+  page opens after the note and mark that follows the session's last logged set, which starts no rest. `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
   `phone:` variant in `styles/global.css`, either way up) only the menu, discard and finish. Hide a radinf-ui component
   with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility on the component.
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
@@ -247,15 +248,16 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (sidebar rows in landscape, a `rad-form-input-select` in portrait and on a phone held sideways: the `beside:` /
   `stacked:` variants in `styles/global.css`), previous / next (above the card when stacked, under the sidebar's list beside it, with
   "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
-  both: scope a harness with `ancestor: 'aside'` for the sidebar's), the rest cue's "Next", closing the note and
+  both: scope a harness with `ancestor: 'aside'` for the sidebar's), closing the rest's end dialog, closing the note and
   mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
   (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
   its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),
-  and the page then opens the exercise of the next set, if any.
+  and the page then opens the exercise of the next set; with none left after a log, the summary.
   `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
   `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
   return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;
-  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndCue` covers the page at zero, and `RestSound` beeps (Web
+  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndDialog` opens at zero (the page's effect follows the
+  timer's `cueShown`), and `RestSound` beeps (Web
   Audio, unlocked by the logging tap, as Safari requires) when the account's `restTimerSound` is on. `LiveSession`
   drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
   again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for

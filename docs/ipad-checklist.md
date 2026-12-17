@@ -16,7 +16,7 @@ Before you start: the iPad is not in silent mode, the volume is up, and a routin
 ## 2. A sound at the end of the rest
 
 - **Check:** log a set so the rest timer starts, keep the app open and wait for the rest to end.
-- **Expected:** two short beeps and the rest-end cue on screen. In silent mode the beeps are muted; that is Safari's
+- **Expected:** two short beeps and the "Rest over" dialog on screen. In silent mode the beeps are muted; that is Safari's
   behaviour, not a bug.
 
 ## 3. The timer is right after locking

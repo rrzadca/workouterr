@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
@@ -26,6 +26,7 @@ import {
   FinishSessionDialog,
   finishSessionDescriptionId,
   type FinishSessionDialogData,
+  type FinishSessionDialogResult,
 } from './finish-session-dialog/finish-session-dialog';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LiveSession } from './live-session';
@@ -34,7 +35,7 @@ import {
   noteAndMarkDescriptionId,
   type NoteAndMarkDialogData,
 } from './note-and-mark-dialog/note-and-mark-dialog';
-import { RestEndCue } from './rest-end-cue/rest-end-cue';
+import { RestEndDialog, restEndDescriptionId, type RestEndDialogData } from './rest-end-dialog/rest-end-dialog';
 import { RestTimer } from './rest-timer';
 import { RestTimerCard } from './rest-timer-card/rest-timer-card';
 import { ScreenWakeLock } from './screen-wake-lock';
@@ -49,14 +50,14 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 // to log, then whichever the user opens from the exercise list (a tappable list beside the card in landscape, a
 // select above it in portrait and on a phone held sideways) or with previous / next (above the card, or under the
 // list in landscape, with "Add exercise"). It is kept by position, since a swap gives the exercise a new ID in the
-// same place; logging a set never moves it, closing the rest's end cue opens the exercise of the set it names, closing
+// same place; logging a set never moves it, closing the rest's end dialog opens the exercise of the set it names, closing
 // the note and mark dialog (which comes up when an exercise's last set to log is logged) opens the exercise of the
 // next set, and an added exercise opens at once. The session comes from `LiveSession` (just started, or the one in
 // progress after a reload); without one the start page shows instead. Every exercise is loaded, archived ones
 // included, for each one's metrics and steps. The rest timer sits above the progress list (above the card when they
-// are stacked), and its cue covers the page when a rest ends. The header shows the elapsed time (not on a phone) and
+// are stacked), and `RestEndDialog` opens when a rest ends. The header shows the elapsed time (not on a phone) and
 // the way out: discard (asked first) or finish (`FinishSessionDialog`, which also comes up by itself when the session
-// looks forgotten). Swaps and extra exercises are picked from the active exercises.
+// looks forgotten, and as the session's summary once its last set is logged). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [
     SidebarToggle,
@@ -66,7 +67,6 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
     RadFormInputSelect,
     RadIcon,
     RadSpinner,
-    RestEndCue,
     RestTimerCard,
     SessionExercise,
     TranslocoDirective,
@@ -80,10 +80,11 @@ export class Session {
   private readonly transloco = inject(TranslocoService);
   private readonly dialog = inject(RadDialog);
   protected readonly liveSession = inject(LiveSession);
-  protected readonly restTimer = inject(RestTimer);
+  private readonly restTimer = inject(RestTimer);
   protected readonly wakeLock = inject(ScreenWakeLock);
   protected readonly connectivity = inject(Connectivity);
   private readonly preload = inject(SessionPreload);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // What a swap, an added exercise or a discard couldn't do, until the next try.
@@ -135,8 +136,8 @@ export class Session {
       label: `${index + 1}. ${exercise.exerciseName} · ${this.progressOf(exercise)}`,
     })),
   );
-  // What the rest's end cue says comes next: `Set 2 · Bench press · 40 kg × 10`.
-  protected readonly nextSetSummary = computed(() => {
+  // What the rest's end dialog says comes next: `Set 2 · Bench press · 40 kg × 10`.
+  private readonly nextSetSummary = computed(() => {
     const next = this.next();
     const exercise = this.session()?.exercises.find((candidate) => candidate.id === next?.exerciseId);
     const details = exercise && this.exercises()?.get(exercise.exerciseId);
@@ -156,8 +157,31 @@ export class Session {
     () => this.sessionLoad() === 'failed' || (this.sessionLoad() === 'loaded' && this.exercises() === null),
   );
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.exercises() !== null);
+  // A rest has ended and the page can name the next set. A boolean of its own, so a change to the session doesn't open
+  // the dialog again.
+  private readonly restEnded = computed(() => this.restTimer.cueShown() && this.loaded() && this.session() !== null);
 
   constructor() {
+    // The rest's end dialog follows the timer's cue: closing it dismisses the cue, and a cue gone otherwise (the
+    // session replaced, the page left) closes it.
+    effect((onCleanup) => {
+      if (!this.restEnded()) {
+        return;
+      }
+      const dialogRef = untracked(() =>
+        this.dialog.open<void, RestEndDialogData>(RestEndDialog, {
+          data: { nextSet: this.nextSetSummary },
+          role: 'alertdialog',
+          size: 'sm',
+          ariaDescribedby: restEndDescriptionId,
+        }),
+      );
+      const closed = dialogRef.closed.subscribe(() => this.dismissCue());
+      onCleanup(() => {
+        closed.unsubscribe();
+        dialogRef.close();
+      });
+    });
     // The session ended while the page showed it (the user took another device's finished or discarded version):
     // back to the start page.
     effect(() => {
@@ -167,7 +191,7 @@ export class Session {
     });
     void this.loadSession();
     const clock = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(clock));
+    this.destroyRef.onDestroy(() => clearInterval(clock));
   }
 
   protected retry() {
@@ -197,8 +221,8 @@ export class Session {
     }
   }
 
-  // Closing the cue goes on to the set it named.
-  protected dismissCue() {
+  // Closing the rest's end dialog goes on to the set it named.
+  private dismissCue() {
     this.restTimer.dismissCue();
     if (this.next()) {
       this.open(this.nextIndex());
@@ -224,8 +248,9 @@ export class Session {
   }
 
   // The note and mark of an exercise, asked for or offered after its last set to log. Closing it goes on to the
-  // exercise of the next set (the rest keeps running); with none left, the screen stays for the finish.
-  protected async openNoteAndMark(exercise: SessionExerciseResponse) {
+  // exercise of the next set (the rest keeps running); with none left, the one offered after a log goes on to the
+  // session's summary, and the one asked for leaves the screen as it is.
+  protected async openNoteAndMark(exercise: SessionExerciseResponse, afterLog: boolean) {
     await firstValueFrom(
       this.dialog.open<void, NoteAndMarkDialogData>(NoteAndMarkDialog, {
         data: { exerciseId: exercise.id },
@@ -235,6 +260,8 @@ export class Session {
     );
     if (this.next()) {
       this.open(this.nextIndex());
+    } else if (afterLog && this.session()) {
+      await this.finish('completed');
     }
   }
 
@@ -282,20 +309,30 @@ export class Session {
     });
   }
 
-  // Finishing, asked for or offered for a forgotten session; once finished, back to the start page.
-  protected async finish(forgottenSince: string | null = null) {
+  // Finishing, asked for, offered for a forgotten session, or offered with the summary once every set is logged (which
+  // also offers one more exercise); once finished, back to the start page.
+  protected async finish(reason: FinishSessionDialogData['reason']) {
     const exercises = this.exercises();
     if (!exercises) {
       return;
     }
-    const finished = await firstValueFrom(
-      this.dialog.open<boolean, FinishSessionDialogData>(FinishSessionDialog, {
-        data: { exercises, forgottenSince },
-        ariaDescribedby: finishSessionDescriptionId,
-      }).closed,
-    );
-    if (finished) {
+    const dialogRef = this.dialog.open<FinishSessionDialogResult, FinishSessionDialogData>(FinishSessionDialog, {
+      data: { exercises, reason },
+      ariaDescribedby: finishSessionDescriptionId,
+    });
+    // Leaving the page (the browser's Back closes the note and mark, which then opens the summary) takes the dialog
+    // along, unless the session is finished: the dialog may still be saving the routine.
+    const stopClosing = this.destroyRef.onDestroy(() => {
+      if (this.session()) {
+        dialogRef.close();
+      }
+    });
+    const result = await firstValueFrom(dialogRef.closed);
+    stopClosing();
+    if (result === 'finished') {
       await this.router.navigate(['/']);
+    } else if (result === 'addExercise') {
+      await this.addExercise();
     }
   }
 
@@ -343,7 +380,7 @@ export class Session {
       this.openedIndex.set(this.nextIndex());
       const forgottenSince = this.liveSession.forgottenSince();
       if (forgottenSince) {
-        await this.finish(forgottenSince);
+        await this.finish({ forgottenSince });
       }
     } catch {
       this.sessionLoad.set('failed');

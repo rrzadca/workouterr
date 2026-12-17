@@ -1,12 +1,39 @@
 <ng-container *transloco="let t">
-  <h2 radDialogTitle>{{ t(forgottenAt ? 'session.finish.forgottenTitle' : 'session.finish.title') }}</h2>
+  <h2 radDialogTitle>
+    {{
+      t(
+        completed
+          ? 'session.finish.completedTitle'
+          : forgottenAt
+            ? 'session.finish.forgottenTitle'
+            : 'session.finish.title'
+      )
+    }}
+  </h2>
   <div class="flex flex-col gap-4">
     <p class="text-pretty text-text-muted" [id]="descriptionId">
       @if (forgottenAt) {
         {{ t('session.finish.forgottenDescription', { time: forgottenAt }) }}
       }
-      {{ t('session.finish.description', { logged, total }) }}
+      {{
+        completed
+          ? t('session.finish.completedDescription', { logged, time: elapsed })
+          : t('session.finish.description', { logged, total })
+      }}
     </p>
+
+    @if (completed) {
+      <ul class="flex flex-col" [attr.aria-label]="t('session.finish.summary')">
+        @for (exercise of summary; track exercise.id) {
+          <li
+            class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border-hairline py-2 last:border-b-0"
+          >
+            <span class="font-semibold text-text-strong">{{ exercise.name }}</span>
+            <span class="font-mono text-text-muted">{{ exercise.sets }}</span>
+          </li>
+        }
+      </ul>
+    }
 
     @if (forgottenAt) {
       <!-- Stand-in for a date and time input (rrzadca/radinf-ui#43). -->
@@ -121,9 +148,15 @@
         {{ t('session.finish.retryRoutine') }}
       </rad-button>
     } @else {
-      <rad-button size="lg" [disabled]="state() === 'saving'" (click)="close()">
-        {{ t(forgottenAt ? 'session.finish.keepGoing' : 'session.finish.back') }}
-      </rad-button>
+      @if (completed) {
+        <rad-button size="lg" icon="plus" [disabled]="state() === 'saving' || !canAddExercise" (click)="addExercise()">
+          {{ t('session.addExercise') }}
+        </rad-button>
+      } @else {
+        <rad-button size="lg" [disabled]="state() === 'saving'" (click)="close()">
+          {{ t(forgottenAt ? 'session.finish.keepGoing' : 'session.finish.back') }}
+        </rad-button>
+      }
       <rad-button
         variant="primary"
         size="lg"

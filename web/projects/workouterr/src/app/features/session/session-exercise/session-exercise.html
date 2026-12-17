@@ -95,7 +95,7 @@
         {{ t('session.removeSet') }}
       </rad-button>
       <span class="flex-1"></span>
-      <rad-button variant="ghost" icon="pencil" (click)="noteAndMarkRequested.emit()">
+      <rad-button variant="ghost" icon="pencil" (click)="noteAndMarkRequested.emit({ afterLog: false })">
         {{ t(exercise().kind === 'ROUTINE' ? 'session.noteAndMark.action' : 'session.noteAndMark.noteAction') }}
       </rad-button>
       @if (exercise().kind !== 'EXTRA') {
