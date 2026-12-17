@@ -67,6 +67,36 @@ test('a finished session progresses the target of the next one', async ({ page, 
   await expect(card.getByText(/Previously · today/)).toBeVisible();
 });
 
+test('the session screen fits a phone', async ({ page, user }) => {
+  const phone = { width: 375, height: 667 }; // the narrowest iPhone still supported (SE)
+  await page.setViewportSize(phone);
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 2, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  await page.reload(); // the start page listed the routines before this one existed
+  await startRoutine(page, 'Push day');
+
+  // Held upright, then sideways.
+  for (const viewport of [phone, { width: phone.height, height: phone.width }]) {
+    await page.setViewportSize(viewport);
+    await expect(page.getByRole('button', { name: 'Discard' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Finish session' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel(/^Elapsed/)).toBeHidden();
+    // The page scrolls inside <main>, so that is what must not be wider than the screen.
+    const overflow = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth);
+    expect(overflow).toBe(0);
+    // One column either way: the exercise list is the select, not the sidebar.
+    await expect(page.getByRole('combobox', { name: 'Open exercise' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Exercises' })).toBeHidden();
+    // Near its right edge, where the log button once covered it: a trial click fails when something is in the way.
+    const increase = page.getByRole('button', { name: 'More: Set 1, weight' });
+    await increase.click({ trial: true, position: { x: 50, y: 28 } });
+  }
+});
+
 // The exercise list is a sidebar of rows in landscape and a select in portrait (the option shows the position and
 // the sets logged).
 async function openFromExerciseList(page: Page, name: string, option: string) {

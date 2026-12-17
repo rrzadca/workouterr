@@ -15,6 +15,27 @@
 /* `dark:` utilities follow the theme attribute set by ThemeService, not the OS setting. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* `phone:` utilities: a phone held either way. Upright it is narrower than any iPad; sideways it is as wide as one, but
+   far lower. */
+@custom-variant phone {
+  @media (width < 40rem), (height < 30rem) {
+    @slot;
+  }
+}
+
+/* The session screen's two layouts, each the other's opposite. `beside:`: landscape with room for a sidebar beside the
+   card. `stacked:`: one column, in portrait and on a phone held sideways. */
+@custom-variant beside {
+  @media (orientation: landscape) and (height >= 30rem) {
+    @slot;
+  }
+}
+@custom-variant stacked {
+  @media (orientation: portrait), (height < 30rem) {
+    @slot;
+  }
+}
+
 @layer base {
   /* Only once the theme is set: before that the browser's own background follows the system theme. */
   [data-theme] body {

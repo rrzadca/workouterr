@@ -236,11 +236,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
   swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
   session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
-  there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`).
+  there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
+  `phone:` variant in `styles/global.css`, either way up) only the menu, discard and finish. Hide a radinf-ui component
+  with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility on the component.
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
   exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
-  (sidebar rows in landscape, a `rad-form-input-select` in portrait: Tailwind's `landscape:` / `portrait:` variants,
-  not a width breakpoint), previous / next (above the card in portrait, under the sidebar's list in landscape, with
+  (sidebar rows in landscape, a `rad-form-input-select` in portrait and on a phone held sideways: the `beside:` /
+  `stacked:` variants in `styles/global.css`), previous / next (above the card when stacked, under the sidebar's list beside it, with
   "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
   both: scope a harness with `ancestor: 'aside'` for the sidebar's), the rest cue's "Next", closing the note and
   mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark

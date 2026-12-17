@@ -1,29 +1,36 @@
 <div *transloco="let t">
   <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
     <app-sidebar-toggle />
-    <h1 class="min-w-0 flex-1 truncate text-title-2 font-semibold tracking-title text-text-strong">
+    <!-- On a phone the bar shows only the menu, discard and finish: the rest doesn't fit. The title and the save status
+         stay for screen readers. Badges and buttons are hidden by a wrapper: radinf-ui's own `display` on them wins
+         over a utility class. -->
+    <h1 class="phone:sr-only min-w-0 flex-1 truncate text-title-2 font-semibold tracking-title text-text-strong">
       {{ session()?.routineName ?? t('session.title') }}
     </h1>
     @if (loaded()) {
-      @if (elapsed(); as elapsed) {
-        <rad-badge variant="primary">
-          <rad-icon name="clock" class="[--rad-icon-size:14px]" />
-          <span class="font-mono" [attr.aria-label]="t('session.elapsed', { time: elapsed })">{{ elapsed }}</span>
-        </rad-badge>
-      }
-      @if (wakeLock.held()) {
-        <rad-badge class="max-md:hidden">
-          <rad-icon name="eye" class="[--rad-icon-size:14px]" />
-          {{ t('session.screenStaysOn') }}
-        </rad-badge>
-      }
-      @if (!connectivity.online()) {
-        <rad-badge variant="warning">
-          <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
-          {{ t('offline.badge') }}
-        </rad-badge>
-      }
-      <span role="status" class="flex items-center gap-2 text-label text-text-muted">
+      <span class="contents phone:hidden">
+        @if (elapsed(); as elapsed) {
+          <rad-badge variant="primary">
+            <rad-icon name="clock" class="[--rad-icon-size:14px]" />
+            <span class="font-mono" [attr.aria-label]="t('session.elapsed', { time: elapsed })">{{ elapsed }}</span>
+          </rad-badge>
+        }
+        @if (wakeLock.held()) {
+          <span class="contents max-md:hidden">
+            <rad-badge>
+              <rad-icon name="eye" class="[--rad-icon-size:14px]" />
+              {{ t('session.screenStaysOn') }}
+            </rad-badge>
+          </span>
+        }
+        @if (!connectivity.online()) {
+          <rad-badge variant="warning">
+            <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
+            {{ t('offline.badge') }}
+          </rad-badge>
+        }
+      </span>
+      <span role="status" class="phone:sr-only flex items-center gap-2 text-label text-text-muted">
         @switch (liveSession.saveState()) {
           @case ('saving') {
             {{ t('session.save.saving') }}
@@ -51,9 +58,13 @@
         }
       </span>
       @if (liveSession.saveState() === 'failed') {
-        <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
+        <span class="contents phone:hidden">
+          <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
+        </span>
       }
-      <rad-button variant="ghost" (click)="discard()">{{ t('session.discard.action') }}</rad-button>
+      <rad-button variant="ghost" class="phone:ml-auto" (click)="discard()">{{
+        t('session.discard.action')
+      }}</rad-button>
       <rad-button variant="primary" icon="flag" (click)="finish()">{{ t('session.finish.action') }}</rad-button>
     }
   </div>
@@ -65,7 +76,10 @@
     </div>
   } @else if (loaded() && session(); as session) {
     @let shownPosition = shownIndex() ?? 0;
-    <!-- Previous / next and "Add exercise" sit above and below the card in portrait, in the sidebar in landscape. -->
+    <!-- Two layouts (the `beside:` / `stacked:` variants in styles/global.css): the sidebar beside the card in landscape,
+         or everything in one column in portrait and on a phone held sideways. Previous / next and "Add exercise" sit in
+         the sidebar, or above and below the card. The rest timer stays in view while the page scrolls, except on a
+         phone held sideways, where it would cover too much of the card. -->
     <ng-template #previousButton>
       <rad-button
         size="lg"
@@ -89,12 +103,12 @@
         {{ t('session.addExercise') }}
       </rad-button>
     </ng-template>
-    <div class="grid items-start gap-4 p-gutter-screen landscape:grid-cols-[minmax(0,1fr)_288px]">
+    <div class="grid items-start gap-4 p-gutter-screen phone:p-4 beside:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
         }
-        <nav class="flex items-center gap-2 landscape:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
+        <nav class="flex items-center gap-2 beside:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
           <ng-container *ngTemplateOutlet="previousButton" />
           <rad-form-input-select
             class="min-w-0 flex-1"
@@ -120,17 +134,17 @@
             />
           }
         }
-        <div class="self-start landscape:hidden">
+        <div class="self-start beside:hidden">
           <ng-container *ngTemplateOutlet="addExerciseButton" />
         </div>
       </div>
 
       <aside
-        class="sticky top-0 z-10 flex flex-col gap-3.5 portrait:order-first landscape:top-4 landscape:max-h-[calc(100dvh-2rem)]"
+        class="top-0 z-10 flex portrait:sticky beside:sticky flex-col gap-3.5 stacked:order-first beside:top-4 beside:max-h-[calc(100dvh-2rem)]"
       >
         <app-rest-timer-card />
         <section
-          class="min-h-0 overflow-y-auto rounded-xl border portrait:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
+          class="min-h-0 overflow-y-auto rounded-xl border stacked:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
           [attr.aria-label]="t('session.exercises')"
         >
           <h2 class="px-2 pb-1 text-caption font-semibold tracking-caps text-text-faint uppercase">
@@ -173,14 +187,14 @@
             }
           </ul>
         </section>
-        <nav class="flex items-center gap-2 portrait:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
+        <nav class="flex items-center gap-2 stacked:hidden" [attr.aria-label]="t('session.exerciseNavigation')">
           <ng-container *ngTemplateOutlet="previousButton" />
           <span class="flex-1 text-center text-label text-text-muted">
             {{ t('session.exerciseOf', { number: shownPosition + 1, count: session.exercises.length }) }}
           </span>
           <ng-container *ngTemplateOutlet="nextButton" />
         </nav>
-        <div class="w-full portrait:hidden">
+        <div class="w-full stacked:hidden">
           <ng-container *ngTemplateOutlet="addExerciseButton" />
         </div>
       </aside>

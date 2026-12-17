@@ -20,7 +20,8 @@
           [style.width.%]="percentLeft()"
         ></div>
       </div>
-      <div class="grid grid-cols-3 gap-1">
+      <!-- Less side padding than a large button's own, so the three fit the landscape sidebar in every language. -->
+      <div class="grid grid-cols-[1fr_1fr_auto] gap-1 [--rad-space-6:var(--rad-space-2)]">
         <rad-button variant="ghost" size="lg" (click)="restTimer.adjust(-adjustSeconds)">
           {{ t('session.rest.less', { seconds: adjustSeconds }) }}
         </rad-button>
