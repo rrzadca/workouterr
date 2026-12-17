@@ -674,7 +674,7 @@
     },
     "save": {
       "saving": "Saving…",
-      "saved": "Saved",
+      "saved": "All changes saved",
       "offline": "Saved on this device",
       "failed": "Not saved",
       "retry": "Try again",
