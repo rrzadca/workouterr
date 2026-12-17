@@ -38,7 +38,9 @@ test("editing a past session's mark changes the next session's target", async ({
   await editor.getByRole('region', { name: 'Bench press' }).getByRole('radio', { name: 'Decrease' }).check();
   await editor.getByRole('button', { name: 'Save' }).click();
   await expect(editor).toBeHidden();
-  await expect(page.getByText("Changes saved. The next session's targets follow them.")).toBeVisible();
+  // Only the toast itself: the same text also goes to a visually hidden live announcer for screen readers.
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  await expect(notifications.getByText("Changes saved. The next session's targets follow them.")).toBeVisible();
 
   // The next session moves one rung down instead: 10 → 8 reps at the same weight.
   await startRoutine(page, 'Push day');
