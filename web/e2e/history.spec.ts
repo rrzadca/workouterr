@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { createRoutine, expect, findExercise, logIn, startRoutine, test, typeInto } from './fixtures';
+import { createRoutine, expect, findExercise, logIn, openFromSidebar, startRoutine, test, typeInto } from './fixtures';
 
 // Plan task 50's "done when": editing a past session's mark changes the next session's prefill, which the browser
 // works out from its preload.
@@ -10,7 +9,6 @@ test("editing a past session's mark changes the next session's target", async ({
     name: 'Push day',
     entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
   });
-  await page.reload(); // the start page listed the routines before this one existed
 
   // A session on the middle rung, finished with increase (pre-selected: the set met the target): next would be 12.
   await startRoutine(page, 'Push day');
@@ -24,6 +22,13 @@ test("editing a past session's mark changes the next session's target", async ({
   // Its only set: the summary comes up and finishes the session.
   await page.getByRole('dialog', { name: 'All sets done' }).getByRole('button', { name: 'Finish session' }).click();
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  // The start page's week shows the session on its day.
+  const trainedDay = page
+    .getByRole('region', { name: 'This week' })
+    .getByRole('listitem')
+    .filter({ hasText: 'session finished' });
+  await expect(trainedDay.getByText('Push day')).toBeVisible();
+  await expect(trainedDay.getByText('1 set')).toBeVisible();
 
   // History shows the latest session; its editor changes the mark to decrease.
   await openFromSidebar(page, 'History');
@@ -36,16 +41,6 @@ test("editing a past session's mark changes the next session's target", async ({
   await expect(page.getByText("Changes saved. The next session's targets follow them.")).toBeVisible();
 
   // The next session moves one rung down instead: 10 → 8 reps at the same weight.
-  await openFromSidebar(page, 'Home');
   await startRoutine(page, 'Push day');
   await expect(page.getByRole('article', { name: 'Bench press' }).getByText('Target: 1 × 8 @ 40 kg')).toBeVisible();
 });
-
-// In portrait the sidebar slides in from the menu button.
-async function openFromSidebar(page: Page, name: string) {
-  const viewport = page.viewportSize();
-  if (viewport && viewport.width < viewport.height) {
-    await page.getByRole('button', { name: 'Open menu' }).click();
-  }
-  await page.getByRole('link', { name }).click();
-}

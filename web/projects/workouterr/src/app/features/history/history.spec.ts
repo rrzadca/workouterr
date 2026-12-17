@@ -11,7 +11,7 @@ import type { ExerciseResponse, SessionRequest, SessionResponse, SessionSummaryR
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../core/icons';
 import { ActivePlanService } from '../plans/active-plan';
-import { SessionPreload } from '../session/session-preload';
+import { SessionPreload } from '../session/services/session-preload';
 import { History } from './history';
 
 const squat: ExerciseResponse = {

@@ -18,8 +18,8 @@ import { closeAskingAboutChanges } from '../../../layout/discard-changes-dialog/
 import { fromZonedDateTimeLocal, toZonedDateTimeLocal } from '../../../core/utils/zoned-time';
 import { MetricSteppers } from '../../session/metric-steppers/metric-steppers';
 import { markOptions } from '../../session/note-and-mark-dialog/note-and-mark-dialog';
-import { SessionApi, sessionConflict } from '../../session/session-api';
-import { targetOf, toSessionRequest, type SetValues } from '../../session/session-changes';
+import { SessionApi, sessionConflict } from '../../session/services/session-api';
+import { targetOf, toSessionRequest, type SetValues } from '../../session/services/session-changes';
 import { metricsOf } from '../history-format';
 
 export interface SessionEditorDialogData {

@@ -19,10 +19,10 @@ import type {
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
-import { extraExerciseSets, LiveSession } from './live-session';
-import { RestTimer } from './rest-timer';
+import { extraExerciseSets, LiveSession } from './services/live-session';
+import { RestTimer } from './services/rest-timer';
 import { Session } from './session';
-import { addExtraExercise, startSession, swapExercise } from './session-changes';
+import { addExtraExercise, startSession, swapExercise } from './services/session-changes';
 
 const benchPress: ExerciseResponse = {
   id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a01',

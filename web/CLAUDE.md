@@ -20,7 +20,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
   `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and three folders, by what the
-  code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
+  code is for, never by its kind (no `components/`; `services/` only inside a large feature, below). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
@@ -28,7 +28,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
   A new page gets its own folder under `features/`. The feature's page stays at the top of
-  it, with the services, API calls and helpers its components share. Every other component (card, dialog, editor) gets
+  it, with the services, API calls and helpers its components share; a feature with many of those keeps them, with
+  their specs, in its `services/` subfolder (`session/services/`, plain helpers like `session-changes.ts` included).
+  Every other component (card, dialog, editor) gets
   its own subfolder named after it, holding its `.ts`, `.html` and spec
   (`settings/export-card/export-card.ts`). A feature with several pages gives each its own subfolder (`password-reset`).
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -202,26 +204,31 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`features/exercises/`, active exercises only, reused for swaps later). `Stepper` (sets, rest: typed values are read
   on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
   schema) are app components. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
-  `Intl.PluralRules`, since Transloco has no plural syntax.
+  `Intl.PluralRules`, since Transloco has no plural syntax. Each active routine's row has a Start button: any routine
+  starts here, the start page offering only the plan's suggestion. Both pages start through `SessionStarter`
+  (`features/session/services/`, provided by each page), which first waits for the preload on its way
+  (`SessionPreload.settled()`): the page refreshes it after every edit, so a session never starts from the routine as
+  it was before. When the lists can't be reached, the page shows the preload's routines, to start but not to edit, and
+  loads the lists again once `Connectivity` is back online.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
-  (`RotationChips`) or a hint to set a plan, and badges the routines outside the plan. Starting a routine sends the
-  entry the rotation gives it (`choices`; the suggestion's own entry from the card) as the new session's
-  `planEntryId` (`LiveSession.begin`). The plans page (`/plans`) shows the list beside the chosen plan's rotation
+  (`RotationChips`) or a hint to pick a routine or set a plan. Starting a routine sends the entry the rotation gives
+  it (`choices`) as the new session's `planEntryId` (`SessionStarter`, `LiveSession.begin`). The plans page
+  (`/plans`) shows the list beside the chosen plan's rotation
   (`GET /api/plans/{id}/rotation`, keyed on the plan's ID alone, as the list's objects are replaced on every change)
   with the next routine marked, the last session done with it, and Set as active / Clear active plan; "Edit" and "New
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- Live session (`src/app/features/session/`): `LiveSession` (root service) holds the session in progress as the API
+- Live session (`src/app/features/session/`, its services and helpers in `services/`): `LiveSession` (root service) holds the session in progress as the API
   answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
   and the session page (`/session`). Every change goes through `change()`, with a pure function from
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
   the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
   on the version the answer carried), and at once when the page is hidden. A 409 or 404 stops saving and says so
   until the conflict dialog is answered (Sync below). Starting a session saves it at once; starting one while another is in progress asks
-  (`SessionInProgressDialog`, in `home`): back to it, or `discard()` it (DELETE on its version, after any save on its
+  (`SessionInProgressDialog`, opened by `SessionStarter`): back to it, or `discard()` it (DELETE on its version, after any save on its
   way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
   until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
   data, or a swap's or an extra's prefill) and no set is logged, the first set is the target's (`targetSetId`), and
@@ -284,7 +291,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
+- Offline (`core/offline/`, `features/session/services/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
   older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
@@ -293,8 +300,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`isUnreachable` in `core/api/request-error.ts`: status 0, 502, 503, 504) and back to true by one that got an
   answer; the offline badge (start page, session header) shows it. `SessionPreload` (root) holds the preload
   (`GET /api/sessions/preload`), read from IndexedDB once per page load and asked for again on every visit of the start
-  page (`load({ fresh: true })`, which reads its routines and active plan from it) and after every sent finished session,
-  plus the sessions finished on this device that it doesn't hold yet. Every session starts from it (`startOf`,
+  page and the routines page (`load({ fresh: true })`; the start page reads its active plan from it) and after every
+  sent finished session,
+  plus the sessions finished on this device that it doesn't hold yet; `recentSessions` joins both for the start page's
+  week (`WeekCard`, `features/home/week-card/`). Every session starts from it (`startOf`,
   `prefillOf`: `preloaded-start.ts`, `findPrefill` over the preload's history and those finished sessions), online or
   not; the API's start endpoints only for what it doesn't hold. `LiveSession` writes the session (with its start data,
   prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an
@@ -341,7 +350,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
-  reads them. Shared steps (`logIn`, `findExercise`, `createRoutine`, `startRoutine`, `typeInto`) live in
+  reads them. Shared steps (`logIn`, `findExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`, `typeInto`) live in
   `e2e/fixtures.ts`.
   `offline-session.spec.ts` drops the connection with `context.setOffline`, which only affects the browser: the test
   checks what the API holds through `page.request`, which still gets through.

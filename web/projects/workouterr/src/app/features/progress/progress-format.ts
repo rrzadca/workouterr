@@ -1,7 +1,7 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
 import { formatDecimal } from '../../core/utils/format';
 import { sessionDate } from '../history/history-format';
-import { formatSet, type ValueFormat } from '../session/session-format';
+import { formatSet, type ValueFormat } from '../session/services/session-format';
 
 // How the progress page shows an exercise's chart (docs/design/screens/ProgressScreen.jsx). The values are the API's
 // (project scope, Progress): this only picks the one the chart shows and writes it. Dates are the session's own, on

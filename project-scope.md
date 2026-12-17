@@ -202,8 +202,8 @@ Public product, free to use. Anyone can register.
 
 - Name, description, ordered list of routines (at least one)
 - A plan is a **rotation**: the app suggests the routine that follows the last one completed (A → B → C → A …)
-- No active plan is valid (the active plan can also be cleared): the app then shows a routine picker, most
-  recently done first, with no suggestion. A new user starts with empty states, no onboarding wizard
+- No active plan is valid (the active plan can also be cleared): the start page then has no suggestion, and points to
+  the Routines page and to setting a plan. A new user starts with empty states, no onboarding wizard
 - One plan is active at a time. The rotation is worked out from session history, so editing or deleting past
   sessions corrects it automatically:
   - A routine can appear more than once in a plan (A → B → A → C); the rotation follows the plan position, not
@@ -212,8 +212,8 @@ Public product, free to use. Anyone can register.
   - Switching to another plan continues from the last session done with that plan (its first routine if none)
   - If the plan entry of the last session was removed from the plan, the rotation restarts at the first routine
   - A session records the **plan entry** it was done for (none outside the active plan), chosen when it starts: the
-    suggestion's entry, or for a routine picked from the list its first place in the plan at or after the suggestion
-    (wrapping around), so a routine in the plan twice moves the rotation forward, never back. The API works out the
+    suggestion's entry, or for a routine started from the Routines page its first place in the plan at or after the
+    suggestion (wrapping around), so a routine in the plan twice moves the rotation forward, never back. The API works out the
     rotation (C# only) and gives the app each routine's entry with the suggestion, so a session started offline
     records its entry too
 - Removed plan entries are soft-deleted, so past sessions keep a valid reference to them
@@ -228,6 +228,12 @@ Public product, free to use. Anyone can register.
 
 - Start a session from a routine. The active training plan suggests the next routine in the rotation, but the user
   can pick any routine; the rotation continues from the routine actually done
+  - The start page offers only the session in progress or the plan's suggestion, never a list of routines (decided
+    2026-12-17). Any active routine starts from its Start button in the Routines page's list
+  - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
+    session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
+    phone in a list under the week. A session counts on its local date (see below), one finished offline at once
+  - Without a connection the Routines page lists the routines kept on the device, to start but not to edit
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every

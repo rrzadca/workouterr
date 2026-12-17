@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { formatClock } from '../../../core/utils/format';
-import { restAdjustSeconds, RestTimer } from '../rest-timer';
+import { restAdjustSeconds, RestTimer } from '../services/rest-timer';
 
 // The rest in progress beside the exercises (docs/design/components/workout/RestTimer.js): time left, a bar that
 // empties, −15 s / +15 s and skip (no pause, project scope). Without a rest, a line saying when one starts.

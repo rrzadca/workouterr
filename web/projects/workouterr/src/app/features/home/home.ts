@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
@@ -11,32 +10,27 @@ import type { RoutineResponse } from '@workouterr/api-client';
 import { AppUpdate } from '../../core/app-update/app-update';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
-import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../core/utils/plural';
 import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-chips';
-import { LiveSession } from '../session/live-session';
-import { loggedSetCount, setCount } from '../session/session-changes';
-import { SessionPreload } from '../session/session-preload';
-import {
-  SessionInProgressDialog,
-  sessionInProgressDescriptionId,
-  type SessionInProgressChoice,
-  type SessionInProgressDialogData,
-} from './session-in-progress-dialog/session-in-progress-dialog';
+import { LiveSession } from '../session/services/live-session';
+import { loggedSetCount, setCount } from '../session/services/session-changes';
+import { SessionPreload } from '../session/services/session-preload';
+import { SessionStarter } from '../session/services/session-starter';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { WeekCard } from './week-card/week-card';
 import { openNewVersionDialog } from '../../layout/new-version-dialog/new-version-dialog';
 
-// The start page (docs/design/screens/StartScreen.jsx): the session in progress, if there is one, to go back to; else
-// the active plan's suggestion (the next routine in its rotation), or a hint to set a plan; and every routine to start
-// instead. Starting saves the new session straight away and opens it, with the plan entry the rotation gives its routine
-// (none for a routine outside the plan); with a session in progress it asks first: back to that session (to finish it
-// there), or discard it and start. A session that looks forgotten opens its own page, which offers to finish it.
-// Routines and the plan come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
-// page shows the copy kept on this device, says so, and still starts any routine.
+// The start page (docs/design/screens/StartScreen.jsx): the current week with its finished sessions, then the session in
+// progress, if there is one, to go back to; else the active plan's suggestion (the next routine in its rotation) to
+// start, or a hint to pick a routine or set a plan. Any other routine starts from the routines page. A session that
+// looks forgotten opens its own page, which offers to finish it.
+// The plan and the week come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
+// page shows the copy kept on this device, says so, and still starts the suggestion.
 // A new build of the app, once the service worker has downloaded it, is offered here: the one page that knows no
 // session is in progress (project scope, Non-functional requirements → old clients: never during a session).
 @Component({
-  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective],
+  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
+  providers: [SessionStarter],
   selector: 'app-home',
   templateUrl: './home.html',
 })
@@ -46,6 +40,7 @@ export class Home {
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
   private readonly dialog = inject(RadDialog);
+  protected readonly starter = inject(SessionStarter);
   private readonly preload = inject(SessionPreload);
   private readonly appUpdate = inject(AppUpdate);
   protected readonly connectivity = inject(Connectivity);
@@ -53,13 +48,7 @@ export class Home {
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // Whether the preload is on its way; `failed` when there is none, neither from the API nor kept on this device.
   private readonly preloadLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
-  // The routine being started, while its start data and first save are on their way.
-  protected readonly starting = signal<string | null>(null);
-  protected readonly startError = signal<RequestErrorKind | null>(null);
-  // Why the session in progress shows instead of the routine started: it was started on another device (found when
-  // starting), or it changed on another device since this page loaded it (found when discarding it).
-  protected readonly inProgressNotice = signal<'startedElsewhere' | 'changedElsewhere' | null>(null);
-  protected readonly routines = computed(() => this.preload.preload()?.routines ?? null);
+  private readonly routines = computed(() => this.preload.preload()?.routines ?? null);
   protected readonly inProgress = computed(() => {
     const session = this.liveSession.session();
     if (!session) {
@@ -77,10 +66,6 @@ export class Home {
   });
   // The active plan with its rotation; null when none is active.
   protected readonly activePlan = computed(() => this.preload.preload()?.activePlan ?? null);
-  // For each routine of the active plan, the entry a session started from it is done for.
-  private readonly planEntryByRoutine = computed(
-    () => new Map(this.activePlan()?.rotation.choices.map((choice) => [choice.routineId, choice.planEntryId])),
-  );
   // The plan's suggestion: the routine its rotation gives next, and the rotation as chips. Null without an active plan
   // (or before the routines arrive).
   protected readonly suggestion = computed(() => {
@@ -102,6 +87,7 @@ export class Home {
       steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
+  protected readonly recentSessions = this.preload.recentSessions;
   protected readonly failed = computed(() => this.sessionLoad() === 'failed' || this.preloadLoad() === 'failed');
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.preloadLoad() === 'loaded');
 
@@ -112,7 +98,7 @@ export class Home {
     // Once per page load, when a new build is ready and no session is in progress or being started. `untracked`:
     // opening the dialog renders its content, whose signal reads must not become this effect's dependencies.
     effect(() => {
-      const idle = this.sessionLoad() === 'loaded' && !this.liveSession.session() && !this.starting();
+      const idle = this.sessionLoad() === 'loaded' && !this.liveSession.session() && !this.starter.starting();
       if (idle && this.appUpdate.updateReady()) {
         untracked(() => this.offerNewVersion());
       }
@@ -136,61 +122,12 @@ export class Home {
     });
   }
 
-  // The active plan's entry a session of the routine is done for; null outside the plan (or without one).
-  protected planEntryFor(routine: RoutineResponse) {
-    return this.planEntryByRoutine().get(routine.id) ?? null;
-  }
-
-  // Starts the routine, done for the plan entry given (the suggestion's, or the rotation's choice for a routine picked
-  // from the list), or for none.
-  protected async start(routine: RoutineResponse, planEntryId: string | null) {
-    if (this.starting()) {
-      return;
-    }
-    const inProgress = this.inProgress();
-    if (inProgress) {
-      const choice = await this.askAboutInProgress(inProgress);
-      if (choice === 'resume') {
-        this.resume();
-      }
-      if (choice !== 'discard') {
-        return;
-      }
-    }
-    this.starting.set(routine.id);
-    this.startError.set(null);
-    this.inProgressNotice.set(null);
-    try {
-      if (inProgress && !(await this.liveSession.discard())) {
-        this.inProgressNotice.set('changedElsewhere');
-      } else if (await this.liveSession.begin(routine.id, planEntryId)) {
-        await this.router.navigate(['/session']);
-      } else {
-        this.inProgressNotice.set('startedElsewhere');
-      }
-    } catch (error) {
-      this.startError.set(requestErrorKind(error));
-    } finally {
-      this.starting.set(null);
-    }
+  protected openRoutines() {
+    void this.router.navigate(['/routines']);
   }
 
   protected openPlans() {
     void this.router.navigate(['/plans']);
-  }
-
-  protected resume() {
-    void this.router.navigate(['/session']);
-  }
-
-  private askAboutInProgress(data: SessionInProgressDialogData) {
-    const dialogRef = this.dialog.open<SessionInProgressChoice, SessionInProgressDialogData>(SessionInProgressDialog, {
-      data,
-      role: 'alertdialog',
-      size: 'sm',
-      ariaDescribedby: sessionInProgressDescriptionId,
-    });
-    return firstValueFrom(dialogRef.closed);
   }
 
   private offerNewVersion() {

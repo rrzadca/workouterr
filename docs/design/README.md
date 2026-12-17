@@ -30,12 +30,15 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   screen size and no wider than the Home page's column: preferences (which also hold the display name and
   the email), password, Strava, export, delete account.
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
+- **Routines start from the Routines page.** The mockup's start page lists every routine under the suggestion
+  ("Inna rutyna"); the app leaves that card out and puts a Start button on each row of the Routines list.
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.
 - **Changed:** the end of a rest is a dialog, not a full-screen overlay; the rest timer gets +15 s / −15 s next to
   skip; registration's name field is an optional display name; the live session shows one exercise card at a time (the exercise list switches between them), and an
   exercise's note and mark move from its card into a dialog that opens after its last set. The card's target is text
   only, with no steppers: without history the first set sets it (until a set is logged), and every set changes on its
   own otherwise.
-- **Not in the mockups** (designed from the existing components when built): forgotten-session prompt, session summary, 409 conflict
-  dialog, offline badge, sign-in-again overlay, "new version" prompt, invite registration, "check your inbox",
-  email verification and password reset screens, plan archive, editing marks and times in history, legal pages.
+- **Not in the mockups** (designed from the existing components when built): the start page's week card,
+  forgotten-session prompt, session summary, 409 conflict dialog, offline badge, sign-in-again overlay, "new version"
+  prompt, invite registration, "check your inbox", email verification and password reset screens, plan archive,
+  editing marks and times in history, legal pages.

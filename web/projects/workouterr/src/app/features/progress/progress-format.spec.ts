@@ -1,5 +1,5 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
-import type { ValueFormat } from '../session/session-format';
+import type { ValueFormat } from '../session/services/session-format';
 import { barHeights, chartBars, chartView } from './progress-format';
 
 const translations: Record<string, string> = {

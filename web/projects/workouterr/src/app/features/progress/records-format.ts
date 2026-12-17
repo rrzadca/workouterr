@@ -5,7 +5,7 @@ import type {
   RecordResponse,
 } from '@workouterr/api-client';
 import { sessionDate } from '../history/history-format';
-import { formatSet, formatWeight, type ValueFormat } from '../session/session-format';
+import { formatSet, formatWeight, type ValueFormat } from '../session/services/session-format';
 
 // How the progress page shows personal records (docs/design/screens/ProgressScreen.jsx, records cards). The records
 // are the API's (project scope, Progress → Personal records): this only writes them. Each date is the one of the

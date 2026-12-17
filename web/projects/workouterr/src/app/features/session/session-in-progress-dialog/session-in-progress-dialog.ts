@@ -13,7 +13,7 @@ export interface SessionInProgressDialogData {
 // one. Escape and the backdrop close it with nothing: neither happens.
 export type SessionInProgressChoice = 'resume' | 'discard';
 
-// The `aria-describedby` target the start page passes when it opens this dialog.
+// The `aria-describedby` target `SessionStarter` passes when it opens this dialog.
 export const sessionInProgressDescriptionId = 'session-in-progress-description';
 
 // Asked when a routine is started while another session is in progress (project scope, Session tracking: one session

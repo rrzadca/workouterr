@@ -12,7 +12,6 @@ test('a finished session progresses the target of the next one', async ({ page, 
       { exerciseId: pushUp.id, sets: 1, restSeconds: 60 },
     ],
   });
-  await page.reload(); // the start page listed the routines before this one existed
 
   // The first session: no history, so the first set is typed in and every set copies it. One exercise shows at a time.
   await startRoutine(page, 'Push day');
@@ -83,7 +82,6 @@ test('the session screen fits a phone', async ({ page, user }) => {
     name: 'Push day',
     entries: [{ exerciseId: benchPress.id, sets: 2, restSeconds: 60, repLadder: [8, 10, 12] }],
   });
-  await page.reload(); // the start page listed the routines before this one existed
   await startRoutine(page, 'Push day');
 
   // Held upright, then sideways.

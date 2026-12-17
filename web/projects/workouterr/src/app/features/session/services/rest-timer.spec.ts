@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountSettingsService } from '../settings/account-settings';
+import { AccountSettingsService } from '../../settings/account-settings';
 import { RestSound } from './rest-sound';
 import { RestTimer } from './rest-timer';
 

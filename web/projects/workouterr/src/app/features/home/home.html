@@ -18,10 +18,12 @@
         <p role="alert" class="text-text-muted">{{ t('home.loadFailed') }}</p>
         <rad-button icon="refresh-cw" (click)="retry()">{{ t('home.tryAgain') }}</rad-button>
       </div>
-    } @else if (loaded() && routines(); as routineList) {
+    } @else if (loaded()) {
       @if (!connectivity.online()) {
         <p role="status" class="text-label text-text-muted">{{ t('offline.hint') }}</p>
       }
+      <app-week-card [sessions]="recentSessions()" />
+
       @if (inProgress(); as session) {
         <section class="rounded-xl bg-brand-navy p-6" [attr.aria-label]="t('home.inProgress')">
           <span class="text-caption font-semibold tracking-caps text-text-on-accent/55 uppercase">
@@ -33,11 +35,11 @@
           <p class="text-text-on-accent/65">
             {{ t('home.progress', { startedAt: session.startedAt, logged: session.logged, total: session.total }) }}
           </p>
-          @if (inProgressNotice(); as notice) {
-            <p role="alert" class="mt-2 text-text-on-accent/80">{{ t('home.' + notice) }}</p>
+          @if (starter.inProgressNotice(); as notice) {
+            <p role="alert" class="mt-2 text-text-on-accent/80">{{ t('sessionStart.' + notice) }}</p>
           }
-          <rad-button class="mt-4" variant="highlight" size="xl" icon="play" (click)="resume()">
-            {{ t('home.resume') }}
+          <rad-button class="mt-4" variant="highlight" size="xl" icon="play" (click)="starter.resume()">
+            {{ t('sessionStart.resume') }}
           </rad-button>
         </section>
       } @else if (suggestion(); as next) {
@@ -65,9 +67,9 @@
               variant="highlight"
               size="xl"
               icon="play"
-              [loading]="starting() === next.routine.id"
-              [disabled]="starting() !== null || next.routine.entries.length === 0"
-              (click)="start(next.routine, next.entryId)"
+              [loading]="starter.starting() === next.routine.id"
+              [disabled]="starter.starting() !== null || next.routine.entries.length === 0"
+              (click)="starter.start(next.routine.id)"
             >
               {{ t('home.startSuggested') }}
             </rad-button>
@@ -83,56 +85,16 @@
             <h2 id="home-no-plan" class="text-title-3 font-semibold text-text-strong">{{ t('home.noPlan') }}</h2>
             <p class="text-label text-text-muted">{{ t('home.noPlanHint') }}</p>
           </div>
-          <rad-button size="lg" icon="repeat" (click)="openPlans()">{{ t('home.setPlan') }}</rad-button>
+          <div class="flex flex-wrap gap-2">
+            <rad-button size="lg" icon="play" (click)="openRoutines()">{{ t('home.pickRoutine') }}</rad-button>
+            <rad-button size="lg" icon="repeat" (click)="openPlans()">{{ t('home.setPlan') }}</rad-button>
+          </div>
         </section>
       }
 
-      <!-- One place for a failed start, from the suggestion or the list. -->
-      @if (startError(); as error) {
-        <p role="alert" class="text-text-muted">{{ t('home.' + error) }}</p>
+      @if (starter.startError(); as error) {
+        <p role="alert" class="text-text-muted">{{ t('sessionStart.' + error) }}</p>
       }
-
-      <section
-        class="overflow-hidden rounded-xl border border-border-hairline bg-surface-card shadow-card"
-        [attr.aria-labelledby]="'home-routines'"
-      >
-        <h2 id="home-routines" class="px-4 pt-3.5 pb-1 text-title-3 font-semibold text-text-strong">
-          {{ activePlan() ? t('home.otherRoutine') : t('home.pickRoutine') }}
-        </h2>
-        <ul>
-          @for (routine of routineList; track routine.id) {
-            <li
-              class="flex min-h-control-lg items-center gap-3 border-b border-border-hairline px-4 py-2 last:border-b-0"
-            >
-              <span class="min-w-0 flex-1">
-                <span class="flex items-center gap-2">
-                  <span class="truncate font-semibold text-text-strong">{{ routine.name }}</span>
-                  @if (activePlan() && !planEntryFor(routine)) {
-                    <rad-badge size="sm">{{ t('home.outOfPlan') }}</rad-badge>
-                  }
-                </span>
-                <span class="block truncate text-label text-text-muted">
-                  {{ entryCount(routine) }}
-                  @if (routine.description) {
-                    · {{ routine.description }}
-                  }
-                </span>
-              </span>
-              <rad-button
-                size="lg"
-                icon="play"
-                [loading]="starting() === routine.id"
-                [disabled]="starting() !== null || routine.entries.length === 0"
-                (click)="start(routine, planEntryFor(routine))"
-              >
-                {{ t('home.start') }}
-              </rad-button>
-            </li>
-          } @empty {
-            <li class="p-7 text-center text-text-muted">{{ t('home.noRoutines') }}</li>
-          }
-        </ul>
-      </section>
     } @else {
       <div class="flex justify-center p-gutter-section">
         <rad-spinner [label]="t('home.loading')" />

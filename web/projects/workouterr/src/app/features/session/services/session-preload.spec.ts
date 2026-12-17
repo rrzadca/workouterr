@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { SessionPreloadResponse } from '@workouterr/api-client';
-import { AuthService } from '../../core/auth/auth';
+import { AuthService } from '../../../core/auth/auth';
 import { SessionPreload } from './session-preload';
 
 // One request at a time, and a history edit made while one is on its way gets the next one (its answer may predate

@@ -1,9 +1,13 @@
 <div *transloco="let t">
-  <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
+  <!-- On a phone the view switch goes last, onto a second row when the first has no room for it. -->
+  <div
+    class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4 phone:h-auto phone:min-h-toolbar phone:flex-wrap phone:py-2"
+  >
     <app-sidebar-toggle />
     <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('routines.title') }}</h1>
     <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
     <rad-form-input-radio-group
+      class="phone:order-last"
       size="lg"
       orientation="horizontal"
       [ariaLabel]="t('routines.view')"
@@ -20,31 +24,54 @@
   </div>
 
   <div class="p-gutter-screen">
-    @if (failed()) {
-      <div class="flex flex-col items-start gap-3">
-        <p role="alert" class="text-text-muted">{{ t('routines.loadFailed') }}</p>
-        <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
-      </div>
-    } @else if (loaded() && routines.hasValue()) {
+    @if (listed(); as routineList) {
+      @if (keptRoutines()) {
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <p role="status" class="min-w-0 flex-1 text-label text-text-muted">{{ t('routines.offlineHint') }}</p>
+          <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
+        </div>
+      }
+      @if (starter.startError(); as error) {
+        <p role="alert" class="mb-4 text-text-muted">{{ t('sessionStart.' + error) }}</p>
+      }
+      @if (starter.inProgressNotice(); as notice) {
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <p role="alert" class="min-w-0 flex-1 text-text-muted">{{ t('sessionStart.' + notice) }}</p>
+          <rad-button size="lg" icon="play" (click)="starter.resume()">{{ t('sessionStart.resume') }}</rad-button>
+        </div>
+      }
       <ul
         class="overflow-hidden rounded-xl border border-border-hairline bg-surface-card shadow-card"
         [attr.aria-label]="t('routines.title')"
       >
-        @for (routine of routines.value(); track routine.id) {
-          <li>
+        @for (routine of routineList; track routine.id) {
+          <li class="flex items-center border-b border-border-hairline last:border-b-0">
             <button
               type="button"
-              class="flex min-h-control-sm w-full cursor-pointer flex-col gap-1 border-b border-border-hairline px-3.5 py-2.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+              class="flex min-h-control-sm min-w-0 flex-1 flex-col gap-1 px-3.5 py-2.5 text-left [transition:var(--transition-control)] enabled:cursor-pointer enabled:hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+              [disabled]="!loaded()"
               (click)="openEditor(routine)"
             >
-              <span class="font-semibold text-text-strong">{{ routine.name }}</span>
-              <span class="truncate text-label text-text-muted">
+              <span class="max-w-full truncate font-semibold text-text-strong">{{ routine.name }}</span>
+              <span class="max-w-full truncate text-label text-text-muted">
                 {{ entryCount(routine) }}
                 @if (routine.description) {
                   · {{ routine.description }}
                 }
               </span>
             </button>
+            @if (!routine.isArchived) {
+              <rad-button
+                class="mx-3.5 shrink-0"
+                size="lg"
+                icon="play"
+                [loading]="starter.starting() === routine.id"
+                [disabled]="starter.starting() !== null || routine.entries.length === 0"
+                (click)="starter.start(routine.id)"
+              >
+                {{ t('sessionStart.start') }}
+              </rad-button>
+            }
           </li>
         } @empty {
           <li class="p-7 text-center text-text-muted">
@@ -52,6 +79,11 @@
           </li>
         }
       </ul>
+    } @else if (failed()) {
+      <div class="flex flex-col items-start gap-3">
+        <p role="alert" class="text-text-muted">{{ t('routines.loadFailed') }}</p>
+        <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
+      </div>
     } @else {
       <div class="flex justify-center p-gutter-section">
         <rad-spinner [label]="t('routines.loading')" />

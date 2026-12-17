@@ -1,5 +1,5 @@
 import type { ExerciseResponse, RecordResponse, TrackedMetrics } from '@workouterr/api-client';
-import type { ValueFormat } from '../session/session-format';
+import type { ValueFormat } from '../session/services/session-format';
 import { exerciseRecords, personalRecordRows } from './records-format';
 
 const translations: Record<string, string> = {

@@ -733,6 +733,32 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(["Plank", "Pull-up", "Squat"], preload.Exercises.Select(exercise => exercise.Name));
         Assert.Null(preload.ActivePlan);
         Assert.Empty(preload.History);
+        Assert.Empty(preload.RecentSessions!);
+    }
+
+    [Fact]
+    public async Task Preload_RecentSessions_AreTheOnesFinishedInTheLastDays_LatestFirst()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-preload-recent@example.com");
+        var today = (int)Math.Floor((DateTimeOffset.UtcNow - StartedAt).TotalDays);
+        // Nothing logged: still a finished session, though never a prefill.
+        var (sixDaysAgo, _) = await FinishSessionAsync(gym, today - 6, NothingLogged);
+        var (yesterday, _) = await FinishSessionAsync(gym, today - 1, EverySquatSetLogged);
+        await FinishSessionAsync(gym, today - 10, session => session);
+        // In progress: not finished yet.
+        using var save = await SaveAsync(gym, gym.NewSession() with { StartedAt = StartedAt.AddDays(today) });
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+
+        var preload = await GetPreloadAsync(gym);
+
+        Assert.Equal(
+            [
+                new RecentSessionResponse(yesterday, StartedAt.AddDays(today - 1), "Europe/Warsaw",
+                    StartedAt.AddDays(today - 1).AddHours(1), "Legs", LoggedSets: 3),
+                new RecentSessionResponse(sixDaysAgo, StartedAt.AddDays(today - 6), "Europe/Warsaw",
+                    StartedAt.AddDays(today - 6).AddHours(1), "Legs", LoggedSets: 0),
+            ],
+            preload.RecentSessions!);
     }
 
     [Fact]

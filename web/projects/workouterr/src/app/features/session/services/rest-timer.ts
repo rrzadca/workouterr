@@ -1,6 +1,6 @@
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import * as zod from 'zod';
-import { AccountSettingsService } from '../settings/account-settings';
+import { AccountSettingsService } from '../../settings/account-settings';
 import { RestSound } from './rest-sound';
 
 // What +15 s / −15 s add to or take from the rest in progress.

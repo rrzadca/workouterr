@@ -11,16 +11,16 @@ import type {
   SessionResponse,
   SessionStartResponse,
 } from '@workouterr/api-client';
-import { AuthService } from '../../core/auth/auth';
-import { loginEndedInterceptor } from '../../core/auth/login-ended-interceptor';
-import { Connectivity } from '../../core/offline/connectivity';
-import { OfflineStore } from '../../core/offline/offline-store';
+import { AuthService } from '../../../core/auth/auth';
+import { loginEndedInterceptor } from '../../../core/auth/login-ended-interceptor';
+import { Connectivity } from '../../../core/offline/connectivity';
+import { OfflineStore } from '../../../core/offline/offline-store';
 import { forgottenAfterMs, LiveSession, retryDelayMs, saveDelayMs } from './live-session';
 import { changeTarget, logSet } from './session-changes';
 import type {
   SessionConflictChoice,
   SessionConflictDialogData,
-} from './session-conflict-dialog/session-conflict-dialog';
+} from '../session-conflict-dialog/session-conflict-dialog';
 import { SessionConflictPrompt } from './session-conflict-prompt';
 import { SessionPreload } from './session-preload';
 

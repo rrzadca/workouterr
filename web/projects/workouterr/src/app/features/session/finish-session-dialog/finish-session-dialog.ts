@@ -19,10 +19,16 @@ import { RepLadderEditor } from '../../routines/rep-ladder-editor/rep-ladder-edi
 import { RoutineApi } from '../../routines/routine-api';
 import { newEntryLadder, restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
 import { Stepper } from '../../routines/stepper/stepper';
-import { LiveSession } from '../live-session';
-import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../save-to-routine';
-import { canAddExercise, hasLoggedSet, loggedSetCount, setCount } from '../session-changes';
-import { formatClock, formatLoggedSets, fromDateTimeLocal, toDateTimeLocal, valueFormatOf } from '../session-format';
+import { LiveSession } from '../services/live-session';
+import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../services/save-to-routine';
+import { canAddExercise, hasLoggedSet, loggedSetCount, setCount } from '../services/session-changes';
+import {
+  formatClock,
+  formatLoggedSets,
+  fromDateTimeLocal,
+  toDateTimeLocal,
+  valueFormatOf,
+} from '../services/session-format';
 
 export interface FinishSessionDialogData {
   // Every exercise, archived ones too, for each one's name, metrics and steps.

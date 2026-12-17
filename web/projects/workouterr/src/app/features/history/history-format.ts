@@ -8,8 +8,8 @@ import type {
 } from '@workouterr/api-client';
 import { formatDecimal } from '../../core/utils/format';
 import { pluralKey } from '../../core/utils/plural';
-import { formatSet, formatTarget } from '../session/session-format';
-import { targetOf, type SetValues } from '../session/session-changes';
+import { formatSet, formatTarget } from '../session/services/session-format';
+import { targetOf, type SetValues } from '../session/services/session-changes';
 
 // How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx). Every date is the session's own:
 // on the clock of the time zone it was done in, wherever the device is now.
@@ -52,21 +52,30 @@ export function sessionDate(
 // The list row's line under the date: duration, logged sets and, with any weight, the weight lifted
 // (`1 h 12 min · 18 sets · 4 520 kg`).
 export function sessionStats(session: SessionSummaryResponse, format: ExerciseViewFormat) {
-  const duration = durationOf(session.startedAt, session.finishedAt);
-  const parts = [
-    duration.hours > 0
-      ? format.translate('history.duration.hoursMinutes', duration)
-      : format.translate('history.duration.minutes', duration),
-    format.translate(pluralKey('history.setCount', session.loggedSets, format.language), {
-      count: session.loggedSets,
-    }),
-  ];
+  const parts = [formatDuration(session, format), formatLoggedSets(session, format)];
   if (session.weightLifted > 0) {
     parts.push(
       format.translate('history.weightLifted', { value: formatDecimal(session.weightLifted, format.language) }),
     );
   }
   return parts.join(' · ');
+}
+
+// `1 h 12 min`, or `45 min` below an hour.
+export function formatDuration(
+  session: Pick<SessionSummaryResponse, 'startedAt' | 'finishedAt'>,
+  format: ExerciseViewFormat,
+) {
+  const duration = durationOf(session.startedAt, session.finishedAt);
+  return format.translate(duration.hours > 0 ? 'history.duration.hoursMinutes' : 'history.duration.minutes', duration);
+}
+
+// "18 sets", in the language's plural form.
+export function formatLoggedSets(
+  { loggedSets }: Pick<SessionSummaryResponse, 'loggedSets'>,
+  format: ExerciseViewFormat,
+) {
+  return format.translate(pluralKey('history.setCount', loggedSets, format.language), { count: loggedSets });
 }
 
 // The list's date tile: the day of the month and the short weekday ("28", "Sat").

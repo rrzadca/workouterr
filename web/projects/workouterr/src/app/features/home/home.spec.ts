@@ -21,7 +21,8 @@ import { FakeSwUpdate, provideFakeSwUpdate } from '../../core/app-update/fake-sw
 import { AuthService } from '../../core/auth/auth';
 import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../core/icons';
-import { startSession } from '../session/session-changes';
+import { startSession } from '../session/services/session-changes';
+import { SessionPreload } from '../session/services/session-preload';
 import { Home } from './home';
 
 const pushDay: RoutineResponse = {
@@ -72,7 +73,6 @@ const benchPress: ExerciseResponse = {
 const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
 
 const pullDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000002', name: 'Pull day' };
-const legDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000003', name: 'Leg day' };
 // Push → Pull, last done Push: Pull is next.
 const pushPull: ActivePlanResponse = {
   plan: {
@@ -194,23 +194,6 @@ describe('Home', () => {
     };
   }
 
-  it('starts a routine: saves the new session, then opens it', async () => {
-    const { fixture, loader } = await render(null);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
-    await (await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
-    const save = await nextRequest(isSave);
-    const body = save.request.body as SessionRequest;
-    // Started from the preload: its start data isn't asked for.
-    httpTesting.expectNone(`/api/sessions/start/${pushDay.id}`);
-    expect(body).toMatchObject({ version: 0, routineId: pushDay.id });
-    save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
-    await settle();
-    await fixture.whenStable();
-
-    expect(navigate).toHaveBeenCalledWith(['/session']);
-  });
-
   // Starts with the given button and answers the session's first save; the request it sent.
   async function startWith(
     loader: ReturnType<typeof TestbedHarnessEnvironment.loader>,
@@ -231,69 +214,102 @@ describe('Home', () => {
 
   it("suggests the active plan's next routine, and starts it for its plan entry", async () => {
     const { element, loader } = await render(null, { routines: [pushDay, pullDay], activePlan: pushPull });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const suggestion = element.querySelector('section[aria-label="Next in plan · Push / Pull"]');
     expect(suggestion?.querySelector('h2')?.textContent).toContain('Pull day');
     expect(suggestion?.querySelector('[aria-current="step"]')?.textContent).toContain('Pull day');
-    expect(element.textContent).toContain('Another routine');
+    // Only the suggestion starts here: the other routines start from the routines page.
+    expect(await loader.getAllHarnesses(RadButtonHarness.with({ text: 'Start' }))).toEqual([]);
 
     const body = await startWith(loader, 'Start session', pullDay);
     expect(body).toMatchObject({ routineId: pullDay.id, planEntryId: pushPull.rotation.nextEntryId });
+    expect(navigate).toHaveBeenCalledWith(['/session']);
   });
 
-  it('starts a routine of the plan from the list for the entry the rotation gives it, and marks the others', async () => {
-    const { element, loader } = await render(null, { routines: [pushDay, legDay], activePlan: pushPull });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
-    const legRow = [...element.querySelectorAll('li')].find((row) => row.textContent?.includes('Leg day'));
-    expect(legRow?.textContent).toContain('Out of plan');
-
-    const body = await startWith(loader, 'Start', pushDay);
-    expect(body).toMatchObject({ routineId: pushDay.id, planEntryId: pushPull.plan.entries[0].id });
-  });
-
-  it('without an active plan, offers to set one, and starts routines outside any plan', async () => {
+  it('without an active plan, offers to set one or to pick a routine on the routines page', async () => {
     const { element, loader } = await render(null);
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect(element.textContent).toContain('No active plan');
-    expect(await loader.getHarness(RadButtonHarness.with({ text: 'Set a plan' }))).toBeTruthy();
-    expect(element.textContent).not.toContain('Out of plan');
-
-    const body = await startWith(loader, 'Start', pushDay);
-    expect(body.planEntryId).toBeNull();
+    expect(element.textContent).not.toContain('Push day');
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Set a plan' }))).click();
+    expect(navigate).toHaveBeenLastCalledWith(['/plans']);
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Pick a routine' }))).click();
+    expect(navigate).toHaveBeenLastCalledWith(['/routines']);
   });
 
+  const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const inProgress = () => ({
-    ...startSession(pushDayStart, new Date().toISOString(), 'Europe/Warsaw'),
+    ...startSession(pushDayStart, new Date().toISOString(), deviceTimeZone),
     version: 2,
   });
 
-  it('shows the session in progress to go back to, above the routines', async () => {
-    const { element, loader } = await render(inProgress());
+  it('shows the session in progress to go back to, instead of the suggestion', async () => {
+    const { element, loader } = await render(inProgress(), { routines: [pushDay, pullDay], activePlan: pushPull });
 
     expect(element.textContent).toContain('Session in progress');
     expect(element.textContent).toContain('0 of 3 sets logged');
     expect(await loader.getHarness(RadButtonHarness.with({ text: 'Back to session' }))).toBeTruthy();
-    expect(await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).toBeTruthy();
+    expect(element.textContent).not.toContain('Next in plan');
   });
 
-  it('without a connection, shows the routines this device kept, says so, and starts one on the device', async () => {
-    await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay], null) });
+  it('without a connection, shows the plan this device kept, says so, and starts the suggestion on the device', async () => {
+    await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay, pullDay], pushPull) });
     const { fixture, element, loader } = await render(null, { offline: true });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect(element.textContent).toContain('Offline');
     expect(element.textContent).toContain('Targets may be out of date');
-    expect(element.textContent).toContain('Push day');
+    expect(element.textContent).toContain('Pull day');
 
-    await (await loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Start session' }))).click();
     (await nextRequest(isSave)).error(new ProgressEvent('error'));
     await settle();
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledWith(['/session']);
+  });
+
+  it("shows a finished session on its day: the API's, or one this device finished, once when both have it", async () => {
+    const markedDays = (element: HTMLElement) =>
+      [...element.querySelectorAll('app-week-card li')].filter((day) => day.textContent.includes('session finished'));
+    const startedAt = new Date().toISOString();
+    const finishedAt = new Date(Date.parse(startedAt) + 72 * 60_000).toISOString();
+    const session = { ...startSession(pushDayStart, startedAt, deviceTimeZone), version: 2, finishedAt };
+    session.exercises[0].sets[0].loggedAt = startedAt;
+    const { fixture, element } = await render(null);
+    expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
+    expect(markedDays(element)).toEqual([]);
+
+    const preload = TestBed.inject(SessionPreload);
+    await preload.addFinished(session, false);
+    await fixture.whenStable();
+    const [today, ...others] = markedDays(element);
+    expect(others).toEqual([]);
+    expect(today.getAttribute('aria-current')).toBe('date');
+    expect([...today.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+      'Push day',
+      '1 h 12 min',
+      '1 set',
+    ]);
+
+    // Not sent yet as far as this device knows, so it keeps its own, and shows it alone.
+    const refreshing = preload.refresh();
+    (await nextRequest('/api/sessions/preload')).flush({
+      ...preloadOf([pushDay], null),
+      recentSessions: [
+        { id: session.id, startedAt, timeZone: deviceTimeZone, finishedAt, routineName: 'Push day', loggedSets: 1 },
+      ],
+    });
+    await refreshing;
+    await fixture.whenStable();
+    expect(markedDays(element).map((day) => day.querySelectorAll('p').length)).toEqual([3]);
+
+    // Then the API's is the one shown.
+    await preload.dropFinished(session.id);
+    await fixture.whenStable();
+    expect(markedDays(element).map((day) => day.querySelector('p')?.textContent)).toEqual(['Push day']);
   });
 
   it('without a connection and nothing kept on this device, offers to try again', async () => {
@@ -344,70 +360,6 @@ describe('Home', () => {
       await fixture.whenStable();
 
       expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
-    });
-  });
-
-  describe('starting with a session in progress', () => {
-    async function openQuestion() {
-      const session = inProgress();
-      const rendered = await render(session);
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-      await (await rendered.loader.getHarness(RadButtonHarness.with({ text: 'Start' }))).click();
-      const dialog = await rendered.documentLoader.getHarness(
-        RadDialogHarness.with({ titleText: 'You have a session in progress' }),
-      );
-      const choose = async (text: string) => {
-        await (await rendered.documentLoader.getHarness(RadButtonHarness.with({ text }))).click();
-        await settle();
-      };
-      return { ...rendered, session, navigate, dialog, choose };
-    }
-
-    it('asks first, naming the session in progress', async () => {
-      const { dialog } = await openQuestion();
-
-      expect(await dialog.getText()).toContain('Push day: 0 of 3 sets logged. Finish it or discard it');
-    });
-
-    it('goes back to the session in progress, starting nothing', async () => {
-      const { navigate, choose } = await openQuestion();
-
-      await choose('Back to session');
-
-      expect(navigate).toHaveBeenCalledWith(['/session']);
-    });
-
-    it('discards the session in progress on its version, then starts the routine', async () => {
-      const { fixture, session, navigate, choose } = await openQuestion();
-
-      await choose('Discard and start new');
-      httpTesting
-        .expectOne({ method: 'DELETE', url: `/api/sessions/${session.id}?version=2` })
-        .flush(null, { status: 204, statusText: 'No Content' });
-      const save = await nextRequest(isSave);
-      const body = save.request.body as SessionRequest;
-      expect(save.request.url).not.toContain(session.id);
-      save.flush({ ...startSession(pushDayStart, body.startedAt, body.timeZone), version: 1 });
-      await settle();
-      await fixture.whenStable();
-
-      expect(navigate).toHaveBeenCalledWith(['/session']);
-    });
-
-    it('keeps a session changed on another device since, and shows that version instead', async () => {
-      const { fixture, element, session, navigate, choose } = await openQuestion();
-      const changed = { ...session, version: 3, exercises: [] };
-
-      await choose('Discard and start new');
-      httpTesting
-        .expectOne({ method: 'DELETE', url: `/api/sessions/${session.id}?version=2` })
-        .flush({ status: 409, reason: 'STALE_VERSION', session: changed }, { status: 409, statusText: 'Conflict' });
-      await settle();
-      await fixture.whenStable();
-
-      expect(element.textContent).toContain("This session changed on another device, so it wasn't discarded.");
-      expect(element.textContent).toContain('0 of 0 sets logged');
-      expect(navigate).not.toHaveBeenCalled();
     });
   });
 });

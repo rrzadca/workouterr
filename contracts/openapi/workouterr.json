@@ -5488,6 +5488,41 @@
           }
         }
       },
+      "RecentSessionResponse": {
+        "required": [
+          "id",
+          "startedAt",
+          "timeZone",
+          "finishedAt",
+          "routineName",
+          "loggedSets"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "routineName": {
+            "type": "string"
+          },
+          "loggedSets": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RecordResponse": {
         "required": [
           "sessionId",
@@ -6223,6 +6258,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PreloadSessionResponse"
+            }
+          },
+          "recentSessions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RecentSessionResponse"
             }
           }
         }

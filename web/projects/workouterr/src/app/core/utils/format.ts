@@ -57,7 +57,7 @@ export function formatDaysAgo(moment: string, timeZone: string, now: Date, langu
 
 // Midnight UTC of the moment's calendar date in the time zone (this device's when none is given), so two dates are a
 // whole number of days apart whatever the zones and daylight saving.
-function localDay(moment: Date, timeZone?: string) {
+export function localDay(moment: Date, timeZone?: string) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric' })
     .formatToParts(moment)
     .reduce<Record<string, number>>((values, part) => ({ ...values, [part.type]: Number(part.value) }), {});

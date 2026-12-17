@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
@@ -10,9 +11,17 @@ import { RadFormInputCheckboxHarness } from '@rrzadca/radinf-ui/form-inputs/form
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
-import type { ExerciseResponse, RoutineResponse } from '@workouterr/api-client';
+import type {
+  ActivePlanResponse,
+  ExerciseResponse,
+  RoutineResponse,
+  SessionPreloadResponse,
+  SessionRequest,
+} from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
+import { OfflineStore } from '../../core/offline/offline-store';
 import { Routines } from './routines';
 
 const benchPress: ExerciseResponse = {
@@ -90,6 +99,11 @@ describe('Routines', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -98,7 +112,7 @@ describe('Routines', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRadIcons(appIcons)],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRadIcons(appIcons)],
     });
     httpTesting = TestBed.inject(HttpTestingController);
   });
@@ -111,12 +125,17 @@ describe('Routines', () => {
     );
   }
 
-  async function render(routines: RoutineResponse[] = [legDay, pushDay]) {
+  // `answerOthers`: answers what else the page asks for; it isn't stable while a request waits.
+  async function render(
+    routines: RoutineResponse[] = [legDay, pushDay],
+    answerOthers: () => Promise<void> = () => Promise.resolve(),
+  ) {
     const fixture = TestBed.createComponent(Routines);
     fixture.detectChanges();
     expectList('/api/routines', false).flush(routines);
     expectList('/api/exercises', false).flush([squat, benchPress, plank]);
     expectList('/api/exercises', true).flush([dip]);
+    await answerOthers();
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -128,11 +147,11 @@ describe('Routines', () => {
     }
 
     function rows() {
-      return [...element.querySelectorAll('li button')].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
+      return [...element.querySelectorAll('li > button')].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
     }
 
     async function openRow(name: string) {
-      [...element.querySelectorAll<HTMLButtonElement>('li button')]
+      [...element.querySelectorAll<HTMLButtonElement>('li > button')]
         .find((row) => row.textContent?.includes(name))!
         .click();
       await fixture.whenStable();
@@ -471,5 +490,178 @@ describe('Routines', () => {
     await settle();
 
     expect(editorElement()?.querySelector('[role="alert"]')?.textContent).toContain("You've reached the most routines");
+  });
+
+  // Logged in, unlike above: the page then keeps the preload the sessions start from.
+  describe('starting a routine', () => {
+    const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
+    // Leg day alone, so Push day is outside the plan.
+    const legPlan: ActivePlanResponse = {
+      plan: {
+        id: '5c1d0a2e-0000-4000-8000-000000000001',
+        name: 'Legs only',
+        description: null,
+        isActive: true,
+        isArchived: false,
+        entries: [{ id: '5c1d0a2e-0000-4000-8000-0000000000b1', routineId: legDay.id }],
+      },
+      rotation: {
+        planId: '5c1d0a2e-0000-4000-8000-000000000001',
+        nextEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1',
+        choices: [{ routineId: legDay.id, planEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1' }],
+        lastSession: null,
+      },
+    };
+    const preloadOf = (routines: RoutineResponse[]): SessionPreloadResponse => ({
+      routines,
+      exercises: [squat, benchPress, plank],
+      activePlan: legPlan,
+      history: [],
+    });
+
+    // IndexedDB answers on real timers: waits for the request in short steps.
+    async function nextRequest(method: string, url: string | RegExp) {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const [found] = httpTesting.match(
+          (request) =>
+            request.method === method && (typeof url === 'string' ? request.url === url : url.test(request.url)),
+        );
+        if (found) {
+          return found;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`No ${method} ${String(url)}.`);
+    }
+
+    async function logIn() {
+      const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
+      httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
+      await loggingIn;
+    }
+
+    async function answerSettings() {
+      (await nextRequest('GET', '/api/settings')).flush({
+        displayName: null,
+        theme: null,
+        restTimerSound: true,
+        language: 'en',
+      });
+    }
+
+    function start(page: Awaited<ReturnType<typeof render>>, name: string) {
+      const row = [...page.element.querySelectorAll('li')].find((item) => item.textContent?.includes(name))!;
+      row.querySelector<HTMLButtonElement>('rad-button button')!.click();
+    }
+
+    async function answerNoSessionInProgress() {
+      (await nextRequest('GET', '/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
+    }
+
+    it('starts any routine, for the entry the rotation gives it', async () => {
+      await logIn();
+      const page = await render([legDay, pushDay], async () => {
+        await answerSettings();
+        (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([legDay, pushDay]));
+      });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      start(page, 'Leg day');
+      await answerNoSessionInProgress();
+      const save = await nextRequest('PUT', /^\/api\/sessions\//);
+      expect(save.request.body).toMatchObject({
+        routineId: legDay.id,
+        planEntryId: legPlan.rotation.nextEntryId,
+      });
+      // No answer from the API: the session starts on this device.
+      save.error(new ProgressEvent('error'));
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
+    });
+
+    it('waits for the preload that holds an edit just saved', async () => {
+      await logIn();
+      const page = await render([legDay, pushDay], async () => {
+        await answerSettings();
+        (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([legDay, pushDay]));
+      });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      await page.openRow('Push day');
+      await page.clickLabelled('Remove Plank from the routine');
+      await page.clickButton('Save');
+      const edited = { ...pushDay, entries: [pushDay.entries[0]] };
+      httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${pushDay.id}` }).flush(edited);
+      await vi.waitFor(() => expect(page.editorElement()).toBeNull());
+      start(page, 'Push day');
+      await answerNoSessionInProgress();
+      const refresh = await nextRequest('GET', '/api/sessions/preload');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      httpTesting.expectNone((request) => request.method === 'PUT');
+
+      refresh.flush(preloadOf([legDay, edited]));
+      const save = await nextRequest('PUT', /^\/api\/sessions\//);
+      const body = save.request.body as SessionRequest;
+      expect(body.exercises.map((exercise) => exercise.exerciseId)).toEqual([benchPress.id]);
+      // Outside the plan.
+      expect(body.planEntryId).toBeNull();
+      save.error(new ProgressEvent('error'));
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
+    });
+
+    it('can’t start an empty routine, nor an archived one', async () => {
+      const { element, fixture, documentLoader } = await render([{ ...legDay, entries: [] }]);
+      const startButtons = () => documentLoader.getAllHarnesses(RadButtonHarness.with({ text: 'Start' }));
+      expect(await (await startButtons())[0].isDisabled()).toBe(true);
+
+      [...element.querySelectorAll('rad-form-input-radio')]
+        .find((radio) => radio.textContent?.includes('Archived'))!
+        .querySelector('input')!
+        .click();
+      fixture.detectChanges();
+      expectList('/api/routines', true).flush([{ ...pushDay, isArchived: true }]);
+      await fixture.whenStable();
+
+      expect(element.textContent).toContain('Push day');
+      expect(await startButtons()).toEqual([]);
+    });
+
+    it('without a connection, lists the routines this device kept, to start but not to edit', async () => {
+      await logIn();
+      await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay, legDay]) });
+      const fixture = TestBed.createComponent(Routines);
+      fixture.detectChanges();
+      await answerSettings();
+      const noConnection = () => new ProgressEvent('error');
+      expectList('/api/routines', false).error(noConnection());
+      expectList('/api/exercises', false).error(noConnection());
+      expectList('/api/exercises', true).error(noConnection());
+      (await nextRequest('GET', '/api/sessions/preload')).error(noConnection());
+      const element = fixture.nativeElement as HTMLElement;
+      await vi.waitFor(() => expect(element.textContent).toContain('you can start a routine, but not edit it'));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      const rows = [...element.querySelectorAll<HTMLButtonElement>('li > button')];
+      expect(rows.map((row) => row.querySelector('span')?.textContent)).toEqual(['Leg day', 'Push day']);
+      expect(rows.every((row) => row.disabled)).toBe(true);
+
+      element.querySelector<HTMLButtonElement>('li rad-button button')!.click();
+      // The session in progress, then (once there is none on the device) the new one's save: neither gets through. The
+      // preload is asked for again, as this page load has none from the API yet.
+      (await nextRequest('GET', '/api/sessions/preload')).error(noConnection());
+      (await nextRequest('GET', '/api/sessions/in-progress')).error(noConnection());
+      (await nextRequest('PUT', /^\/api\/sessions\//)).error(noConnection());
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
+
+      // Back online, the page loads the lists again by itself.
+      window.dispatchEvent(new Event('online'));
+      (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([pushDay, legDay]));
+      expectList('/api/routines', false).flush([legDay]);
+      expectList('/api/exercises', false).flush([squat]);
+      expectList('/api/exercises', true).flush([]);
+      await fixture.whenStable();
+      expect(element.textContent).not.toContain('you can start a routine');
+      expect(element.querySelector<HTMLButtonElement>('li > button')!.disabled).toBe(false);
+      httpTesting.match((request) => request.method === 'PUT');
+    });
   });
 });
