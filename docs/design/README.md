@@ -27,7 +27,7 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Edit forms in a dialog.** The mockups put a record's form beside its list (exercises, routines); the app opens
   every edit form in a dialog over the list.
 - **Settings in one column.** The mockup puts the settings cards in two columns; the app stacks them in one, at every
-  screen size and no wider than the Home page's column: profile, email, password, preferences, Strava, export, delete
+  screen size and no wider than the Home page's column: preferences, profile, email, password, Strava, export, delete
   account.
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.

@@ -149,7 +149,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   lacks becomes an issue in `rrzadca/radinf-ui`.
 - Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
   (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
-  settings the API answers with. The sidebar's name and the settings page read it. It also changes the email
+  settings the API answers with. The sidebar's name and the settings page read it. The page (`settings.ts`) loads the
+  settings and lists the cards, each a component of its own: `PreferencesCard` (language, rest-timer sound) and
+  `ProfileCard` (display name) save through `update()`. The service also changes the email
   (`changeEmail`, `resendEmailChange`, `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and
   the password (`changePassword`). `EmailCard` and `PasswordCard` (under Settings' profile card) are their forms; an
   error only the API can find (a wrong password, an address it refuses) is returned from the submission's action with
@@ -164,7 +166,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   account to go to) and shows the login page, where a toast says the account is gone. A wrong password shows on the
   field (`isFieldRejected`), a 429 as too many attempts.
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
-  whenever someone is logged in; `StravaCard` (under the preferences card, hidden when the server has no Strava)
+  whenever someone is logged in; `StravaCard` (under the password card, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
   disconnects. It shows the last upload's status (with a "View on Strava" link once uploaded), reloads the status
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
