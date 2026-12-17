@@ -22,7 +22,14 @@
     "or": "lub",
     "demo": "Wypróbuj demo",
     "demoDescription": "Przykładowe konto z kilkoma tygodniami treningów, usuwane po 24 godzinach.",
-    "tooManyDemos": "Za dużo kont demo z Twojej sieci. Odczekaj kilka minut i spróbuj ponownie."
+    "tooManyDemos": "Za dużo kont demo z Twojej sieci. Odczekaj kilka minut i spróbuj ponownie.",
+    "demoLanguage": {
+      "title": "Wypróbuj demo",
+      "description": "Wybierz język demo: w nim będą ćwiczenia, rutyny i plan, i w nim pokaże się aplikacja.",
+      "language": "Język demo",
+      "cancel": "Anuluj",
+      "start": "Uruchom demo"
+    }
   },
   "register": {
     "title": "Załóż konto",

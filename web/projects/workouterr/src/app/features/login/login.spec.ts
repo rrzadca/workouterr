@@ -1,15 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
+import { RadFormInputRadioHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
+import polish from '../../../../public/i18n/pl.json';
+import { LanguageService } from '../../core/i18n/language';
 import { appIcons } from '../../shared/icons';
 import { Login } from './login';
 
@@ -20,11 +24,13 @@ describe('Login', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    // The language on screen starts as English, not this device's copy of an earlier test's choice.
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: english },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: english, pl: polish },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en' },
           preloadLangs: true,
         }),
       ],
@@ -50,6 +56,8 @@ describe('Login', () => {
     // Harnesses find radinf-ui's components the way a user would (by label or text), and wait for the page to settle
     // after every action.
     const loader = TestbedHarnessEnvironment.loader(fixture);
+    // Dialogs render outside the component.
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
     const emailField = await loader.getHarness(RadFormFieldHarness.with({ label: 'Email' }));
     const passwordField = await loader.getHarness(RadFormFieldHarness.with({ label: 'Password' }));
     const email = await emailField.getHarness(RadFormInputTextHarness);
@@ -66,7 +74,18 @@ describe('Login', () => {
 
     const submit = () => submitButton.click();
 
-    return { element, emailField, passwordField, email, password, submitButton, demoButton, submit, settle };
+    return {
+      element,
+      documentLoader,
+      emailField,
+      passwordField,
+      email,
+      password,
+      submitButton,
+      demoButton,
+      submit,
+      settle,
+    };
   }
 
   it('shows each field with its icon and no errors at first', async () => {
@@ -178,25 +197,73 @@ describe('Login', () => {
   });
 
   describe('the demo button', () => {
-    it("creates a demo in the language on screen and this device's time zone, and goes home", async () => {
-      const { demoButton } = await render();
+    // Each language is named in itself, so the options' labels never change with the page's language.
+    async function languageOption(documentLoader: HarnessLoader, label: 'English' | 'Polski') {
+      return documentLoader.getHarness(RadFormInputRadioHarness.with({ label }));
+    }
+
+    async function startButton(documentLoader: HarnessLoader) {
+      return documentLoader.getHarness(RadButtonHarness.with({ text: 'Start the demo' }));
+    }
+
+    it('asks for the language first, with the one on screen chosen, and creates nothing yet', async () => {
+      const { documentLoader, demoButton } = await render();
 
       await demoButton.click();
+
+      expect(await (await languageOption(documentLoader, 'English')).isChecked()).toBe(true);
+      expect(await (await languageOption(documentLoader, 'Polski')).isChecked()).toBe(false);
+      httpTesting.expectNone('/api/auth/demo');
+    });
+
+    it("creates a demo in the chosen language and this device's time zone, shows that language and goes home", async () => {
+      const { documentLoader, demoButton } = await render();
+
+      await demoButton.click();
+      await (await languageOption(documentLoader, 'Polski')).check();
+      await (await startButton(documentLoader)).click();
       expect(await demoButton.isLoading()).toBe(true);
       const request = httpTesting.expectOne({ method: 'POST', url: '/api/auth/demo' });
       expect(request.request.body).toEqual({
-        language: 'en',
+        language: 'pl',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'demo-1@demo.invalid', isDemo: true });
 
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+      expect(TestBed.inject(LanguageService).language()).toBe('pl');
+      expect(document.documentElement.lang).toBe('pl');
+    });
+
+    it('creates the demo in the language on screen when it is left as it is', async () => {
+      const { documentLoader, demoButton } = await render();
+
+      await demoButton.click();
+      await (await startButton(documentLoader)).click();
+      const request = httpTesting.expectOne({ method: 'POST', url: '/api/auth/demo' });
+      expect(request.request.body).toEqual(expect.objectContaining({ language: 'en' }));
+      request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'demo-1@demo.invalid', isDemo: true });
+
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    });
+
+    it('creates nothing and stays when the dialog is cancelled', async () => {
+      const { documentLoader, demoButton, settle } = await render();
+
+      await demoButton.click();
+      await (await documentLoader.getHarness(RadButtonHarness.with({ text: 'Cancel' }))).click();
+      await settle();
+
+      httpTesting.expectNone('/api/auth/demo');
+      expect(await demoButton.isLoading()).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/login');
     });
 
     // The failure shows under the button, and the page stays.
     async function demoAnswering(answer: (request: ReturnType<HttpTestingController['expectOne']>) => void) {
-      const { element, demoButton, settle } = await render();
+      const { element, documentLoader, demoButton, settle } = await render();
       await demoButton.click();
+      await (await startButton(documentLoader)).click();
       answer(httpTesting.expectOne('/api/auth/demo'));
       await settle();
       expect(TestBed.inject(Router).url).toBe('/login');

@@ -22,7 +22,14 @@
     "or": "or",
     "demo": "Try the demo",
     "demoDescription": "A sample account with a few weeks of workouts, deleted after 24 hours.",
-    "tooManyDemos": "Too many demos from your network. Wait a few minutes and try again."
+    "tooManyDemos": "Too many demos from your network. Wait a few minutes and try again.",
+    "demoLanguage": {
+      "title": "Try the demo",
+      "description": "Pick the demo's language: its exercises, routines and plan are written in it, and the app shows it.",
+      "language": "Demo language",
+      "cancel": "Cancel",
+      "start": "Start the demo"
+    }
   },
   "register": {
     "title": "Create your account",

@@ -1,0 +1,25 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('login.demoLanguage.title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('login.demoLanguage.description') }}</p>
+  <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40), as in Settings. Each language is named in itself. -->
+  <rad-form-input-radio-group
+    class="mt-4"
+    size="lg"
+    orientation="horizontal"
+    [ariaLabel]="t('login.demoLanguage.language')"
+    [value]="language()"
+    (valueChange)="choose($event)"
+  >
+    @for (option of languageOptions; track option) {
+      <rad-form-input-radio [value]="option" [attr.lang]="option">
+        {{ t('settings.languages.' + option) }}
+      </rad-form-input-radio>
+    }
+  </rad-form-input-radio-group>
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="cancel()">{{ t('login.demoLanguage.cancel') }}</rad-button>
+    <rad-button variant="primary" size="lg" icon="play" (click)="start()">
+      {{ t('login.demoLanguage.start') }}
+    </rad-button>
+  </rad-dialog-footer>
+</ng-container>

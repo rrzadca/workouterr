@@ -5,12 +5,14 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LoginBody, type LoginRequest } from '@workouterr/api-client';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../core/auth/auth';
 import { LanguageService } from '../../core/i18n/language';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
+import { askDemoLanguage } from './demo-language-dialog';
 
 @Component({
   imports: [
@@ -29,6 +31,7 @@ import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 })
 export class Login {
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(RadDialog);
   private readonly languages = inject(LanguageService);
   private readonly router = inject(Router);
 
@@ -59,13 +62,18 @@ export class Login {
     return undefined;
   }
 
-  // A new demo account in the language on screen, its history on this device's clock, and the visitor logged in to it.
+  // Asks for the demo's language (the one on screen chosen at first), then creates a demo account in it, its history on
+  // this device's clock, logs the visitor in to it and shows the app in that language. Cancelling creates nothing.
   protected async startDemo() {
+    const language = await askDemoLanguage(this.dialog, this.languages.language());
+    if (!language) {
+      return;
+    }
     this.demoErrorKey.set(null);
     this.creatingDemo.set(true);
     try {
       await this.auth.createDemo({
-        language: this.languages.language(),
+        language,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
     } catch (error) {
@@ -75,6 +83,9 @@ export class Login {
     } finally {
       this.creatingDemo.set(false);
     }
+    // The account's settings would switch it too once they arrive; switching first keeps the start page from showing
+    // in the previous language. A text that can't load leaves that to them.
+    await this.languages.use(language).catch(() => undefined);
     await this.router.navigateByUrl('/');
   }
 }
