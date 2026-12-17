@@ -6,23 +6,19 @@ import { AuthService } from '../../core/auth/auth';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { AccountSettingsService } from './account-settings';
 import { DeleteAccountCard } from './delete-account-card';
-import { EmailCard } from './email-card';
 import { ExportCard } from './export-card';
 import { PasswordCard } from './password-card';
 import { PreferencesCard } from './preferences-card';
-import { ProfileCard } from './profile-card';
 import { StravaCard } from './strava-card';
 
-// The account's settings, a card each. A demo account has no email or password to change and expires by itself, so it
-// gets no email, password or delete card (the API refuses their requests too).
+// The account's settings, in cards. A demo account has no email or password to change and expires by itself, so it gets
+// no password or delete card, and no email in the preferences (the API refuses their requests too).
 @Component({
   imports: [
     DeleteAccountCard,
-    EmailCard,
     ExportCard,
     PasswordCard,
     PreferencesCard,
-    ProfileCard,
     RadButton,
     RadSpinner,
     SidebarToggle,

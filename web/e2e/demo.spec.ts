@@ -17,9 +17,10 @@ test('the demo button logs a visitor in to a demo with a plan and recent history
   await expect(page.getByRole('article', { name: 'Back squat' }).getByText('Target: 3 × 6 @ 65 kg')).toBeVisible();
 
   await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible();
-  for (const hidden of ['Email', 'Password', 'Delete account']) {
+  await expect(page.getByTestId('current-email')).toHaveCount(0);
+  for (const hidden of ['Password', 'Delete account']) {
     await expect(page.getByRole('heading', { name: hidden, exact: true })).toHaveCount(0);
   }
 });

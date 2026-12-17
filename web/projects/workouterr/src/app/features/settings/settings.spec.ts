@@ -66,22 +66,23 @@ describe('Settings', () => {
   it('shows every card to a registered user, the preferences first', async () => {
     const { element } = await render();
 
-    expect(cardTitles(element)).toEqual([
-      'Preferences',
-      'Profile',
-      'Email',
-      'Password',
-      english.settings.export.title,
-      'Delete account',
-    ]);
+    expect(cardTitles(element)).toEqual(['Preferences', 'Password', english.settings.export.title, 'Delete account']);
   });
 
-  it('hides the email, password and delete cards from a demo user', async () => {
+  it('shows the email among the preferences', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('app-preferences-card [data-testid="current-email"]')?.textContent).toContain(
+      'me@example.com',
+    );
+  });
+
+  it('hides the email and the password and delete cards from a demo user', async () => {
     const { element } = await render({ email: 'demo-1@demo.invalid', isDemo: true });
 
     const titles = cardTitles(element);
-    expect(titles).toContain('Profile');
-    expect(titles).not.toContain('Email');
+    expect(titles).toContain('Preferences');
+    expect(element.querySelector('[data-testid="current-email"]')).toBeNull();
     expect(titles).not.toContain('Password');
     expect(titles).not.toContain('Delete account');
   });

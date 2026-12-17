@@ -507,7 +507,6 @@
     "loading": "Loading your settings…",
     "loadFailed": "Couldn't load your settings.",
     "tryAgain": "Try again",
-    "profile": "Profile",
     "displayName": "Display name",
     "displayNameHint": "Shown instead of your email. Leave it empty to show the email.",
     "displayNameTooLong": "Use at most {{max}} characters.",
@@ -526,6 +525,8 @@
     "serverError": "Something went wrong on our side. Try again in a moment.",
     "strava": {
       "title": "Strava",
+      "connectDescription": "Connect Strava",
+      "disconnectDescription": "Disconnect Strava",
       "description": "Upload finished sessions to Strava as Weight Training activities, with their sets.",
       "connect": "Connect Strava",
       "connecting": "Connecting Strava…",

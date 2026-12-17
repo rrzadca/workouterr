@@ -11,7 +11,6 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
@@ -22,26 +21,15 @@ import { AccountSettingsService } from './account-settings';
 
 const emptyChange: ChangeEmailRequest = { newEmail: '', password: '' };
 
-// Settings' email card: the current address, the form that asks to change it (new address and the password), and the
+// The preferences card's email: the current address, the form that asks to change it (new address and the password), and the
 // pending change, which waits for the link sent to the new address and can be sent again or cancelled. Confirming the
-// link logs out every device, so this card never shows the change done.
+// link logs out every device, so this never shows the change done.
 @Component({
-  imports: [
-    FormField,
-    FormRoot,
-    RadBadge,
-    RadButton,
-    RadCard,
-    RadCardHeader,
-    RadFormField,
-    RadFormInputText,
-    RadIcon,
-    TranslocoDirective,
-  ],
-  selector: 'app-email-card',
-  templateUrl: './email-card.html',
+  imports: [FormField, FormRoot, RadBadge, RadButton, RadFormField, RadFormInputText, RadIcon, TranslocoDirective],
+  selector: 'app-email-preference',
+  templateUrl: './email-preference.html',
 })
-export class EmailCard {
+export class EmailPreference {
   private readonly auth = inject(AuthService);
   private readonly accountSettings = inject(AccountSettingsService);
 

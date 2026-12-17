@@ -70,9 +70,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
   so every narrow-only class carries `landscape:`); every page is lazy-loaded (`loadComponent`).
-- Demo accounts: `CurrentUserResponse.isDemo` (optional) marks one; Settings hides the email, password and delete
-  cards for it (the API refuses those requests with 403 too). Its address is a placeholder never shown: the template
-  gives it a display name, which the sidebar shows instead.
+- Demo accounts: `CurrentUserResponse.isDemo` (optional) marks one; Settings hides the email and the password and
+  delete cards for it (the API refuses those requests with 403 too). Its address is a placeholder never shown: the
+  template gives it a display name, which the sidebar shows instead.
 - Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
   (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
   email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
@@ -150,13 +150,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
   (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
   settings the API answers with. The sidebar's name and the settings page read it. The page (`settings.ts`) loads the
-  settings and lists the cards, each a component of its own: `PreferencesCard` (language, rest-timer sound) and
-  `ProfileCard` (display name) save through `update()`. The service also changes the email
-  (`changeEmail`, `resendEmailChange`, `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and
-  the password (`changePassword`). `EmailCard` and `PasswordCard` (under Settings' profile card) are their forms; an
-  error only the API can find (a wrong password, an address it refuses) is returned from the submission's action with
-  the field's `fieldTree`, so it shows on that field (`isFieldRejected` in `core/api/request-error.ts` reads the 400's
-  field names).
+  settings and lists the cards, each a component of its own: `PreferencesCard` (display name, language, rest-timer
+  sound) saves through `update()`. The service also changes the email (`changeEmail`, `resendEmailChange`,
+  `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and the password (`changePassword`).
+  `EmailPreference` (a row of the preferences card, not a card of its own) and `PasswordCard` (under that card) are
+  their forms; an error only the API can find (a wrong password, an address it refuses) is returned from the
+  submission's action with the field's `fieldTree`, so it shows on that field (`isFieldRejected` in
+  `core/api/request-error.ts` reads the 400's field names).
 - Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (in Settings, under Strava)
   downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.

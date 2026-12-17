@@ -507,7 +507,6 @@
     "loading": "Wczytuję ustawienia…",
     "loadFailed": "Nie udało się wczytać ustawień.",
     "tryAgain": "Spróbuj ponownie",
-    "profile": "Profil",
     "displayName": "Wyświetlana nazwa",
     "displayNameHint": "Pokazywana zamiast e-maila. Zostaw puste, żeby pokazywać e-mail.",
     "displayNameTooLong": "Użyj najwyżej {{max}} znaków.",
@@ -526,6 +525,8 @@
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "strava": {
       "title": "Strava",
+      "connectDescription": "Połącz ze Stravą",
+      "disconnectDescription": "Rozłącz Stravę",
       "description": "Wysyłaj zakończone treningi do Stravy jako aktywności Weight Training, z ich seriami.",
       "connect": "Połącz ze Stravą",
       "connecting": "Łączę ze Stravą…",

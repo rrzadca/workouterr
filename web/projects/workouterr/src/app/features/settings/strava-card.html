@@ -1,7 +1,12 @@
 @if (status.hasValue() && status.value().available) {
-  <rad-card *transloco="let t; prefix: 'settings.strava'" class="shadow-card">
+  <rad-card *transloco="let t; prefix: 'settings.strava'" class="shadow-card" [expandable]="true" [expanded]="false">
     <rad-card-header>
-      <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('title') }}</h2>
+      <div class="flex flex-col gap-1">
+        <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('title') }}</h2>
+        <p class="text-label text-text-muted" data-testid="strava-card-description">
+          {{ t(status.value().connection ? 'disconnectDescription' : 'connectDescription') }}
+        </p>
+      </div>
     </rad-card-header>
     <div class="flex flex-col gap-3">
       @if (status.value().connection; as connection) {
