@@ -8,8 +8,8 @@ import type {
 } from '@workouterr/api-client';
 import { formatDecimal } from '../../core/utils/format';
 import { pluralKey } from '../../core/utils/plural';
-import { formatSet, formatTarget } from '../session/session-format';
-import { targetOf, type SetValues } from '../session/session-changes';
+import { formatSet, formatTarget } from '../session/services/session-format';
+import { targetOf, type SetValues } from '../session/services/session-changes';
 
 // How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx). Every date is the session's own:
 // on the clock of the time zone it was done in, wherever the device is now.

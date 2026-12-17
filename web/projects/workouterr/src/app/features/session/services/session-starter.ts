@@ -3,8 +3,8 @@ import { Router } from '@angular/router';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import type { SessionResponse } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
-import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
-import { Connectivity } from '../../core/offline/connectivity';
+import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
+import { Connectivity } from '../../../core/offline/connectivity';
 import { LiveSession } from './live-session';
 import { loggedSetCount, setCount } from './session-changes';
 import {
@@ -12,7 +12,7 @@ import {
   sessionInProgressDescriptionId,
   type SessionInProgressChoice,
   type SessionInProgressDialogData,
-} from './session-in-progress-dialog/session-in-progress-dialog';
+} from '../session-in-progress-dialog/session-in-progress-dialog';
 import { SessionPreload } from './session-preload';
 
 // Starts a session of a routine, for the pages that offer it: the start page (the plan's suggestion) and the routines

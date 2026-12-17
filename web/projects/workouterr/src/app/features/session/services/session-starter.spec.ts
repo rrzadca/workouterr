@@ -5,10 +5,10 @@ import { Router } from '@angular/router';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import type { SessionPreloadResponse, SessionResponse, SessionStartResponse } from '@workouterr/api-client';
 import { of } from 'rxjs';
-import { Connectivity } from '../../core/offline/connectivity';
+import { Connectivity } from '../../../core/offline/connectivity';
 import { LiveSession } from './live-session';
 import { startSession } from './session-changes';
-import type { SessionInProgressChoice } from './session-in-progress-dialog/session-in-progress-dialog';
+import type { SessionInProgressChoice } from '../session-in-progress-dialog/session-in-progress-dialog';
 import { SessionPreload } from './session-preload';
 import { SessionStarter } from './session-starter';
 

@@ -8,10 +8,10 @@ import type {
   SessionStartEntryResponse,
   SessionStartResponse,
 } from '@workouterr/api-client';
-import { isStatus, isUnreachable } from '../../core/api/request-error';
-import { AuthService, userSwitchDetector } from '../../core/auth/auth';
-import { Connectivity } from '../../core/offline/connectivity';
-import { OfflineStore } from '../../core/offline/offline-store';
+import { isStatus, isUnreachable } from '../../../core/api/request-error';
+import { AuthService, userSwitchDetector } from '../../../core/auth/auth';
+import { Connectivity } from '../../../core/offline/connectivity';
+import { OfflineStore } from '../../../core/offline/offline-store';
 import { RestTimer } from './rest-timer';
 import { ScreenWakeLock } from './screen-wake-lock';
 import { SessionApi, sessionConflict } from './session-api';
@@ -26,7 +26,7 @@ import {
   swapExercise,
   toSessionRequest,
 } from './session-changes';
-import type { SessionConflictChoice, SessionConflictKind } from './session-conflict-dialog/session-conflict-dialog';
+import type { SessionConflictChoice, SessionConflictKind } from '../session-conflict-dialog/session-conflict-dialog';
 import { SessionConflictPrompt } from './session-conflict-prompt';
 import { SessionPreload } from './session-preload';
 

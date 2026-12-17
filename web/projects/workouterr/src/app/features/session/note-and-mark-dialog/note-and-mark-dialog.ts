@@ -6,8 +6,8 @@ import { RadFormField } from '@rrzadca/radinf-ui/form-field';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadFormInputTextarea } from '@rrzadca/radinf-ui/form-inputs/form-input-textarea';
 import { sessionExerciseRequestNoteMax, type ProgressionMark } from '@workouterr/api-client';
-import { LiveSession } from '../live-session';
-import { changeNote } from '../session-changes';
+import { LiveSession } from '../services/live-session';
+import { changeNote } from '../services/session-changes';
 
 export interface NoteAndMarkDialogData {
   // The session exercise the note and mark belong to.

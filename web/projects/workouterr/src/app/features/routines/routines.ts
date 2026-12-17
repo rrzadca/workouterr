@@ -15,8 +15,8 @@ import { isUnreachable } from '../../core/api/request-error';
 import { LanguageService } from '../../core/i18n/language';
 import { Connectivity } from '../../core/offline/connectivity';
 import { pluralKey } from '../../core/utils/plural';
-import { SessionPreload } from '../session/session-preload';
-import { SessionStarter } from '../session/session-starter';
+import { SessionPreload } from '../session/services/session-preload';
+import { SessionStarter } from '../session/services/session-starter';
 import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog/routine-editor-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 

@@ -18,7 +18,7 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { ActivePlanService } from '../plans/active-plan';
-import { SessionPreload } from '../session/session-preload';
+import { SessionPreload } from '../session/services/session-preload';
 import {
   DeleteSessionDialog,
   deleteSessionDescriptionId,

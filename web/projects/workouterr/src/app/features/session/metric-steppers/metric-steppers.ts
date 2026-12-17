@@ -17,7 +17,7 @@ import {
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../../core/utils/format';
 import { Stepper } from '../../routines/stepper/stepper';
-import type { SetValues } from '../session-changes';
+import type { SetValues } from '../services/session-changes';
 
 // orval writes no constant for a minimum of 1, so the target's are read from its zod schema (unwrapping `.nullish()`),
 // as the routine editor reads its sets minimum. Without one there, a target goes as low as a set.

@@ -21,8 +21,8 @@ import { FakeSwUpdate, provideFakeSwUpdate } from '../../core/app-update/fake-sw
 import { AuthService } from '../../core/auth/auth';
 import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../core/icons';
-import { startSession } from '../session/session-changes';
-import { SessionPreload } from '../session/session-preload';
+import { startSession } from '../session/services/session-changes';
+import { SessionPreload } from '../session/services/session-preload';
 import { Home } from './home';
 
 const pushDay: RoutineResponse = {

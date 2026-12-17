@@ -20,7 +20,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
   `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and three folders, by what the
-  code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
+  code is for, never by its kind (no `components/`; `services/` only inside a large feature, below). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
   `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
@@ -28,7 +28,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
   A new page gets its own folder under `features/`. The feature's page stays at the top of
-  it, with the services, API calls and helpers its components share. Every other component (card, dialog, editor) gets
+  it, with the services, API calls and helpers its components share; a feature with many of those keeps them, with
+  their specs, in its `services/` subfolder (`session/services/`, plain helpers like `session-changes.ts` included).
+  Every other component (card, dialog, editor) gets
   its own subfolder named after it, holding its `.ts`, `.html` and spec
   (`settings/export-card/export-card.ts`). A feature with several pages gives each its own subfolder (`password-reset`).
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
@@ -204,7 +206,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   schema) are app components. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax. Each active routine's row has a Start button: any routine
   starts here, the start page offering only the plan's suggestion. Both pages start through `SessionStarter`
-  (`features/session/`, provided by each page), which first waits for the preload on its way
+  (`features/session/services/`, provided by each page), which first waits for the preload on its way
   (`SessionPreload.settled()`): the page refreshes it after every edit, so a session never starts from the routine as
   it was before. When the lists can't be reached, the page shows the preload's routines, to start but not to edit, and
   loads the lists again once `Connectivity` is back online.
@@ -219,7 +221,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- Live session (`src/app/features/session/`): `LiveSession` (root service) holds the session in progress as the API
+- Live session (`src/app/features/session/`, its services and helpers in `services/`): `LiveSession` (root service) holds the session in progress as the API
   answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
   and the session page (`/session`). Every change goes through `change()`, with a pure function from
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
@@ -289,7 +291,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- Offline (`core/offline/`, `features/session/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
+- Offline (`core/offline/`, `features/session/services/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
   through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
   version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
   older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection

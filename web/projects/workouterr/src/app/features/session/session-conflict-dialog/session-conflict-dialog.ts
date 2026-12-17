@@ -5,7 +5,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
 import type { SessionResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
-import { lastLoggedAt, loggedSetCount, setCount } from '../session-changes';
+import { lastLoggedAt, loggedSetCount, setCount } from '../services/session-changes';
 
 // Why this device's copy of a session can't be saved as it is (project scope, Non-functional requirements →
 // Conflicts). `changedElsewhere`: another device saved the session since (a 409 `STALE_VERSION`, `other` its stored

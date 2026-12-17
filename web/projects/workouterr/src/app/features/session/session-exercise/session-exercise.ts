@@ -13,8 +13,8 @@ import {
 } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDaysAgo } from '../../../core/utils/format';
-import { LiveSession } from '../live-session';
-import { RestTimer } from '../rest-timer';
+import { LiveSession } from '../services/live-session';
+import { RestTimer } from '../services/rest-timer';
 import {
   addSet,
   canAddSet,
@@ -39,8 +39,8 @@ import {
   unlogSet,
   type SetValues,
   type TargetSource,
-} from '../session-changes';
-import { formatLoggedSets, formatSet, formatTarget, valueFormatOf } from '../session-format';
+} from '../services/session-changes';
+import { formatLoggedSets, formatSet, formatTarget, valueFormatOf } from '../services/session-format';
 import { SetLine } from '../set-line/set-line';
 
 // One exercise of the live session (docs/design/screens/SessionExercise.jsx): its name and target, the numbers from

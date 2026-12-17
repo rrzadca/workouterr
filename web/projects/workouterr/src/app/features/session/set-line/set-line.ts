@@ -4,7 +4,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import type { ExerciseSetResponse, TrackedMetrics } from '@workouterr/api-client';
 import { MetricSteppers } from '../metric-steppers/metric-steppers';
-import { hasValues, type SetValues } from '../session-changes';
+import { hasValues, type SetValues } from '../services/session-changes';
 
 // One set of an exercise (docs/design/screens/kit.jsx: SetLine). Not logged yet, it shows its values with steppers
 // and a log button: a prefilled set is logged with one tap. Logged, it shows what was done, with an undo button that

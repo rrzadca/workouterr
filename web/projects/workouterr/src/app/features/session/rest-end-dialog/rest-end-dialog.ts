@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import { RestTimer } from '../rest-timer';
+import { RestTimer } from '../services/rest-timer';
 
 export interface RestEndDialogData {
   // The set to do next (`Set 2 · Bench press · 40 kg × 10`), or null once every set is logged.

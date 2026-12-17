@@ -9,7 +9,7 @@ import type { SessionResponse } from '@workouterr/api-client';
 import english from '../../../../../public/i18n/en.json';
 import { appIcons } from '../../../core/icons';
 import type { SessionConflictChoice, SessionConflictDialogData } from './session-conflict-dialog';
-import { SessionConflictPrompt } from '../session-conflict-prompt';
+import { SessionConflictPrompt } from '../services/session-conflict-prompt';
 
 @Component({ template: '' })
 class EmptyPage {}

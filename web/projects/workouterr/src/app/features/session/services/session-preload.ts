@@ -7,10 +7,10 @@ import {
   type SessionResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
-import { isUnreachable } from '../../core/api/request-error';
-import { AuthService, userSwitchDetector } from '../../core/auth/auth';
-import { Connectivity } from '../../core/offline/connectivity';
-import { OfflineStore, type StoredFinishedSession } from '../../core/offline/offline-store';
+import { isUnreachable } from '../../../core/api/request-error';
+import { AuthService, userSwitchDetector } from '../../../core/auth/auth';
+import { Connectivity } from '../../../core/offline/connectivity';
+import { OfflineStore, type StoredFinishedSession } from '../../../core/offline/offline-store';
 import { preloadedPrefill, preloadedStart } from './preloaded-start';
 import { loggedSetCount } from './session-changes';
 

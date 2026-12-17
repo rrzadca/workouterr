@@ -29,20 +29,20 @@ import {
   type FinishSessionDialogResult,
 } from './finish-session-dialog/finish-session-dialog';
 import { Connectivity } from '../../core/offline/connectivity';
-import { LiveSession } from './live-session';
+import { LiveSession } from './services/live-session';
 import {
   NoteAndMarkDialog,
   noteAndMarkDescriptionId,
   type NoteAndMarkDialogData,
 } from './note-and-mark-dialog/note-and-mark-dialog';
 import { RestEndDialog, restEndDescriptionId, type RestEndDialogData } from './rest-end-dialog/rest-end-dialog';
-import { RestTimer } from './rest-timer';
+import { RestTimer } from './services/rest-timer';
 import { RestTimerCard } from './rest-timer-card/rest-timer-card';
-import { ScreenWakeLock } from './screen-wake-lock';
-import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
+import { ScreenWakeLock } from './services/screen-wake-lock';
+import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './services/session-changes';
 import { SessionExercise } from './session-exercise/session-exercise';
-import { SessionPreload } from './session-preload';
-import { formatClock, formatSet, valueFormatOf } from './session-format';
+import { SessionPreload } from './services/session-preload';
+import { formatClock, formatSet, valueFormatOf } from './services/session-format';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a

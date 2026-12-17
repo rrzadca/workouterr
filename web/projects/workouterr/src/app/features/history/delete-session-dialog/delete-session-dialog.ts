@@ -4,7 +4,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
 import type { SessionResponse } from '@workouterr/api-client';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
-import { SessionApi, sessionConflict } from '../../session/session-api';
+import { SessionApi, sessionConflict } from '../../session/services/session-api';
 
 export interface DeleteSessionDialogData {
   readonly session: SessionResponse;
