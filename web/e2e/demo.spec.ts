@@ -7,6 +7,8 @@ test('the demo button logs a visitor in to a demo with a plan and recent history
   await page.goto('/login');
 
   await page.getByRole('button', { name: 'Try the demo' }).click();
+  // The language dialog opens with the language on screen (the browser's: English) chosen.
+  await page.getByRole('dialog').getByRole('button', { name: 'Start the demo' }).click();
 
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
   const suggestion = page.getByRole('region', { name: 'Next in plan · Full body, three days a week' });
@@ -20,4 +22,18 @@ test('the demo button logs a visitor in to a demo with a plan and recent history
   for (const hidden of ['Email', 'Password', 'Delete account']) {
     await expect(page.getByRole('heading', { name: hidden, exact: true })).toHaveCount(0);
   }
+});
+
+// The language chosen in the demo's dialog is the demo's: the app's text, and the template's routines and plan.
+test('the demo is created in the language chosen in its dialog', async ({ page }) => {
+  await page.goto('/login');
+
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: 'Polski' }).check();
+  await dialog.getByRole('button', { name: 'Start the demo' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Start', exact: true })).toBeVisible();
+  const suggestion = page.getByRole('region', { name: 'Następny w planie · Całe ciało, trzy dni w tygodniu' });
+  await expect(suggestion.getByRole('heading', { name: 'Całe ciało A' })).toBeVisible();
 });

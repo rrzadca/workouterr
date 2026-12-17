@@ -52,7 +52,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   in for `location.reload`.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
   it answers) and logs in and out, registers (the API logs the new user in) and creates a demo account (`createDemo`:
-  the login page's "Try the demo" button sends the language on screen and the device's time zone; a 429 counts the
+  the login page's "Try the demo" button first asks for the language in `DemoLanguageDialog` (`features/login/`, the
+  language on screen chosen), sends it and the device's time zone, then switches the screen to it; a 429 counts the
   network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
   call not marked `handlesUnauthorized` ends the login and shows the login page, unless IndexedDB holds the user's

@@ -41,7 +41,8 @@ public static class DemoEndpoints
     }
 }
 
-/// <param name="Language">The browser's language: the demo's texts and the starter exercises are copied in it.</param>
+/// <param name="Language">The language the visitor chose in the login page's demo dialog: the demo's texts and the
+/// starter exercises are copied in it, and it is the account's language.</param>
 /// <param name="TimeZone">The browser's IANA time zone (e.g. "Europe/Warsaw"): the history's sessions are on its clock.
 /// </param>
 public record CreateDemoRequest(

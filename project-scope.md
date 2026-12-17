@@ -50,9 +50,11 @@ Public product, free to use. Anyone can register.
   - At public launch the invite check is turned off by configuration (the invite table stays, and an invite still
     works)
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without registering
-  - Each click creates a separate, temporary demo user and logs the visitor straight in; visitors never share data
+  - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
+    nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
+    The app then shows that language, the account's own like any account's
   - The new user gets a copy of a demo template (exercises, routines, a training plan and a few weeks of session
-    history) in the browser's language. History dates are generated relative to the creation day, so it looks
+    history) in the chosen language. History dates are generated relative to the creation day, so it looks
     recent and prefill and progression work from the first session
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
