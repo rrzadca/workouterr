@@ -1,0 +1,15 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('session.rest.over') }}</h2>
+  <div class="flex flex-col gap-3">
+    @if (data.nextSet(); as nextSet) {
+      <p class="text-title-2 font-semibold text-pretty text-text-strong" [id]="descriptionId">{{ nextSet }}</p>
+    }
+    <p class="flex items-center gap-1.5 text-label text-text-muted">
+      <rad-icon [name]="restTimer.soundOn() ? 'volume-2' : 'volume-x'" class="[--rad-icon-size:14px]" />
+      {{ t(restTimer.soundOn() ? 'session.rest.soundOn' : 'session.rest.soundOff') }}
+    </p>
+  </div>
+  <rad-dialog-footer>
+    <rad-button variant="highlight" size="xl" icon="play" (click)="close()">{{ t('session.rest.next') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

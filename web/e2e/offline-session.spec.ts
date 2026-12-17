@@ -17,8 +17,8 @@ test('a session finished offline syncs once the connection is back', async ({ pa
   await typeInto(card.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '40');
   await typeInto(card.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '8');
   await card.getByRole('button', { name: 'Log set 1' }).click();
-  const saveStatus = page.getByRole('status').filter({ hasText: /Sav/ });
-  await expect(saveStatus).toHaveText('Saved');
+  const saveStatus = page.getByRole('status').filter({ hasText: /sav/i });
+  await expect(saveStatus).toHaveText('All changes saved');
 
   // The connection drops: the rest of the session is kept on this device.
   await context.setOffline(true);
@@ -27,6 +27,8 @@ test('a session finished offline syncs once the connection is back', async ({ pa
   await card.getByRole('button', { name: 'Log set 2' }).click();
   await card.getByRole('button', { name: 'Log set 3' }).click();
   await page.getByRole('dialog', { name: 'Bench press: note and mark' }).getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog', { name: 'All sets done' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(saveStatus).toHaveText('Saved on this device');
 
   await page.getByRole('button', { name: 'Finish session' }).click();

@@ -7,7 +7,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { SettingsResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { Settings } from './settings';
 
 describe('Settings', () => {

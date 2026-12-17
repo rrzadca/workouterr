@@ -19,15 +19,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   hundredths), which the app's steppers use too. Instants are ISO 8601 strings (`Z` or an offset, like C#'s
   `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
   `findLast`).
-- The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and four folders, by what the
+- The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and three folders, by what the
   code is for, never by its kind (no `components/` or `services/`). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`. `layout/`: what frames every page (`shell`, `auth-layout`
+  `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
+  `utils/`). `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
-  `shared/`: plain helpers any folder may use (`icons.ts`, `utils/`). A new page gets its own folder under
-  `features/`.
+  A new page gets its own folder under `features/`. The feature's page stays at the top of
+  it, with the services, API calls and helpers its components share. Every other component (card, dialog, editor) gets
+  its own subfolder named after it, holding its `.ts`, `.html` and spec
+  (`settings/export-card/export-card.ts`). A feature with several pages gives each its own subfolder (`password-reset`).
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
   TypeScript types in `projects/api-client/src/index.ts`, never edited by hand. The app imports it as
   `@workouterr/api-client` (a `tsconfig.json` path to its source, so it builds with the app). A schema per component (`HealthResponse`)
@@ -135,7 +138,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   with a 409 listing what stands in the way (`conflictProblem` in `core/api/request-error.ts` parses it with the
   contract's schema) opens `openBlockingRecordsDialog` (`layout/blocking-records-dialog/`: the caller's translation
   keys, the record's name and the list).
-- Icons: Lucide drawings as path data in `src/app/shared/icons.ts`, registered with `provideRadIcons` and shown with
+- Icons: Lucide drawings as path data in `src/app/core/icons.ts`, registered with `provideRadIcons` and shown with
   `<rad-icon name="…">` or a component's `icon` input; add one there when a screen needs it (the file says how).
 - Global styles live in the app: `projects/workouterr/src/styles/global.css` (Tailwind, fonts, radinf-ui's
   stylesheet, tokens, theme), loaded by the app's `styles.css`. PostCSS (Tailwind) is configured once, in
@@ -157,10 +160,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   their forms; an error only the API can find (a wrong password, an address it refuses) is returned from the
   submission's action with the field's `fieldTree`, so it shows on that field (`isFieldRejected` in
   `core/api/request-error.ts` reads the 400's field names).
-- Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (in Settings, under Strava)
+- Data export (`src/app/features/settings/export-card/export-card.ts`): `ExportCard` (in Settings, under Strava)
   downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
-- Account deletion (`src/app/features/settings/delete-account-card.ts`): `DeleteAccountCard` (last in
+- Account deletion (`src/app/features/settings/delete-account-card/delete-account-card.ts`): `DeleteAccountCard` (last in
   Settings) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
   API's 204 it deletes the user's records from IndexedDB (`OfflineStore.forgetUser`, unsent ones too: they have no
   account to go to) and shows the login page, where a toast says the account is gone. A wrong password shows on the
@@ -179,15 +182,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
   exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
   step) is checked with the request field's zod schema through a string schema (`sentAs` in
-  `shared/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
-  `shared/utils/format.ts` writes and reads decimals and durations (written in the language's format without a
+  `core/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
+  `core/utils/format.ts` writes and reads decimals and durations (written in the language's format without a
   thousands separator, read with a point or a comma); `core/api/request-error.ts` turns a failed
   request into the `unreachable` / `serverError` message every page shows. The editor disables the tracked metrics
   of an exercise the API marks `isUsed`, with a hint saying why. Its Strava exercise field opens
   `StravaExercisePickerDialog` (search over the labels and family names, grouped by family); the list comes from
   `StravaExerciseTypes` (root service, `/api/strava/exercise-types` once per page load). On a new exercise, a pick
   fills the name, metrics and muscle groups the user hasn't changed (Signal Forms' `dirty()`) or left empty.
-  Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `shared/utils/search.ts`).
+  Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `core/utils/search.ts`).
   Both pickers (`ExercisePickerDialog`, `StravaExercisePickerDialog`) are framed by `PickerDialogLayout` (title,
   search, a `[pickerFilters]` slot, the scrolling list, no-matches text, Cancel), with `button[appPickerRow]` rows.
   Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
@@ -198,7 +201,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   routine in its order: that is how reordering keeps an entry's history. Exercises come from `ExercisePickerDialog`
   (`features/exercises/`, active exercises only, reused for swaps later). `Stepper` (sets, rest: typed values are read
   on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
-  schema) are app components. `shared/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
+  schema) are app components. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
@@ -225,7 +228,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `changeSetOrTarget` makes its change the target's, so every set not logged copies it.
   `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
   exactly with the domain library's `addDecimals` (weights in whole hundredths).
-  `shared/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
+  `core/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
   Since plan task 46 the start data and prefills come from the preload (see Offline below).
   Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,
@@ -236,21 +239,25 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
   swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
   session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
-  there). `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`).
+  there), and the summary (reason `completed`: each exercise's logged sets, "Add exercise" beside "Finish session") the
+  page opens after the note and mark that follows the session's last logged set, which starts no rest. `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
+  `phone:` variant in `styles/global.css`, either way up) only the menu, discard and finish. Hide a radinf-ui component
+  with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility on the component.
   The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
   exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
-  (sidebar rows in landscape, a `rad-form-input-select` in portrait: Tailwind's `landscape:` / `portrait:` variants,
-  not a width breakpoint), previous / next (above the card in portrait, under the sidebar's list in landscape, with
+  (sidebar rows in landscape, a `rad-form-input-select` in portrait and on a phone held sideways: the `beside:` /
+  `stacked:` variants in `styles/global.css`), previous / next (above the card when stacked, under the sidebar's list beside it, with
   "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
-  both: scope a harness with `ancestor: 'aside'` for the sidebar's), the rest cue's "Next", closing the note and
+  both: scope a harness with `ancestor: 'aside'` for the sidebar's), closing the rest's end dialog, closing the note and
   mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
   (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
   its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),
-  and the page then opens the exercise of the next set, if any.
+  and the page then opens the exercise of the next set; with none left after a log, the summary.
   `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
   `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
   return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;
-  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndCue` covers the page at zero, and `RestSound` beeps (Web
+  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndDialog` opens at zero (the page's effect follows the
+  timer's `cueShown`), and `RestSound` beeps (Web
   Audio, unlocked by the logging tap, as Safari requires) when the account's `restTimerSound` is on. `LiveSession`
   drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
   again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
@@ -260,7 +267,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   loads every exercise, archived ones too, for metrics and steps. `history-format.ts` holds what the page writes
   (months, day tiles and every date in the session's own time zone, durations, the list rows' stats, the mark badges,
   each exercise's logged sets against its target). `SessionEditorDialog` edits the logged sets, targets, marks, notes
-  and the start and finish times, which `shared/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
+  and the start and finish times, which `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
   its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
   version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
   After every change the page calls `SessionPreload.refresh({ afterChange: true })` (the next prefill: a preload

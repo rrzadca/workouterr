@@ -9,7 +9,7 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import english from '../../public/i18n/en.json';
 import { ClientVersionService } from './core/api/client-version';
 import { App } from './app';
-import { appIcons } from './shared/icons';
+import { appIcons } from './core/icons';
 import { reloadPage } from './core/app-update/app-update';
 
 describe('App', () => {

@@ -5,7 +5,7 @@ import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadTooltipHarness } from '@rrzadca/radinf-ui/tooltip/testing';
 import english from '../../../../public/i18n/en.json';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { SidebarToggle } from './sidebar-toggle';
 import { SidebarState } from './sidebar-state';
 

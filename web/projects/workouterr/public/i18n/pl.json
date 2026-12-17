@@ -520,7 +520,7 @@
     "weightUnit": "Jednostka ciężaru",
     "weightUnitValue": "kg · 2 miejsca po przecinku",
     "restTimerSound": "Dźwięk na koniec przerwy",
-    "restTimerSoundDescription": "Pełnoekranowy sygnał pojawia się zawsze.",
+    "restTimerSoundDescription": "Komunikat na ekranie pojawia się zawsze.",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "strava": {
@@ -674,7 +674,7 @@
     },
     "save": {
       "saving": "Zapisuję…",
-      "saved": "Zapisano",
+      "saved": "Wszystkie zmiany zapisane",
       "offline": "Zapisano na tym urządzeniu",
       "failed": "Nie zapisano",
       "retry": "Spróbuj ponownie",
@@ -745,6 +745,9 @@
     "finish": {
       "action": "Zakończ trening",
       "title": "Zakończyć trening?",
+      "completedTitle": "Wszystkie serie zrobione",
+      "completedDescription": "Zapisane serie: {{logged}}. Czas: {{time}}.",
+      "summary": "Podsumowanie treningu",
       "forgottenTitle": "Zakończyć ten trening?",
       "forgottenDescription": "Ostatnią serię zapisano {{time}}.",
       "description": "Zapisane serie: {{logged}} z {{total}}. Niezapisane serie zostaną pominięte.",

@@ -1,0 +1,127 @@
+@if (skipped()) {
+  <article
+    *transloco="let t"
+    class="flex items-center gap-3 rounded-xl border border-border-hairline bg-surface-sunken px-3.5 py-3"
+    [attr.aria-label]="exercise().exerciseName"
+  >
+    <rad-icon name="skip-forward" class="text-text-faint [--rad-icon-size:18px]" />
+    <div class="min-w-0 flex-1">
+      <h2 class="truncate font-semibold text-text-muted">{{ exercise().exerciseName }}</h2>
+      <p class="text-label text-text-faint">{{ t('session.skippedNote') }}</p>
+    </div>
+    <rad-button icon="rotate-ccw" (click)="restore()">{{ t('session.restore') }}</rad-button>
+  </article>
+} @else {
+  <article
+    *transloco="let t"
+    class="overflow-hidden rounded-xl border bg-surface-card"
+    [class.border-accent]="nextSetId() !== null"
+    [class.shadow-raised]="nextSetId() !== null"
+    [class.border-border-hairline]="nextSetId() === null"
+    [class.shadow-card]="nextSetId() === null"
+    [attr.aria-label]="exercise().exerciseName"
+  >
+    <header class="flex items-center gap-3 px-3.5 py-3">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-hover">
+        <rad-icon name="dumbbell" class="[--rad-icon-size:20px]" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <h2 class="flex items-center gap-2 text-title-3 font-semibold text-text-strong">
+          <span class="truncate">{{ exercise().exerciseName }}</span>
+          @switch (exercise().kind) {
+            @case ('SWAPPED') {
+              <rad-badge size="sm">{{ t('session.kind.swapped') }}</rad-badge>
+            }
+            @case ('EXTRA') {
+              <rad-badge size="sm" variant="primary">{{ t('session.kind.extra') }}</rad-badge>
+            }
+          }
+        </h2>
+        <p class="text-label text-text-muted">
+          @if (targetSummary(); as targetSummary) {
+            {{ t('session.targetSummary', { target: targetSummary }) }}
+          } @else {
+            {{ t('session.targetNotSet') }}
+          }
+        </p>
+      </div>
+    </header>
+
+    <div class="flex flex-col gap-3 px-3.5 pb-3.5">
+      <div class="flex items-start gap-2.5 rounded-md border border-border-hairline bg-surface-sunken px-3 py-2.5">
+        <rad-icon name="history" class="mt-0.5 text-text-faint [--rad-icon-size:16px]" />
+        @if (previous(); as previous) {
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-label text-text-muted">
+              {{ t('session.previously', { ago: previous.ago }) }}
+              @if (previous.routineName) {
+                · {{ previous.routineName }}
+              }
+            </span>
+            <span class="font-mono font-semibold text-text-strong">{{ previous.sets }}</span>
+            @if (previous.note) {
+              <span class="text-label text-text-muted">“{{ previous.note }}”</span>
+            }
+          </div>
+        } @else {
+          <span class="text-label text-text-muted">{{ t('session.noHistory') }}</span>
+        }
+      </div>
+
+      <ol class="flex flex-col gap-0.5" [attr.aria-label]="t('session.sets')">
+        @for (set of exercise().sets; track set.id; let index = $index) {
+          <li>
+            <app-set-line
+              [set]="set"
+              [position]="index + 1"
+              [isNext]="set.id === nextSetId()"
+              [limits]="set.id === targetSetId() ? 'target' : 'set'"
+              [metrics]="details().metrics"
+              [weightStep]="weightStep()"
+              [timeStep]="timeStep()"
+              [written]="written(set)"
+              (valuesChange)="changeSet(set.id, $event)"
+              (log)="log(set.id)"
+              (unlog)="unlog(set.id)"
+            />
+          </li>
+        }
+      </ol>
+    </div>
+
+    <footer class="flex flex-wrap items-center gap-1.5 border-t border-border-hairline px-3.5 py-2.5">
+      <rad-button icon="plus" [disabled]="!can().addSet" (click)="addSet()">{{ t('session.addSet') }}</rad-button>
+      <rad-button icon="minus" [disabled]="!can().removeSet" (click)="removeSet()">
+        {{ t('session.removeSet') }}
+      </rad-button>
+      <span class="flex-1"></span>
+      <rad-button variant="ghost" icon="pencil" (click)="noteAndMarkRequested.emit({ afterLog: false })">
+        {{ t(exercise().kind === 'ROUTINE' ? 'session.noteAndMark.action' : 'session.noteAndMark.noteAction') }}
+      </rad-button>
+      @if (exercise().kind !== 'EXTRA') {
+        <rad-button variant="ghost" icon="replace" [disabled]="!can().swap" (click)="swapRequested.emit()">
+          {{ t('session.swap') }}
+        </rad-button>
+      }
+      @switch (exercise().kind) {
+        @case ('ROUTINE') {
+          <rad-button variant="ghost" icon="skip-forward" [disabled]="!can().skip" (click)="skip()">
+            {{ t('session.skip') }}
+          </rad-button>
+        }
+        @case ('SWAPPED') {
+          @if (entry()) {
+            <rad-button variant="ghost" icon="rotate-ccw" [disabled]="!can().undoSwap" (click)="undoSwap()">
+              {{ t('session.undoSwap') }}
+            </rad-button>
+          }
+        }
+        @case ('EXTRA') {
+          <rad-button variant="ghost" icon="trash-2" [disabled]="!can().remove" (click)="remove()">
+            {{ t('session.remove') }}
+          </rad-button>
+        }
+      }
+    </footer>
+  </article>
+}

@@ -15,7 +15,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { OfflineStore } from '../../core/offline/offline-store';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { ThemeService } from '../../core/theme/theme';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
 import { Shell } from './shell';

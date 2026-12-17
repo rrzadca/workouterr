@@ -21,11 +21,8 @@ test("editing a past session's mark changes the next session's target", async ({
   const noteAndMark = page.getByRole('dialog', { name: 'Bench press: note and mark' });
   await expect(noteAndMark.getByRole('radio', { name: 'Increase' })).toBeChecked();
   await noteAndMark.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Finish session' }).click();
-  await page
-    .getByRole('dialog', { name: 'Finish the session?' })
-    .getByRole('button', { name: 'Finish session' })
-    .click();
+  // Its only set: the summary comes up and finishes the session.
+  await page.getByRole('dialog', { name: 'All sets done' }).getByRole('button', { name: 'Finish session' }).click();
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 
   // History shows the latest session; its editor changes the mark to decrease.

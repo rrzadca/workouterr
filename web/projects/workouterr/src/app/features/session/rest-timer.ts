@@ -16,7 +16,7 @@ const Rest = zod.object({ sessionId: zod.string(), endsAt: zod.number(), totalSe
 export type Rest = zod.infer<typeof Rest>;
 
 // The rest timer of the live session (project scope, Session tracking → Rest timer). Logging a set starts it (again,
-// when it runs). At zero it shows the full-screen cue and plays the sound, if the account has it on; skip ends it
+// when it runs). At zero it shows the cue (`RestEndDialog`) and plays the sound, if the account has it on; skip ends it
 // without either. Kept on this device only: in memory, and in localStorage so a reload (Safari reloads a tab it
 // dropped in the background) finds it running.
 @Injectable({ providedIn: 'root' })
@@ -36,7 +36,7 @@ export class RestTimer {
     const rest = this.current();
     return rest ? Math.max(0, Math.ceil((rest.endsAt - this.now()) / 1000)) : 0;
   });
-  // The full-screen cue, shown from the rest's end until it is dismissed.
+  // The cue, shown from the rest's end until it is dismissed.
   readonly cueShown = signal(false);
   // Whether the end of a rest plays the sound: on until the account's settings say otherwise.
   readonly soundOn = computed(() =>

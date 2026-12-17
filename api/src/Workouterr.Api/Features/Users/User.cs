@@ -51,7 +51,7 @@ public class User : IdentityUser<Guid>
     /// <summary>Null until the theme button is first tapped: until then the app follows the system theme.</summary>
     public Theme? Theme { get; set; }
 
-    /// <summary>Whether the rest timer plays a sound at zero (the full-screen cue shows either way).</summary>
+    /// <summary>Whether the rest timer plays a sound at zero (the dialog on screen shows either way).</summary>
     public bool RestTimerSound { get; set; } = true;
 
     /// <summary>Chosen when the account is created (English unless told otherwise); the starter exercises are copied

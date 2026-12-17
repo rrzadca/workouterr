@@ -264,8 +264,9 @@ Public product, free to use. Anyone can register.
 - Rest timer: countdown starts automatically after a set is logged, using the routine's rest time for that exercise
   - The timer stores its end time, so it is correct after the tab was hidden or the screen locked
   - Skip ends the rest early (no cue); +15 s / −15 s adjust the current rest only, never the routine. No pause.
-    Logging another set while the timer runs restarts it from that set. Timer state stays on the device (not synced)
-  - At zero: a full-screen visual cue and a sound (can be turned off in settings)
+    Logging another set while the timer runs restarts it from that set; the session's last set to log starts
+    no rest. Timer state stays on the device (not synced)
+  - At zero: a dialog over the session naming the next set, and a sound (can be turned off in settings)
   - The screen is kept awake (Screen Wake Lock) while a session is in progress
   - Known limit: a regular browser tab on iPad gets no notifications, so if the screen is locked by hand there
     is no alert when the rest ends
@@ -287,9 +288,13 @@ Public product, free to use. Anyone can register.
     (undo those sets first)
 - The note and mark dialog opens when logging a set leaves the exercise with no set to log, whatever order the sets
   were logged in. Swapped and extra exercises get the same dialog with the note only. Closing it opens the next
-  exercise with a set to log (the rest timer keeps running); with none left, the screen stays and the user
-  finishes the session. A "Note and mark" button on the card reopens the dialog at any time; undoing a set and
+  exercise with a set to log (the rest timer keeps running); with none left, the session's summary opens
+  (below). A "Note and mark" button on the card reopens the dialog at any time; undoing a set and
   logging it again opens the dialog again
+- Once logging a set leaves the session with no set to log, and its note and mark dialog is closed, a **summary**
+  dialog opens: the time, the number of sets and each exercise's logged sets, with "Add exercise" and "Finish session"
+  (with the same offer to save swapped and extra exercises into the routine as any finish). Escape or a tap outside
+  closes it and leaves the session as it is
 - The mark follows pre-select (increase once each of the routine's sets met the target, else keep) until the user
   picks one. After a reload, a stored mark that differs from pre-select counts as picked
 - Swapped and extra exercises: prefilled from the last time that exercise was done in any session (else empty).
@@ -406,6 +411,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     - In portrait the sidebar is hidden and the page takes the whole width: a menu button in front of the page's
       title slides the sidebar in over the page (always full width, the page dimmed behind it). Its close button, a
       tap on the dimmed page, Escape or opening a page closes it
+  - On a phone the live session's top bar shows only the menu button, Discard and Finish session: the routine's name,
+    the elapsed time, the badges and the save status don't fit (a failed save is tried again by itself). Held
+    sideways, the session screen keeps its portrait layout (one column), as a sidebar leaves the card too little room
 - Tolerant of flaky connectivity: an in-progress session is saved in browser storage and synced when the
   connection is back
   - App shell cached by a service worker (`@angular/service-worker`), so a reload while offline (e.g. Safari
@@ -473,7 +481,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       the newest build, so the reload doesn't reopen the cached old one
     - A build the worker can no longer serve (a file it lost that the server no longer has) gets the 426 prompt
   - `/v2` routes only when a native app actually needs them
-- Light and dark theme (see Accounts), readable in a dim gym; the full-screen rest-timer cue is clearly visible
+- Light and dark theme (see Accounts), readable in a dim gym; the rest-timer's end dialog is clearly visible
   in both
 - Multilanguage: English and Polish in V1, designed so more languages can be added
   - All UI text, emails, privacy policy and terms are available in both languages

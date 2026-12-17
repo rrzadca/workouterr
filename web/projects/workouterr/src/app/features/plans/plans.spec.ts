@@ -11,7 +11,7 @@ import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-inp
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { PlanRequest, PlanResponse, RotationResponse, RoutineResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { Plans } from './plans';
 
 function routine(suffix: string, name: string, isArchived = false): RoutineResponse {

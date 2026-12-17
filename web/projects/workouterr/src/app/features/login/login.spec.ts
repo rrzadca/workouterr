@@ -14,7 +14,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import { LanguageService } from '../../core/i18n/language';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { Login } from './login';
 
 @Component({ template: '' })

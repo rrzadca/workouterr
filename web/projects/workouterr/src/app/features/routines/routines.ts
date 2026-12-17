@@ -12,8 +12,8 @@ import {
   type RoutineResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { pluralKey } from '../../shared/utils/plural';
-import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog';
+import { pluralKey } from '../../core/utils/plural';
+import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog/routine-editor-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 type RoutineView = 'active' | 'archived';

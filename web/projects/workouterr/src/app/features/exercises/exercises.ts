@@ -10,9 +10,9 @@ import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { matchesSearch } from '../../shared/utils/search';
+import { matchesSearch } from '../../core/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
-import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
+import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog/exercise-editor-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 type ExerciseView = 'active' | 'archived';

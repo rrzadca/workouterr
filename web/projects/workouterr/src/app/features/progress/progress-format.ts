@@ -1,5 +1,5 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
-import { formatDecimal } from '../../shared/utils/format';
+import { formatDecimal } from '../../core/utils/format';
 import { sessionDate } from '../history/history-format';
 import { formatSet, type ValueFormat } from '../session/session-format';
 

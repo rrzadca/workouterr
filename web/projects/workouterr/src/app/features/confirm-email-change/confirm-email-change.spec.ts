@@ -9,7 +9,7 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { ConfirmEmailChange } from './confirm-email-change';
 
 @Component({ template: '' })

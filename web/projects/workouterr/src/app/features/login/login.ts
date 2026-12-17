@@ -12,7 +12,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../core/auth/auth';
 import { LanguageService } from '../../core/i18n/language';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
-import { askDemoLanguage } from './demo-language-dialog';
+import { askDemoLanguage } from './demo-language-dialog/demo-language-dialog';
 
 @Component({
   imports: [
