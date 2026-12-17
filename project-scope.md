@@ -396,6 +396,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
 - Used **live in the gym on an iPad browser**: tablet-first layout, large touch targets
   - Visual design from the mockups in `docs/design/` (colours, fonts, layout, components), scaled for touch:
     controls at least 44 px tall (about 56 px on the live session screen), body text 15–16 px, set values larger
+  - The settings page stacks its cards in one column at every screen size (the mockup has two)
   - Sidebar navigation in iPad landscape; no desktop window chrome
     - A button in front of each page's title narrows the sidebar to icons only (links keep their names for screen
       readers) and widens it again; the choice is kept on the device (`localStorage`), not on the account, as it

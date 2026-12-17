@@ -12,9 +12,9 @@ import type { SettingsResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../shared/icons';
-import { EmailCard } from './email-card';
+import { EmailPreference } from './email-preference';
 
-describe('EmailCard', () => {
+describe('EmailPreference', () => {
   let httpTesting: HttpTestingController;
   const settings: SettingsResponse = {
     displayName: null,
@@ -55,7 +55,7 @@ describe('EmailCard', () => {
       .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
     await loading;
 
-    const fixture = TestBed.createComponent(EmailCard);
+    const fixture = TestBed.createComponent(EmailPreference);
     fixture.detectChanges();
     httpTesting.expectOne('/api/settings').flush(loaded);
     await fixture.whenStable();

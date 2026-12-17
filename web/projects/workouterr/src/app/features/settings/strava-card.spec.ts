@@ -101,6 +101,15 @@ describe('Strava connection', () => {
       expect(element.textContent?.trim()).toBe('');
     });
 
+    it.each([
+      { state: 'not connected', status: notConnected, description: 'Connect Strava' },
+      { state: 'connected', status: connected, description: 'Disconnect Strava' },
+    ])('says under its title what it is for when $state', async ({ status, description }) => {
+      const { element } = await renderCard(status);
+
+      expect(element.querySelector('[data-testid="strava-card-description"]')?.textContent?.trim()).toBe(description);
+    });
+
     it('sends the browser to the authorization page the API answers', async () => {
       const { loader } = await renderCard(notConnected);
 
