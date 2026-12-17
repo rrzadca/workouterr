@@ -5,117 +5,113 @@
   </div>
 
   @if (settings.hasValue()) {
-    <!-- Two columns, as in the mockup: the account (profile, email, password), and the preferences with Strava, the
-         export and the account's deletion. -->
-    <div class="grid grid-cols-1 items-start gap-4 p-gutter-screen md:grid-cols-2">
-      <div class="flex min-w-0 flex-col gap-4">
-        <rad-card class="shadow-card">
-          <rad-card-header>
-            <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.profile') }}</h2>
-          </rad-card-header>
-          <form [formRoot]="profileForm" class="flex flex-col gap-3">
-            @let displayNameError = displayNameErrorKey();
-            <rad-form-field
-              [label]="t('settings.displayName')"
-              [hint]="t('settings.displayNameHint')"
-              [error]="displayNameError ? t(displayNameError, { max: displayNameMaxLength }) : undefined"
+    <!-- One column, unlike the mockup's two: the account (profile, email, password), then the preferences with Strava,
+         the export and the account's deletion. -->
+    <div class="flex max-w-3xl flex-col gap-4 p-gutter-screen">
+      <rad-card class="shadow-card">
+        <rad-card-header>
+          <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.profile') }}</h2>
+        </rad-card-header>
+        <form [formRoot]="profileForm" class="flex flex-col gap-3">
+          @let displayNameError = displayNameErrorKey();
+          <rad-form-field
+            [label]="t('settings.displayName')"
+            [hint]="t('settings.displayNameHint')"
+            [error]="displayNameError ? t(displayNameError, { max: displayNameMaxLength }) : undefined"
+          >
+            <rad-form-input-text autocomplete="nickname" size="lg" [formField]="profileForm.displayName" />
+          </rad-form-field>
+
+          @if (profileErrorKey(); as profileError) {
+            <p
+              role="alert"
+              class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
             >
-              <rad-form-input-text autocomplete="nickname" size="lg" [formField]="profileForm.displayName" />
-            </rad-form-field>
+              <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+              {{ t(profileError) }}
+            </p>
+          }
 
-            @if (profileErrorKey(); as profileError) {
-              <p
-                role="alert"
-                class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
-              >
-                <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-                {{ t(profileError) }}
-              </p>
-            }
+          <rad-button type="submit" variant="primary" class="self-start" [loading]="profileForm().submitting()">
+            {{ t('settings.save') }}
+          </rad-button>
+        </form>
+      </rad-card>
 
-            <rad-button type="submit" variant="primary" class="self-start" [loading]="profileForm().submitting()">
-              {{ t('settings.save') }}
-            </rad-button>
-          </form>
-        </rad-card>
+      @if (!isDemo()) {
+        <app-email-card />
+        <app-password-card />
+      }
 
-        @if (!isDemo()) {
-          <app-email-card />
-          <app-password-card />
-        }
-      </div>
-
-      <div class="flex min-w-0 flex-col gap-4">
-        <rad-card class="shadow-card">
-          <rad-card-header>
-            <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.preferences') }}</h2>
-          </rad-card-header>
-          <div class="flex flex-col gap-3">
-            <div class="flex min-h-10 items-center gap-3">
-              <span id="language-label" class="flex-1 text-text-default">{{ t('settings.language') }}</span>
-              <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). Each language is named in itself. -->
-              <rad-form-input-radio-group
-                size="lg"
-                orientation="horizontal"
-                ariaLabelledby="language-label"
-                [(value)]="language"
-                (valueChange)="saveLanguage($event)"
-              >
-                @for (option of languageOptions; track option) {
-                  <rad-form-input-radio [value]="option" [attr.lang]="option">
-                    {{ t('settings.languages.' + option) }}
-                  </rad-form-input-radio>
-                }
-              </rad-form-input-radio-group>
-            </div>
-
-            @if (languageErrorKey(); as languageError) {
-              <p
-                role="alert"
-                class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
-              >
-                <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-                {{ t(languageError) }}
-              </p>
-            }
-
-            <div class="flex min-h-10 items-center gap-3">
-              <span class="flex-1 text-text-default">{{ t('settings.weightUnit') }}</span>
-              <span class="font-mono text-label font-medium text-text-muted">{{ t('settings.weightUnitValue') }}</span>
-            </div>
-
-            <div class="flex flex-col gap-0.5">
-              <rad-form-input-switch
-                size="lg"
-                ariaDescribedby="rest-timer-sound-description"
-                [(checked)]="restTimerSound"
-                (checkedChange)="saveRestTimerSound($event)"
-              >
-                {{ t('settings.restTimerSound') }}
-              </rad-form-input-switch>
-              <span id="rest-timer-sound-description" class="text-caption text-text-muted">
-                {{ t('settings.restTimerSoundDescription') }}
-              </span>
-            </div>
-
-            @if (restTimerSoundErrorKey(); as restTimerSoundError) {
-              <p
-                role="alert"
-                class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
-              >
-                <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-                {{ t(restTimerSoundError) }}
-              </p>
-            }
+      <rad-card class="shadow-card">
+        <rad-card-header>
+          <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('settings.preferences') }}</h2>
+        </rad-card-header>
+        <div class="flex flex-col gap-3">
+          <div class="flex min-h-10 items-center gap-3">
+            <span id="language-label" class="flex-1 text-text-default">{{ t('settings.language') }}</span>
+            <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). Each language is named in itself. -->
+            <rad-form-input-radio-group
+              size="lg"
+              orientation="horizontal"
+              ariaLabelledby="language-label"
+              [(value)]="language"
+              (valueChange)="saveLanguage($event)"
+            >
+              @for (option of languageOptions; track option) {
+                <rad-form-input-radio [value]="option" [attr.lang]="option">
+                  {{ t('settings.languages.' + option) }}
+                </rad-form-input-radio>
+              }
+            </rad-form-input-radio-group>
           </div>
-        </rad-card>
 
-        <app-strava-card />
-        <app-export-card />
-        @if (!isDemo()) {
-          <app-delete-account-card />
-        }
-      </div>
+          @if (languageErrorKey(); as languageError) {
+            <p
+              role="alert"
+              class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+            >
+              <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+              {{ t(languageError) }}
+            </p>
+          }
+
+          <div class="flex min-h-10 items-center gap-3">
+            <span class="flex-1 text-text-default">{{ t('settings.weightUnit') }}</span>
+            <span class="font-mono text-label font-medium text-text-muted">{{ t('settings.weightUnitValue') }}</span>
+          </div>
+
+          <div class="flex flex-col gap-0.5">
+            <rad-form-input-switch
+              size="lg"
+              ariaDescribedby="rest-timer-sound-description"
+              [(checked)]="restTimerSound"
+              (checkedChange)="saveRestTimerSound($event)"
+            >
+              {{ t('settings.restTimerSound') }}
+            </rad-form-input-switch>
+            <span id="rest-timer-sound-description" class="text-caption text-text-muted">
+              {{ t('settings.restTimerSoundDescription') }}
+            </span>
+          </div>
+
+          @if (restTimerSoundErrorKey(); as restTimerSoundError) {
+            <p
+              role="alert"
+              class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+            >
+              <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+              {{ t(restTimerSoundError) }}
+            </p>
+          }
+        </div>
+      </rad-card>
+
+      <app-strava-card />
+      <app-export-card />
+      @if (!isDemo()) {
+        <app-delete-account-card />
+      }
     </div>
   } @else if (settings.error()) {
     <div class="flex flex-col items-start gap-3 p-gutter-screen">

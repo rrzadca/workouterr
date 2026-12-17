@@ -151,20 +151,20 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
   settings the API answers with. The sidebar's name and the settings page read it. It also changes the email
   (`changeEmail`, `resendEmailChange`, `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and
-  the password (`changePassword`). `EmailCard` and `PasswordCard` (Settings' left column) are their forms; an error
-  only the API can find (a wrong password, an address it refuses) is returned from the submission's action with the
-  field's `fieldTree`, so it shows on that field (`isFieldRejected` in `core/api/request-error.ts` reads the 400's
+  the password (`changePassword`). `EmailCard` and `PasswordCard` (under Settings' profile card) are their forms; an
+  error only the API can find (a wrong password, an address it refuses) is returned from the submission's action with
+  the field's `fieldTree`, so it shows on that field (`isFieldRejected` in `core/api/request-error.ts` reads the 400's
   field names).
-- Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (Settings' preferences column, under Strava)
+- Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (in Settings, under Strava)
   downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
-- Account deletion (`src/app/features/settings/delete-account-card.ts`): `DeleteAccountCard` (last in the preferences
-  column) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
+- Account deletion (`src/app/features/settings/delete-account-card.ts`): `DeleteAccountCard` (last in
+  Settings) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
   API's 204 it deletes the user's records from IndexedDB (`OfflineStore.forgetUser`, unsent ones too: they have no
   account to go to) and shows the login page, where a toast says the account is gone. A wrong password shows on the
   field (`isFieldRejected`), a 429 as too many attempts.
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
-  whenever someone is logged in; `StravaCard` (in the preferences column, hidden when the server has no Strava)
+  whenever someone is logged in; `StravaCard` (under the preferences card, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
   disconnects. It shows the last upload's status (with a "View on Strava" link once uploaded), reloads the status
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
