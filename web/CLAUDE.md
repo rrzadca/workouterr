@@ -27,7 +27,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `utils/`). `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
-  A new page gets its own folder under `features/`.
+  A new page gets its own folder under `features/`. The feature's page stays at the top of
+  it, with the services, API calls and helpers its components share. Every other component (card, dialog, editor) gets
+  its own subfolder named after it, holding its `.ts`, `.html` and spec
+  (`settings/export-card/export-card.ts`). A feature with several pages gives each its own subfolder (`password-reset`).
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
   TypeScript types in `projects/api-client/src/index.ts`, never edited by hand. The app imports it as
   `@workouterr/api-client` (a `tsconfig.json` path to its source, so it builds with the app). A schema per component (`HealthResponse`)
@@ -157,10 +160,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   their forms; an error only the API can find (a wrong password, an address it refuses) is returned from the
   submission's action with the field's `fieldTree`, so it shows on that field (`isFieldRejected` in
   `core/api/request-error.ts` reads the 400's field names).
-- Data export (`src/app/features/settings/export-card.ts`): `ExportCard` (in Settings, under Strava)
+- Data export (`src/app/features/settings/export-card/export-card.ts`): `ExportCard` (in Settings, under Strava)
   downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
-- Account deletion (`src/app/features/settings/delete-account-card.ts`): `DeleteAccountCard` (last in
+- Account deletion (`src/app/features/settings/delete-account-card/delete-account-card.ts`): `DeleteAccountCard` (last in
   Settings) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
   API's 204 it deletes the user's records from IndexedDB (`OfflineStore.forgetUser`, unsent ones too: they have no
   account to go to) and shows the login page, where a toast says the account is gone. A wrong password shows on the

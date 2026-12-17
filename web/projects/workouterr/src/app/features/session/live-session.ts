@@ -26,7 +26,7 @@ import {
   swapExercise,
   toSessionRequest,
 } from './session-changes';
-import type { SessionConflictChoice, SessionConflictKind } from './session-conflict-dialog';
+import type { SessionConflictChoice, SessionConflictKind } from './session-conflict-dialog/session-conflict-dialog';
 import { SessionConflictPrompt } from './session-conflict-prompt';
 import { SessionPreload } from './session-preload';
 

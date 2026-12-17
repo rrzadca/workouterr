@@ -11,8 +11,8 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../core/icons';
-import { ForgotPassword } from './forgot-password';
-import { ResetPassword } from './reset-password';
+import { ForgotPassword } from './forgot-password/forgot-password';
+import { ResetPassword } from './reset-password/reset-password';
 
 @Component({ template: '' })
 class EmptyPage {}

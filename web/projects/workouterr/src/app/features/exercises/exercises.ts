@@ -12,7 +12,7 @@ import { type ExerciseResponse, ListExercisesResponse, MuscleGroup } from '@work
 import { LanguageService } from '../../core/i18n/language';
 import { matchesSearch } from '../../core/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
-import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog';
+import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog/exercise-editor-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
 type ExerciseView = 'active' | 'archived';

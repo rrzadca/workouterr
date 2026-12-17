@@ -20,8 +20,8 @@ import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { formatDaysAgo } from '../../core/utils/format';
 import { ActivePlanService } from './active-plan';
-import { PlanEditorDialog, type PlanEditorDialogData } from './plan-editor-dialog';
-import { rotationSteps } from './rotation-chips';
+import { PlanEditorDialog, type PlanEditorDialogData } from './plan-editor-dialog/plan-editor-dialog';
+import { rotationSteps } from './rotation-chips/rotation-chips';
 
 type PlanView = 'active' | 'archived';
 

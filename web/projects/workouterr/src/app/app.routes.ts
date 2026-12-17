@@ -17,13 +17,15 @@ export const routes: Routes = [
   },
   {
     path: 'forgot-password',
-    loadComponent: () => import('./features/password-reset/forgot-password').then((module) => module.ForgotPassword),
+    loadComponent: () =>
+      import('./features/password-reset/forgot-password/forgot-password').then((module) => module.ForgotPassword),
     canActivate: [requireLoggedOut],
   },
   // The emails' links: no guard, as they may be opened on a device that is logged in (and log it out).
   {
     path: 'reset-password',
-    loadComponent: () => import('./features/password-reset/reset-password').then((module) => module.ResetPassword),
+    loadComponent: () =>
+      import('./features/password-reset/reset-password/reset-password').then((module) => module.ResetPassword),
   },
   {
     path: 'confirm-email-change',
@@ -84,7 +86,8 @@ export const routes: Routes = [
       // Strava's redirect back after its authorization page (the API builds the address from `/settings/strava`).
       {
         path: 'settings/strava',
-        loadComponent: () => import('./features/settings/strava-callback').then((module) => module.StravaCallback),
+        loadComponent: () =>
+          import('./features/settings/strava-callback/strava-callback').then((module) => module.StravaCallback),
       },
     ],
   },

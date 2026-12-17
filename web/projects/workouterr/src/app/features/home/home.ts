@@ -13,7 +13,7 @@ import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { pluralKey } from '../../core/utils/plural';
-import { RotationChips, rotationSteps } from '../plans/rotation-chips';
+import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-chips';
 import { LiveSession } from '../session/live-session';
 import { loggedSetCount, setCount } from '../session/session-changes';
 import { SessionPreload } from '../session/session-preload';
@@ -22,7 +22,7 @@ import {
   sessionInProgressDescriptionId,
   type SessionInProgressChoice,
   type SessionInProgressDialogData,
-} from './session-in-progress-dialog';
+} from './session-in-progress-dialog/session-in-progress-dialog';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { openNewVersionDialog } from '../../layout/new-version-dialog/new-version-dialog';
 

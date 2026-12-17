@@ -17,18 +17,29 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
-import { ExercisePickerDialog, type ExercisePickerDialogData } from '../exercises/exercise-picker-dialog';
-import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog';
-import { FinishSessionDialog, finishSessionDescriptionId, type FinishSessionDialogData } from './finish-session-dialog';
+import {
+  ExercisePickerDialog,
+  type ExercisePickerDialogData,
+} from '../exercises/exercise-picker-dialog/exercise-picker-dialog';
+import { DiscardSessionDialog, discardSessionDescriptionId } from './discard-session-dialog/discard-session-dialog';
+import {
+  FinishSessionDialog,
+  finishSessionDescriptionId,
+  type FinishSessionDialogData,
+} from './finish-session-dialog/finish-session-dialog';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LiveSession } from './live-session';
-import { NoteAndMarkDialog, noteAndMarkDescriptionId, type NoteAndMarkDialogData } from './note-and-mark-dialog';
-import { RestEndCue } from './rest-end-cue';
+import {
+  NoteAndMarkDialog,
+  noteAndMarkDescriptionId,
+  type NoteAndMarkDialogData,
+} from './note-and-mark-dialog/note-and-mark-dialog';
+import { RestEndCue } from './rest-end-cue/rest-end-cue';
 import { RestTimer } from './rest-timer';
-import { RestTimerCard } from './rest-timer-card';
+import { RestTimerCard } from './rest-timer-card/rest-timer-card';
 import { ScreenWakeLock } from './screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './session-changes';
-import { SessionExercise } from './session-exercise';
+import { SessionExercise } from './session-exercise/session-exercise';
 import { SessionPreload } from './session-preload';
 import { formatClock, formatSet, valueFormatOf } from './session-format';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';

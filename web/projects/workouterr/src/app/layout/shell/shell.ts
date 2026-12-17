@@ -8,7 +8,10 @@ import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadTooltip } from '@rrzadca/radinf-ui/tooltip';
 import { AuthService } from '../../core/auth/auth';
-import { SignInAgainDialog, signInAgainDescriptionId } from '../../features/login/sign-in-again-dialog';
+import {
+  SignInAgainDialog,
+  signInAgainDescriptionId,
+} from '../../features/login/sign-in-again-dialog/sign-in-again-dialog';
 import type { AppIconName } from '../../core/icons';
 import { ActivePlanService } from '../../features/plans/active-plan';
 import { AccountSettingsService } from '../../features/settings/account-settings';

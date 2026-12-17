@@ -24,14 +24,14 @@ import {
   deleteSessionDescriptionId,
   type DeleteSessionDialogData,
   type DeleteSessionResult,
-} from './delete-session-dialog';
+} from './delete-session-dialog/delete-session-dialog';
 import { byMonth, dayTile, exerciseView, markBadges, sessionDate, sessionStats } from './history-format';
 import {
   SessionEditorDialog,
   sessionEditorDescriptionId,
   type SessionEditorDialogData,
   type SessionEditorResult,
-} from './session-editor-dialog';
+} from './session-editor-dialog/session-editor-dialog';
 
 // Past sessions (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx): the
 // finished sessions by month beside the chosen one's exercises, targets, logged sets, marks and notes. "Edit" and

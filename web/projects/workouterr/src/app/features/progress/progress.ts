@@ -16,7 +16,7 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { valueFormatOf } from '../session/session-format';
-import { ProgressChart } from './progress-chart';
+import { ProgressChart } from './progress-chart/progress-chart';
 import { chartBars, chartView, type ChartMode } from './progress-format';
 import { exerciseRecords, personalRecordRows } from './records-format';
 
