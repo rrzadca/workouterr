@@ -14,7 +14,7 @@ import {
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
-import { formatSeconds, parseSeconds } from '../../shared/utils/format';
+import { formatSeconds, parseSeconds } from '../../core/utils/format';
 import { RepLadderEditor } from '../routines/rep-ladder-editor';
 import { RoutineApi } from '../routines/routine-api';
 import { newEntryLadder, restStepSeconds } from '../routines/routine-editor-dialog';

@@ -12,7 +12,7 @@ import { AppUpdate } from '../../core/app-update/app-update';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
-import { pluralKey } from '../../shared/utils/plural';
+import { pluralKey } from '../../core/utils/plural';
 import { RotationChips, rotationSteps } from '../plans/rotation-chips';
 import { LiveSession } from '../session/live-session';
 import { loggedSetCount, setCount } from '../session/session-changes';

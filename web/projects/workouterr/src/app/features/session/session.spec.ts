@@ -18,7 +18,7 @@ import type {
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { extraExerciseSets, LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
 import { Session } from './session';

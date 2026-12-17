@@ -15,7 +15,7 @@ import {
   type TrackedMetrics,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../shared/utils/format';
+import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../core/utils/format';
 import { Stepper } from '../routines/stepper';
 import type { SetValues } from './session-changes';
 

@@ -25,8 +25,8 @@ import { conflictProblem, isStatus, requestErrorKind } from '../../core/api/requ
 import { LanguageService } from '../../core/i18n/language';
 import { openBlockingRecordsDialog } from '../../layout/blocking-records-dialog/blocking-records-dialog';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
-import { pluralKey } from '../../shared/utils/plural';
-import { sentAs, trim } from '../../shared/utils/sent-as';
+import { pluralKey } from '../../core/utils/plural';
+import { sentAs, trim } from '../../core/utils/sent-as';
 import {
   archiveActivePlanDescriptionId,
   ArchiveActivePlanDialog,

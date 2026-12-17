@@ -14,7 +14,7 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
 import type { ExerciseResponse, StravaExerciseFamilyResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { Exercises } from './exercises';
 import { StravaExerciseTypes } from './strava-exercise-types';
 

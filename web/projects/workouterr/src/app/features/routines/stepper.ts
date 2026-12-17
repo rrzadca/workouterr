@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { addDecimals } from '@workouterr/domain';
-import { parseWholeNumber } from '../../shared/utils/format';
+import { parseWholeNumber } from '../../core/utils/format';
 
 // A number with − and + buttons (docs/design/components/forms/Stepper.js): a whole number by default, or a weight
 // (2 decimal places, its own `format` and `parse`). The value can also be typed: it is read when the field loses focus

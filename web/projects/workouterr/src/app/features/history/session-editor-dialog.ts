@@ -15,7 +15,7 @@ import {
 } from '@workouterr/api-client';
 import { isStatus, requestErrorKind, type RequestErrorKind } from '../../core/api/request-error';
 import { closeAskingAboutChanges } from '../../layout/discard-changes-dialog/discard-changes-dialog';
-import { fromZonedDateTimeLocal, toZonedDateTimeLocal } from '../../shared/utils/zoned-time';
+import { fromZonedDateTimeLocal, toZonedDateTimeLocal } from '../../core/utils/zoned-time';
 import { MetricSteppers } from '../session/metric-steppers';
 import { markOptions } from '../session/note-and-mark-dialog';
 import { SessionApi, sessionConflict } from '../session/session-api';

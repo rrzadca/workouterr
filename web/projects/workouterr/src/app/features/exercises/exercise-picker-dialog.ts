@@ -4,7 +4,7 @@ import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RAD_DIALOG_DATA, RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadFormInputCheckbox } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox';
 import { type ExerciseResponse, MuscleGroup } from '@workouterr/api-client';
-import { matchesSearch } from '../../shared/utils/search';
+import { matchesSearch } from '../../core/utils/search';
 import { PickerDialogLayout, PickerRow } from './picker-dialog-layout';
 
 export interface ExercisePickerDialogData {

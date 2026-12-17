@@ -12,7 +12,7 @@ import {
   type SessionStartEntryResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { formatDaysAgo } from '../../shared/utils/format';
+import { formatDaysAgo } from '../../core/utils/format';
 import { LiveSession } from './live-session';
 import { RestTimer } from './rest-timer';
 import {

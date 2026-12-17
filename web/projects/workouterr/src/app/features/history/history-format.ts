@@ -6,8 +6,8 @@ import type {
   SessionSummaryResponse,
   TrackedMetrics,
 } from '@workouterr/api-client';
-import { formatDecimal } from '../../shared/utils/format';
-import { pluralKey } from '../../shared/utils/plural';
+import { formatDecimal } from '../../core/utils/format';
+import { pluralKey } from '../../core/utils/plural';
 import { formatSet, formatTarget } from '../session/session-format';
 import { targetOf, type SetValues } from '../session/session-changes';
 

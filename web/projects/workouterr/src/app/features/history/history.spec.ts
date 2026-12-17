@@ -9,7 +9,7 @@ import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/fo
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { ExerciseResponse, SessionRequest, SessionResponse, SessionSummaryResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { ActivePlanService } from '../plans/active-plan';
 import { SessionPreload } from '../session/session-preload';
 import { History } from './history';

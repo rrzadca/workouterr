@@ -7,7 +7,7 @@ import {
   routineEntryRequestRepLadderItemMax,
   routineEntryRequestRepLadderMax,
 } from '@workouterr/api-client';
-import { parseWholeNumber } from '../../shared/utils/format';
+import { parseWholeNumber } from '../../core/utils/format';
 
 // The request's own schemas for one rung and for the ladder, so the editor refuses what the API would.
 const ladderSchema = RoutineEntryRequest.shape.repLadder.unwrap().unwrap();

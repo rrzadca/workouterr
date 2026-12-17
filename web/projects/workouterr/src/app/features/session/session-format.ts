@@ -1,6 +1,6 @@
 import type { TranslocoService } from '@jsverse/transloco';
 import type { TrackedMetrics } from '@workouterr/api-client';
-import { formatDecimal, formatSeconds } from '../../shared/utils/format';
+import { formatDecimal, formatSeconds } from '../../core/utils/format';
 import type { SetValues } from './session-changes';
 
 // How the session screen writes values (docs/design/screens/kit.jsx: fmtVal, fmtTarget, fmtLogged). The words come

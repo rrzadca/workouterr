@@ -7,7 +7,7 @@ import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import type { SessionResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import type { SessionConflictChoice, SessionConflictDialogData } from './session-conflict-dialog';
 import { SessionConflictPrompt } from './session-conflict-prompt';
 

@@ -11,7 +11,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import type { StravaStatusResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { StravaCallback } from './strava-callback';
 import { StravaCard, uploadStatusRefreshMs } from './strava-card';
 import { navigateAway } from './strava-connection';

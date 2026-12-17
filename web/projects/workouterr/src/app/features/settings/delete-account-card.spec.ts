@@ -14,7 +14,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { OfflineStore } from '../../core/offline/offline-store';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { DeleteAccountCard } from './delete-account-card';
 
 @Component({ template: '' })

@@ -17,7 +17,7 @@ import { AppUpdate } from './core/app-update/app-update';
 import { routes } from './app.routes';
 import { loginEndedInterceptor } from './core/auth/login-ended-interceptor';
 import { ClientErrorHandler } from './core/diagnostics/client-error-handler';
-import { appIcons } from './shared/icons';
+import { appIcons } from './core/icons';
 import { ThemeService } from './core/theme/theme';
 import { appLanguages, LanguageService } from './core/i18n/language';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';

@@ -14,7 +14,7 @@ import type { SettingsResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import { AuthService } from '../../core/auth/auth';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { PreferencesCard } from './preferences-card';
 
 describe('PreferencesCard', () => {

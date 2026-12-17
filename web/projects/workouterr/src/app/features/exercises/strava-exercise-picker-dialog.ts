@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RAD_DIALOG_DATA, RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import type { StravaExerciseFamilyResponse } from '@workouterr/api-client';
-import { matchesSearch } from '../../shared/utils/search';
+import { matchesSearch } from '../../core/utils/search';
 import { PickerDialogLayout, PickerRow } from './picker-dialog-layout';
 import type { StravaExerciseChoice } from './strava-exercise-types';
 

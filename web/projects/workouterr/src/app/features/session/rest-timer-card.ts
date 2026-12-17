@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import { formatClock } from '../../shared/utils/format';
+import { formatClock } from '../../core/utils/format';
 import { restAdjustSeconds, RestTimer } from './rest-timer';
 
 // The rest in progress beside the exercises (docs/design/components/workout/RestTimer.js): time left, a bar that

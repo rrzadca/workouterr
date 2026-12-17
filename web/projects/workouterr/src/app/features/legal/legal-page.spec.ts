@@ -8,7 +8,7 @@ import englishLegal from '../../../../public/i18n/legal/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import polishLegal from '../../../../public/i18n/legal/pl.json';
 import { LanguageService } from '../../core/i18n/language';
-import { appIcons } from '../../shared/icons';
+import { appIcons } from '../../core/icons';
 import { legalDetails } from './legal-details';
 import { LegalPage } from './legal-page';
 
