@@ -20,6 +20,7 @@ test('in Polish the app speaks Polish and reads 1,25 as 1.25 kg', async ({ page,
   await expect(page.getByRole('heading', { name: 'Start' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
 
+  await page.goto('/routines');
   await page.getByRole('listitem').filter({ hasText: 'Push day' }).getByRole('button', { name: 'Zacznij' }).click();
   const card = page.getByRole('article', { name: 'Bench press' });
   const weight = card.getByRole('textbox', { name: 'Seria 1, ciężar', exact: true });

@@ -11,7 +11,7 @@ import { preloadedPrefill, preloadedStart } from './preloaded-start';
 // What the device needs to start and finish any routine without a connection (project scope, Non-functional
 // requirements → flaky connectivity): the preload (`GET /api/sessions/preload`), kept in IndexedDB and refreshed on every
 // online load of the start page and after every finished session, and the sessions finished on this device since. The
-// start page shows its routines and plan; every session starts from it, online or not.
+// start page shows its plan, the routines page its routines when offline; every session starts from it, online or not.
 @Injectable({ providedIn: 'root' })
 export class SessionPreload {
   private readonly http = inject(HttpClient);
@@ -84,6 +84,13 @@ export class SessionPreload {
       return this.refresh();
     });
     return this.nextRefresh;
+  }
+
+  // Resolves once no read or request is on its way: the preload then holds every change this device asked it to fetch
+  // (or the stored copy, when the API couldn't be reached).
+  async settled() {
+    await this.reading?.done;
+    await (this.nextRefresh ?? this.refreshing);
   }
 
   // What the routine starts from on this device; null when the preload doesn't hold it.

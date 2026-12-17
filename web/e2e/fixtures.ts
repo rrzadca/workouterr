@@ -81,9 +81,20 @@ export async function createRoutine(page: Page, routine: RoutineRequest) {
   return CreateRoutineResponse.parse(await response.json());
 }
 
-/** Starts the routine from the start page and waits for the session page. */
+/** Opens a page from the sidebar, which in portrait slides in from the menu button. */
+export async function openFromSidebar(page: Page, name: string) {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width < viewport.height) {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+  }
+  await page.getByRole('link', { name }).click();
+}
+
+/** Starts the routine from the routines page and waits for the session page. */
 export async function startRoutine(page: Page, name: string) {
-  await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Start' }).click();
+  await openFromSidebar(page, 'Routines');
+  const routine = page.getByRole('listitem').filter({ hasText: name });
+  await routine.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page).toHaveURL(/\/session$/);
 }
 

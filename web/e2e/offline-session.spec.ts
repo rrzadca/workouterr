@@ -9,7 +9,6 @@ test('a session finished offline syncs once the connection is back', async ({ pa
     name: 'Push day',
     entries: [{ exerciseId: benchPress.id, sets: 3, restSeconds: 60, repLadder: [8, 10, 12] }],
   });
-  await page.reload(); // the start page listed the routines (and stored them for offline use) before this one existed
 
   // The first set is logged online: the API holds the session in progress.
   await startRoutine(page, 'Push day');
@@ -52,6 +51,27 @@ test('a session finished offline syncs once the connection is back', async ({ pa
       { weight: 40, reps: 8, timeSeconds: null },
       { weight: 42.5, reps: 8, timeSeconds: null },
     ]);
+});
+
+test('a routine starts offline, from the routines kept on this device', async ({ page, context, user }) => {
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  const preloaded = page.waitForResponse('**/api/sessions/preload');
+  await page.reload(); // the start page stored the routines for offline use before this one existed
+  await (await preloaded).finished();
+  await expect(page.getByRole('heading', { name: 'No active plan' })).toBeVisible();
+
+  await context.setOffline(true);
+  await startRoutine(page, 'Push day');
+  await expect(page.getByRole('article', { name: 'Bench press' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /sav/i })).toHaveText('Saved on this device');
+
+  await context.setOffline(false);
+  await expect(page.getByRole('status').filter({ hasText: /sav/i })).toHaveText('All changes saved');
 });
 
 // What the API's next session of the routine starts from: the last finished session's numbers, if any.

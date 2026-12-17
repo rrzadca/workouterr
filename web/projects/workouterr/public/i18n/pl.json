@@ -126,26 +126,25 @@
     "tryAgain": "Spróbuj ponownie",
     "inProgress": "Trening w trakcie",
     "progress": "Rozpoczęty o {{startedAt}} · zapisane serie: {{logged}} z {{total}}",
-    "startedElsewhere": "Ten trening został rozpoczęty na innym urządzeniu. Wróć do niego albo odrzuć go, żeby zacząć nowy.",
-    "changedElsewhere": "Ten trening zmienił się na innym urządzeniu, więc nie został odrzucony. Sprawdź go i spróbuj ponownie.",
-    "resume": "Wróć do treningu",
-    "inProgressDialog": {
-      "title": "Masz trening w trakcie",
-      "description": "{{routineName}}: zapisane serie: {{logged}} z {{total}}. Zakończ go albo odrzuć, zanim zaczniesz nowy.",
-      "discardAndStart": "Odrzuć i zacznij nowy"
-    },
     "pickRoutine": "Wybierz rutynę",
     "nextInPlan": "Następny w planie · {{plan}}",
     "rotation": "Rotacja",
     "startSuggested": "Rozpocznij trening",
     "changePlan": "Zmień plan",
     "noPlan": "Brak aktywnego planu",
-    "noPlanHint": "Wybierz rutynę poniżej albo ustaw plan, a aplikacja będzie podpowiadać kolejny trening.",
-    "setPlan": "Ustaw plan",
-    "otherRoutine": "Inna rutyna",
-    "outOfPlan": "Poza planem",
+    "noPlanHint": "Zacznij dowolną rutynę na stronie Rutyny albo ustaw plan, a aplikacja będzie podpowiadać kolejny trening.",
+    "setPlan": "Ustaw plan"
+  },
+  "sessionStart": {
     "start": "Zacznij",
-    "noRoutines": "Nie masz jeszcze rutyn. Utwórz pierwszą w Rutynach.",
+    "resume": "Wróć do treningu",
+    "startedElsewhere": "Na innym urządzeniu rozpoczęto już trening. Wróć do niego albo odrzuć go, żeby zacząć nowy.",
+    "changedElsewhere": "Trening w trakcie zmienił się na innym urządzeniu, więc nie został odrzucony. Sprawdź go i spróbuj ponownie.",
+    "inProgressDialog": {
+      "title": "Masz trening w trakcie",
+      "description": "{{routineName}}: zapisane serie: {{logged}} z {{total}}. Zakończ go albo odrzuć, zanim zaczniesz nowy.",
+      "discardAndStart": "Odrzuć i zacznij nowy"
+    },
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
   },
@@ -247,6 +246,7 @@
     "loading": "Wczytuję rutyny…",
     "loadFailed": "Nie udało się wczytać rutyn.",
     "tryAgain": "Spróbuj ponownie",
+    "offlineHint": "Brak połączenia: możesz zacząć rutynę, ale nie możesz jej edytować. Cele mogą być nieaktualne.",
     "noRoutines": "Nie masz jeszcze rutyn. Utwórz pierwszą.",
     "archiveEmpty": "Archiwum jest puste.",
     "exerciseCount": {
@@ -329,7 +329,7 @@
     "noPlans": "Nie masz jeszcze planów. Plan układa rutyny w rotację i podpowiada następną.",
     "archiveEmpty": "Archiwum jest puste.",
     "active": "Aktywny",
-    "noActivePlan": "Brak aktywnego planu: na ekranie Start wybierasz rutynę samodzielnie.",
+    "noActivePlan": "Brak aktywnego planu: wybierasz rutynę samodzielnie na stronie Rutyny.",
     "noDescription": "Bez opisu",
     "edit": "Edytuj",
     "setActive": "Ustaw jako aktywny",
