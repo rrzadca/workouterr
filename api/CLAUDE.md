@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 - `src/Workouterr.Api`: the host (`Program.cs`) and two folders. `Features/<Feature>/` holds everything one feature owns
-  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Email`, `Exercises`, `Export`, `Health`, `Plans`,
+  (endpoints, requests and responses, entity, services): `Account`, `Auth`, `Demo`, `Email`, `Exercises`, `Export`, `Health`, `Plans`,
   `Progress`, `Registration`, `Routines`, `Sessions`, `Settings`, `Strava`, `Users`. `Infrastructure/` holds what every feature shares: `Persistence` (`AppDbContext`,
   migrations), `Diagnostics`, `Compatibility` (client version check), `Validation`, `OpenApi` (document transformers),
   `Json` (`WireNames`; `EmbeddedJson`, the strict reader of the bundled JSON files), `Cli` (command mode) and `Jobs`
@@ -51,7 +51,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   environment (`BadRequestExceptionHandler` answers Development's `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
   `WireNames.TryParse`; an operation transformer on the endpoint shows the enum in the document.
-- Every account is created by `UserCreationService` (the CLI and registration): the user and a copy of the
+- Every account is created by `UserCreationService` (the CLI, registration and demo accounts): the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
   transaction, or in the caller's when one is open (registration deletes the invite in it). The password rule is
   `User.PasswordMinLength`, shared by Identity's options and every request that sets a password.
@@ -278,14 +278,32 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`RevokeBeforeAccountDeletionAsync`: unlike a disconnect, a Strava that can't be reached, answers with an error or
   takes longer than `RevokeBeforeDeletionTimeLimit` (10 s) doesn't stop the deletion). The rate limiter's rows are
   keyed by the email, not the user, so the service removes them apart: `AuthRateLimiter.ForgetEmailAsync`, every
-  action's. The endpoint then signs this browser out (its cookie); the log line carries the user ID only. Task 58's
-  expired demo users reuse the service.
+  action's. The endpoint then signs this browser out (its cookie); the log line carries the user ID only.
+  `ExpiredDemoUsersJob` deletes each expired demo user through the same service.
+- Demo accounts (`Features/Demo/`): `POST /api/auth/demo` (`CreateDemo`: the browser's `language` and IANA
+  `timeZone`) creates a new demo user every time and logs it in (`ReplacesCurrentLogin`), rate limited per network
+  (`AuthAction.CreateDemo`, every request counted, `AuthRateLimiter.StartForNetworkAsync`). `DemoAccountService` runs it
+  in one transaction: `UserCreationService.CreateDemoAsync` (no password, so nobody can log in to it; a placeholder
+  address `demo-<guid>@demo.invalid`, counted as verified; the template's display name; `User.DemoExpiresAt` 24 hours
+  on, `User.IsDemo` its flag, not a column), then `DemoAccountBuilder.Build`, a pure function: the template's routines
+  (made of starter exercises, by English name) and its plan (active), and one finished session per template day
+  (`daysAgo`, `startTime` on the visitor's clock), done for the plan's routines in turn, every set logged at the
+  target, marked as `PreSelectRules.Mark` would and moved on by `ProgressionRules.Apply`, so prefill and progression
+  work from the visitor's first session. The template is `demo-template.json` (embedded; texts in every language,
+  `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds in every language and its routines and plan pass the
+  requests' limits. A demo user can't change its email or password or delete itself: the `/api/account` group's
+  `DemoUsersRejected` filter answers 403 (theme, language, display name, export and the rest work).
+  `LoginCookieEvents` rejects an expired demo's login, so it ends on time though `ExpiredDemoUsersJob`
+  (`expired-demo-users`) deletes it only at its next run. `SmtpEmailSender` skips any `.invalid` recipient (logged as
+  skipped), so no path that emails an account by its address can send to a demo's.
 - Auth rate limiting (`Features/Auth/AuthRateLimiter`): `StartAsync` stores an `AuthAttempt` (action, SHA-256 of
   the normalized email and of the client's network: IPv4 address or IPv6 /64) and then counts the email's and the
   network's attempts in the window, so attempts at once never get more than the limit through (`EmailLimit`,
   `NetworkLimit`, `Window`). Past either limit the attempt's row is removed and the endpoint answers 429 Problem
   Details with `Retry-After` (`AuthRateLimiter.TooManyAttempts`); `SucceededAsync` removes the email's rows for that
-  action, `ForgetEmailAsync` (account deletion) every action's. The rows left are the failures (`OldAuthAttemptsJob`
+  action, `ForgetEmailAsync` (account deletion) every action's. `StartForNetworkAsync` starts an attempt at an action
+  with no email (`CreateDemo`: `EmailHash` null, only `NetworkLimit` applies; a client without an address counts in one
+  shared bucket). The rows left are the failures (`OldAuthAttemptsJob`
   deletes them once they leave the window). An endpoint starts the attempt before checking anything, so a blocked
   attempt never learns whether the password was right. The client's address comes from `X-Forwarded-For`
   (`UseForwardedHeaders`, first in the pipeline; every proxy trusted, as only Caddy reaches the API); API tests send
@@ -295,7 +313,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)
   runs every job when the API starts and then daily (`PeriodicTimer`), each in its own scope; a failing job is logged
   and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`),
-  `ExpiredInvitesJob` (`expired-invites`), `UnverifiedAccountsJob` (`unverified-accounts`).
+  `ExpiredInvitesJob` (`expired-invites`), `UnverifiedAccountsJob` (`unverified-accounts`), `ExpiredDemoUsersJob`
+  (`expired-demo-users`).
   Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
   tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
 - Language (`Features/Users/Language`, `en` / `pl` on the wire): the account's, set at creation (the CLI's
@@ -333,7 +352,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
-  `old-auth-attempts`, `expired-invites`, `unverified-accounts`); prints how many rows it deleted.
+  `old-auth-attempts`, `expired-invites`, `unverified-accounts`, `expired-demo-users`); prints how many rows it
+  deleted.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

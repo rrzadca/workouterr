@@ -55,9 +55,13 @@ Public product, free to use. Anyone can register.
     history) in the browser's language. History dates are generated relative to the creation day, so it looks
     recent and prefill and progression work from the first session
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
-  - Demo users have no email or password: change email, change password, delete account and invites are
+  - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
+    (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
+    `.invalid` addresses). Decided at task 58 (2026-12-17) over storing no email at all, which would have changed the
+    type of the current user's `email` in the API. Change email, change password, delete account and invites are
     unavailable to them (hidden in the UI, rejected by the API). Theme, language and everything else work normally
-  - Demo creation is rate limited per IP and sends no email
+  - A demo's login ends when it expires, even before the daily job deletes it
+  - Demo creation is rate limited per IP (the auth limiter's network limit: 20 in 15 minutes) and sends no email
 - Passwords: at least 12 characters; letters and digits are enough (no required uppercase, digit or symbol). The
   same rule applies everywhere a password is set (CLI, registration, reset, change password)
 - Login, logout, password reset (a reset logs out all devices)

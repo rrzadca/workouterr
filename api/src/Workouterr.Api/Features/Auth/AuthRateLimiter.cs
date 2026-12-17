@@ -30,21 +30,39 @@ public class AuthRateLimiter(AppDbContext database, TimeProvider timeProvider)
 
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
+    // What StartForNetworkAsync counts a client without an address as. Not shaped like an address, so it never shares
+    // a count with a real one.
+    private const string UnknownNetwork = "unknown";
+
     /// <summary>Stores the attempt and checks both limits.</summary>
     /// <param name="normalizedEmail">The email as Identity normalizes it (<c>UserManager.NormalizeEmail</c>), so its
     /// spellings share one count.</param>
     /// <param name="clientAddress">The client's address (after the forwarded headers), or null when unknown: then only
     /// the email is limited.</param>
-    public async Task<AuthAttemptStart> StartAsync(
-        AuthAction action, string normalizedEmail, IPAddress? clientAddress, CancellationToken cancellationToken)
+    public Task<AuthAttemptStart> StartAsync(
+        AuthAction action, string normalizedEmail, IPAddress? clientAddress, CancellationToken cancellationToken) =>
+        StartAsync(action, Hash(normalizedEmail),
+            clientAddress is null ? null : Hash(NetworkOf(clientAddress)), cancellationToken);
+
+    /// <summary>Stores the attempt at an action that has no email (a demo account) and checks the network's limit.
+    /// </summary>
+    /// <param name="clientAddress">The client's address, or null when unknown: then every such client shares one
+    /// count, so the action is never unlimited.</param>
+    public Task<AuthAttemptStart> StartForNetworkAsync(
+        AuthAction action, IPAddress? clientAddress, CancellationToken cancellationToken) =>
+        StartAsync(action, emailHash: null,
+            Hash(clientAddress is null ? UnknownNetwork : NetworkOf(clientAddress)), cancellationToken);
+
+    private async Task<AuthAttemptStart> StartAsync(
+        AuthAction action, byte[]? emailHash, byte[]? networkHash, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         var attempt = new AuthAttempt
         {
             Id = Guid.CreateVersion7(now),
             Action = action,
-            EmailHash = Hash(normalizedEmail),
-            NetworkHash = clientAddress is null ? null : Hash(NetworkOf(clientAddress)),
+            EmailHash = emailHash,
+            NetworkHash = networkHash,
             AttemptedAt = now,
         };
         database.AuthAttempts.Add(attempt);
@@ -53,7 +71,7 @@ public class AuthRateLimiter(AppDbContext database, TimeProvider timeProvider)
         var counted = database.AuthAttempts.Where(stored => stored.Action == action && stored.AttemptedAt > now - Window);
         var emailAttempts = counted.Where(stored => stored.EmailHash == attempt.EmailHash);
         var networkAttempts = counted.Where(stored => stored.NetworkHash == attempt.NetworkHash);
-        var emailCount = await emailAttempts.CountAsync(cancellationToken);
+        var emailCount = attempt.EmailHash is null ? 0 : await emailAttempts.CountAsync(cancellationToken);
         var networkCount = attempt.NetworkHash is null ? 0 : await networkAttempts.CountAsync(cancellationToken);
         if (emailCount <= EmailLimit && networkCount <= NetworkLimit)
         {
@@ -79,9 +97,12 @@ public class AuthRateLimiter(AppDbContext database, TimeProvider timeProvider)
     }
 
     /// <summary>The attempt succeeded: it and the email's earlier failures no longer count. The network's do: one
-    /// account's correct password must not reset the count for guesses at others.</summary>
+    /// account's correct password must not reset the count for guesses at others. Only for an attempt with an email:
+    /// a network-only action counts every attempt.</summary>
     public Task SucceededAsync(AuthAttempt attempt, CancellationToken cancellationToken) =>
-        database.AuthAttempts
+        attempt.EmailHash is null
+            ? throw new InvalidOperationException("A network-only attempt has no email's failures to clear.")
+            : database.AuthAttempts
             .Where(stored => stored.Action == attempt.Action && stored.EmailHash == attempt.EmailHash)
             .ExecuteDeleteAsync(cancellationToken);
 

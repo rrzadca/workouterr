@@ -18,7 +18,11 @@
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "submit": "Zaloguj się",
-    "forgotPassword": "Nie pamiętasz hasła?"
+    "forgotPassword": "Nie pamiętasz hasła?",
+    "or": "lub",
+    "demo": "Wypróbuj demo",
+    "demoDescription": "Przykładowe konto z kilkoma tygodniami treningów, usuwane po 24 godzinach.",
+    "tooManyDemos": "Za dużo kont demo z Twojej sieci. Odczekaj kilka minut i spróbuj ponownie."
   },
   "register": {
     "title": "Załóż konto",

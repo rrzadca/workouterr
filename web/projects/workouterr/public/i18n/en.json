@@ -18,7 +18,11 @@
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
     "serverError": "Something went wrong on our side. Try again in a moment.",
     "submit": "Log in",
-    "forgotPassword": "Forgot password?"
+    "forgotPassword": "Forgot password?",
+    "or": "or",
+    "demo": "Try the demo",
+    "demoDescription": "A sample account with a few weeks of workouts, deleted after 24 hours.",
+    "tooManyDemos": "Too many demos from your network. Wait a few minutes and try again."
   },
   "register": {
     "title": "Create your account",

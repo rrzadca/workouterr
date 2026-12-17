@@ -12,6 +12,7 @@
     <EmbeddedResource Include="Features/Exercises/starter-exercises.json" LogicalName="starter-exercises.json" />
     <EmbeddedResource Include="Features/Strava/strava-exercise-types.json" LogicalName="strava-exercise-types.json" />
     <EmbeddedResource Include="Features/Email/email-templates.json" LogicalName="email-templates.json" />
+    <EmbeddedResource Include="Features/Demo/demo-template.json" LogicalName="demo-template.json" />
   </ItemGroup>
 
   <ItemGroup>

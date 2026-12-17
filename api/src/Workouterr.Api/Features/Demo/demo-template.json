@@ -1,0 +1,101 @@
+{
+  "displayName": { "en": "Demo", "pl": "Demo" },
+  "routines": [
+    {
+      "key": "full-body-a",
+      "name": { "en": "Full body A", "pl": "Całe ciało A" },
+      "description": {
+        "en": "Squat, bench press and row: the heavy day.",
+        "pl": "Przysiad, wyciskanie i wiosłowanie: dzień ciężki."
+      },
+      "entries": [
+        {
+          "exercise": "Back squat",
+          "sets": 3,
+          "restSeconds": 150,
+          "repLadder": [6, 8, 10],
+          "target": { "weight": 60, "reps": 6 }
+        },
+        {
+          "exercise": "Bench press",
+          "sets": 3,
+          "restSeconds": 120,
+          "repLadder": [6, 8, 10],
+          "target": { "weight": 50, "reps": 6 }
+        },
+        {
+          "exercise": "Barbell row",
+          "sets": 3,
+          "restSeconds": 90,
+          "repLadder": [8, 10, 12],
+          "target": { "weight": 40, "reps": 8 }
+        },
+        {
+          "exercise": "Plank",
+          "sets": 2,
+          "restSeconds": 60,
+          "target": { "timeSeconds": 45 }
+        }
+      ]
+    },
+    {
+      "key": "full-body-b",
+      "name": { "en": "Full body B", "pl": "Całe ciało B" },
+      "description": {
+        "en": "Hinge, overhead press and pull-ups, with curls to finish.",
+        "pl": "Martwy ciąg rumuński, wyciskanie nad głowę i podciąganie, na koniec uginanie."
+      },
+      "entries": [
+        {
+          "exercise": "Romanian deadlift",
+          "sets": 3,
+          "restSeconds": 120,
+          "repLadder": [8, 10, 12],
+          "target": { "weight": 60, "reps": 8 }
+        },
+        {
+          "exercise": "Overhead press",
+          "sets": 3,
+          "restSeconds": 120,
+          "repLadder": [6, 8, 10],
+          "target": { "weight": 30, "reps": 6 }
+        },
+        {
+          "exercise": "Pull-up",
+          "sets": 3,
+          "restSeconds": 120,
+          "target": { "reps": 5 }
+        },
+        {
+          "exercise": "Dumbbell curl",
+          "sets": 2,
+          "restSeconds": 60,
+          "repLadder": [10, 12, 15],
+          "target": { "weight": 10, "reps": 10 }
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "name": { "en": "Full body, three days a week", "pl": "Całe ciało, trzy dni w tygodniu" },
+    "description": {
+      "en": "A and B in turn, with a rest day between sessions.",
+      "pl": "Na zmianę A i B, z dniem przerwy między treningami."
+    },
+    "routines": ["full-body-a", "full-body-b"]
+  },
+  "sessions": [
+    { "daysAgo": 26, "startTime": "18:05" },
+    { "daysAgo": 24, "startTime": "18:20" },
+    { "daysAgo": 22, "startTime": "17:45" },
+    { "daysAgo": 19, "startTime": "18:10" },
+    { "daysAgo": 17, "startTime": "07:30" },
+    { "daysAgo": 15, "startTime": "18:00" },
+    { "daysAgo": 12, "startTime": "18:15" },
+    { "daysAgo": 10, "startTime": "18:35" },
+    { "daysAgo": 8, "startTime": "17:50" },
+    { "daysAgo": 5, "startTime": "18:05" },
+    { "daysAgo": 3, "startTime": "07:20" },
+    { "daysAgo": 1, "startTime": "18:10" }
+  ]
+}

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Workouterr.Api.Infrastructure.Json;
 
 /// <summary>Reads the JSON files bundled into the assembly as embedded resources (the starter exercises, Strava's
-/// exercise types): files written by hand and checked by their tests, so they are parsed strictly.</summary>
+/// exercise types, the demo template): files written by hand and checked by their tests, so they are parsed strictly.</summary>
 public static class EmbeddedJson
 {
     // Strict, so a typo in a file fails its test instead of quietly dropping a field: an unknown or wrongly cased
@@ -32,5 +32,11 @@ public static class EmbeddedJson
     /// gives ("the starter exercises").</summary>
     public static List<TEntry> ParseList<TEntry>(string json, string contents) =>
         JsonSerializer.Deserialize<List<TEntry>>(json, StrictOptions)
+        ?? throw new JsonException($"The file of {contents} is null.");
+
+    /// <summary>A file holding one object. <paramref name="contents"/> names it for the error a bare <c>null</c> gives
+    /// ("the demo template").</summary>
+    public static TFile Parse<TFile>(string json, string contents) =>
+        JsonSerializer.Deserialize<TFile>(json, StrictOptions)
         ?? throw new JsonException($"The file of {contents} is null.");
 }

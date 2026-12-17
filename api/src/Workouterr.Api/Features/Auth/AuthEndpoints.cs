@@ -92,7 +92,10 @@ public record LoginRequest(
     [property: Required, MinLength(1), MaxLength(User.EmailMaxLength)] string Email,
     [property: Required, MinLength(1)] string Password);
 
-public record CurrentUserResponse(Guid Id, string Email)
+/// <param name="Email">A demo account's is a placeholder (<c>…@demo.invalid</c>), never shown.</param>
+/// <param name="IsDemo">Whether the account is a demo: the app hides the account changes it can't make. Optional, so
+/// the field could be added without breaking a client that doesn't know it; left out means not a demo.</param>
+public record CurrentUserResponse(Guid Id, string Email, bool? IsDemo = null)
 {
-    public static CurrentUserResponse From(User user) => new(user.Id, user.Email!);
+    public static CurrentUserResponse From(User user) => new(user.Id, user.Email!, user.IsDemo);
 }

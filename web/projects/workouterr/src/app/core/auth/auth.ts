@@ -2,6 +2,8 @@ import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpStatu
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  type CreateDemoRequest,
+  CreateDemoResponse,
   type CurrentUserResponseOutput,
   type DeleteAccountRequest,
   GetCurrentUserResponse,
@@ -109,6 +111,13 @@ export class AuthService {
       this.http.post('/api/auth/register', registration, { context: this.authContext }),
     );
     await this.setUser(RegisterResponse.parse(response));
+  }
+
+  // Creates a demo account (the login page's "Demo" button) and logs the visitor in to it: a new one on every call, so
+  // visitors never share data. Rejects with the HttpErrorResponse: 429 after too many demos from this network.
+  async createDemo(request: CreateDemoRequest) {
+    const response = await firstValueFrom(this.http.post('/api/auth/demo', request, { context: this.authContext }));
+    await this.setUser(CreateDemoResponse.parse(response));
   }
 
   // Leaves `currentUser` in place when the request fails: the cookie is still there, so the device is still logged in.

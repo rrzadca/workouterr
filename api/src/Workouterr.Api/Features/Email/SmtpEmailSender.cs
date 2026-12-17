@@ -14,6 +14,15 @@ public partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smt
 
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        // A demo account's placeholder address (UserCreationService.DemoAddressDomain): `.invalid` never resolves, so
+        // the send would only fail. Skipping it here covers every path that emails an account by its address
+        // (password reset, the registration attempt notice), however the address was learned.
+        if (message.To.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase))
+        {
+            LogSkipped(logger, message.Template);
+            return;
+        }
+
         try
         {
             await SendOverSmtpAsync(message, cancellationToken);
@@ -58,4 +67,7 @@ public partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smt
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Email {Template} sent")]
     private static partial void LogSent(ILogger logger, EmailTemplate template);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Email {Template} skipped: the address can't receive email")]
+    private static partial void LogSkipped(ILogger logger, EmailTemplate template);
 }

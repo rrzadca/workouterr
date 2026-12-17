@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
@@ -37,10 +38,11 @@ public static class AccountEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        // Settings' email and password cards.
+        // Settings' email, password and delete cards, which a demo account doesn't have (403).
         var account = endpoints.MapGroup("/api/account")
             .WithTags("Account")
             .RequireAuthorization()
+            .AddEndpointFilter<DemoUsersRejected>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         account.MapPost("/password", ChangePassword)

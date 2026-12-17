@@ -1,0 +1,227 @@
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
+using Workouterr.Api.Features.Users;
+using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Progression;
+using Workouterr.Domain.Sessions;
+
+namespace Workouterr.Api.Features.Demo;
+
+/// <summary>
+/// A pure function: the template, the user's copies of the starter exercises and the moment of creation → the demo's
+/// routines, its active plan and its finished sessions, in the user's language. The history runs through the domain
+/// rules the app uses: each session starts from the target prefill would give, logs every set at it, and takes the mark
+/// the app would pre-select, so the next session (the visitor's first) prefills and progresses like a real one.
+/// </summary>
+public static class DemoAccountBuilder
+{
+    // Roughly how long one set takes, for the times sets are logged at.
+    private static readonly TimeSpan SetDuration = TimeSpan.FromSeconds(45);
+
+    // From the start to the first set, between exercises, and from the last set to the finish.
+    private static readonly TimeSpan Changeover = TimeSpan.FromMinutes(2);
+
+    /// <param name="userExercises">The user's exercises, the starter set's copies among them.</param>
+    /// <param name="now">The moment of creation: the history ends the day before it, on the visitor's clock.</param>
+    /// <param name="timeZone">The visitor's time zone: sessions are stored with it, at the template's local times.
+    /// </param>
+    /// <exception cref="InvalidOperationException">The template breaks a rule its test checks (an unknown exercise or
+    /// routine, a target or ladder that doesn't fit the exercise, a day that isn't in the past).</exception>
+    public static DemoAccount Build(
+        DemoTemplate template, IReadOnlyList<StarterExercise> starterExercises, IEnumerable<Exercise> userExercises,
+        Guid userId, Language language, DateTimeOffset now, TimeZoneInfo timeZone)
+    {
+        var exercises = DemoExercises.ByTemplateName(starterExercises, userExercises, language);
+        var routines = template.Routines.Select(routine => BuildRoutine(routine, exercises, userId, language)).ToList();
+        var routineIds = template.Routines.Zip(routines)
+            .ToDictionary(pair => pair.First.Key, pair => pair.Second.Id);
+        var plan = BuildPlan(template.Plan, routineIds, userId, language);
+        var sessions = BuildSessions(template, routines, plan, exercises.Values, userId, now, timeZone);
+        return new DemoAccount(routines, plan, sessions);
+    }
+
+    private static Routine BuildRoutine(
+        DemoRoutine template, Dictionary<string, Exercise> exercises, Guid userId, Language language)
+    {
+        foreach (var entry in template.Entries)
+        {
+            if (!exercises.TryGetValue(entry.Exercise, out var exercise))
+            {
+                throw new InvalidOperationException($"Routine {template.Key}: no starter exercise is named {entry.Exercise}.");
+            }
+            CheckEntry(template.Key, entry, exercise);
+        }
+
+        var request = template.ToRequest(
+            language, exercises.ToDictionary(pair => pair.Key, pair => pair.Value.Id));
+        var routine = new Routine
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = userId,
+            Name = request.Name.Trim(),
+            Description = request.Description?.Trim(),
+        };
+        routine.Entries = request.Entries.Select((entry, position) => new RoutineEntry
+        {
+            Id = Guid.CreateVersion7(),
+            RoutineId = routine.Id,
+            ExerciseId = entry.ExerciseId,
+            Position = position,
+            Sets = entry.Sets,
+            RestSeconds = entry.RestSeconds,
+            RepLadder = entry.RepLadder,
+        }).ToList();
+        return routine;
+    }
+
+    // What RoutineEndpoints checks against the stored exercise, and the first target's shape.
+    private static void CheckEntry(string routineKey, DemoRoutineEntry entry, Exercise exercise)
+    {
+        var target = entry.Target;
+        var fits = exercise.Metrics switch
+        {
+            TrackedMetrics.WeightReps => entry.RepLadder is not null
+                && target is { Weight: not null, Reps: not null, TimeSeconds: null },
+            TrackedMetrics.Reps => entry.RepLadder is null && target is { Weight: null, Reps: not null, TimeSeconds: null },
+            TrackedMetrics.Time => entry.RepLadder is null && target is { Weight: null, Reps: null, TimeSeconds: not null },
+            _ => false,
+        };
+        if (!fits)
+        {
+            throw new InvalidOperationException(
+                $"Routine {routineKey}: {entry.Exercise}'s target or ladder doesn't fit its metrics ({exercise.Metrics}).");
+        }
+    }
+
+    private static Plan BuildPlan(
+        DemoPlan template, Dictionary<string, Guid> routineIds, Guid userId, Language language)
+    {
+        if (template.Routines.Count == 0)
+        {
+            throw new InvalidOperationException("The plan needs at least one routine.");
+        }
+        var unknown = template.Routines.FirstOrDefault(key => !routineIds.ContainsKey(key));
+        if (unknown is not null)
+        {
+            throw new InvalidOperationException($"The plan names an unknown routine: {unknown}.");
+        }
+
+        var request = template.ToRequest(language, routineIds);
+        var plan = new Plan
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = userId,
+            Name = request.Name.Trim(),
+            Description = request.Description?.Trim(),
+            // The start page suggests from it at once.
+            IsActive = true,
+        };
+        plan.Entries = request.Entries.Select((entry, position) => new PlanEntry
+        {
+            Id = Guid.CreateVersion7(),
+            PlanId = plan.Id,
+            RoutineId = entry.RoutineId,
+            Position = position,
+        }).ToList();
+        return plan;
+    }
+
+    // The sessions oldest first, each for the plan's next entry. Each entry's target starts at the template's and moves
+    // as the rules move it: logged at the target, every set meets it, so the pre-selected mark is an increase.
+    private static List<Session> BuildSessions(
+        DemoTemplate template, List<Routine> routines, Plan plan, IEnumerable<Exercise> exercises, Guid userId,
+        DateTimeOffset now, TimeZoneInfo timeZone)
+    {
+        if (template.Sessions.Any(session => session.DaysAgo < 1)
+            || template.Sessions.Select(session => session.DaysAgo).Distinct().Count() != template.Sessions.Count)
+        {
+            throw new InvalidOperationException("Every session needs its own day, in the past (daysAgo 1 or more).");
+        }
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
+        var exercisesById = exercises.ToDictionary(exercise => exercise.Id);
+        var routinesById = routines.ToDictionary(routine => routine.Id);
+        // Each routine entry's current target, by the entry's ID: the template's first, then the next one.
+        var targets = template.Routines.Zip(routines)
+            .SelectMany(pair => pair.First.Entries.Zip(pair.Second.Entries))
+            .ToDictionary(pair => pair.Second.Id, pair => pair.First.Target);
+
+        var sessions = new List<Session>();
+        var days = template.Sessions.OrderByDescending(session => session.DaysAgo).ToList();
+        for (var index = 0; index < days.Count; index++)
+        {
+            var day = days[index];
+            var planEntry = plan.Entries[index % plan.Entries.Count];
+            var routine = routinesById[planEntry.RoutineId];
+            var localStart = today.AddDays(-day.DaysAgo).ToDateTime(day.StartTime);
+            var startedAt = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, timeZone));
+            var session = new Session
+            {
+                Id = Guid.CreateVersion7(startedAt),
+                UserId = userId,
+                // What the first save stores (SessionEndpoints counts up from 0).
+                Version = 1,
+                StartedAt = startedAt,
+                TimeZone = timeZone.Id,
+                RoutineId = routine.Id,
+                RoutineName = routine.Name,
+                PlanEntryId = planEntry.Id,
+                PlanName = plan.Name,
+            };
+
+            var time = startedAt;
+            foreach (var entry in routine.Entries)
+            {
+                var exercise = exercisesById[entry.ExerciseId];
+                var target = targets[entry.Id];
+                var sessionExercise = new SessionExercise
+                {
+                    Id = Guid.CreateVersion7(time),
+                    SessionId = session.Id,
+                    Position = entry.Position,
+                    ExerciseId = exercise.Id,
+                    ExerciseName = exercise.Name,
+                    Kind = SessionExerciseKind.Routine,
+                    RoutineEntryId = entry.Id,
+                    TargetWeight = target.Weight,
+                    TargetReps = target.Reps,
+                    TargetTimeSeconds = target.TimeSeconds,
+                };
+                time += Changeover;
+                for (var position = 0; position < entry.Sets; position++)
+                {
+                    if (position > 0)
+                    {
+                        time += TimeSpan.FromSeconds(entry.RestSeconds);
+                    }
+                    time += SetDuration;
+                    sessionExercise.Sets.Add(new ExerciseSet
+                    {
+                        Id = Guid.CreateVersion7(time),
+                        SessionExerciseId = sessionExercise.Id,
+                        Position = position,
+                        Weight = target.Weight,
+                        Reps = target.Reps,
+                        TimeSeconds = target.TimeSeconds,
+                        LoggedAt = time,
+                    });
+                }
+
+                var loggedSets = sessionExercise.Sets
+                    .Select(set => new SessionSet(Logged: true, set.Weight, set.Reps, set.TimeSeconds))
+                    .ToList();
+                var mark = PreSelectRules.Mark(exercise.Metrics, target, entry.Sets, loggedSets);
+                sessionExercise.Mark = mark;
+                targets[entry.Id] = ProgressionRules.Apply(target, mark, new ProgressionStrategy(
+                    exercise.Metrics, entry.RepLadder, exercise.WeightStep, exercise.TimeStepSeconds));
+                session.Exercises.Add(sessionExercise);
+            }
+
+            session.FinishedAt = time + Changeover;
+            sessions.Add(session);
+        }
+        return sessions;
+    }
+}

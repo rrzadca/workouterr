@@ -33,4 +33,24 @@
       {{ t('login.submit') }}
     </rad-button>
   </form>
+
+  <!-- The mockup's divider and secondary button (its "Continue with Apple"), used for the demo. -->
+  <div class="flex flex-col gap-4">
+    <div class="flex items-center gap-2.5 text-text-faint" aria-hidden="true">
+      <span class="h-px flex-1 bg-border-hairline"></span>
+      <span class="text-label">{{ t('login.or') }}</span>
+      <span class="h-px flex-1 bg-border-hairline"></span>
+    </div>
+    <rad-button variant="secondary" size="lg" icon="play" fullWidth [loading]="creatingDemo()" (click)="startDemo()">
+      {{ t('login.demo') }}
+    </rad-button>
+    <p class="text-center text-label text-text-muted">{{ t('login.demoDescription') }}</p>
+
+    @if (demoErrorKey(); as demoError) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(demoError) }}
+      </p>
+    }
+  </div>
 </app-auth-layout>

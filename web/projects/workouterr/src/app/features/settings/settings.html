@@ -39,8 +39,10 @@
           </form>
         </rad-card>
 
-        <app-email-card />
-        <app-password-card />
+        @if (!isDemo()) {
+          <app-email-card />
+          <app-password-card />
+        }
       </div>
 
       <div class="flex min-w-0 flex-col gap-4">
@@ -110,7 +112,9 @@
 
         <app-strava-card />
         <app-export-card />
-        <app-delete-account-card />
+        @if (!isDemo()) {
+          <app-delete-account-card />
+        }
       </div>
     </div>
   } @else if (settings.error()) {

@@ -44,12 +44,12 @@ describe('Settings', () => {
   afterEach(() => httpTesting.verify());
 
   // Logged in the way the guard would have, then the page, its settings answered with `settings`.
-  async function render(settings: SettingsResponse = savedSettings) {
+  async function render(settings: SettingsResponse = savedSettings, currentUser: object = {}) {
     const auth = TestBed.inject(AuthService);
     const loading = auth.loadCurrentUser();
     httpTesting
       .expectOne('/api/auth/me')
-      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com', ...currentUser });
     await loading;
 
     const fixture = TestBed.createComponent(Settings);
@@ -89,6 +89,27 @@ describe('Settings', () => {
       settle,
     };
   }
+
+  // The cards' titles, in the page's order.
+  function cardTitles(element: HTMLElement) {
+    return [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
+  }
+
+  it('shows the email, password and delete cards to a registered user', async () => {
+    const { element } = await render();
+
+    expect(cardTitles(element)).toEqual(expect.arrayContaining(['Email', 'Password', 'Delete account']));
+  });
+
+  it('hides the email, password and delete cards from a demo user', async () => {
+    const { element } = await render(savedSettings, { email: 'demo-1@demo.invalid', isDemo: true });
+
+    const titles = cardTitles(element);
+    expect(titles).toContain('Profile');
+    expect(titles).not.toContain('Email');
+    expect(titles).not.toContain('Password');
+    expect(titles).not.toContain('Delete account');
+  });
 
   it('shows the saved settings', async () => {
     const { displayName, soundSwitch } = await render();
