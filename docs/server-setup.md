@@ -486,8 +486,8 @@ Dependencies, once a month and whenever the vulnerability checks fail a deploy o
 `deploy.sh` and CI):
 
 ```sh
-cd api && dotnet list package --outdated --highest-minor   # then raise the versions in the .csproj files
-cd web && npm outdated && npm update && npm audit          # majors (the Latest column) are upgrades of their own
+(cd api && dotnet list package --outdated --highest-minor)   # then raise the versions in the .csproj files
+(cd web && npm outdated; npm update && npm audit)          # majors (the Latest column) are upgrades of their own
 api/scripts/check-vulnerable-packages.sh && web/scripts/check-vulnerable-packages.sh
 ```
 

@@ -484,7 +484,7 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
 - [x] **56. Legal pages.** Privacy policy and terms in English and Polish, linked from registration.
   Scope: Non-functional requirements → Privacy.
   Done when: both pages are live in both languages.
-- [ ] **57. Production hardening.** Security headers (CSP, HSTS), dependency updates, review of rate limits, logs and
+- [x] **57. Production hardening.** Security headers (CSP, HSTS), dependency updates, review of rate limits, logs and
   alerts.
   Scope: Tech stack and hosting (Auth, Operations).
   Done when: every item on the hardening checklist (`project-scope.md`, Operations → Production hardening) is done.
