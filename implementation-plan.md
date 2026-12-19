@@ -29,7 +29,7 @@ web/                          Angular workspace, self-contained
     features/                 one folder per page or area
     core/                     app-wide services: api, auth, diagnostics, i18n, theme; icons and plain helpers (utils/)
     layout/                   shell and app-level dialogs
-  projects/domain/            TypeScript domain rules for offline sessions
+  projects/domain/            TypeScript domain rules the live session runs (pre-select, decimals)
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)
 contracts/                    what api and web share
@@ -385,6 +385,95 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   deploy.
   Scope: Strava; Tech stack and hosting → Hosting.
   Done when: a real gym session finished on the iPad appears on Strava with its muscle map.
+
+Added 2026-12-19: the start page's week also lists the connected account's other Strava activities (walks, hikes,
+rides, any sport), read live from Strava, and its previous / next buttons move between weeks.
+
+- [ ] **S9. Read scope.** The authorize request asks for `activity:read_all` beside `activity:write`; connecting
+  stores the granted scopes on `StravaConnection` (migration; existing rows have none); the status response gains an
+  optional `canReadActivities`; the Settings card, connected without it, offers to reconnect so the week can show
+  activities. Contracts regenerated.
+  Scope: Strava → Connection.
+  Design: `docs/design/screens/SettingsScreen.jsx` (the Strava card's existing hint style).
+  Done when: API tests cover a connect with and without the read scope, and the card offers to reconnect on a
+  connection without it.
+- [ ] **S10. Recent activities endpoint.** `StravaClient` lists the athlete's activities (`GET
+  /api/v3/athlete/activities` with `after` and `before`, paged, refreshing the token like uploads); `GET
+  /api/strava/activities` with optional `startedFrom` / `startedBefore` (UTC; by default the last 9 days) returns
+  those activities (ID, name, sport type, start in UTC, IANA time zone parsed from Strava's, distance in metres, moving
+  time), leaving out Workouterr's own uploads; kept in `IMemoryCache` for 5 minutes per user and range and dropped on
+  connect and disconnect; an empty list without a connection or the read scope; a problem when Strava can't be
+  reached or the token is revoked (which marks the connection for reconnect, as uploads do). Contracts regenerated.
+  Scope: Strava → Activities in the week.
+  Done when: API tests with the fake Strava cover the list, paging, a given range, own uploads left out, the cache (a
+  second call doesn't reach Strava, another range does, a disconnect drops it), no read scope, a 5xx and a revoked
+  token, and the logs hold no activity name or value.
+- [ ] **S11. Activities in the week card.** The start page asks for the activities beside the preload (not kept
+  offline; any failure leaves the week with the sessions alone); `currentWeek` places them by local start date; each
+  shows a sport icon, its name, distance (km, the language's number format) and moving time, under its day and in the
+  phone list; the privacy policy mentions the reading in both languages; `docs/design/README.md` updated.
+  Scope: Strava → Activities in the week; Session tracking (the week card); Non-functional requirements → Privacy.
+  Design: not in the mockups (see `docs/design/README.md`); entries in the week card's session entries' style.
+  Done when: unit tests cover placing activities across a time-zone boundary and a failed request, and your real
+  walks and rides of this week show on the iPad.
+- [ ] **S12. Week navigation.** `GET /api/sessions` gains optional `startedFrom` / `startedBefore` (UTC; none still
+  returns every session); the week card gets previous / next icon buttons (radinf-ui, translated labels), a title with
+  the week's range or "This week", and a "This week" button away from it; next disabled on the current week.
+  `currentWeek` becomes `weekOf(sessions, activities, weekStart, now, language)`; the home page holds the shown week
+  and loads an earlier one's sessions and activities from the API (the week padded by a day each side, placed by local
+  date), keeping the last few weeks in memory; the days keep their layout while loading; a failed load shows the week
+  without entries. Contracts regenerated.
+  Scope: Session tracking (the week card); Strava → Activities in the week.
+  Design: not in the mockups (see `docs/design/README.md`); buttons in the app's existing icon-button style.
+  Done when: an API test covers the session range, unit tests cover week bounds across a DST change, next disabled on
+  the current week and moving back and forth, and you can browse earlier weeks with their walks and rides on the iPad.
+
+### Removing offline support
+
+The offline support of tasks 46–49 goes (decided 2026-12-19): the app is online only and used on one device at a
+time. The API stays backward compatible (the session `PUT` with its version check, the preload endpoint for old
+clients); the browser drops the service worker, IndexedDB, the retries and the conflict dialogs.
+
+- [ ] **R1. Retire the service worker.** The build ships Angular's `safety-worker.js` as `ngsw-worker.js`, so a
+  worker already installed on a device unregisters itself and stops serving its cached build; `provideServiceWorker`,
+  `ngsw-config.json` and the service-worker entries in `angular.json` go. `app-update` keeps only the 426 prompt (a
+  plain reload); the start page's "new version" dialog goes. The Caddyfile comments drop the worker files.
+  Scope: Non-functional requirements → Online only, Old clients.
+  Done when: on the iPad, the old worker is gone after one load (Safari's web inspector lists none) and a deploy is
+  picked up by a reload.
+- [ ] **R2. Start sessions online.** `SessionStarter` starts from `GET /api/sessions/start/{routineId}` and adds an
+  exercise mid-session with `GET /api/sessions/prefill/{exerciseId}`; `preloaded-start.ts` and `SessionPreload` go.
+  The start page reads the session in progress, the active plan with its suggestion and the week from the API, and the
+  Routines page lists the routines from the API only. In `projects/domain`, prefill and progression go with their
+  case runners (the C# tests keep their cases); pre-select and decimals stay. `GET /api/sessions/preload` is marked
+  deprecated in the OpenAPI document; contracts regenerated.
+  Scope: Non-functional requirements → Online only; Tech stack and hosting → Domain rules; Session tracking (the week
+  card).
+  Design: no change.
+  Done when: unit tests cover starting from the API and a failed start, and a session starts with the same prefills
+  as before.
+- [ ] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
+  when the page opens and saves it debounced, once per change; a failed save shows the error message and the next
+  change (or trying again) sends the whole session. Finishing waits for a save that gets through. A `409` or `404`
+  shows an error and reloads the session from the API. The retry timer, `finishedSessions` and `sendFinished`, the
+  sync status, `SessionConflictPrompt` and `SessionConflictDialog` go, with their i18n keys.
+  Scope: Non-functional requirements → Online only.
+  Done when: unit tests cover a save, a failed save sent with the next change, a failed finish and a `409`, and a real
+  session on the iPad saves every set.
+- [ ] **R4. Auth and device storage.** `OfflineStore`, `Connectivity` and the offline badge go, and with them the
+  remembered user, the login form over a session with unsent data, `keepOnlyUser` and `forgetUser`: a 401 always opens
+  the login page and an unreachable API the `/unreachable` page. On start the app deletes the old `workouterr`
+  IndexedDB database. `idb` and `fake-indexeddb` are uninstalled; `src/test-setup.ts` loses the fake.
+  Scope: Tech stack and hosting → Auth (expired login); Accounts → Delete account.
+  Done when: unit tests cover a 401 and the database deletion, and on the iPad the old database is gone (Safari's
+  web inspector, Storage).
+- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes and the remaining specs lose their offline cases;
+  item 4 (airplane mode) leaves `docs/ipad-checklist.md` (its table keeps past runs); `web/CLAUDE.md`,
+  `api/CLAUDE.md`, the root `CLAUDE.md` (domain rules convention, iPad checklist line) and `docs/design/README.md`
+  lose the offline notes.
+  Scope: Tech stack and hosting → Tests.
+  Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains, and `./deploy.sh` passes every
+  check.
 
 ## Milestone 1b — Private beta
 

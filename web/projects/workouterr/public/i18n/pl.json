@@ -678,8 +678,8 @@
     },
     "save": {
       "saving": "Zapisuję…",
-      "saved": "Wszystkie zmiany zapisane",
-      "offline": "Zapisano na tym urządzeniu",
+      "saved": "Zsynchronizowano",
+      "offline": "Offline",
       "failed": "Nie zapisano",
       "retry": "Spróbuj ponownie",
       "conflict": "Zmieniono na innym urządzeniu.",

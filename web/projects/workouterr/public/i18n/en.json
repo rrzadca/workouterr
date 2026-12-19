@@ -678,8 +678,8 @@
     },
     "save": {
       "saving": "Saving…",
-      "saved": "All changes saved",
-      "offline": "Saved on this device",
+      "saved": "Synchronized",
+      "offline": "Not in sync",
       "failed": "Not saved",
       "retry": "Try again",
       "conflict": "Changed on another device.",
