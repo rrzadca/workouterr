@@ -60,7 +60,7 @@ public record ActivePlanResponse(PlanResponse Plan, RotationResponse Rotation);
 /// <summary>
 /// Where a plan's rotation stands (<c>RotationRules</c>): the suggested entry, and for each routine of the plan the
 /// entry a session started from it is done for. A new session sends that entry as its <c>planEntryId</c>, so the
-/// rotation needs nothing else from the device (it works the same for a session started offline).
+/// rotation needs nothing else from the device (it works the same for a session an old client stores later).
 /// </summary>
 public record RotationResponse(
     Guid PlanId, Guid NextEntryId, List<RotationChoice> Choices, LastPlanSession? LastSession);

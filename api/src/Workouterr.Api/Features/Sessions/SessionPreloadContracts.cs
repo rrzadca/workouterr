@@ -8,11 +8,11 @@ using Workouterr.Domain.Sessions;
 namespace Workouterr.Api.Features.Sessions;
 
 /// <summary>
-/// What the app keeps on the device so any routine can be started and finished without a connection
-/// (<c>project-scope.md</c>, Non-functional requirements → flaky connectivity): the active routines, the active
-/// exercises (and those the session in progress holds), the active plan with its rotation, and the past session
-/// exercises prefill can be worked out from. The browser runs the same prefill rule over that history and the sessions
-/// it finished itself since, so a second session done offline starts from the first one.
+/// What old clients keep on the device to start and finish any routine without the API (<c>project-scope.md</c>,
+/// Non-functional requirements → Old clients): the active routines, the active exercises (and those the session in
+/// progress holds), the active plan with its rotation, and the past session exercises prefill can be worked out from.
+/// Such a client runs the same prefill rule over that history and the sessions it finished itself since, so a second
+/// session done without the API starts from the first one.
 /// </summary>
 /// <param name="Routines">The active routines, by name.</param>
 /// <param name="Exercises">The active exercises and those the session in progress holds, by name.</param>

@@ -174,15 +174,15 @@ public class SessionEndpointTests(ApiFactory factory)
         using (await SaveAsync(gym, gym.NewSession())) { }
 
         using var second = await SaveAsync(gym, gym.NewSession(freshIds: true), Guid.NewGuid());
-        // One started and finished offline while the first was in progress elsewhere leaves only one in progress.
-        using var finishedOffline = await SaveAsync(gym,
+        // One saved already finished while the first is in progress leaves only one in progress.
+        using var savedFinished = await SaveAsync(gym,
             gym.NewSession(freshIds: true) with { FinishedAt = StartedAt.AddHours(1) }, Guid.NewGuid());
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         var problem = await ReadAsync<JsonElement>(second);
         Assert.Equal("ANOTHER_IN_PROGRESS", problem.GetProperty("reason").GetString());
         Assert.Equal(gym.SessionId, problem.GetProperty("session").GetProperty("id").GetGuid());
-        Assert.Equal(HttpStatusCode.OK, finishedOffline.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, savedFinished.StatusCode);
         Assert.Equal(gym.SessionId, (await GetInProgressAsync(gym.Client))?.Id);
         Assert.Equal(2, (await CountRowsAsync(gym.UserId)).Sessions);
     }
@@ -341,7 +341,7 @@ public class SessionEndpointTests(ApiFactory factory)
         using (await SaveAsync(gym, gym.NewSession())) { }
         using (await otherDevice.DeleteAsync($"/api/sessions/{gym.SessionId}?version=1", TestContext.Current.CancellationToken)) { }
 
-        // This device, offline meanwhile, logs a set on version 1.
+        // This device, which missed the discard, logs a set on version 1.
         using var lateSave = await SaveAsync(gym, WithSet(gym, 1, 0, set => set with { LoggedAt = StartedAt.AddMinutes(20) }) with { Version = 1 });
 
         Assert.Equal(HttpStatusCode.NotFound, lateSave.StatusCode);

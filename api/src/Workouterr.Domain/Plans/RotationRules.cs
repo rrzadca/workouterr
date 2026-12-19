@@ -22,7 +22,7 @@ public sealed record Rotation(Guid NextEntryId, IReadOnlyDictionary<Guid, Guid> 
 
 /// <summary>
 /// The rotation rule (<c>project-scope.md</c>, Training plans): worked out from the history each time, so editing or
-/// deleting a past session corrects it. Runs in the API only; the browser gets its answer (offline, from the preload).
+/// deleting a past session corrects it. Runs in the API only; the browser gets its answer from the API.
 /// </summary>
 public static class RotationRules
 {

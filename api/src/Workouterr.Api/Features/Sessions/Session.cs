@@ -2,7 +2,7 @@ namespace Workouterr.Api.Features.Sessions;
 
 /// <summary>
 /// One workout, in progress or finished. The client makes its ID, and those of everything in it, so saving the whole
-/// session again (a retry, a sync after being offline) never creates a duplicate. It stores what was done and the
+/// session again (a retry, or a change sent with the next one) never creates a duplicate. It stores what was done and the
 /// names as they were then, so later changes to routines, plans or exercises never change it.
 /// </summary>
 public class Session

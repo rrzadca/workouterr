@@ -10,7 +10,7 @@ namespace Workouterr.Api.Features.Strava;
 public static class StravaUploadOutbox
 {
     /// <summary>Adds the session's upload to the context when the user has a connection with auto upload on. Call it
-    /// only for the save that finishes the session (online, or the sync of one finished offline): history edits of a
+    /// only for the save that finishes the session (including a first save of a finished one): history edits of a
     /// finished session never upload again.</summary>
     public static async Task AddAsync(
         AppDbContext database, Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken)
