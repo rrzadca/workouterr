@@ -629,7 +629,7 @@
   },
   "newVersion": {
     "title": "New version available",
-    "required": "Workouterr has been updated. Reload to keep using it.",
+    "message": "Workouterr has been updated. Reload to keep using it.",
     "reload": "Reload"
   },
   "unreachable": {

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { type RadDialog, RadDialogFooter, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
-import { reloadPage } from '../../core/app-update/reload-page';
+import { reloadPage } from './reload-page';
 
 // The `aria-describedby` target passed when this dialog opens, so screen readers read the message after the title.
 const descriptionId = 'new-version-description';

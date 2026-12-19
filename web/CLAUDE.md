@@ -23,7 +23,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   code is for, never by its kind (no `components/`; `services/` only inside a large feature, below). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `app-update`, `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
+  `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
   `utils/`). `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
@@ -43,7 +43,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   schemas. A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
   "new version" dialog (`NewVersionDialog`) whose only action is a reload.
 - No service worker (project scope, Non-functional requirements → Old clients): every load gets the newest build,
-  and `reloadPage` (`core/app-update/`, a token specs replace) stands in for `location.reload`. The offline support's
+  and `reloadPage` (beside `NewVersionDialog`, a token specs replace) stands in for `location.reload`. The offline support's
   Angular service worker is retired by `public/ngsw-worker.js`, a copy of Angular's `safety-worker.js` served at the
   old worker's URL: the browser finds it on its next update check, and it deletes the old worker's caches and
   unregisters itself. Nothing registers it; keep it until no device can still hold the old worker.

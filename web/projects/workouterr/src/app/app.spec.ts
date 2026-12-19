@@ -9,7 +9,7 @@ import english from '../../public/i18n/en.json';
 import { ClientVersionService } from './core/api/client-version';
 import { App } from './app';
 import { appIcons } from './core/icons';
-import { reloadPage } from './core/app-update/reload-page';
+import { reloadPage } from './layout/new-version-dialog/reload-page';
 
 describe('App', () => {
   let reloadPageSpy: ReturnType<typeof vi.fn<() => void>>;

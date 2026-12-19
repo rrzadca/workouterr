@@ -44,6 +44,12 @@
 			file_server
 		}
 
+		# The old service worker's manifest is gone. A 404, rather than the index.html fallback below, is what makes
+		# that worker unregister itself on its next update check, should it run before ngsw-worker.js replaces it.
+		handle /ngsw.json {
+			respond 404
+		}
+
 		# Everything else (index.html, translations, icons, ngsw-worker.js: the worker that retires the old service
 		# worker) is checked on every load, so a deploy is picked up at once.
 		# Client-side routes (/login, …) are served index.html; Angular's router takes it from there.

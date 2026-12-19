@@ -430,8 +430,8 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   `api/CLAUDE.md`, the root `CLAUDE.md` (domain rules convention, iPad checklist line) and `docs/design/README.md`
   lose the offline notes.
   Scope: Tech stack and hosting → Tests.
-  Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains, and `./deploy.sh` passes every
-  check.
+  Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains (apart from R1's retiring
+  `public/ngsw-worker.js`, the Caddyfile's `/ngsw.json` 404 and their notes), and `./deploy.sh` passes every check.
 
 ### Strava activities in the week
 

@@ -629,7 +629,7 @@
   },
   "newVersion": {
     "title": "Dostępna nowa wersja",
-    "required": "Workouterr został zaktualizowany. Odśwież stronę, żeby dalej z niego korzystać.",
+    "message": "Workouterr został zaktualizowany. Odśwież stronę, żeby dalej z niego korzystać.",
     "reload": "Odśwież"
   },
   "unreachable": {
