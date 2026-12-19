@@ -307,8 +307,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `prefillOf`: `preloaded-start.ts`, `findPrefill` over the preload's history and those finished sessions), online or
   not; the API's start endpoints only for what it doesn't hold. `LiveSession` writes the session (with its start data,
   prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an
-  unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Saved on
-  this device"), a server error `failed`. Starting offline keeps the unsaved version-0 session, discarding it is local;
+  unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Not in
+  sync"), a server error `failed`. Starting offline keeps the unsaved version-0 session, discarding it is local;
   finishing offline puts it in `finishedSessions`, sent (`sendFinished`) on the next load, when `Connectivity` comes
   back online, and after an online finish.
 - Sync (`LiveSession`): what waits (the live session's unsent change, the unsent finished sessions) is sent again by a

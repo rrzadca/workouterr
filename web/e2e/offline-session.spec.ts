@@ -16,8 +16,8 @@ test('a session finished offline syncs once the connection is back', async ({ pa
   await typeInto(card.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '40');
   await typeInto(card.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '8');
   await card.getByRole('button', { name: 'Log set 1' }).click();
-  const saveStatus = page.getByRole('status').filter({ hasText: /sav/i });
-  await expect(saveStatus).toHaveText('All changes saved');
+  const saveStatus = page.getByRole('status').filter({ hasText: /sync/i });
+  await expect(saveStatus).toHaveText('Synchronized');
 
   // The connection drops: the rest of the session is kept on this device.
   await context.setOffline(true);
@@ -28,7 +28,7 @@ test('a session finished offline syncs once the connection is back', async ({ pa
   await page.getByRole('dialog', { name: 'Bench press: note and mark' }).getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('dialog', { name: 'All sets done' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(saveStatus).toHaveText('Saved on this device');
+  await expect(saveStatus).toHaveText('Not in sync');
 
   await page.getByRole('button', { name: 'Finish session' }).click();
   const dialog = page.getByRole('dialog', { name: 'Finish the session?' });
@@ -68,10 +68,10 @@ test('a routine starts offline, from the routines kept on this device', async ({
   await context.setOffline(true);
   await startRoutine(page, 'Push day');
   await expect(page.getByRole('article', { name: 'Bench press' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: /sav/i })).toHaveText('Saved on this device');
+  await expect(page.getByRole('status').filter({ hasText: /sync/i })).toHaveText('Not in sync');
 
   await context.setOffline(false);
-  await expect(page.getByRole('status').filter({ hasText: /sav/i })).toHaveText('All changes saved');
+  await expect(page.getByRole('status').filter({ hasText: /sync/i })).toHaveText('Synchronized');
 });
 
 // What the API's next session of the routine starts from: the last finished session's numbers, if any.
