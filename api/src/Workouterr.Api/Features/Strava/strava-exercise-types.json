@@ -72,7 +72,7 @@
       "AGILITY_LADDER"
     ]
   },
-  {"name": "Carry", "metrics": "TIME", "muscleGroups": ["ARMS", "CORE"],
+  {"name": "Carry", "metrics": "TIME", "muscleGroups": ["ARMS", "FOREARMS", "CORE"],
     "types": [
       "CARRY_GENERIC",
       "BAR_HOLDS",
@@ -94,7 +94,7 @@
       "UP_TO_DOWN_CABLE_TWIST"
     ]
   },
-  {"name": "Core", "metrics": "REPS", "muscleGroups": ["CORE"],
+  {"name": "Core", "metrics": "REPS", "muscleGroups": ["ABS", "CORE"],
     "types": [
       "CORE_GENERIC",
       "SWIMMING",
@@ -162,7 +162,7 @@
       "BANDED_BICYCLE"
     ]
   },
-  {"name": "Curl", "metrics": "WEIGHT_REPS", "muscleGroups": ["ARMS"],
+  {"name": "Curl", "metrics": "WEIGHT_REPS", "muscleGroups": ["ARMS", "FOREARMS"],
     "types": [
       "CURL_GENERIC",
       "DUMBBELL_HAMMER_CURL",
@@ -356,7 +356,7 @@
       "BARBELL_GOOD_MORNING"
     ]
   },
-  {"name": "Leg Raise", "metrics": "REPS", "muscleGroups": ["CORE"],
+  {"name": "Leg Raise", "metrics": "REPS", "muscleGroups": ["ABS"],
     "types": [
       "LEG_RAISE_GENERIC",
       "HANGING_LEG_RAISE",
@@ -611,7 +611,7 @@
       "KETTLEBELL_UPRIGHT_ROW"
     ]
   },
-  {"name": "Sit Up", "metrics": "REPS", "muscleGroups": ["CORE"],
+  {"name": "Sit Up", "metrics": "REPS", "muscleGroups": ["ABS"],
     "types": [
       "SIT_UP_GENERIC",
       "V_UP",
@@ -665,7 +665,7 @@
       "SPANISH_SQUAT"
     ]
   },
-  {"name": "Total Body", "metrics": "REPS", "muscleGroups": ["CHEST", "BACK", "SHOULDERS", "ARMS", "CORE", "LEGS"],
+  {"name": "Total Body", "metrics": "REPS", "muscleGroups": ["CHEST", "BACK", "SHOULDERS", "ARMS", "FOREARMS", "ABS", "CORE", "LEGS"],
     "types": [
       "TOTAL_BODY_GENERIC",
       "BURPEE",

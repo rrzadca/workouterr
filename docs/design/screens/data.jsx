@@ -1,8 +1,8 @@
 // Fake data for the Workouterr V1 web app — follows the product spec (exercises, routines, plans, sessions).
 const TODAY = '2026-10-10';
 
-const MUSCLE_KEYS = ['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'CORE', 'LEGS'];
-const MUSCLES = { CHEST: 'Klatka', BACK: 'Plecy', SHOULDERS: 'Barki', ARMS: 'Ramiona', CORE: 'Korpus', LEGS: 'Nogi' };
+const MUSCLE_KEYS = ['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'FOREARMS', 'ABS', 'CORE', 'LEGS'];
+const MUSCLES = { CHEST: 'Klatka', BACK: 'Plecy', SHOULDERS: 'Barki', ARMS: 'Ramiona', FOREARMS: 'Przedramiona', ABS: 'Brzuch', CORE: 'Core', LEGS: 'Nogi' };
 const METRICS = { WEIGHT_REPS: 'Ciężar + powtórzenia', REPS: 'Powtórzenia', TIME: 'Czas' };
 const METRICS_SHORT = { WEIGHT_REPS: 'Ciężar + powt.', REPS: 'Powtórzenia', TIME: 'Czas' };
 

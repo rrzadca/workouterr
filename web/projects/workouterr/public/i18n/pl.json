@@ -181,7 +181,9 @@
       "BACK": "Plecy",
       "SHOULDERS": "Barki",
       "ARMS": "Ramiona",
-      "CORE": "Brzuch i core",
+      "FOREARMS": "Przedramiona",
+      "ABS": "Brzuch",
+      "CORE": "Core",
       "LEGS": "Nogi"
     },
     "metricsLabels": {

@@ -170,7 +170,7 @@ export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
 export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
 export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
 
-export const MuscleGroup = zod.enum(['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'CORE', 'LEGS']);
+export const MuscleGroup = zod.enum(['CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'FOREARMS', 'ABS', 'CORE', 'LEGS']);
 
 export type MuscleGroup = zod.input<typeof MuscleGroup>;
 export type MuscleGroupOutput = zod.output<typeof MuscleGroup>;
