@@ -106,9 +106,9 @@ function demoErrorKind(error: unknown): DemoErrorKind | null {
   }
 }
 
-// The login form's messages, as translation keys: each field's once it is touched (left, or the form submitted) and invalid (`<rad-form-field>` shows any `error` it is given, so the
-// page decides when), and the login's own error (`loginFormError`), cleared by editing a field. The schema's only
-// email rules are "not empty" and the length limit.
+// The login form's messages, as translation keys: each field's once it is touched (left, or the form submitted) and
+// invalid (`<rad-form-field>` shows any `error` it is given, so the page decides when), and the login's own error
+// (`loginFormError`), cleared by editing a field. The schema's only email rules are "not empty" and the length limit.
 function loginFormErrorKeys(loginForm: FieldTree<LoginRequest>) {
   return {
     email: computed(() => {
