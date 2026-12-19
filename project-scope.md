@@ -123,8 +123,9 @@ Public product, free to use. Anyone can register.
   - Can be edited at any time (unlike tracked metrics); past sessions are not affected
   - Adding a group later is cheap; splitting one (e.g. ARMS into BICEPS and TRICEPS) means re-tagging existing
     exercises
-- Each exercise tracks one of these metric combinations: WEIGHT + REPS, REPS, or TIME
-  (e.g. bench press = weight + reps, pull-up = reps, plank = time)
+- Each exercise tracks one of these metric combinations: WEIGHT + REPS, REPS, TIME, or WEIGHT + TIME
+  (e.g. bench press = weight + reps, pull-up = reps, plank = time, farmer's walk = weight + time; WEIGHT + TIME
+  added 2026-12-19). The starter set gets no WEIGHT + TIME exercise
 - Step per metric, used by the +/- buttons and by progression: WEIGHT step set per exercise (e.g. 1.25 kg),
   TIME step set per exercise (e.g. 5 s), REPS step is always 1
 - **Per side** flag for exercises done one side at a time: the logged reps/time mean "each side", shown as
@@ -154,6 +155,7 @@ Public product, free to use. Anyone can register.
   - Rest time between sets
   - Progression strategy:
     - WEIGHT + REPS: a **rep ladder**, e.g. 8 / 10 / 12 (double progression)
+    - WEIGHT + TIME: a **time ladder**, e.g. 30 / 45 / 60 s (double progression, like the rep ladder)
     - REPS only or TIME only: add or subtract one step
 - Routines do not store target weight or reps; they come from the previous session (see Session tracking)
 - Editing a routine affects only future sessions. Deleting a routine archives it (same as exercises). A routine
@@ -164,11 +166,13 @@ Public product, free to use. Anyone can register.
   them, to restore them or remove them from the routine first
 - An archived routine can still be edited: archiving hides it, it doesn't freeze it
 - Changing an exercise's tracked metrics (allowed until it is used in a session) doesn't touch the routines that
-  hold it: an entry that now needs a rep ladder, or no longer allows one, must be fixed on the routine's next save
+  hold it: an entry that now needs a rep or time ladder, or no longer allows the one it has, must be fixed on the
+  routine's next save
 - **Limits** (defined once in the API and published in its OpenAPI document; the Angular app's zod schemas are
   generated from it, so the browser and the API reject the same values):
-  - Rep ladder: 1 to 10 rungs, strictly ascending (the editor sorts them). A single rung means increase / decrease
-    always change the weight by one step (linear progression)
+  - Rep ladder and time ladder: 1 to 10 rungs, strictly ascending (the editor sorts them). A single rung means
+    increase / decrease always change the weight by one step (linear progression). Time ladder rungs follow the
+    time limits below
   - Reps 1–100 (logged sets 0–100); weight 0–1000 kg, weight step 0.01–100 kg, both with at most 2 decimals
   - Time in whole seconds: values 1 s – 1 h (logged sets from 0 s), time step 1 s – 10 min. Shown as `45 s`
     below a minute, `1:30` from a minute up
@@ -188,10 +192,12 @@ Public product, free to use. Anyone can register.
   reps go back to the bottom rung (12 @ 40 kg → 8 @ 41.25 kg).
 - **Decrease** (rep ladder): mirror of increase. Reps move down one rung; at the bottom rung, weight goes down one
   step and reps go to the top rung (8 @ 41.25 kg → 12 @ 40 kg).
+- **Time ladder** (WEIGHT + TIME): the same rules with time in place of reps (with a 2 kg step, 60 s @ 24 kg →
+  30 s @ 26 kg on increase), including times off the ladder. The time step is used only by the + / − buttons.
 - **Increase / decrease** (REPS only, TIME only): ± one step (1 rep, or the exercise's time step).
 - **Lower limits**: targets are weight ≥ 0 kg, reps ≥ 1, time ≥ 1 s. Decrease and the − buttons clamp weight
-  at 0 kg (at the bottom rung and 0 kg, decrease does nothing); for REPS only / TIME only, decrease does nothing
-  if the result would be below one step. Logged sets may be 0 reps or 0 s (a failed attempt)
+  at 0 kg (at the bottom rung of either ladder and 0 kg, decrease does nothing); for REPS only / TIME only,
+  decrease does nothing if the result would be below one step. Logged sets may be 0 reps or 0 s (a failed attempt)
 - Progression applies to the exercise's **target** (see Session tracking), never to the logged values.
 - **Reps not on the ladder** (the target was changed to e.g. 9 with a ladder of 8 / 10 / 12): increase moves to
   the next rung up (9 → 10) and decrease to the next rung down (9 → 8). Reps above the top rung count as the top
@@ -343,9 +349,11 @@ Public product, free to use. Anyone can register.
 - Per-exercise progress over time (charts), from logged values, across all routines; one point per session:
   - WEIGHT + REPS: top set weight (its reps in the tooltip), with a toggle to total volume (Σ weight × reps)
   - REPS, TIME: best set
+  - WEIGHT + TIME: top set weight (its time in the tooltip); no volume toggle
   - Finished sessions only. A set counts when it was logged with at least 1 rep or 1 s: a failed attempt (0) is
     never the best set, and a session without a set that counts has no point. The top set is the heaviest, the
-    most reps among sets equally heavy. An exercise twice in a session (e.g. an entry and an extra) gives one point
+    most reps (or the longest time) among sets equally heavy. An exercise twice in a session (e.g. an entry and an
+    extra) gives one point
   - Values as logged: per side, and the added weight of weighted bodyweight exercises (like the Strava description)
   - Every exercise used in a session can be charted, archived ones too. On the iPad the tooltip is a tap: tapping a
     bar shows its session's date and value under the chart (the latest until then)
@@ -353,6 +361,7 @@ Public product, free to use. Anyone can register.
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
   - REPS: most reps in one set. TIME: longest set
+  - WEIGHT + TIME: heaviest weight, the longest time among sets equally heavy (`32 kg × 45 s`). No table by time
   - Per-side exercises compare the per-side value; weighted exercises compare the added weight only
   - Finished sessions only, and a set counts as on the charts (at least 1 rep or 1 s). Heaviest weight: the
     heaviest set, the most reps among sets equally heavy (`80 kg × 8`). Rep-max table: only the rep counts logged,
@@ -360,7 +369,8 @@ Public product, free to use. Anyone can register.
     row)
   - Each record shows the date of the session that first set it: a later equal set doesn't move it
   - The progress page shows the chosen exercise's records beside its chart, and a "Personal records" list with every
-    exercise's best record (heaviest weight, most reps or longest set), archived ones too, by name
+    exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT + TIME), archived
+    ones too, by name
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
 
@@ -400,13 +410,14 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - The activity's visibility follows the athlete's Strava settings
 - **What is sent**: sport type Weight Training, start time, time-zone offset and duration, the routine's name as the
   activity name, and the logged sets of linked exercises (WEIGHT + REPS: reps and weight in kg; REPS: reps; TIME:
-  duration). Per-side sets are sent once, as logged; weighted bodyweight exercises send the added weight
+  duration; WEIGHT + TIME: weight in kg and duration). Per-side sets are sent once, as logged; weighted bodyweight
+  exercises send the added weight
   - Skipped exercises and sets not logged are not sent. Sets of exercises without a link are left out of the sets. A
     session with no linked logged set is not uploaded
   - The activity description is only the total weight lifted in the session: Σ weight × reps over every logged
     WEIGHT + REPS set, linked or not (as logged: per side and the added weight of bodyweight exercises count once, like
-    the volume chart). REPS and TIME sets don't count. Written in the user's language with its number format (e.g.
-    "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
+    the volume chart). REPS, TIME and WEIGHT + TIME sets don't count. Written in the user's language with its number
+    format (e.g. "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
     description and the duration (its strength view is in the mobile app only), so this is what the website shows
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
 - **Activities in the week** (decided 2026-12-19): the start page's week card lists the connected account's Strava
@@ -657,7 +668,6 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Native iPhone/iPad apps
 - Set variations: warm-up sets, drop sets, supersets / circuits, RPE / RIR
 - DISTANCE metric
-- WEIGHT + TIME exercises (e.g. weighted plank)
 - Ad-hoc sessions without a routine
 - Offline use and one session on several devices at once (removed 2026-12-19, see Non-functional requirements)
 - Assisted exercises (e.g. assisted pull-up, where more weight means easier)
