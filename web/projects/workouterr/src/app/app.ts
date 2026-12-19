@@ -5,7 +5,7 @@ import { ClientVersionService } from './core/api/client-version';
 import { openNewVersionDialog } from './layout/new-version-dialog/new-version-dialog';
 
 // The login page or the shell, by route (app.routes.ts), and over either the "new version" prompt once the API has
-// turned this build away (or the service worker can't serve it any more).
+// turned this build away.
 @Component({
   imports: [RouterOutlet],
   selector: 'app-root',
@@ -20,7 +20,7 @@ export class App {
     // content, whose signal reads must not become this effect's dependencies.
     effect(() => {
       if (this.clientVersion.isOutdated()) {
-        untracked(() => openNewVersionDialog(this.dialog, 'required'));
+        untracked(() => openNewVersionDialog(this.dialog));
       }
     });
   }

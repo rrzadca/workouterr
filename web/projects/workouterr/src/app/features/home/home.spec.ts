@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
-import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { type HttpRequest } from '@angular/common/http';
 import type {
@@ -17,7 +16,6 @@ import type {
   SessionStartResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
-import { FakeSwUpdate, provideFakeSwUpdate } from '../../core/app-update/fake-sw-update';
 import { AuthService } from '../../core/auth/auth';
 import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../core/icons';
@@ -99,7 +97,6 @@ const pushPull: ActivePlanResponse = {
 
 describe('Home', () => {
   let httpTesting: HttpTestingController;
-  let serviceWorker: FakeSwUpdate;
 
   beforeEach(() => {
     // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
@@ -115,13 +112,7 @@ describe('Home', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideRadIcons(appIcons),
-        provideFakeSwUpdate((serviceWorker = new FakeSwUpdate())),
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRadIcons(appIcons)],
     });
     httpTesting = TestBed.inject(HttpTestingController);
   });
@@ -190,7 +181,6 @@ describe('Home', () => {
       fixture,
       element: fixture.nativeElement as HTMLElement,
       loader: TestbedHarnessEnvironment.loader(fixture),
-      documentLoader: TestbedHarnessEnvironment.documentRootLoader(fixture),
     };
   }
 
@@ -316,50 +306,5 @@ describe('Home', () => {
     const { element } = await render(null, { offline: true });
 
     expect(element.textContent).toContain(english.home.loadFailed);
-  });
-
-  describe('a new build of the app', () => {
-    it('is offered once the service worker has it, and "Later" keeps this one', async () => {
-      const { fixture, documentLoader } = await render(null);
-      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
-
-      serviceWorker.announceReady();
-      await fixture.whenStable();
-      const dialog = await documentLoader.getHarness(RadDialogHarness);
-      expect(await dialog.getTitleText()).toBe('New version available');
-      expect(await dialog.getText()).toContain('A new version of Workouterr is ready.');
-      expect(await (await dialog.getHarness(RadButtonHarness.with({ text: 'Reload' }))).getIcon()).toBe('refresh-cw');
-
-      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Later' }))).click();
-      await fixture.whenStable();
-
-      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
-      expect(serviceWorker.updateChecks).toBe(0);
-    });
-
-    it('is offered only once per page load', async () => {
-      const { fixture, documentLoader } = await render(null);
-      serviceWorker.announceReady();
-      await fixture.whenStable();
-      // The harness's `close` presses Escape.
-      await (await documentLoader.getHarness(RadDialogHarness)).close();
-      fixture.destroy();
-
-      // Back on the start page: it asks for the preload again (the session in progress is known already).
-      const again = TestBed.createComponent(Home);
-      (await nextRequest('/api/sessions/preload')).flush(preloadOf([pushDay], null));
-      await settle();
-      await again.whenStable();
-
-      expect(await TestbedHarnessEnvironment.documentRootLoader(again).getAllHarnesses(RadDialogHarness)).toEqual([]);
-    });
-
-    it('is never offered while a session is in progress', async () => {
-      const { fixture, documentLoader } = await render(inProgress());
-      serviceWorker.announceReady();
-      await fixture.whenStable();
-
-      expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
-    });
   });
 });

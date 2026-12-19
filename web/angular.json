@@ -43,7 +43,6 @@
                 }
               ],
               "outputHashing": "all",
-              "serviceWorker": "projects/workouterr/ngsw-config.json",
               "optimization": {
                 "scripts": true,
                 "styles": {

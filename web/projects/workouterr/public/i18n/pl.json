@@ -630,9 +630,7 @@
   "newVersion": {
     "title": "Dostępna nowa wersja",
     "required": "Workouterr został zaktualizowany. Odśwież stronę, żeby dalej z niego korzystać.",
-    "offered": "Nowa wersja Workouterr jest gotowa. Odśwież stronę, żeby z niej korzystać, albo zostań przy tej do następnego otwarcia aplikacji.",
-    "reload": "Odśwież",
-    "later": "Później"
+    "reload": "Odśwież"
   },
   "unreachable": {
     "title": "Nie można połączyć się z Workouterr",

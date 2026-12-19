@@ -41,20 +41,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 - Every `/api` request carries the build version (`package.json` `version`) in the client version header
   (`src/app/core/api/client-version.ts`); the header name is checked against the contract's operation header
   schemas. A `426` from any call marks the build outdated (`ClientVersionService`), and `App` covers every page with a
-  "new version" dialog (`NewVersionDialog`, reason `required`) whose only action is a reload.
-- Service worker (`@angular/service-worker`, production builds only: `ng serve` and the end-to-end tests run without
-  it): `projects/workouterr/ngsw-config.json` prefetches the app shell (index.html, scripts, styles, translations,
-  logos, the `.woff2` fonts) when the worker installs, so a reload without a connection still opens the app;
-  navigations under `/api/` never get index.html. `/api` requests pass through uncached (offline the worker answers
-  504, which `isUnreachable` counts). Caddy serves `ngsw.json` and `ngsw-worker.js` with `no-cache`, so a deploy is
-  found on the next load. `AppUpdate` (`core/app-update/`, created by an app initializer) turns `updateReady` true when
-  the worker has downloaded a new build; the start page offers it (`openNewVersionDialog`, reason `offered`, with
-  "Later") once per load when no session is in progress or being started. `AppUpdate.reload()` (both dialogs' button)
-  first has the worker download the newest build (`checkForUpdate`), as a plain reload reopens the cached one. A
-  worker that can no longer serve its build (`unrecoverable`) marks it outdated, the 426 prompt. Specs provide
-  `FakeSwUpdate` (`provideFakeSwUpdate`) to send the worker's news, or the real one switched off
-  (`provideServiceWorker('ngsw-worker.js', { enabled: false })`) where it doesn't matter; `reloadPage` (a token) stands
-  in for `location.reload`.
+  "new version" dialog (`NewVersionDialog`) whose only action is a reload.
+- No service worker (project scope, Non-functional requirements → Old clients): every load gets the newest build,
+  and `reloadPage` (`core/app-update/`, a token specs replace) stands in for `location.reload`. The offline support's
+  Angular service worker is retired by `public/ngsw-worker.js`, a copy of Angular's `safety-worker.js` served at the
+  old worker's URL: the browser finds it on its next update check, and it deletes the old worker's caches and
+  unregisters itself. Nothing registers it; keep it until no device can still hold the old worker.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
   it answers) and logs in and out, registers (the API logs the new user in) and creates a demo account (`createDemo`:
   the login page's "Try the demo" button first asks for the language in `DemoLanguageDialog` (`features/login/`, the
@@ -85,8 +77,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   links open them in a new tab, so the form keeps what was typed); the registration sends `acceptedTermsVersion`.
 - Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
   route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
-  first visit, so the rest of the app never downloads them; the service worker's lazy `legal` group keeps them once
-  seen), each page a title and sections (heading, paragraphs, list items), read whole with `translateObjectSignal`.
+  first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
+  list items), read whole with `translateObjectSignal`.
   The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
   `legalVersion`: the date the texts took effect, shown on both pages and sent with a registration. A change to
   either text gets a new date.
@@ -329,7 +321,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal; the
   IndexedDB ones use the real `AuthService` with `loginEndedInterceptor`. The rotation
   is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
-  (`PreloadAllModules`), so pages open after the connection drops; a reload offline is the service worker's (above).
+  (`PreloadAllModules`), so pages open after the connection drops.
   Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on
   real timers, so specs that touch it wait for requests in a short polling loop instead of fake timers.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
