@@ -475,6 +475,52 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains, and `./deploy.sh` passes every
   check.
 
+### Weight and time exercises
+
+Added 2026-12-19: a fourth metric combination, WEIGHT + TIME (farmer's walk, weighted plank), with a time ladder for
+progression. After the R tasks, so the TypeScript progression and prefill they remove aren't extended first.
+
+- [ ] **W1. Model and API.** `TrackedMetrics` gains `WeightTime` (`WEIGHT_TIME`); an exercise with it needs a weight
+  and a time step. A routine entry gains an optional `timeLadder` (migration; existing rows have none) with the rep
+  ladder's limits and checks (1–10 rungs, strictly ascending, each 1 s – 1 h); WEIGHT_TIME entries need it and every
+  other entry refuses it. Session sets and targets accept weight + time for these exercises; the demo account builder
+  and the export carry the new value and field (the demo template gets no such exercise). The Strava Carry family's
+  default metrics become `WEIGHT_TIME`. Contracts regenerated; `api/CLAUDE.md` (Routines: the ladder an entry
+  needs) updated.
+  Scope: Exercises; Routines (including Limits); Strava → Exercise link.
+  Done when: API tests cover creating the exercise, a routine entry with and without a time ladder, an unsorted
+  ladder, a session saving weight + time sets, and the Carry family's default.
+- [ ] **W2. Domain rules.** Cases first in `contracts/domain-cases/`: progression (time ladder up and down a rung,
+  top and bottom rung, times off the ladder, clamping at 0 kg), prefill, pre-select (weight and time both met),
+  chart values (top set weight, the longest time among equally heavy sets) and records (heaviest weight); then the
+  C# rules pass them, the session start and prefill endpoints apply marks with the entry's time ladder, and the
+  TypeScript pre-select runs the new cases (its case schemas gain `WEIGHT_TIME`).
+  Scope: Routines → Progression rules; Session tracking → Prefill, Per exercise in a session; Progress.
+  Done when: every new rule has a case, both sides' tests pass, and an API test starts a session whose WEIGHT + TIME
+  entry was marked increase.
+- [ ] **W3. Strava.** Linked WEIGHT + TIME sets are sent with weight in kg and duration; they stay out of the total
+  weight lifted.
+  Scope: Strava → What is sent.
+  Done when: activity builder tests cover the set and the total, and a real farmer's walk reaches Strava with its
+  weight and duration.
+- [ ] **W4. Editors.** The exercise editor offers weight + time (both steps shown); the routine editor's ladder
+  editor works in seconds for these entries (`45 s`, `1:30`), and switching an exercise's metrics asks for the right
+  ladder. Saving a swapped or extra WEIGHT + TIME exercise into the routine at finish asks for a time ladder. Labels
+  in English and Polish; `web/CLAUDE.md` (the ladder editor) updated.
+  Scope: Exercises; Routines; Session tracking → Mid-session changes (saving into the routine).
+  Design: `docs/design/screens/ExercisesScreen.jsx`, `RoutinesScreen.jsx` (ladder editor).
+  Done when: unit tests cover the time ladder editor and saving a WEIGHT + TIME extra into the routine, and you can
+  build a routine with a farmer's walk on the iPad.
+- [ ] **W5. Session, history and progress.** The session card's steppers show weight and time; the target, set
+  lines and previous numbers read as in the scope (`3 × 45 s @ 32 kg`, `32 kg × 45 s`, `45 s · 45 s · 40 s @ 32 kg`,
+  in the user's language and number format); history shows and edits the sets; the progress chart's tooltip shows
+  the time and the records card the heaviest weight with its time.
+  Scope: Session tracking; Session history; Progress.
+  Design: `docs/design/screens/SessionScreen.jsx`, `HistoryScreen.jsx`, `ProgressScreen.jsx`.
+  Done when: unit tests cover the formats in both languages and the records card, e2e tests log a weight + time set
+  and edit it in history, and after the deploy `docs/ipad-checklist.md` is run and recorded with a real farmer's
+  walk session that logs, progresses and charts.
+
 ## Milestone 1b — Private beta
 
 - [x] **37. Email.** Mailpit in `compose.dev.yaml`; `IEmailSender` with MailKit over SMTP; translated templates; Brevo
