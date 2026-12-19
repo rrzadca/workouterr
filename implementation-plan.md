@@ -410,7 +410,7 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Design: no change.
   Done when: unit tests cover starting from the API and a failed start, and a session starts with the same prefills
   as before.
-- [ ] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
+- [x] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
   when the page opens and saves it debounced, once per change; a failed save shows the error message and the next
   change (or trying again) sends the whole session. Finishing waits for a save that gets through. A `409` or `404`
   shows an error and reloads the session from the API. The retry timer, `finishedSessions` and `sendFinished`, the

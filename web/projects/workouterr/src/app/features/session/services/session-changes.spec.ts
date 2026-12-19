@@ -2,7 +2,6 @@ import { SaveSessionBody, type SessionStartResponse } from '@workouterr/api-clie
 import {
   addExtraExercise,
   addSet,
-  asNewSession,
   lastLoggedAt,
   canRemoveSet,
   canSkip,
@@ -441,40 +440,7 @@ describe('marks', () => {
   });
 });
 
-describe('sync helpers', () => {
-  it('copy a session under new IDs, never saved, keeping everything else', () => {
-    const session = {
-      ...logSet(started(), started().exercises[0].id, started().exercises[0].sets[0].id, 'x'),
-      version: 4,
-    };
-    const ids = counter();
-    // Past the IDs `started` used.
-    Array.from({ length: 20 }, ids);
-
-    const copy = asNewSession(session, ids);
-
-    expect(copy.version).toBe(0);
-    const oldIds = new Set([
-      session.id,
-      ...session.exercises.flatMap((exercise) => [exercise.id, ...exercise.sets.map((set) => set.id)]),
-    ]);
-    const newIds = [
-      copy.id,
-      ...copy.exercises.flatMap((exercise) => [exercise.id, ...exercise.sets.map((set) => set.id)]),
-    ];
-    expect(newIds.some((id) => oldIds.has(id))).toBe(false);
-    expect(new Set(newIds).size).toBe(newIds.length);
-    // Everything but the IDs, which the copy replaces.
-    const withoutIds = (copied: typeof session) =>
-      copied.exercises.map((exercise) => ({
-        ...exercise,
-        id: null,
-        sets: exercise.sets.map((set) => ({ ...set, id: null })),
-      }));
-    expect(withoutIds(copy)).toEqual(withoutIds(session));
-    expect(copy.startedAt).toBe(session.startedAt);
-  });
-
+describe('lastLoggedAt', () => {
   it('find the last logged set, or none', () => {
     const session = started();
     expect(lastLoggedAt(session)).toBeNull();

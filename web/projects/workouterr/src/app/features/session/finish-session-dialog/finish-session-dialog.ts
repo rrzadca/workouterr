@@ -19,7 +19,7 @@ import { RepLadderEditor } from '../../routines/rep-ladder-editor/rep-ladder-edi
 import { RoutineApi } from '../../routines/routine-api';
 import { newEntryLadder, restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
 import { Stepper } from '../../routines/stepper/stepper';
-import { LiveSession } from '../services/live-session';
+import { isSessionConflict, LiveSession } from '../services/live-session';
 import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../services/save-to-routine';
 import { canAddExercise, hasLoggedSet, loggedSetCount, setCount } from '../services/session-changes';
 import {
@@ -174,8 +174,15 @@ export class FinishSessionDialog {
       await this.liveSession.finish(finishedAt ?? new Date().toISOString());
       return true;
     } catch (error) {
-      const saveState = this.liveSession.saveState();
-      this.errorKind.set(saveState === 'conflict' || saveState === 'discarded' ? 'conflict' : requestErrorKind(error));
+      if (!isSessionConflict(error)) {
+        this.errorKind.set(requestErrorKind(error));
+      } else if (this.liveSession.session()) {
+        // Loaded again from the API: what this dialog shows is out of date, so it asks to look at it first.
+        this.errorKind.set('conflict');
+      } else {
+        // Finished or discarded on another device: nothing is left to finish, and the page goes back home.
+        this.dialogRef.close();
+      }
       return false;
     }
   }

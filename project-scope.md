@@ -459,8 +459,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       title slides the sidebar in over the page (always full width, the page dimmed behind it). Its close button, a
       tap on the dimmed page, Escape or opening a page closes it
   - On a phone the live session's top bar shows only the menu button, Discard and Finish session: the routine's name,
-    the elapsed time, the badges and the save status don't fit (a failed save is tried again by itself). Held
-    sideways, the session screen keeps its portrait layout (one column), as a sidebar leaves the card too little room
+    the elapsed time, the badges and the save status don't fit (a failed save's message and "Try again" show under the
+    bar). Held sideways, the session screen keeps its portrait layout (one column), as a sidebar leaves the card too
+    little room
 - Online only, one device at a time (decided 2026-12-19, replacing the offline support built in milestone 1b): it is
   a web app used with the gym's connection, and the offline support (service worker app shell, IndexedDB preload,
   sync with retries, conflict dialogs between devices) cost more than it gave
