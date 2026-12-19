@@ -11,7 +11,7 @@ import type {
 import { isStatus, isUnreachable } from '../../../core/api/request-error';
 import { AuthService, userSwitchDetector } from '../../../core/auth/auth';
 import { Connectivity } from '../../../core/offline/connectivity';
-import { OfflineStore } from '../../../core/offline/offline-store';
+import { OfflineStore, type StoredFinishedSession } from '../../../core/offline/offline-store';
 import { RestTimer } from './rest-timer';
 import { ScreenWakeLock } from './screen-wake-lock';
 import { SessionApi, sessionConflict } from './session-api';
@@ -28,7 +28,6 @@ import {
 } from './session-changes';
 import type { SessionConflictChoice, SessionConflictKind } from '../session-conflict-dialog/session-conflict-dialog';
 import { SessionConflictPrompt } from './session-conflict-prompt';
-import { SessionPreload } from './session-preload';
 
 // How long the screen waits after a change before saving, so a run of + taps is one save, not one each.
 export const saveDelayMs = 1500;
@@ -61,8 +60,8 @@ export type SaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'conflict' |
 // time, and at once when the page is hidden (the iPad locked, another app opened). While a session is in progress the
 // screen is kept on, and the rest timer belongs to it only.
 // Offline (project scope, Non-functional requirements → flaky connectivity): the session is kept in IndexedDB with
-// every change, starts from the preload (`SessionPreload`) and can finish without the API; a finished session waits
-// there to be sent. Sync: what waits is sent when the connection is back, after a login that ended, on the next load,
+// every change and can finish without the API; a finished session waits there to be sent. It starts from the API's
+// start data (`GET /api/sessions/start/{routineId}`), and a swap or an extra from its prefill. Sync: what waits is sent when the connection is back, after a login that ended, on the next load,
 // with the next change, and on retries (`retryDelayMs`) in between. A conflict (a 409, or a 404 for a session discarded
 // elsewhere) asks the user which version to keep (`SessionConflictPrompt`): logged sets are never dropped unasked.
 @Injectable({ providedIn: 'root' })
@@ -70,7 +69,6 @@ export class LiveSession {
   private readonly api = inject(SessionApi);
   private readonly auth = inject(AuthService);
   private readonly connectivity = inject(Connectivity);
-  private readonly preload = inject(SessionPreload);
   private readonly store = inject(OfflineStore);
   private readonly document = inject(DOCUMENT);
   private readonly restTimer = inject(RestTimer);
@@ -115,8 +113,8 @@ export class LiveSession {
 
   constructor() {
     effect(() => this.wakeLock.keepAwake(this.session() !== null));
-    // One effect, so the order is fixed: another user's login first forgets the previous one's session and finished
-    // sessions (their stored data is deleted already), and only then is what waits sent, back online or logged in
+    // One effect, so the order is fixed: another user's login first forgets the previous one's session (their stored
+    // data is deleted already), and only then is what waits sent, back online or logged in
     // again (the login reached the API, even if the last save didn't). An ended login stops the retries until the next
     // one.
     effect(() => {
@@ -124,7 +122,6 @@ export class LiveSession {
       const online = this.connectivity.online();
       const loginExpired = this.auth.loginExpired();
       untracked(() => {
-        this.preload.followUser(userId);
         if (this.isAnotherUser(userId)) {
           this.forget();
         }
@@ -151,10 +148,7 @@ export class LiveSession {
   async load() {
     if (!this.loaded) {
       const userId = this.auth.currentUser()?.id;
-      const [stored] = await Promise.all([
-        userId ? this.store.readLiveSession(userId) : null,
-        this.preload.load({ fresh: false }),
-      ]);
+      const stored = userId ? await this.store.readLiveSession(userId) : null;
       let session = stored?.session ?? null;
       let start = stored?.start ?? null;
       let prefills = new Map((stored?.prefills ?? []).map((prefill) => [prefill.exerciseId, prefill]));
@@ -205,11 +199,12 @@ export class LiveSession {
     return !this.askedAboutForgotten && this.lastLoggedIfForgotten(now) !== null;
   }
 
-  // Starts a session of the routine from the preload and saves it at once, so the API holds it (and refuses a second
-  // one) before the first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a plan),
-  // which moves the plan's rotation. Without a connection it starts on this device, and is saved once the connection
-  // is back. False when another session is in progress (started on another device): that one is loaded instead.
-  // Rejects when the API answers with another error, or when the routine isn't preloaded and can't be asked for.
+  // Starts a session of the routine from the API's start data and saves it at once, so the API holds it (and refuses a
+  // second one) before the first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a
+  // plan), which moves the plan's rotation. When the start data arrived but the first save can't reach the API, it
+  // starts on this device and is saved once the connection is back. False when another session is in progress
+  // (started on another device): that one is loaded instead. Rejects when the API answers the save with another error,
+  // or when the start data can't be had (nothing is started then).
   async begin(routineId: string, planEntryId: string | null = null) {
     const start = await this.startOf(routineId);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -275,7 +270,7 @@ export class LiveSession {
 
   // Finishes the session at `finishedAt` (an ISO time): the same save as any other, sent at once with a finish time,
   // after any save on its way. Sets not logged are ignored (project scope, Session tracking). Once finished, the session
-  // is no longer in progress on this device; the next one starts from it (`SessionPreload`). Without a connection, or
+  // is no longer in progress on this device; the next one starts from it. Without a connection, or
   // when the login has ended, it finishes on this device and is sent once the connection is back or after the next
   // login: `'offline'` then, `'saved'` when the API holds it. Rejects when the API answers with another error, or while
   // a conflict waits for its answer (nothing is sent then), the session staying in progress: a conflict on the finishing
@@ -318,18 +313,17 @@ export class LiveSession {
         this.scheduleRetry();
       }
     }
-    await this.preload.addFinished(finished, sent);
+    const userId = this.auth.currentUser()?.id;
+    if (!sent && userId) {
+      await this.store.writeFinishedSession({ userId, session: finished, sent: false });
+    }
     this.unsaved = false;
     this.show(null, null, new Map());
     this.persist();
-    // The rotation and the prefill move with it.
-    if (sent) {
-      void this.preload.refresh();
-    }
     return sent ? 'saved' : 'offline';
   }
 
-  // Sends the sessions finished on this device while offline, oldest first, then refreshes the preload. Stops at the
+  // Sends the sessions finished on this device while offline, oldest first. Stops at the
   // first that can't reach the API (tried again later) or meets an ended login (after the next one). A conflict asks
   // which version to keep; one the API refuses otherwise stays on the device and is tried again later.
   sendFinished() {
@@ -480,20 +474,18 @@ export class LiveSession {
       : this.store.deleteLiveSession());
   }
 
-  // The routine's start data: from the preload, so it needs no connection; from the API when the preload doesn't hold
-  // the routine (archived since a session of it started on another device).
-  private async startOf(routineId: string) {
-    return this.preload.startOf(routineId) ?? (await this.api.getStart(routineId));
+  // The routine's start data: each entry's prefilled target and previous numbers.
+  private startOf(routineId: string) {
+    return this.api.getStart(routineId);
   }
 
   private async sendEachFinished() {
-    let refreshNeeded = false;
     let retryNeeded = false;
-    // Only the logged-in user's, whatever another user's login left in memory.
+    // Only the logged-in user's.
     const userId = this.auth.currentUser()?.id;
-    for (const record of this.preload.unsent().filter((unsent) => unsent.userId === userId)) {
-      const outcome = await this.sendOneFinished(record.session);
-      refreshNeeded ||= outcome === 'sent';
+    const finished = userId ? await this.store.readFinishedSessions(userId) : [];
+    for (const record of finished.filter((stored) => !stored.sent)) {
+      const outcome = await this.sendOneFinished(record);
       retryNeeded ||= outcome === 'failed' || outcome === 'unreachable';
       if (outcome === 'unreachable' || outcome === 'loginEnded') {
         break;
@@ -502,20 +494,17 @@ export class LiveSession {
     if (retryNeeded) {
       this.scheduleRetry();
     }
-    if (refreshNeeded) {
-      await this.preload.refresh();
-    }
   }
 
   // Sends one finished session, asking about each conflict until it is sent, dropped or can't be sent now. `sent`
-  // also when the user took the other device's version: the preload is asked for again either way.
-  private async sendOneFinished(finished: SessionResponse): Promise<SendOutcome> {
+  // also when the user took the other device's version.
+  private async sendOneFinished({ userId, session: finished }: StoredFinishedSession): Promise<SendOutcome> {
     let session = finished;
     for (;;) {
       try {
-        const saved = await this.api.save(session.id, toSessionRequest(session));
+        await this.api.save(session.id, toSessionRequest(session));
         this.markSent();
-        await this.preload.addFinished({ ...session, version: saved.version }, true);
+        await this.store.deleteFinishedSession(session.id);
         return 'sent';
       } catch (error) {
         const conflict = conflictOf(error);
@@ -530,7 +519,7 @@ export class LiveSession {
         const choice = await this.conflictPrompt.ask({ ...conflict, mine: session });
         const other = conflict.other;
         if (choice === 'takeOther') {
-          await this.preload.dropFinished(session.id);
+          await this.store.deleteFinishedSession(session.id);
           // Still in progress on the other device: this one shows it, unless it has a session of its own.
           if (other && !other.finishedAt && !this.session()) {
             await this.showRemote(other);
@@ -543,8 +532,8 @@ export class LiveSession {
         } else {
           // Finished or discarded there: this device's sets become a session of their own.
           const copy = asNewSession(session);
-          await this.preload.addFinished(copy, false);
-          await this.preload.dropFinished(session.id);
+          await this.store.writeFinishedSession({ userId, session: copy, sent: false });
+          await this.store.deleteFinishedSession(session.id);
           session = copy;
         }
       }
@@ -653,10 +642,8 @@ export class LiveSession {
         this.show(null, null, new Map());
         this.persist();
       } else if (other.finishedAt) {
-        await this.preload.addFinished(other, true);
         this.show(null, null, new Map());
         this.persist();
-        void this.preload.refresh();
       } else {
         await this.showRemote(other);
       }
@@ -667,7 +654,6 @@ export class LiveSession {
       const finishedAt = choice === 'finishOther' ? lastLoggedAt(other) : null;
       if (finishedAt) {
         await this.api.save(other.id, toSessionRequest({ ...other, finishedAt }));
-        void this.preload.refresh();
       } else {
         await this.api.discard(other.id, other.version);
       }
@@ -690,8 +676,8 @@ export class LiveSession {
     return this.save();
   }
 
-  // Shows a session the API holds, in progress on another device, with what it started from (from the API when the
-  // preload doesn't hold it; without it when it can't be asked).
+  // Shows a session the API holds, in progress on another device, with what it started from (without it when it can't
+  // be asked for).
   private async showRemote(remote: SessionResponse) {
     this.unsaved = false;
     let start = this.start()?.routineId === remote.routineId ? this.start() : null;
@@ -722,17 +708,13 @@ export class LiveSession {
         session.exercises.filter((exercise) => exercise.kind !== 'ROUTINE').map((exercise) => exercise.exerciseId),
       ),
     ];
-    const prefills = await Promise.all(exerciseIds.map((exerciseId) => this.preloadedOrFetchedPrefill(exerciseId)));
+    const prefills = await Promise.all(exerciseIds.map((exerciseId) => this.api.getPrefill(exerciseId)));
     return new Map(prefills.map((prefill) => [prefill.exerciseId, prefill]));
   }
 
-  // From the preload like the start data; from the API for an exercise it doesn't hold.
-  private async preloadedOrFetchedPrefill(exerciseId: string) {
-    return this.preload.prefillOf(exerciseId) ?? (await this.api.getPrefill(exerciseId));
-  }
-
+  // What a swapped or extra exercise starts from: asked for once per exercise and session.
   private async prefillOf(exerciseId: string) {
-    const prefill = this.prefills().get(exerciseId) ?? (await this.preloadedOrFetchedPrefill(exerciseId));
+    const prefill = this.prefills().get(exerciseId) ?? (await this.api.getPrefill(exerciseId));
     this.prefills.update((prefills) => new Map([...prefills, [exerciseId, prefill]]));
     return prefill;
   }

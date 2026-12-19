@@ -1,3 +1,4 @@
+import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -5,14 +6,14 @@ import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import type { RoutineResponse } from '@workouterr/api-client';
+import { ListRoutinesResponse, ListSessionsResponse, type RoutineResponse } from '@workouterr/api-client';
 import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
+import { ActivePlanService } from '../plans/active-plan';
 import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-chips';
 import { LiveSession } from '../session/services/live-session';
 import { loggedSetCount, setCount } from '../session/services/session-changes';
-import { SessionPreload } from '../session/services/session-preload';
 import { SessionStarter } from '../session/services/session-starter';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { WeekCard } from './week-card/week-card';
@@ -21,8 +22,8 @@ import { WeekCard } from './week-card/week-card';
 // progress, if there is one, to go back to; else the active plan's suggestion (the next routine in its rotation) to
 // start, or a hint to pick a routine or set a plan. Any other routine starts from the routines page. A session that
 // looks forgotten opens its own page, which offers to finish it.
-// The plan and the week come from the preload (`SessionPreload`), refreshed on every visit: without a connection the
-// page shows the copy kept on this device, says so, and still starts the suggestion.
+// The plan, its routines and the week come from the API on every visit (the rotation moves with every finished
+// session); a week that can't be loaded shows no sessions, while the page waits for the rest or offers to try again.
 @Component({
   imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
   providers: [SessionStarter],
@@ -35,13 +36,16 @@ export class Home {
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
   protected readonly starter = inject(SessionStarter);
-  private readonly preload = inject(SessionPreload);
+  private readonly activePlans = inject(ActivePlanService);
   protected readonly connectivity = inject(Connectivity);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
-  // Whether the preload is on its way; `failed` when there is none, neither from the API nor kept on this device.
-  private readonly preloadLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
-  private readonly routines = computed(() => this.preload.preload()?.routines ?? null);
+  // The active routines, for the suggestion's name, description and exercise count.
+  private readonly routines = httpResource(() => ({ url: '/api/routines', params: { archived: false } }), {
+    parse: ListRoutinesResponse.parse,
+  });
+  // The finished sessions, for the week.
+  private readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
   protected readonly inProgress = computed(() => {
     const session = this.liveSession.session();
     if (!session) {
@@ -58,12 +62,15 @@ export class Home {
     };
   });
   // The active plan with its rotation; null when none is active.
-  protected readonly activePlan = computed(() => this.preload.preload()?.activePlan ?? null);
+  // (A resource's value can't be read while it is in error: `hasValue` first.)
+  protected readonly activePlan = computed(() =>
+    this.activePlans.activePlan.hasValue() ? this.activePlans.activePlan.value() : null,
+  );
   // The plan's suggestion: the routine its rotation gives next, and the rotation as chips. Null without an active plan
   // (or before the routines arrive).
   protected readonly suggestion = computed(() => {
     const active = this.activePlan();
-    const routineList = this.routines();
+    const routineList = this.routines.hasValue() ? this.routines.value() : null;
     if (!active || !routineList) {
       return null;
     }
@@ -80,19 +87,31 @@ export class Home {
       steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
-  protected readonly recentSessions = this.preload.recentSessions;
-  protected readonly failed = computed(() => this.sessionLoad() === 'failed' || this.preloadLoad() === 'failed');
-  protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.preloadLoad() === 'loaded');
+  protected readonly recentSessions = computed(() => (this.sessions.hasValue() ? this.sessions.value() : []));
+  protected readonly failed = computed(
+    () => this.sessionLoad() === 'failed' || !!this.activePlans.activePlan.error() || !!this.routines.error(),
+  );
+  // The week waits for its sessions too, so its ticks don't appear after the rest; it shows none when they fail.
+  protected readonly loaded = computed(
+    () =>
+      this.sessionLoad() === 'loaded' &&
+      !this.activePlans.activePlan.isLoading() &&
+      this.activePlans.activePlan.status() !== 'idle' &&
+      this.routines.hasValue() &&
+      !this.sessions.isLoading(),
+  );
 
   constructor() {
-    // The rotation and the prefill move with every finished session, so the page asks again each time it opens.
-    void this.loadPreload();
+    // The rotation moves with every finished session, so the page asks again each time it opens.
+    this.activePlans.reload();
     void this.loadSession();
   }
 
   protected retry() {
-    if (this.preloadLoad() === 'failed') {
-      void this.loadPreload();
+    for (const resource of [this.activePlans.activePlan, this.routines, this.sessions]) {
+      if (resource.error()) {
+        resource.reload();
+      }
     }
     if (this.sessionLoad() === 'failed') {
       void this.loadSession();
@@ -113,15 +132,6 @@ export class Home {
 
   protected openPlans() {
     void this.router.navigate(['/plans']);
-  }
-
-  private async loadPreload() {
-    this.preloadLoad.set('loading');
-    try {
-      this.preloadLoad.set((await this.preload.load({ fresh: true })) ? 'loaded' : 'failed');
-    } catch {
-      this.preloadLoad.set('failed');
-    }
   }
 
   private async loadSession() {

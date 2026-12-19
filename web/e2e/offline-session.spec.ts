@@ -53,27 +53,6 @@ test('a session finished offline syncs once the connection is back', async ({ pa
     ]);
 });
 
-test('a routine starts offline, from the routines kept on this device', async ({ page, context, user }) => {
-  await logIn(page, user);
-  const benchPress = await findExercise(page, 'Bench press');
-  await createRoutine(page, {
-    name: 'Push day',
-    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
-  });
-  const preloaded = page.waitForResponse('**/api/sessions/preload');
-  await page.reload(); // the start page stored the routines for offline use before this one existed
-  await (await preloaded).finished();
-  await expect(page.getByRole('heading', { name: 'No active plan' })).toBeVisible();
-
-  await context.setOffline(true);
-  await startRoutine(page, 'Push day');
-  await expect(page.getByRole('article', { name: 'Bench press' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: /sync/i })).toHaveText('Not in sync');
-
-  await context.setOffline(false);
-  await expect(page.getByRole('status').filter({ hasText: /sync/i })).toHaveText('Synchronized');
-});
-
 // What the API's next session of the routine starts from: the last finished session's numbers, if any.
 async function previousOf(page: Page, routineId: string) {
   const response = await page.request.get(`/api/sessions/start/${routineId}`);

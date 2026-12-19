@@ -18,8 +18,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first). `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). The TypeScript `domain` library repeats
-  the rules the browser needs offline, so a rule changes in both; rotation, charts and records are C# only (the
-  browser gets their answers from the API).
+  pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
+  prefill, rotation, charts and records are C# only (the browser gets their answers from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.
@@ -173,7 +173,8 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   (`ProgressionStrategyResponse`), note and logged sets, grouped by session, latest first. Prefill over that history
   finds what it finds over the whole one, so the browser runs the same rule on it (the start endpoints'
   `LoadHistoryAsync` and `LoadPreviousAsync` are shared). `recentSessions` (optional) has every session finished in
-  the last 9 days (times, routine name, logged sets' count), for the start page's week.
+  the last 9 days (times, routine name, logged sets' count), for the start page's week. Deprecated in the document
+  (an operation transformer sets `deprecated`): the app no longer calls it, and it stays for old clients.
 - Session history (`SessionHistoryEndpoint`): `GET /api/sessions` (`ListSessions`) answers every finished session,
   latest start first, as `SessionSummaryResponse` (times, names, version, the logged sets' count and the weight
   lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year); paging

@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -10,6 +11,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
   type ExerciseResponse,
+  ListExercisesResponse,
   type MuscleGroup,
   type PreviousNumbersResponse,
   type SessionExerciseResponse,
@@ -41,7 +43,6 @@ import { RestTimerCard } from './rest-timer-card/rest-timer-card';
 import { ScreenWakeLock } from './services/screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './services/session-changes';
 import { SessionExercise } from './session-exercise/session-exercise';
-import { SessionPreload } from './services/session-preload';
 import { formatClock, formatSet, valueFormatOf } from './services/session-format';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 
@@ -83,21 +84,16 @@ export class Session {
   private readonly restTimer = inject(RestTimer);
   protected readonly wakeLock = inject(ScreenWakeLock);
   protected readonly connectivity = inject(Connectivity);
-  private readonly preload = inject(SessionPreload);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly http = inject(HttpClient);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // What a swap, an added exercise or a discard couldn't do, until the next try.
   protected readonly changeError = signal<RequestErrorKind | 'changedElsewhere' | null>(null);
   private readonly now = signal(Date.now());
-  // Every exercise the card or the picker may need, from the preload (so the page works offline): the active ones and
-  // those of the session in progress.
-  protected readonly exercises = computed(() => {
-    const preload = this.preload.preload();
-    return preload
-      ? new Map<string, ExerciseResponse>(preload.exercises.map((exercise) => [exercise.id, exercise]))
-      : null;
-  });
+  // Every exercise the card or the picker may need, archived ones included (the session may hold one), by ID: loaded
+  // with the session.
+  protected readonly exercises = signal<ReadonlyMap<string, ExerciseResponse> | null>(null);
   protected readonly entries = this.liveSession.entries;
   protected readonly session = this.liveSession.session;
   protected readonly elapsed = computed(() => {
@@ -152,10 +148,7 @@ export class Session {
       values,
     });
   });
-  // Loaded, but with no preload to show its exercises: none on this device, and the API couldn't be asked.
-  protected readonly failed = computed(
-    () => this.sessionLoad() === 'failed' || (this.sessionLoad() === 'loaded' && this.exercises() === null),
-  );
+  protected readonly failed = computed(() => this.sessionLoad() === 'failed');
   protected readonly loaded = computed(() => this.sessionLoad() === 'loaded' && this.exercises() !== null);
   // A rest has ended and the page can name the next set. A boolean of its own, so a change to the session doesn't open
   // the dialog again.
@@ -365,16 +358,10 @@ export class Session {
   private async loadSession() {
     this.sessionLoad.set('loading');
     try {
-      const session = await this.liveSession.load();
+      const [session] = await Promise.all([this.liveSession.load(), this.exercises() ?? this.loadExercises()]);
       if (!session) {
         await this.router.navigate(['/']);
         return;
-      }
-      // A preload older than the session (it came from another device, or one of its exercises was archived since)
-      // is asked for again.
-      const exercises = this.exercises();
-      if (!exercises || session.exercises.some((exercise) => !exercises.has(exercise.exerciseId))) {
-        await this.preload.refresh();
       }
       this.sessionLoad.set('loaded');
       this.openedIndex.set(this.nextIndex());
@@ -385,5 +372,14 @@ export class Session {
     } catch {
       this.sessionLoad.set('failed');
     }
+  }
+
+  private async loadExercises() {
+    const lists = await Promise.all(
+      [false, true].map(async (archived) =>
+        ListExercisesResponse.parse(await firstValueFrom(this.http.get('/api/exercises', { params: { archived } }))),
+      ),
+    );
+    this.exercises.set(new Map(lists.flat().map((exercise) => [exercise.id, exercise])));
   }
 }

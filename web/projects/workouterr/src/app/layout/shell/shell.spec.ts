@@ -130,6 +130,16 @@ describe('Shell', () => {
     expect(element.querySelector('nav')?.textContent).not.toContain('No active plan');
   });
 
+  it("names no plan when the active plan can't be loaded, and keeps showing the page", async () => {
+    const { fixture, element, settingsRequest, activePlanRequest } = await renderLoading();
+    settingsRequest.flush(defaultSettings);
+    activePlanRequest.error(new ProgressEvent('error'));
+    await fixture.whenStable();
+
+    expect(element.querySelector('nav')?.textContent).toContain('me@example.com');
+    expect(element.querySelector('nav')?.textContent).not.toContain('Push / Pull');
+  });
+
   it('links to the plans page', async () => {
     const { element } = await render();
 

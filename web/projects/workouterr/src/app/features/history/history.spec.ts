@@ -11,7 +11,6 @@ import type { ExerciseResponse, SessionRequest, SessionResponse, SessionSummaryR
 import english from '../../../../public/i18n/en.json';
 import { appIcons } from '../../core/icons';
 import { ActivePlanService } from '../plans/active-plan';
-import { SessionPreload } from '../session/services/session-preload';
 import { History } from './history';
 
 const squat: ExerciseResponse = {
@@ -165,12 +164,10 @@ function words(element: Element) {
 
 describe('History', () => {
   let httpTesting: HttpTestingController;
-  let refreshPreload: ReturnType<typeof vi.fn>;
   let reloadActivePlan: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T09:00:00Z') });
-    refreshPreload = vi.fn(() => Promise.resolve(true));
     reloadActivePlan = vi.fn();
     TestBed.configureTestingModule({
       imports: [
@@ -184,7 +181,6 @@ describe('History', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRadIcons(appIcons),
-        { provide: SessionPreload, useValue: { refresh: refreshPreload } },
         { provide: ActivePlanService, useValue: { reload: reloadActivePlan } },
       ],
     });
@@ -306,7 +302,6 @@ describe('History', () => {
     await settle();
 
     expect(exercises()[0]).toContain('Squat Decrease');
-    expect(refreshPreload).toHaveBeenCalledWith({ afterChange: true });
     expect(reloadActivePlan).toHaveBeenCalled();
   });
 
@@ -394,6 +389,6 @@ describe('History', () => {
 
     expect(rows()).toEqual(['12 Thu Push Outside a plan 45 min · 0 sets']);
     expect(element.querySelector('#history-session-title')?.textContent?.trim()).toBe('Push');
-    expect(refreshPreload).toHaveBeenCalledWith({ afterChange: true });
+    expect(reloadActivePlan).toHaveBeenCalled();
   });
 });

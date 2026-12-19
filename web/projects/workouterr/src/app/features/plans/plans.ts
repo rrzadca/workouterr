@@ -95,7 +95,9 @@ export class Plans {
     { parse: GetPlanRotationResponse.parse },
   );
   // Whether a plan is active, for the hint under the list (the archive view can't tell).
-  protected readonly hasActivePlan = computed(() => !!this.activePlans.activePlan.value());
+  protected readonly hasActivePlan = computed(
+    () => this.activePlans.activePlan.hasValue() && !!this.activePlans.activePlan.value(),
+  );
   protected readonly loaded = computed(() => this.plans.hasValue() && this.routines() !== null);
   protected readonly failed = computed(
     () => !!(this.plans.error() || this.activeRoutines.error() || this.archivedRoutines.error()),

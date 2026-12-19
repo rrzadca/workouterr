@@ -10,12 +10,7 @@ import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/fo
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { RadFormInputTextareaHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-textarea/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type {
-  ExerciseResponse,
-  SessionPreloadResponse,
-  SessionRequest,
-  SessionStartResponse,
-} from '@workouterr/api-client';
+import type { ExerciseResponse, SessionRequest, SessionStartResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
@@ -90,51 +85,6 @@ const pushDay: SessionStartResponse = {
   ],
 };
 
-// What the device keeps for Push day, from which the session starts with `pushDay` as its start data: the bench press
-// done 6 days ago (kept at 40 × 10), the plank (archived since, but in the session) never.
-const preload: SessionPreloadResponse = {
-  routines: [
-    {
-      id: pushDay.routineId,
-      name: pushDay.routineName,
-      description: null,
-      isArchived: false,
-      entries: pushDay.entries.map((entry) => ({
-        id: entry.routineEntryId,
-        exerciseId: entry.exerciseId,
-        sets: entry.sets,
-        restSeconds: entry.restSeconds,
-        repLadder: entry.metrics === 'WEIGHT_REPS' ? [8, 10, 12] : null,
-      })),
-    },
-  ],
-  exercises: [benchPress, plank],
-  activePlan: null,
-  history: [
-    {
-      id: pushDay.entries[0].previous!.sessionId,
-      startedAt: pushDay.entries[0].previous!.startedAt,
-      timeZone: pushDay.entries[0].previous!.timeZone,
-      routineName: 'Push day',
-      exercises: [
-        {
-          id: '2a000000-0000-4000-8000-000000000001',
-          exerciseId: benchPress.id,
-          kind: 'ROUTINE',
-          routineEntryId: pushDay.entries[0].routineEntryId,
-          targetWeight: 40,
-          targetReps: 10,
-          targetTimeSeconds: null,
-          mark: 'KEEP',
-          strategy: { metrics: 'WEIGHT_REPS', repLadder: [8, 10, 12], weightStep: 2.5, timeStepSeconds: null },
-          note: 'Elbows in',
-          sets: pushDay.entries[0].previous!.sets,
-        },
-      ],
-    },
-  ],
-};
-
 describe('Session', () => {
   let httpTesting: HttpTestingController;
 
@@ -172,7 +122,8 @@ describe('Session', () => {
     throw new Error('No such request.');
   }
 
-  // The page as a logged-in user opens it: the preload and the session in progress.
+  // The page as a logged-in user opens it: the session in progress with its start data (`pushDay`: the bench press
+  // done 6 days ago, the plank never), and every exercise (the plank archived since, but in the session).
   async function render() {
     const inProgress = { ...startSession(pushDay, new Date().toISOString(), 'Europe/Warsaw'), version: 1 };
     const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
@@ -182,8 +133,10 @@ describe('Session', () => {
     await loggingIn;
     const fixture = TestBed.createComponent(Session);
     fixture.detectChanges();
-    (await nextRequest((request) => request.url === '/api/sessions/preload')).flush(preload);
+    (await nextRequest((request) => request.urlWithParams === '/api/exercises?archived=false')).flush([benchPress]);
+    (await nextRequest((request) => request.urlWithParams === '/api/exercises?archived=true')).flush([plank]);
     (await nextRequest((request) => request.url === '/api/sessions/in-progress')).flush(inProgress);
+    (await nextRequest((request) => request.url === `/api/sessions/start/${pushDay.routineId}`)).flush(pushDay);
     // Logged in, the account's settings load too (the rest timer reads them).
     (await nextRequest((request) => request.url === '/api/settings')).flush({
       displayName: null,

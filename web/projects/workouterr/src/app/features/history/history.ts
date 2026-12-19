@@ -18,7 +18,6 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { ActivePlanService } from '../plans/active-plan';
-import { SessionPreload } from '../session/services/session-preload';
 import {
   DeleteSessionDialog,
   deleteSessionDescriptionId,
@@ -36,7 +35,7 @@ import {
 // Past sessions (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx): the
 // finished sessions by month beside the chosen one's exercises, targets, logged sets, marks and notes. "Edit" and
 // "Delete" open dialogs that save through the live session's PUT and DELETE with the shown version. Online only; every
-// change refreshes the offline preload (the next session's prefill) and the active plan (its rotation). The page loads
+// change reloads the active plan (its rotation). The page loads
 // every exercise, archived ones too, for each one's metrics and steps.
 @Component({
   imports: [RadBadge, RadButton, RadIcon, RadSpinner, SidebarToggle, TranslocoDirective],
@@ -48,7 +47,6 @@ export class History {
   private readonly toast = inject(RadToast);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
-  private readonly preload = inject(SessionPreload);
   private readonly activePlans = inject(ActivePlanService);
 
   protected readonly markBadges = markBadges;
@@ -191,10 +189,9 @@ export class History {
     this.afterHistoryChanged();
   }
 
-  // The prefill and the rotation are worked out from the history: the device's copies follow it. Neither failing
-  // matters here: the preload is asked again on the start page, the plan with it.
+  // The rotation is worked out from the history: the sidebar's plan follows it. Its failing doesn't matter here: the
+  // start page asks for the plan again.
   private afterHistoryChanged() {
-    void this.preload.refresh({ afterChange: true });
     this.activePlans.reload();
   }
 

@@ -252,7 +252,6 @@
     "loading": "Wczytuję rutyny…",
     "loadFailed": "Nie udało się wczytać rutyn.",
     "tryAgain": "Spróbuj ponownie",
-    "offlineHint": "Brak połączenia: możesz zacząć rutynę, ale nie możesz jej edytować. Cele mogą być nieaktualne.",
     "noRoutines": "Nie masz jeszcze rutyn. Utwórz pierwszą.",
     "archiveEmpty": "Archiwum jest puste.",
     "exerciseCount": {
@@ -638,8 +637,7 @@
     "tryAgain": "Spróbuj ponownie"
   },
   "offline": {
-    "badge": "Offline",
-    "hint": "Brak połączenia: widzisz dane zapisane na tym urządzeniu. Cele mogą być nieaktualne; w razie potrzeby popraw je ręcznie."
+    "badge": "Offline"
   },
   "discardChanges": {
     "title": "Odrzucić zmiany?",

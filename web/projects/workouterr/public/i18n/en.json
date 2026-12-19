@@ -252,7 +252,6 @@
     "loading": "Loading your routines…",
     "loadFailed": "Couldn't load your routines.",
     "tryAgain": "Try again",
-    "offlineHint": "No connection: you can start a routine, but not edit it. Targets may be out of date.",
     "noRoutines": "No routines yet. Create your first one.",
     "archiveEmpty": "The archive is empty.",
     "exerciseCount": {
@@ -638,8 +637,7 @@
     "tryAgain": "Try again"
   },
   "offline": {
-    "badge": "Offline",
-    "hint": "No connection: showing what this device keeps. Targets may be out of date; adjust them by hand if needed."
+    "badge": "Offline"
   },
   "discardChanges": {
     "title": "Discard your changes?",

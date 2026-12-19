@@ -1042,6 +1042,9 @@ export const GetExercisePrefillHeader = zod.object({
 
 export const GetExercisePrefillResponse = ExercisePrefillResponse;
 
+/**
+ * @deprecated
+ */
 export const GetSessionPreloadHeader = zod.object({
   'X-Client-Version': zod
     .string()

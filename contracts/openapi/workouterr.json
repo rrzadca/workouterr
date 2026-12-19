@@ -220,7 +220,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/export": {

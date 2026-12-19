@@ -18,13 +18,18 @@ public static class SessionPreloadEndpoint
 
     public static void MapSessionPreloadEndpoint(this IEndpointRouteBuilder endpoints)
     {
-        // A read the app stores on the device (IndexedDB) on every online load and after every finished session, so a
-        // session can start and finish offline.
+        // The offline support's read, kept for old clients (project scope, Non-functional requirements → Old clients):
+        // the app now starts sessions from the start and prefill endpoints, so the document marks it deprecated.
         endpoints.MapGet("/api/sessions/preload", GetSessionPreload)
             .WithName("GetSessionPreload")
             .WithTags("Sessions")
             .RequireAuthorization()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Deprecated = true;
+                return Task.CompletedTask;
+            });
     }
 
     /// <summary>

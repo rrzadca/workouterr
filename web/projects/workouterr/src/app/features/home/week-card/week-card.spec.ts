@@ -1,7 +1,6 @@
-import type { RecentSessionResponse } from '@workouterr/api-client';
-import { currentWeek } from './week-card';
+import { currentWeek, type WeekSession } from './week-card';
 
-function finishedSession(id: string, startedAt: string, timeZone: string): RecentSessionResponse {
+function finishedSession(id: string, startedAt: string, timeZone: string): WeekSession {
   return { id, startedAt, timeZone, finishedAt: startedAt, routineName: 'Push day', loggedSets: 3 };
 }
 

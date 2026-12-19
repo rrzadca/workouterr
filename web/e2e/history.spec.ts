@@ -1,7 +1,7 @@
 import { createRoutine, expect, findExercise, logIn, openFromSidebar, startRoutine, test, typeInto } from './fixtures';
 
-// Plan task 50's "done when": editing a past session's mark changes the next session's prefill, which the browser
-// works out from its preload.
+// Plan task 50's "done when": editing a past session's mark changes the next session's prefill, which the API's start
+// data carries.
 test("editing a past session's mark changes the next session's target", async ({ page, user }) => {
   await logIn(page, user);
   const benchPress = await findExercise(page, 'Bench press');
