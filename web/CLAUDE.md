@@ -219,8 +219,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   and the session page (`/session`). Every change goes through `change()`, with a pure function from
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
   the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
-  on the version the answer carried), and at once when the page is hidden. A 409 or 404 stops saving and says so
-  until the conflict dialog is answered (Sync below). Starting a session saves it at once; starting one while another is in progress asks
+  on the version the answer carried), and at once when the page is hidden. The session lives in memory only: `load()`
+  asks `GET /api/sessions/in-progress` once per page load (a failure shows the page's "Try again"). A failed save sets
+  `saveState` to `failed` and `saveError` to the request's error, shown under the page's header with "Try again"
+  (`saveNow`); nothing retries by itself, and the next change sends the whole session. A 409 or a 404 (`isSessionConflict`)
+  loads the session again from the API (`reload`, dropping the change it refused; `saveError` is then `reloaded`), and
+  the page goes home when none is left in progress. `finish()` resolves only once its PUT gets through; otherwise it
+  rejects with the session still in progress (reloaded after a conflict, which the finish dialog says). Starting a session saves it at once; starting one while another is in progress asks
   (`SessionInProgressDialog`, opened by `SessionStarter`): back to it, or `discard()` it (DELETE on its version, after any save on its
   way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
   until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
@@ -288,35 +293,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `finishedSessions`, and since version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
   older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
   closes when a newer build needs to upgrade (`blocking`), so a tab left on an old build can't hold the upgrade up.
-  `Connectivity.online()` is `navigator.onLine` and its events, set to false by a request that couldn't reach the API
-  (`isUnreachable` in `core/api/request-error.ts`: status 0, 502, 503, 504) and back to true by one that got an
-  answer; the offline badge (start page, session header) shows it. Sessions start online only (`GET
-/api/sessions/preload` is deprecated, kept for old clients). `LiveSession` writes the session (with its start data,
-  prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an
-  unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Not in
-  sync"), a server error `failed`. A first save that can't reach the API keeps the unsaved version-0 session,
-  discarding it is local; finishing offline puts it in `finishedSessions` (unsent records only), sent
-  (`sendFinished`) on the next load, when `Connectivity` comes back online, and after an online finish.
-- Sync (`LiveSession`): what waits (the live session's unsent change, the unsent finished sessions) is sent again by a
-  retry timer (`retryDelayMs`: 5 s, 15 s, 30 s, then every minute; reset by any save the API takes), when
-  `Connectivity` turns online and when `loginExpired()` turns false. A 401 counts as `offline` and stops the retries
-  (a waiting one too) until the next login; a finish that meets it finishes on the device like an offline one, and is
-  kept as unsent before it is sent, so `hasUnsent` finds it. One effect follows the user, the connection and the
-  login, so another user's login forgets the previous one's session before anything is sent. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
-  `SessionConflictDialog` over any page, one question at a time) and applies the choice: save over the other version,
-  save a copy under new IDs (`asNewSession`) when the API no longer takes this one, load the other one
-  (`showRemote`), or finish (at `lastLoggedAt`) / discard the other session in progress first; a further conflict on
-  the other session asks again. The live session's conflict is asked about once its save is over (`save()` resolves
-  with it), so the resolving save isn't taken for one still on its way; conflicts are resolved one at a time, and
-  `finish()` refuses while one waits for its answer. A finish whose save meets a conflict leaves the session in
-  progress: the kept version is finished again. The session page goes back home when its session ends this way.
-  Specs replace `SessionConflictPrompt` with a fake that answers in turn (`fakeConflictPrompt` in
-  `live-session.spec.ts`) and, where no IndexedDB is involved, `AuthService` with a `loginExpired` signal; the
-  IndexedDB ones use the real `AuthService` with `loginEndedInterceptor`. The rotation
-  is the API's: offline the suggestion moves only at the next online load. The router preloads every lazy page
-  (`PreloadAllModules`), so pages open after the connection drops.
-  Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's `setupFiles`); IndexedDB answers on
-  real timers, so specs that touch it wait for requests in a short polling loop instead of fake timers.
+  `Connectivity.online()` is `navigator.onLine` and its events (nothing calls its `markReachable` / `markUnreachable`
+  since `LiveSession` stopped); the offline badge (start page, session header) shows it. Sessions start online only
+  (`GET /api/sessions/preload` is deprecated, kept for old clients). `LiveSession` no longer reads or writes IndexedDB
+  (the `liveSession` and `finishedSessions` stores stay until R4 deletes the database). The router preloads every lazy page
+  (`PreloadAllModules`). Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's
+  `setupFiles`); IndexedDB answers on real timers, so specs that touch it wait for requests in a short polling loop
+  instead of fake timers.
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice
@@ -337,8 +320,6 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`, `typeInto`) live in
   `e2e/fixtures.ts`.
-  `offline-session.spec.ts` drops the connection with `context.setOffline`, which only affects the browser: the test
-  checks what the API holds through `page.request`, which still gets through.
 
 ## Commands
 

@@ -676,12 +676,14 @@
     },
     "save": {
       "saving": "Zapisuję…",
-      "saved": "Zsynchronizowano",
-      "offline": "Offline",
+      "saved": "Zapisano",
       "failed": "Nie zapisano",
-      "retry": "Spróbuj ponownie",
-      "conflict": "Zmieniono na innym urządzeniu.",
-      "discarded": "Odrzucony na innym urządzeniu."
+      "retry": "Spróbuj ponownie"
+    },
+    "saveErrors": {
+      "unreachable": "Ostatnia zmiana nie została zapisana: nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+      "serverError": "Ostatnia zmiana nie została zapisana: coś poszło nie tak. Spróbuj ponownie.",
+      "reloaded": "Trening zmienił się na innym urządzeniu, więc wczytano go ponownie z serwera."
     },
     "screenStaysOn": "Ekran nie wygaśnie",
     "rest": {
@@ -767,42 +769,9 @@
       "errors": {
         "unreachable": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
         "serverError": "Coś poszło nie tak. Spróbuj ponownie później.",
-        "conflict": "Trening zmienił się na innym urządzeniu. Odśwież stronę, żeby go zobaczyć.",
+        "conflict": "Trening zmienił się na innym urządzeniu i został wczytany ponownie. Zamknij to okno i sprawdź go przed zakończeniem.",
         "invalidRoutine": "Rutyna nie może przyjąć tych ćwiczeń (może jest pełna albo któreś zostało zarchiwizowane)."
       }
-    },
-    "conflict": {
-      "changedElsewhere": {
-        "title": "Trening zmieniono na innym urządzeniu",
-        "description": "To i inne urządzenie zmieniły ten trening. Zachowaj jedną wersję: zmiany w drugiej przepadną."
-      },
-      "finishedElsewhere": {
-        "title": "Trening zakończono na innym urządzeniu",
-        "description": "Inne urządzenie zakończyło trening z innymi seriami. Zachowaj serie z tego urządzenia jako nowy trening albo zostaw tylko zakończony."
-      },
-      "discardedElsewhere": {
-        "title": "Trening odrzucono na innym urządzeniu",
-        "description": "Zachowaj serie z tego urządzenia jako nowy trening albo odrzuć je również tutaj."
-      },
-      "anotherInProgress": {
-        "title": "Trwa inny trening",
-        "description": "Ten trening rozpoczęto, gdy na innym urządzeniu trwał inny. Trwać może tylko jeden: zakończ lub odrzuć tamten albo odrzuć ten."
-      },
-      "thisDevice": "To urządzenie",
-      "otherDevice": "Inne urządzenie",
-      "startedAt": "Rozpoczęty {{time}}",
-      "logged": "Zapisane serie: {{logged}} z {{total}}",
-      "inProgress": "W trakcie",
-      "finishedAt": "Zakończony {{time}}",
-      "discarded": "Odrzucony",
-      "keepMine": "Zachowaj z tego urządzenia",
-      "takeOther": "Wczytaj tamten",
-      "takeFinished": "Zostaw zakończony",
-      "keepAsNew": "Zachowaj jako nowy trening",
-      "discardHere": "Odrzuć również tutaj",
-      "discardMine": "Odrzuć ten",
-      "discardOther": "Odrzuć tamten",
-      "finishOther": "Zakończ tamten"
     }
   },
   "signInAgain": {

@@ -38,29 +38,12 @@
             <rad-icon name="circle-check" class="text-status-success [--rad-icon-size:16px]" />
             {{ t('session.save.saved') }}
           }
-          @case ('offline') {
-            <rad-icon name="circle-check" class="[--rad-icon-size:16px]" />
-            {{ t('session.save.offline') }}
-          }
           @case ('failed') {
             <rad-icon name="circle-alert" class="text-status-danger [--rad-icon-size:16px]" />
             {{ t('session.save.failed') }}
           }
-          @case ('conflict') {
-            <rad-icon name="circle-alert" class="text-status-danger [--rad-icon-size:16px]" />
-            {{ t('session.save.conflict') }}
-          }
-          @case ('discarded') {
-            <rad-icon name="circle-alert" class="text-status-danger [--rad-icon-size:16px]" />
-            {{ t('session.save.discarded') }}
-          }
         }
       </span>
-      @if (liveSession.saveState() === 'failed') {
-        <span class="contents phone:hidden">
-          <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
-        </span>
-      }
       <rad-button variant="ghost" class="phone:ml-auto" (click)="discard()">{{
         t('session.discard.action')
       }}</rad-button>
@@ -104,6 +87,14 @@
     </ng-template>
     <div class="grid items-start gap-4 p-gutter-screen phone:p-4 beside:grid-cols-[minmax(0,1fr)_288px]">
       <div class="flex min-w-0 flex-col gap-3.5">
+        @if (liveSession.saveError(); as saveError) {
+          <div role="alert" class="flex flex-wrap items-center gap-3 text-label text-status-danger">
+            <p>{{ t('session.saveErrors.' + saveError) }}</p>
+            @if (liveSession.saveState() === 'failed') {
+              <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
+            }
+          </div>
+        }
         @if (changeError(); as changeError) {
           <p role="alert" class="text-label text-status-danger">{{ t('session.changeErrors.' + changeError) }}</p>
         }

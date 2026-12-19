@@ -312,6 +312,8 @@ describe('Home', () => {
     (await nextRequest('/api/plans/active')).flush(pushPull);
     (await nextRequest('/api/routines?archived=false')).flush([pushDay, pullDay]);
     (await nextRequest('/api/sessions')).flush([]);
+    // The session in progress is asked for again too: there is no copy on the device to fall back on.
+    (await nextRequest('/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
     await clicking;
     await settle();
     await fixture.whenStable();
