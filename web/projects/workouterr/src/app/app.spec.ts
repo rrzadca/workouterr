@@ -1,7 +1,6 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideServiceWorker } from '@angular/service-worker';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
@@ -10,7 +9,7 @@ import english from '../../public/i18n/en.json';
 import { ClientVersionService } from './core/api/client-version';
 import { App } from './app';
 import { appIcons } from './core/icons';
-import { reloadPage } from './core/app-update/app-update';
+import { reloadPage } from './layout/new-version-dialog/reload-page';
 
 describe('App', () => {
   let reloadPageSpy: ReturnType<typeof vi.fn<() => void>>;
@@ -26,12 +25,7 @@ describe('App', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [
-        provideRouter([]),
-        provideRadIcons(appIcons),
-        provideServiceWorker('ngsw-worker.js', { enabled: false }),
-        { provide: reloadPage, useValue: reloadPageSpy },
-      ],
+      providers: [provideRouter([]), provideRadIcons(appIcons), { provide: reloadPage, useValue: reloadPageSpy }],
     });
   });
 

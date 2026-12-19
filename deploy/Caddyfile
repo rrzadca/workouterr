@@ -6,8 +6,8 @@
 	# Security headers on every response, the API's included.
 	# - CSP: everything comes from this origin. The build has no inline script (inlineCritical is off in angular.json),
 	#   so scripts need nothing more. Styles do need 'unsafe-inline': Angular adds each component's styles as a <style>
-	#   element at runtime. A nonce instead would have to be new on every load, and the service worker serves a cached
-	#   index.html, whose nonce would be stale. object-src and base-uri aren't covered by default-src.
+	#   element at runtime. A nonce instead would have to be new on every load. object-src and base-uri aren't covered
+	#   by default-src.
 	# - frame-ancestors 'none': no site can show the app in a frame (clickjacking); it replaces X-Frame-Options.
 	# - Referrer-Policy same-origin: other sites (a Strava link) never see a path, such as a reset link's token.
 	# - Cross-Origin-Opener-Policy: a window the app opens, or that opens it, gets no handle on the other.
@@ -44,8 +44,14 @@
 			file_server
 		}
 
-		# Everything else (index.html, translations, icons, the service worker's ngsw.json and ngsw-worker.js) is
-		# checked on every load, so a deploy is picked up at once: the worker finds the new build through ngsw.json.
+		# The old service worker's manifest is gone. A 404, rather than the index.html fallback below, is what makes
+		# that worker unregister itself on its next update check, should it run before ngsw-worker.js replaces it.
+		handle /ngsw.json {
+			respond 404
+		}
+
+		# Everything else (index.html, translations, icons, ngsw-worker.js: the worker that retires the old service
+		# worker) is checked on every load, so a deploy is picked up at once.
 		# Client-side routes (/login, …) are served index.html; Angular's router takes it from there.
 		handle {
 			header Cache-Control "no-cache"

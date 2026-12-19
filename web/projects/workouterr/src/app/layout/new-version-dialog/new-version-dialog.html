@@ -1,10 +1,7 @@
 <ng-container *transloco="let t">
   <h2 radDialogTitle>{{ t('newVersion.title') }}</h2>
-  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('newVersion.' + data.reason) }}</p>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('newVersion.message') }}</p>
   <rad-dialog-footer>
-    @if (data.reason === 'offered') {
-      <rad-button size="lg" (click)="later()">{{ t('newVersion.later') }}</rad-button>
-    }
     <rad-button variant="primary" size="lg" icon="refresh-cw" [loading]="reloading()" (click)="reload()">
       {{ t('newVersion.reload') }}
     </rad-button>

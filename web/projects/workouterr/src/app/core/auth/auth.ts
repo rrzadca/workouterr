@@ -24,7 +24,7 @@ export const handlesUnauthorized = new HttpContextToken(() => false);
 // session data the API hasn't stored keeps the page and the user (`loginExpired`), and the app asks to log in again over
 // it (project scope, Accounts → expired login). Whoever logs in, the device keeps only their data: another user's is
 // deleted, never sent to the wrong account. The device remembers who the API last said is logged in, so a load without
-// a connection (a reload offline, the service worker serving the app) goes on as that user, and their stored session
+// a connection (a reload offline) goes on as that user, and their stored session
 // opens; the API's first answer to a later request (a 401) says whether the login still holds.
 @Injectable({ providedIn: 'root' })
 export class AuthService {

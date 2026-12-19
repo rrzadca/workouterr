@@ -629,10 +629,8 @@
   },
   "newVersion": {
     "title": "New version available",
-    "required": "Workouterr has been updated. Reload to keep using it.",
-    "offered": "A new version of Workouterr is ready. Reload to use it, or keep this one until the next time you open the app.",
-    "reload": "Reload",
-    "later": "Later"
+    "message": "Workouterr has been updated. Reload to keep using it.",
+    "reload": "Reload"
   },
   "unreachable": {
     "title": "Can't reach Workouterr",

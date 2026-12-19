@@ -7,13 +7,11 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideServiceWorker } from '@angular/service-worker';
 import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { clientVersionInterceptor } from './core/api/client-version';
-import { AppUpdate } from './core/app-update/app-update';
 import { routes } from './app.routes';
 import { loginEndedInterceptor } from './core/auth/login-ended-interceptor';
 import { ClientErrorHandler } from './core/diagnostics/client-error-handler';
@@ -41,18 +39,6 @@ export const appConfig: ApplicationConfig = {
         prodMode: !isDevMode(),
       },
       loader: TranslocoHttpLoader,
-    }),
-    // Keeps the app shell (index.html, scripts, styles, fonts, translations) on the device, so a reload without a
-    // connection still opens the app (ngsw-config.json). Production builds only: `ng serve` and the end-to-end tests
-    // run without it. Registered once the app is stable, or after 30 s at the latest (the rest timer's interval can keep
-    // it from ever being stable), so the worker's downloads don't compete with the first page's.
-    provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:30000',
-    }),
-    // Listens to the service worker from the start: a new build to offer, or one it can't serve any more.
-    provideAppInitializer(() => {
-      inject(AppUpdate);
     }),
     // Sets the theme as the app starts, before the first render.
     provideAppInitializer(() => {
