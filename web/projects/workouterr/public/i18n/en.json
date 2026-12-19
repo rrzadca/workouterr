@@ -181,6 +181,8 @@
       "BACK": "Back",
       "SHOULDERS": "Shoulders",
       "ARMS": "Arms",
+      "FOREARMS": "Forearms",
+      "ABS": "Abs",
       "CORE": "Core",
       "LEGS": "Legs"
     },

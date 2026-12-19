@@ -115,9 +115,12 @@ Public product, free to use. Anyone can register.
   - Kept as a JSON file in the backend, checked against the exercise schema by a test, and copied in the same
     transaction that creates the user. Users created with the CLI script get it too
 - User-defined exercises: name, description, tracked metrics, step per metric, per-side flag, muscle groups
-- **Muscle groups**: each exercise has one or more from a fixed list: CHEST, BACK, SHOULDERS, ARMS, CORE, LEGS
-  (no FULL_BODY: tick the groups instead). The list is part of the app (C# enum published in the OpenAPI
-  document, labels translated), not user-defined. A flat set, no primary / secondary in V1
+- **Muscle groups**: each exercise has one or more from a fixed list: CHEST, BACK, SHOULDERS, ARMS, FOREARMS,
+  ABS, CORE, LEGS (no FULL_BODY: tick the groups instead). ARMS is biceps and triceps; FOREARMS is grip and wrist
+  work (wrist curls, carries, hangs). ABS is the abdominal muscles worked directly (crunches, leg raises); CORE is
+  the trunk held steady (planks, carries, heavy compound lifts). FOREARMS and ABS were added later: exercises tagged
+  before keep their groups until their owner re-tags them. The list is part of the app (C# enum published in the
+  OpenAPI document, labels translated), not user-defined. A flat set, no primary / secondary in V1
   - Used to filter the exercise picker (an exercise matches if it has the group). When swapping, the replaced
     exercise's groups are pre-selected
   - Can be edited at any time (unlike tracked metrics); past sessions are not affected
