@@ -233,6 +233,9 @@ Public product, free to use. Anyone can register.
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
     session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
     phone in a list under the week. A session counts on its local date (see below), one finished offline at once
+    - With a Strava account connected, the week also lists the account's other Strava activities (walks, hikes,
+      rides, any sport; decided 2026-12-19): see Strava → Activities in the week. The day's tick still marks gym
+      sessions only
   - Without a connection the Routines page lists the routines kept on the device, to start but not to edit
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
@@ -363,14 +366,16 @@ Public product, free to use. Anyone can register.
 Finished sessions are uploaded to the user's Strava account as Weight Training activities with their sets, so Strava
 shows the exercises and its muscle map (drawn by Strava from each set's exercise type, in its mobile app).
 
-- **Connection**: a Strava card in Settings connects the account (OAuth, `activity:write` scope) and disconnects it
-  (the token is revoked at Strava). Built per user, but the Strava API app is in single-player mode, so only the
-  owner's Strava account can connect for now; more athletes need Strava's upgrade or review of the app. Without
-  Strava configured on the server, the card is hidden
+- **Connection**: a Strava card in Settings connects the account (OAuth, `activity:write` and `activity:read_all`
+  scopes) and disconnects it (the token is revoked at Strava). Built per user, but the Strava API app is in
+  single-player mode, so only the owner's Strava account can connect for now; more athletes need Strava's upgrade or
+  review of the app. Without Strava configured on the server, the card is hidden
   - A Strava account connects to one Workouterr account only (Strava keeps one refresh token per athlete and app).
     The card names the connected Strava account (the athlete's first and last name, stored when connecting), so the
-    user can tell which account it is. Connecting without allowing uploads on Strava's page is refused. Connecting
-    another Strava account revokes the previous one first. If Strava can't be reached to revoke the token,
+    user can tell which account it is. Connecting without allowing uploads on Strava's page is refused; reading
+    activities is optional (the granted scopes are stored), and without it the card offers to reconnect so the week
+    can show them. A connection made before reading was added (2026-12-19) has no read scope until reconnected.
+    Connecting another Strava account revokes the previous one first. If Strava can't be reached to revoke the token,
     disconnecting fails and the connection stays
 - **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
   `BARBELL_BENCH_PRESS`). Strava publishes that list only in its docs, so it is bundled with the API and refreshed by
@@ -401,6 +406,19 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
     description and the duration (its strength view is in the mobile app only), so this is what the website shows
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
+- **Activities in the week** (decided 2026-12-19): the start page's week card lists the connected account's Strava
+  activities of the current week beside the gym sessions, so walks, hikes and rides count too
+  - Every sport type except Workouterr's own uploads (left out by the activity IDs its uploads recorded and by an
+    external ID that is a Workouterr session's ID); a Weight Training activity made elsewhere is listed
+  - Read live: the API lists the athlete's activities of the last 9 days (like the week's sessions) when the start
+    page asks, and keeps the answer in memory for 5 minutes per user (Strava's read rate limits); a disconnect or
+    reconnect drops it. Nothing from Strava is stored in PostgreSQL, the export or the device's offline data
+  - Without a connection, without the read scope, offline or when Strava can't be reached, the week shows the gym
+    sessions alone, with no error
+  - Each activity shows its name (as written on Strava, not translated), its sport with an icon, its distance in km
+    (none when Strava has no distance) and its moving time, under its day like a session (in the list under the week
+    on a phone). It counts on the local date it started, in the time zone Strava reports for it
+  - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 
 ## Non-functional requirements
 
@@ -498,7 +516,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - User data hosted in the EU
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
-    mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request
+    mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request,
+    and that the start page reads the account's recent activities from Strava (kept in memory for minutes, not stored)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users

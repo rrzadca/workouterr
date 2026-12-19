@@ -386,6 +386,36 @@ map. The API code lives in `api/src/Workouterr.Api/Features/Strava/`.
   Scope: Strava; Tech stack and hosting → Hosting.
   Done when: a real gym session finished on the iPad appears on Strava with its muscle map.
 
+Added 2026-12-19: the start page's week also lists the connected account's other Strava activities (walks, hikes,
+rides, any sport), read live from Strava.
+
+- [ ] **S9. Read scope.** The authorize request asks for `activity:read_all` beside `activity:write`; connecting
+  stores the granted scopes on `StravaConnection` (migration; existing rows have none); the status response gains an
+  optional `canReadActivities`; the Settings card, connected without it, offers to reconnect so the week can show
+  activities. Contracts regenerated.
+  Scope: Strava → Connection.
+  Design: `docs/design/screens/SettingsScreen.jsx` (the Strava card's existing hint style).
+  Done when: API tests cover a connect with and without the read scope, and the card offers to reconnect on a
+  connection without it.
+- [ ] **S10. Recent activities endpoint.** `StravaClient` lists the athlete's activities (`GET
+  /api/v3/athlete/activities` with `after`, paged, refreshing the token like uploads); `GET /api/strava/activities`
+  returns those of the last 9 days (ID, name, sport type, start in UTC, IANA time zone parsed from Strava's, distance in
+  metres, moving time), leaving out Workouterr's own uploads; kept in `IMemoryCache` for 5 minutes per user and dropped
+  on connect and disconnect; an empty list without a connection or the read scope; a problem when Strava can't be
+  reached or the token is revoked (which marks the connection for reconnect, as uploads do). Contracts regenerated.
+  Scope: Strava → Activities in the week.
+  Done when: API tests with the fake Strava cover the list, paging, own uploads left out, the cache (a second call
+  doesn't reach Strava, a disconnect drops it), no read scope, a 5xx and a revoked token, and the logs hold no
+  activity name or value.
+- [ ] **S11. Activities in the week card.** The start page asks for the activities beside the preload (not kept
+  offline; any failure leaves the week with the sessions alone); `currentWeek` places them by local start date; each
+  shows a sport icon, its name, distance (km, the language's number format) and moving time, under its day and in the
+  phone list; the privacy policy mentions the reading in both languages; `docs/design/README.md` updated.
+  Scope: Strava → Activities in the week; Session tracking (the week card); Non-functional requirements → Privacy.
+  Design: not in the mockups (see `docs/design/README.md`); entries in the week card's session entries' style.
+  Done when: unit tests cover placing activities across a time-zone boundary and a failed request, and your real
+  walks and rides of this week show on the iPad.
+
 ## Milestone 1b — Private beta
 
 - [x] **37. Email.** Mailpit in `compose.dev.yaml`; `IEmailSender` with MailKit over SMTP; translated templates; Brevo
