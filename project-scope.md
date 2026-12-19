@@ -236,6 +236,12 @@ Public product, free to use. Anyone can register.
     - With a Strava account connected, the week also lists the account's other Strava activities (walks, hikes,
       rides, any sport; decided 2026-12-19): see Strava → Activities in the week. The day's tick still marks gym
       sessions only
+    - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
+      title shows the shown week's range ("15–21 Dec"), or "This week" for the current one, and a "This week" button
+      returns to it from another week. Next is disabled on the current week (no future weeks); previous has no limit.
+      The start page always opens on the current week
+    - The current week comes from the preload as before. Earlier weeks are read from the API when shown, each with
+      its sessions and Strava activities; they get no offline handling (a failed load shows the week without entries)
   - Without a connection the Routines page lists the routines kept on the device, to start but not to edit
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
@@ -410,9 +416,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   activities of the current week beside the gym sessions, so walks, hikes and rides count too
   - Every sport type except Workouterr's own uploads (left out by the activity IDs its uploads recorded and by an
     external ID that is a Workouterr session's ID); a Weight Training activity made elsewhere is listed
-  - Read live: the API lists the athlete's activities of the last 9 days (like the week's sessions) when the start
-    page asks, and keeps the answer in memory for 5 minutes per user (Strava's read rate limits); a disconnect or
-    reconnect drops it. Nothing from Strava is stored in PostgreSQL, the export or the device's offline data
+  - Read live: the API lists the athlete's activities of the asked range (by default the last 9 days, like the
+    week's sessions; an earlier week when the card moves back) when the start page asks, and keeps each answer in
+    memory for 5 minutes per user and range (Strava's read rate limits); a disconnect or reconnect drops them.
+    Nothing from Strava is stored in PostgreSQL, the export or the device's offline data
   - Without a connection, without the read scope, offline or when Strava can't be reached, the week shows the gym
     sessions alone, with no error
   - Each activity shows its name (as written on Strava, not translated), its sport with an icon, its distance in km
