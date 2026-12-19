@@ -125,11 +125,12 @@ Public product, free to use. Anyone can register.
     exercises
 - Each exercise tracks one of these metric combinations: WEIGHT + REPS, REPS, TIME, or WEIGHT + TIME
   (e.g. bench press = weight + reps, pull-up = reps, plank = time, farmer's walk = weight + time; WEIGHT + TIME
-  added 2026-12-19). The starter set gets no WEIGHT + TIME exercise
+  added 2026-12-19). The starter set, and so the demo template, gets no WEIGHT + TIME exercise
 - Step per metric, used by the +/- buttons and by progression: WEIGHT step set per exercise (e.g. 1.25 kg),
-  TIME step set per exercise (e.g. 5 s), REPS step is always 1
+  TIME step set per exercise (e.g. 5 s), REPS step is always 1. For WEIGHT + TIME, progression follows the time
+  ladder, so the time step is used only by the +/- buttons
 - **Per side** flag for exercises done one side at a time: the logged reps/time mean "each side", shown as
-  "10/side"
+  "10/side"; the weight is the weight as logged
 - Bodyweight variants are separate exercises with no special logic: "Pull-up" = reps; "Weighted pull-up" =
   weight + reps, where weight is the added weight
 - Tracked metrics are fixed once the exercise has been used in a session (create a new exercise instead): the
@@ -171,8 +172,8 @@ Public product, free to use. Anyone can register.
 - **Limits** (defined once in the API and published in its OpenAPI document; the Angular app's zod schemas are
   generated from it, so the browser and the API reject the same values):
   - Rep ladder and time ladder: 1 to 10 rungs, strictly ascending (the editor sorts them). A single rung means
-    increase / decrease always change the weight by one step (linear progression). Time ladder rungs follow the
-    time limits below
+    increase / decrease always change the weight by one step (linear progression; a single-rung time ladder keeps
+    the time at that rung). Time ladder rungs follow the time limits below
   - Reps 1–100 (logged sets 0–100); weight 0–1000 kg, weight step 0.01–100 kg, both with at most 2 decimals
   - Time in whole seconds: values 1 s – 1 h (logged sets from 0 s), time step 1 s – 10 min. Shown as `45 s`
     below a minute, `1:30` from a minute up
@@ -193,7 +194,7 @@ Public product, free to use. Anyone can register.
 - **Decrease** (rep ladder): mirror of increase. Reps move down one rung; at the bottom rung, weight goes down one
   step and reps go to the top rung (8 @ 41.25 kg → 12 @ 40 kg).
 - **Time ladder** (WEIGHT + TIME): the same rules with time in place of reps (with a 2 kg step, 60 s @ 24 kg →
-  30 s @ 26 kg on increase), including times off the ladder. The time step is used only by the + / − buttons.
+  30 s @ 26 kg on increase), including times off the ladder.
 - **Increase / decrease** (REPS only, TIME only): ± one step (1 rep, or the exercise's time step).
 - **Lower limits**: targets are weight ≥ 0 kg, reps ≥ 1, time ≥ 1 s. Decrease and the − buttons clamp weight
   at 0 kg (at the bottom rung of either ladder and 0 kg, decrease does nothing); for REPS only / TIME only,
@@ -257,8 +258,9 @@ Public product, free to use. Anyone can register.
   - "Add exercise" sits under the card in portrait and under previous / next in the landscape sidebar (the mockup
     puts it under the card in both): in landscape every way to move between exercises, and to add one, stays in one
     place beside the card. The sidebar never grows taller than the screen: its exercise list scrolls instead
-- **Target** per exercise in a session: one set of values (weight + reps, reps, or time) shown on the exercise
-  card, e.g. "Target: 3 × 10 @ 40 kg". All sets start from the target; logged sets are the actual values
+- **Target** per exercise in a session: one set of values (weight + reps, reps, time, or weight + time) shown on
+  the exercise card, e.g. "Target: 3 × 10 @ 40 kg" or "Target: 3 × 45 s @ 32 kg". All sets start from the target;
+  logged sets are the actual values
 - Prefill:
   - Later sessions: the target is the **last session of the same routine entry**'s target, already adjusted by
     the increase / decrease mark set in that session (see Progression rules); all sets are prefilled with it
@@ -277,8 +279,9 @@ Public product, free to use. Anyone can register.
 - Logged (actual) values feed personal records, progress charts and the "previous numbers"; the target feeds the
   next session's prefill
 - Show the numbers from the previous session for each exercise while logging: all logged sets (e.g.
-  `10 · 10 · 9 @ 40 kg`), that session's note and how long ago it was ("6 days ago"). The previous session is the
-  same one the prefill comes from
+  `10 · 10 · 9 @ 40 kg`, `45 s · 45 s · 40 s @ 32 kg`; one set alone reads `40 kg × 10`, `32 kg × 45 s`), that
+  session's note and how long ago it was ("6 days ago"). The previous session is the same one the prefill comes
+  from
 - Rest timer: countdown starts automatically after a set is logged, using the routine's rest time for that exercise
   - The timer stores its end time, so it is correct after the tab was hidden or the screen locked
   - Skip ends the rest early (no cue); +15 s / −15 s adjust the current rest only, never the routine. No pause.
@@ -361,12 +364,12 @@ Public product, free to use. Anyone can register.
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
   - REPS: most reps in one set. TIME: longest set
-  - WEIGHT + TIME: heaviest weight, the longest time among sets equally heavy (`32 kg × 45 s`). No table by time
+  - WEIGHT + TIME: heaviest weight. No table by time
   - Per-side exercises compare the per-side value; weighted exercises compare the added weight only
   - Finished sessions only, and a set counts as on the charts (at least 1 rep or 1 s). Heaviest weight: the
-    heaviest set, the most reps among sets equally heavy (`80 kg × 8`). Rep-max table: only the rep counts logged,
-    each with the heaviest set of exactly that many reps, fewest reps first (a heavier set with fewer reps fills no
-    row)
+    heaviest set, the most reps (or the longest time) among sets equally heavy (`80 kg × 8`, `32 kg × 45 s`).
+    Rep-max table: only the rep counts logged, each with the heaviest set of exactly that many reps, fewest reps
+    first (a heavier set with fewer reps fills no row)
   - Each record shows the date of the session that first set it: a later equal set doesn't move it
   - The progress page shows the chosen exercise's records beside its chart, and a "Personal records" list with every
     exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT + TIME), archived
@@ -396,7 +399,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   translated; uploads send only the code, and Strava names it in the athlete's language
   - Picked in the exercise editor (searchable, grouped by Strava's families). On a new exercise, picking one fills the
     fields the user hasn't changed or has left empty with defaults (name, tracked metrics, muscle groups), so picking
-    another type replaces what the first pick filled; on an existing exercise it only sets the link
+    another type replaces what the first pick filled; on an existing exercise it only sets the link. The Carry
+    family (farmer's walk, suitcase carry, …) defaults to WEIGHT + TIME (decided 2026-12-19; a dead hang is
+    switched to TIME by hand)
   - The starter set comes linked; exercises that existed before are linked by hand
 - **Upload**: automatic when a session is finished, unless the card's auto-upload switch is off (when the session is
   finished). Sent from the API in the background, retried on failure; the card shows the last upload's status, and a
