@@ -676,12 +676,14 @@
     },
     "save": {
       "saving": "Saving…",
-      "saved": "Synchronized",
-      "offline": "Not in sync",
+      "saved": "Saved",
       "failed": "Not saved",
-      "retry": "Try again",
-      "conflict": "Changed on another device.",
-      "discarded": "Discarded on another device."
+      "retry": "Try again"
+    },
+    "saveErrors": {
+      "unreachable": "The last change wasn't saved: couldn't reach the server. Check the connection and try again.",
+      "serverError": "The last change wasn't saved: something went wrong. Try again.",
+      "reloaded": "The session changed on another device, so it was loaded again as the server has it."
     },
     "screenStaysOn": "Screen stays on",
     "rest": {
@@ -767,42 +769,9 @@
       "errors": {
         "unreachable": "Couldn't reach the server. Check the connection and try again.",
         "serverError": "Something went wrong. Try again later.",
-        "conflict": "The session changed on another device. Reload the page to see it.",
+        "conflict": "The session changed on another device and was loaded again. Close this and check it before finishing.",
         "invalidRoutine": "The routine can't take these exercises (it may be full, or one was archived)."
       }
-    },
-    "conflict": {
-      "changedElsewhere": {
-        "title": "The session changed on another device",
-        "description": "This device and another one both changed the session. Keep one version: the other one's changes are lost."
-      },
-      "finishedElsewhere": {
-        "title": "The session was finished on another device",
-        "description": "Another device finished the session with other sets. Keep this device's sets as a new session, or keep only the finished one."
-      },
-      "discardedElsewhere": {
-        "title": "The session was discarded on another device",
-        "description": "Keep this device's sets as a new session, or discard them here too."
-      },
-      "anotherInProgress": {
-        "title": "Another session is in progress",
-        "description": "This session was started while another one was in progress on another device. Only one can be in progress: finish or discard the other one, or discard this one."
-      },
-      "thisDevice": "This device",
-      "otherDevice": "Other device",
-      "startedAt": "Started {{time}}",
-      "logged": "{{logged}} of {{total}} sets logged",
-      "inProgress": "In progress",
-      "finishedAt": "Finished {{time}}",
-      "discarded": "Discarded",
-      "keepMine": "Keep this device's",
-      "takeOther": "Load the other",
-      "takeFinished": "Keep the finished one",
-      "keepAsNew": "Keep as a new session",
-      "discardHere": "Discard it here too",
-      "discardMine": "Discard this one",
-      "discardOther": "Discard the other",
-      "finishOther": "Finish the other"
     }
   },
   "signInAgain": {

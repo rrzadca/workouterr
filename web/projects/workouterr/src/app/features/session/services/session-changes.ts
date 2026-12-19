@@ -329,26 +329,7 @@ function addedExercise(
   };
 }
 
-// The same session under new IDs (its exercises and sets too), never saved: what a device keeps when the API no longer
-// takes its own copy (discarded elsewhere, or finished elsewhere with other sets), saved as a session of its own.
-export function asNewSession(
-  session: SessionResponse,
-  newId: () => string = () => crypto.randomUUID(),
-): SessionResponse {
-  return {
-    ...session,
-    id: newId(),
-    version: 0,
-    exercises: session.exercises.map((exercise) => ({
-      ...exercise,
-      id: newId(),
-      sets: exercise.sets.map((set) => ({ ...set, id: newId() })),
-    })),
-  };
-}
-
-// The time a session found in progress elsewhere is finished at when this device keeps its own: its last logged set
-// (as for a forgotten session); null when it has none, as an empty session is discarded instead.
+// The session's last logged set's time (when a forgotten session is offered to finish at); null when it has none.
 export function lastLoggedAt(session: SessionResponse) {
   const times = session.exercises
     .flatMap((exercise) => exercise.sets)

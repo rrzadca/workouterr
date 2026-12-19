@@ -410,7 +410,7 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Design: no change.
   Done when: unit tests cover starting from the API and a failed start, and a session starts with the same prefills
   as before.
-- [ ] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
+- [x] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
   when the page opens and saves it debounced, once per change; a failed save shows the error message and the next
   change (or trying again) sends the whole session. Finishing waits for a save that gets through. A `409` or `404`
   shows an error and reloads the session from the API. The retry timer, `finishedSessions` and `sendFinished`, the
@@ -425,7 +425,8 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Scope: Tech stack and hosting → Auth (expired login); Accounts → Delete account.
   Done when: unit tests cover a 401 and the database deletion, and on the iPad the old database is gone (Safari's
   web inspector, Storage).
-- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes and the remaining specs lose their offline cases;
+- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes (done early, in R3: it checked the sync status R3
+  removed) and the remaining specs lose their offline cases;
   item 4 (airplane mode) leaves `docs/ipad-checklist.md` (its table keeps past runs); `web/CLAUDE.md`,
   `api/CLAUDE.md`, the root `CLAUDE.md` (domain rules convention, iPad checklist line) and `docs/design/README.md`
   lose the offline notes.

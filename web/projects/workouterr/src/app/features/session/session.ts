@@ -175,7 +175,7 @@ export class Session {
         dialogRef.close();
       });
     });
-    // The session ended while the page showed it (the user took another device's finished or discarded version):
+    // The session ended while the page showed it (a save found it finished or discarded on another device):
     // back to the start page.
     effect(() => {
       if (this.sessionLoad() === 'loaded' && this.session() === null) {
