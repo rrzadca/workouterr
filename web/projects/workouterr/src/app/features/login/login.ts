@@ -106,11 +106,10 @@ function demoErrorKind(error: unknown): DemoErrorKind | null {
   }
 }
 
-// The login form's messages, as translation keys, shared by the login page and `SignInAgainDialog`: each field's once
-// it is touched (left, or the form submitted) and invalid (`<rad-form-field>` shows any `error` it is given, so the
+// The login form's messages, as translation keys: each field's once it is touched (left, or the form submitted) and invalid (`<rad-form-field>` shows any `error` it is given, so the
 // page decides when), and the login's own error (`loginFormError`), cleared by editing a field. The schema's only
 // email rules are "not empty" and the length limit.
-export function loginFormErrorKeys(loginForm: FieldTree<LoginRequest>) {
+function loginFormErrorKeys(loginForm: FieldTree<LoginRequest>) {
   return {
     email: computed(() => {
       const email = loginForm.email();
@@ -131,7 +130,7 @@ export function loginFormErrorKeys(loginForm: FieldTree<LoginRequest>) {
 }
 
 // What a failed login's submission action returns: the error the form shows (`errorKeys.login`), if any.
-export function loginFormError(error: unknown) {
+function loginFormError(error: unknown) {
   const kind = loginErrorKind(error);
   return kind ? { kind } : undefined;
 }

@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  DOCUMENT,
   ErrorHandler,
   inject,
   isDevMode,
@@ -16,6 +17,7 @@ import { routes } from './app.routes';
 import { loginEndedInterceptor } from './core/auth/login-ended-interceptor';
 import { ClientErrorHandler } from './core/diagnostics/client-error-handler';
 import { appIcons } from './core/icons';
+import { deleteRetiredDatabase } from './core/retired-storage/retired-storage';
 import { ThemeService } from './core/theme/theme';
 import { appLanguages, LanguageService } from './core/i18n/language';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
@@ -25,8 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Uncaught errors also go to the API's log.
     { provide: ErrorHandler, useClass: ClientErrorHandler },
-    // Every lazy page is downloaded in the background once the app has started, so a page opened after the connection
-    // drops (the session screen, started offline) is already there.
+    // Every lazy page is downloaded in the background once the app has started, so opening one doesn't wait for it.
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideRadIcons(appIcons),
     provideHttpClient(withFetch(), withInterceptors([clientVersionInterceptor, loginEndedInterceptor])),
@@ -39,6 +40,10 @@ export const appConfig: ApplicationConfig = {
         prodMode: !isDevMode(),
       },
       loader: TranslocoHttpLoader,
+    }),
+    // Deletes the database the offline support left on the device, without holding the start up.
+    provideAppInitializer(() => {
+      deleteRetiredDatabase(inject(DOCUMENT).defaultView?.indexedDB);
     }),
     // Sets the theme as the app starts, before the first render.
     provideAppInitializer(() => {

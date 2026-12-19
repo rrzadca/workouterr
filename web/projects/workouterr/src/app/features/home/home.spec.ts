@@ -105,10 +105,10 @@ describe('Home', () => {
 
   afterEach(() => httpTesting.verify());
 
-  // fake-indexeddb answers on timers too: a little longer than a tick.
+  // A little longer than a tick.
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-  // The next request the filter matches, once the IndexedDB reads before it are done.
+  // The next request the filter matches, once the work before it is done.
   async function nextRequest(match: string | ((request: HttpRequest<unknown>) => boolean)) {
     const matches =
       typeof match === 'string' ? (request: HttpRequest<unknown>) => request.urlWithParams === match : match;

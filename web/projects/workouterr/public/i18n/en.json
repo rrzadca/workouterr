@@ -636,9 +636,6 @@
     "description": "Check your connection and try again.",
     "tryAgain": "Try again"
   },
-  "offline": {
-    "badge": "Offline"
-  },
   "discardChanges": {
     "title": "Discard your changes?",
     "description": "What you changed here isn't saved yet.",
@@ -773,11 +770,6 @@
         "invalidRoutine": "The routine can't take these exercises (it may be full, or one was archived)."
       }
     }
-  },
-  "signInAgain": {
-    "title": "Log in again",
-    "description": "Your login has ended. The session is kept on this device and is saved once you log in.",
-    "anotherUser": "Logging in as someone else deletes the unsaved session data on this device."
   },
   "legalPage": {
     "effective": "In effect from {{date}}",

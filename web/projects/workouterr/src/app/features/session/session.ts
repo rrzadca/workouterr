@@ -30,7 +30,6 @@ import {
   type FinishSessionDialogData,
   type FinishSessionDialogResult,
 } from './finish-session-dialog/finish-session-dialog';
-import { Connectivity } from '../../core/offline/connectivity';
 import { LiveSession } from './services/live-session';
 import {
   NoteAndMarkDialog,
@@ -83,7 +82,6 @@ export class Session {
   protected readonly liveSession = inject(LiveSession);
   private readonly restTimer = inject(RestTimer);
   protected readonly wakeLock = inject(ScreenWakeLock);
-  protected readonly connectivity = inject(Connectivity);
   private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
 

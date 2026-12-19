@@ -636,9 +636,6 @@
     "description": "Sprawdź połączenie i spróbuj ponownie.",
     "tryAgain": "Spróbuj ponownie"
   },
-  "offline": {
-    "badge": "Offline"
-  },
   "discardChanges": {
     "title": "Odrzucić zmiany?",
     "description": "To, co tu zmieniono, nie jest jeszcze zapisane.",
@@ -773,11 +770,6 @@
         "invalidRoutine": "Rutyna nie może przyjąć tych ćwiczeń (może jest pełna albo któreś zostało zarchiwizowane)."
       }
     }
-  },
-  "signInAgain": {
-    "title": "Zaloguj się ponownie",
-    "description": "Twoje logowanie wygasło. Trening jest zachowany na tym urządzeniu i zostanie zapisany po zalogowaniu.",
-    "anotherUser": "Zalogowanie jako ktoś inny usunie niezapisane dane treningu z tego urządzenia."
   },
   "legalPage": {
     "effective": "Obowiązuje od {{date}}",

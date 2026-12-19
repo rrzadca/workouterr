@@ -418,7 +418,7 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Scope: Non-functional requirements → Online only.
   Done when: unit tests cover a save, a failed save sent with the next change, a failed finish and a `409`, and a real
   session on the iPad saves every set.
-- [ ] **R4. Auth and device storage.** `OfflineStore`, `Connectivity` and the offline badge go, and with them the
+- [x] **R4. Auth and device storage.** `OfflineStore`, `Connectivity` and the offline badge go, and with them the
   remembered user, the login form over a session with unsent data, `keepOnlyUser` and `forgetUser`: a 401 always opens
   the login page and an unreachable API the `/unreachable` page. On start the app deletes the old `workouterr`
   IndexedDB database. `idb` and `fake-indexeddb` are uninstalled; `src/test-setup.ts` loses the fake.

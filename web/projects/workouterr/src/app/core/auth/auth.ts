@@ -13,24 +13,17 @@ import {
   RegisterResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
-import { isUnreachable } from '../api/request-error';
-import { OfflineStore } from '../offline/offline-store';
 
 // Set on the auth calls, whose 401 means "not logged in" or "wrong password" rather than "the login has ended".
 export const handlesUnauthorized = new HttpContextToken(() => false);
 
 // Who is logged in on this device. The login itself is the HttpOnly cookie the API sets, out of the app's reach: the
-// app learns about it by asking /api/auth/me, and about its end from a 401. A login that ends while this device holds
-// session data the API hasn't stored keeps the page and the user (`loginExpired`), and the app asks to log in again over
-// it (project scope, Accounts → expired login). Whoever logs in, the device keeps only their data: another user's is
-// deleted, never sent to the wrong account. The device remembers who the API last said is logged in, so a load without
-// a connection (a reload offline) goes on as that user, and their stored session
-// opens; the API's first answer to a later request (a 401) says whether the login still holds.
+// app learns about it by asking /api/auth/me, and about its end from a 401, which always shows the login page (project
+// scope, Tech stack and hosting → Auth). Nothing of the user is kept on the device: the session lives on the server.
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly store = inject(OfflineStore);
 
   private readonly authContext = new HttpContext().set(handlesUnauthorized, true);
   // The /api/auth/me request in flight, shared by every caller until it settles. Overlapping navigations would
@@ -41,15 +34,11 @@ export class AuthService {
   private readonly user = signal<CurrentUserResponseOutput | null | undefined>(undefined);
   readonly currentUser = this.user.asReadonly();
   readonly isLoggedIn = computed(() => !!this.user());
-  // The login ended while unsent session data waited: `currentUser` stays (the data is theirs) until someone logs in.
-  private readonly expired = signal(false);
-  readonly loginExpired = this.expired.asReadonly();
 
   // Asks the API until it answers, then not again this load: login, logout and 401s keep `currentUser` up to date.
-  // Only a 401 means nobody is logged in. When the API can't be reached, the user this device remembers stands in for
-  // the answer (for this load: a 401 later ends it). Without one, or on any other failure (a server error), it rejects
-  // and leaves the user unknown, so the next call asks again: a working login cookie must not be taken for a logged-out
-  // device.
+  // Only a 401 means nobody is logged in. Any other failure (the API can't be reached, a server error) rejects and leaves
+  // the user unknown, so the next call asks again (the guards show `/unreachable`): a working login cookie must not be
+  // taken for a logged-out device.
   async loadCurrentUser(): Promise<CurrentUserResponseOutput | null> {
     const knownUser = this.user();
     if (knownUser !== undefined) {
@@ -62,7 +51,7 @@ export class AuthService {
 
   // Nobody is logged in on this device any more: forget the user and show the login page.
   private async showLoggedOut() {
-    await this.setUser(null);
+    this.user.set(null);
     await this.router.navigateByUrl('/login');
   }
 
@@ -73,27 +62,13 @@ export class AuthService {
         await firstValueFrom(this.http.get('/api/auth/me', { context: this.authContext })),
       );
     } catch (error) {
-      if (isUnreachable(error)) {
-        return this.rememberedUserOrThrow(error);
-      }
       if (!(error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized)) {
         throw error;
       }
       user = null;
     }
-    await this.setUser(user);
+    this.user.set(user);
     return user;
-  }
-
-  // The user this device remembers, as the current one; rejects with the request's error without one. Their stored data
-  // is all the device holds (another user's login deleted the rest), so nothing needs deleting.
-  private async rememberedUserOrThrow(error: unknown) {
-    const remembered = await this.store.readRememberedUser();
-    if (!remembered) {
-      throw error;
-    }
-    this.user.set(remembered);
-    return remembered;
   }
 
   // Rejects with the HttpErrorResponse: 401 for a wrong email or password, others when the API can't answer.
@@ -101,7 +76,7 @@ export class AuthService {
     const response = await firstValueFrom(
       this.http.post('/api/auth/login', credentials, { context: this.authContext }),
     );
-    await this.setUser(LoginResponse.parse(response));
+    this.user.set(LoginResponse.parse(response));
   }
 
   // Redeems an invite; the API logs the new user in. Rejects with the HttpErrorResponse: 404 when the invite is gone
@@ -110,14 +85,14 @@ export class AuthService {
     const response = await firstValueFrom(
       this.http.post('/api/auth/register', registration, { context: this.authContext }),
     );
-    await this.setUser(RegisterResponse.parse(response));
+    this.user.set(RegisterResponse.parse(response));
   }
 
   // Creates a demo account (the login page's "Demo" button) and logs the visitor in to it: a new one on every call, so
   // visitors never share data. Rejects with the HttpErrorResponse: 429 after too many demos from this network.
   async createDemo(request: CreateDemoRequest) {
     const response = await firstValueFrom(this.http.post('/api/auth/demo', request, { context: this.authContext }));
-    await this.setUser(CreateDemoResponse.parse(response));
+    this.user.set(CreateDemoResponse.parse(response));
   }
 
   // Leaves `currentUser` in place when the request fails: the cookie is still there, so the device is still logged in.
@@ -126,16 +101,11 @@ export class AuthService {
     await this.showLoggedOut();
   }
 
-  // Deletes the account with everything in it; the API logs every device out, this one included. This device then
-  // forgets the user's stored session data, unsent changes too (they have no account to go to), and shows the login
-  // page. Rejects with the HttpErrorResponse, leaving everything as it was: 400 for a wrong password (on `password`),
+  // Deletes the account with everything in it; the API logs every device out, this one included, so the login page
+  // shows. Rejects with the HttpErrorResponse, leaving everything as it was: 400 for a wrong password (on `password`),
   // 429 after too many failed attempts.
   async deleteAccount(request: DeleteAccountRequest) {
     await firstValueFrom(this.http.post('/api/account/delete', request));
-    const userId = this.user()?.id;
-    if (userId) {
-      await this.store.forgetUser(userId);
-    }
     await this.showLoggedOut();
   }
 
@@ -146,28 +116,9 @@ export class AuthService {
   }
 
   // The API answered 401 to a logged-in request: the login expired, or ended elsewhere (password change, logout of all
-  // devices). With unsent session data the page stays and `loginExpired` turns true; otherwise the login page shows.
+  // devices): the login page shows. A change whose save got the 401 is lost; the session itself is on the server.
   async loginEnded() {
-    const userId = this.user()?.id;
-    if (this.expired()) {
-      return;
-    }
-    if (userId && (await this.store.hasUnsent(userId))) {
-      this.expired.set(true);
-      return;
-    }
     await this.showLoggedOut();
-  }
-
-  // Someone is known to be logged in (or nobody): the device keeps only their stored data, deleted before anything can
-  // read it, and remembers them for a load without a connection.
-  private async setUser(user: CurrentUserResponseOutput | null) {
-    if (user) {
-      await this.store.keepOnlyUser(user.id);
-    }
-    await this.store.rememberUser(user);
-    this.user.set(user);
-    this.expired.set(false);
   }
 }
 
