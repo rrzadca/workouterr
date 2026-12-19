@@ -110,7 +110,7 @@ describe('Session', () => {
 
   afterEach(() => httpTesting.verify());
 
-  // The next request the filter matches, once the IndexedDB reads before it are done (fake-indexeddb answers on timers).
+  // The next request the filter matches, once the work before it is done.
   async function nextRequest(match: (request: HttpRequest<unknown>) => boolean) {
     for (let attempt = 0; attempt < 50; attempt++) {
       const found = httpTesting.match(match);

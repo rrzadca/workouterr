@@ -29,7 +29,7 @@ export function requestErrorKind(error: unknown): RequestErrorKind | null {
 }
 
 // Whether the request never reached the API: no connection (status 0), or Caddy answering for an API that is down or
-// being deployed (502, 503, 504). What works offline keeps its data on the device then, and sends it later.
+// being deployed (502, 503, 504).
 export function isUnreachable(error: unknown): boolean {
   return (
     error instanceof HttpErrorResponse &&

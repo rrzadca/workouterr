@@ -22,12 +22,6 @@
             </rad-badge>
           </span>
         }
-        @if (!connectivity.online()) {
-          <rad-badge variant="warning">
-            <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
-            {{ t('offline.badge') }}
-          </rad-badge>
-        }
       </span>
       <span role="status" class="phone:sr-only flex items-center gap-2 text-label text-text-muted">
         @switch (liveSession.saveState()) {

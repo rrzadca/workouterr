@@ -2,12 +2,9 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse, ListSessionsResponse, type RoutineResponse } from '@workouterr/api-client';
-import { Connectivity } from '../../core/offline/connectivity';
 import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
 import { ActivePlanService } from '../plans/active-plan';
@@ -25,7 +22,7 @@ import { WeekCard } from './week-card/week-card';
 // The plan, its routines and the week come from the API on every visit (the rotation moves with every finished
 // session); a week that can't be loaded shows no sessions, while the page waits for the rest or offers to try again.
 @Component({
-  imports: [SidebarToggle, RadBadge, RadButton, RadIcon, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
+  imports: [SidebarToggle, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
   providers: [SessionStarter],
   selector: 'app-home',
   templateUrl: './home.html',
@@ -37,7 +34,6 @@ export class Home {
   private readonly liveSession = inject(LiveSession);
   protected readonly starter = inject(SessionStarter);
   private readonly activePlans = inject(ActivePlanService);
-  protected readonly connectivity = inject(Connectivity);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The active routines, for the suggestion's name, description and exercise count.

@@ -23,7 +23,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   code is for, never by its kind (no `components/`; `services/` only inside a large feature, below). `features/<feature>/`: one folder per page or
   area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
   `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `offline`, `theme`; and the plain helpers any folder may use (`icons.ts`,
+  `auth`, `diagnostics`, `i18n`, `retired-storage`, `theme`; and the plain helpers any folder may use (`icons.ts`,
   `utils/`). `layout/`: what frames every page (`shell`, `auth-layout`
   (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
   `discard-changes-dialog`, `blocking-records-dialog`).
@@ -52,17 +52,11 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   the login page's "Try the demo" button first asks for the language in `DemoLanguageDialog` (`features/login/`, the
   language on screen chosen), sends it and the device's time zone, then switches the screen to it; a 429 counts the
   network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
-  out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
-  call not marked `handlesUnauthorized` ends the login and shows the login page, unless IndexedDB holds the user's
-  unsent session data (`OfflineStore.hasUnsent`; only an older build's, as `LiveSession` no longer writes it): then the page and `currentUser` stay, `loginExpired()` turns true and
-  `Shell` opens `SignInAgainDialog` (`features/login/`; no way to close it but logging in) over it. It is the
-  shell's, not `App`'s, so its form code stays out of the first download (a dynamic `import()` in `App` made the e2e
-  dev server fail to load modules). The user the API last answered with is remembered in IndexedDB
-  (`OfflineStore.rememberUser`; forgotten on logout and on a 401 that shows the login page): when `/api/auth/me` can't
-  reach the API (`isUnreachable`), that user stands in for the answer for the load (the session itself is never on
-  the device, so its page shows its own "Try again"); without one (or on a server error) the guards show `/unreachable`. Every login, registration and
-  `/api/auth/me` answer first deletes the other users' stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` forgets the previous user's from
-  memory when `currentUser`'s ID changes. Pages after login are children of
+  out: when the API can't be reached (or answers with a server error) the guards show `/unreachable`, whose "Try
+  again" asks again; a 401 from any call not marked `handlesUnauthorized` ends the login and shows the login page
+  (`loginEnded`; the session is on the server, so logging in again goes on with it). Nothing of the user is kept on
+  the device; `LiveSession` forgets the previous user's session from memory when `currentUser`'s ID changes
+  (`userSwitchDetector`). Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
@@ -159,8 +153,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
 - Account deletion (`src/app/features/settings/delete-account-card/delete-account-card.ts`): `DeleteAccountCard` (last in
   Settings) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
-  API's 204 it deletes the user's records from IndexedDB (`OfflineStore.forgetUser`, unsent ones too: they have no
-  account to go to) and shows the login page, where a toast says the account is gone. A wrong password shows on the
+  API's 204 it shows the login page, where a toast says the account is gone. A wrong password shows on the
   field (`isFieldRejected`), a 429 as too many attempts.
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
   whenever someone is logged in; `StravaCard` (under the password card, hidden when the server has no Strava)
@@ -292,18 +285,11 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- Offline (`core/offline/`; going, see the plan's "Removing offline support"): `OfflineStore` keeps the session data in
-  IndexedDB through `idb` (database `workouterr`, version 2: stores `preload` (no longer written), `liveSession`,
-  `finishedSessions`, and since version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
-  older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
-  closes when a newer build needs to upgrade (`blocking`), so a tab left on an old build can't hold the upgrade up.
-  `Connectivity.online()` is `navigator.onLine` and its events (nothing calls its `markReachable` / `markUnreachable`
-  since `LiveSession` stopped); the offline badge (start page, session header) shows it. Sessions start online only
-  (`GET /api/sessions/preload` is deprecated, kept for old clients). `LiveSession` no longer reads or writes IndexedDB
-  (the `liveSession` and `finishedSessions` stores stay until R4 deletes the database). The router preloads every lazy page
-  (`PreloadAllModules`). Specs get a fresh fake-indexeddb per test (`src/test-setup.ts`, the test target's
-  `setupFiles`); IndexedDB answers on real timers, so specs that touch it wait for requests in a short polling loop
-  instead of fake timers.
+- No device storage for sessions (project scope, Non-functional requirements → Online only): the offline support's
+  IndexedDB database (`workouterr`) is deleted on every start (`deleteRetiredDatabase` in `core/retired-storage/`, an
+  app initializer that doesn't wait for it); keep it until no device can still hold the database, like
+  `public/ngsw-worker.js`. Sessions start online only (`GET /api/sessions/preload` is deprecated, kept for old
+  clients). The router preloads every lazy page (`PreloadAllModules`).
 - Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
   app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
   replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice

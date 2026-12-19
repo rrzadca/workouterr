@@ -533,7 +533,7 @@ describe('Routines', () => {
       }),
     });
 
-    // IndexedDB answers on real timers: waits for the request in short steps.
+    // Each request goes out a few promises after the one before it is answered: waits for it in short steps.
     async function nextRequest(method: string, url: string | RegExp) {
       for (let attempt = 0; attempt < 50; attempt++) {
         const [found] = httpTesting.match(

@@ -45,7 +45,7 @@ export class AccountSettingsService {
       }
     });
     // Likewise the account's language, chosen on any device, wins over this device's copy and the browser's. A text
-    // that can't load (offline) leaves the language as it was.
+    // that can't load (no connection) leaves the language as it was.
     effect(() => {
       if (this.settings.hasValue()) {
         this.languages.use(this.settings.value().language).catch(() => undefined);
@@ -101,7 +101,7 @@ export class AccountSettingsService {
         await this.update({ theme: sentTheme });
       }
     } catch {
-      // Offline or API down: nothing to show, the theme already switched.
+      // No connection or API down: nothing to show, the theme already switched.
     } finally {
       this.themeToSave = null;
       this.savingTheme = false;

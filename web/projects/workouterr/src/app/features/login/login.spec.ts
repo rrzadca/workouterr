@@ -65,8 +65,7 @@ describe('Login', () => {
     const submitButton = await loader.getHarness(RadButtonHarness.with({ text: 'Log in' }));
     const demoButton = await loader.getHarness(RadButtonHarness.with({ text: 'Try the demo' }));
 
-    // The submission's action runs over several promises after the response arrives, and a login reads IndexedDB
-    // (which answers on real timers) to keep only the user's own data.
+    // The submission's action runs over several promises after the response arrives.
     async function settle() {
       await new Promise((resolve) => setTimeout(resolve, 20));
       await fixture.whenStable();
@@ -128,7 +127,7 @@ describe('Login', () => {
     const request = httpTesting.expectOne('/api/auth/login');
     expect(request.request.body).toEqual({ email: 'me@example.com', password: 'correct-horse-battery' });
     request.flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
-    // Logging in deletes other users' stored data first: IndexedDB answers on real timers, so wait for the page.
+    // The navigation happens a few promises after the response: wait for the page.
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
   });
 

@@ -4,12 +4,6 @@
     <h1 class="min-w-0 flex-1 truncate text-title-2 font-semibold tracking-title text-text-strong">
       {{ t('home.title') }}
     </h1>
-    @if (!connectivity.online()) {
-      <rad-badge variant="warning">
-        <rad-icon name="wifi-off" class="[--rad-icon-size:14px]" />
-        {{ t('offline.badge') }}
-      </rad-badge>
-    }
   </div>
 
   <div class="flex max-w-3xl flex-col gap-4 p-gutter-screen">

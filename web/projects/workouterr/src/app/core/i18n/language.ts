@@ -31,7 +31,7 @@ export class LanguageService {
   }
 
   // Loads the language's text, then switches to it and keeps it on this device. Rejects when the text can't be loaded
-  // (offline before it was ever fetched), leaving the language as it was.
+  // (no connection), leaving the language as it was.
   async use(language: Language) {
     this.requested = language;
     await firstValueFrom(this.transloco.load(language));

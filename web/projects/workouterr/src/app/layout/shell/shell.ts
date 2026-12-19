@@ -1,17 +1,12 @@
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadTooltip } from '@rrzadca/radinf-ui/tooltip';
 import { AuthService } from '../../core/auth/auth';
-import {
-  SignInAgainDialog,
-  signInAgainDescriptionId,
-} from '../../features/login/sign-in-again-dialog/sign-in-again-dialog';
 import type { AppIconName } from '../../core/icons';
 import { ActivePlanService } from '../../features/plans/active-plan';
 import { AccountSettingsService } from '../../features/settings/account-settings';
@@ -41,9 +36,7 @@ const themeChoices = {
   dark: { logoColour: 'teal', toggleIcon: 'sun', toggleLabelKey: 'nav.lightTheme' },
 } as const satisfies Record<Theme, { logoColour: string; toggleIcon: AppIconName; toggleLabelKey: string }>;
 
-// The layout around every page once logged in: the sidebar (iPad landscape first) and the page beside it, and over it
-// the login form when the login ended while session data waited to be sent (its code comes with the shell's, which
-// only a logged-in device downloads).
+// The layout around every page once logged in: the sidebar (iPad landscape first) and the page beside it.
 @Component({
   host: { '(document:keydown.escape)': 'sidebar.closeDrawer()' },
   imports: [RadButton, RadIcon, RadTooltip, RouterLink, RouterLinkActive, RouterOutlet, TranslocoDirective],
@@ -90,21 +83,6 @@ export class Shell {
   protected readonly initial = computed(() => this.userName()?.charAt(0).toUpperCase());
 
   constructor() {
-    // The dialog closes itself once someone logs in, which turns `loginExpired` back to false. `untracked`: opening it
-    // renders its content, whose signal reads must not become this effect's dependencies.
-    const dialog = inject(RadDialog);
-    effect(() => {
-      if (this.auth.loginExpired()) {
-        untracked(() =>
-          dialog.open(SignInAgainDialog, {
-            role: 'alertdialog',
-            ariaDescribedby: signInAgainDescriptionId,
-            disableClose: true,
-          }),
-        );
-      }
-    });
-
     // A link opens its page under the portrait panel: close it, so the page shows.
     inject(Router)
       .events.pipe(
