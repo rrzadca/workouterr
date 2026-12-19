@@ -15,13 +15,13 @@ import type {
   ActivePlanResponse,
   ExerciseResponse,
   RoutineResponse,
-  SessionPreloadResponse,
   SessionRequest,
+  SessionStartResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
-import { OfflineStore } from '../../core/offline/offline-store';
+import { startSession } from '../session/services/session-changes';
 import { Routines } from './routines';
 
 const benchPress: ExerciseResponse = {
@@ -492,7 +492,7 @@ describe('Routines', () => {
     expect(editorElement()?.querySelector('[role="alert"]')?.textContent).toContain("You've reached the most routines");
   });
 
-  // Logged in, unlike above: the page then keeps the preload the sessions start from.
+  // Logged in, unlike above: starting asks for the session in progress, the active plan and the start data.
   describe('starting a routine', () => {
     const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
     // Leg day alone, so Push day is outside the plan.
@@ -512,11 +512,25 @@ describe('Routines', () => {
         lastSession: null,
       },
     };
-    const preloadOf = (routines: RoutineResponse[]): SessionPreloadResponse => ({
-      routines,
-      exercises: [squat, benchPress, plank],
-      activePlan: legPlan,
-      history: [],
+    // The API's start data for the routine, with no history.
+    const startOf = (routine: RoutineResponse): SessionStartResponse => ({
+      routineId: routine.id,
+      routineName: routine.name,
+      entries: routine.entries.map((entry) => {
+        const exercise = [squat, benchPress, plank].find((candidate) => candidate.id === entry.exerciseId)!;
+        return {
+          routineEntryId: entry.id,
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          metrics: exercise.metrics,
+          sets: entry.sets,
+          restSeconds: entry.restSeconds,
+          targetWeight: null,
+          targetReps: null,
+          targetTimeSeconds: null,
+          previous: null,
+        };
+      }),
     });
 
     // IndexedDB answers on real timers: waits for the request in short steps.
@@ -558,53 +572,55 @@ describe('Routines', () => {
       (await nextRequest('GET', '/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
     }
 
-    it('starts any routine, for the entry the rotation gives it', async () => {
+    // Logged in, the page also loads the account's settings and the active plan.
+    async function answerLoggedIn() {
+      await answerSettings();
+      (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
+    }
+
+    it('starts any routine from its start data, for the entry the rotation gives it', async () => {
       await logIn();
-      const page = await render([legDay, pushDay], async () => {
-        await answerSettings();
-        (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([legDay, pushDay]));
-      });
+      const page = await render([legDay, pushDay], answerLoggedIn);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
       start(page, 'Leg day');
       await answerNoSessionInProgress();
+      // The plan as it is now: another device may have moved its rotation.
+      (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
+      (await nextRequest('GET', `/api/sessions/start/${legDay.id}`)).flush(startOf(legDay));
       const save = await nextRequest('PUT', /^\/api\/sessions\//);
-      expect(save.request.body).toMatchObject({
-        routineId: legDay.id,
-        planEntryId: legPlan.rotation.nextEntryId,
-      });
-      // No answer from the API: the session starts on this device.
-      save.error(new ProgressEvent('error'));
+      const body = save.request.body as SessionRequest;
+      expect(body).toMatchObject({ routineId: legDay.id, planEntryId: legPlan.rotation.nextEntryId });
+      expect(body.exercises.map((exercise) => exercise.exerciseId)).toEqual([squat.id]);
+      save.flush({ ...startSession(startOf(legDay), body.startedAt, body.timeZone), version: 1 });
       await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
     });
 
-    it('waits for the preload that holds an edit just saved', async () => {
+    it('starts a routine outside the plan with no plan entry, and says why a start failed', async () => {
       await logIn();
-      const page = await render([legDay, pushDay], async () => {
-        await answerSettings();
-        (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([legDay, pushDay]));
-      });
+      const page = await render([legDay, pushDay], answerLoggedIn);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-      await page.openRow('Push day');
-      await page.clickLabelled('Remove Plank from the routine');
-      await page.clickButton('Save');
-      const edited = { ...pushDay, entries: [pushDay.entries[0]] };
-      httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${pushDay.id}` }).flush(edited);
-      await vi.waitFor(() => expect(page.editorElement()).toBeNull());
       start(page, 'Push day');
       await answerNoSessionInProgress();
-      const refresh = await nextRequest('GET', '/api/sessions/preload');
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
+      (await nextRequest('GET', `/api/sessions/start/${pushDay.id}`)).flush(null, {
+        status: 500,
+        statusText: 'Internal Server Error',
+      });
+      await vi.waitFor(() =>
+        expect(page.element.querySelector('[role="alert"]')?.textContent).toContain(english.sessionStart.serverError),
+      );
       httpTesting.expectNone((request) => request.method === 'PUT');
+      expect(navigate).not.toHaveBeenCalled();
 
-      refresh.flush(preloadOf([legDay, edited]));
+      start(page, 'Push day');
+      (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
+      (await nextRequest('GET', `/api/sessions/start/${pushDay.id}`)).flush(startOf(pushDay));
       const save = await nextRequest('PUT', /^\/api\/sessions\//);
       const body = save.request.body as SessionRequest;
-      expect(body.exercises.map((exercise) => exercise.exerciseId)).toEqual([benchPress.id]);
-      // Outside the plan.
       expect(body.planEntryId).toBeNull();
-      save.error(new ProgressEvent('error'));
+      save.flush({ ...startSession(startOf(pushDay), body.startedAt, body.timeZone), version: 1 });
       await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
     });
 
@@ -624,44 +640,27 @@ describe('Routines', () => {
       expect(element.textContent).toContain('Push day');
       expect(await startButtons()).toEqual([]);
     });
+  });
 
-    it('without a connection, lists the routines this device kept, to start but not to edit', async () => {
-      await logIn();
-      await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay, legDay]) });
-      const fixture = TestBed.createComponent(Routines);
-      fixture.detectChanges();
-      await answerSettings();
-      const noConnection = () => new ProgressEvent('error');
-      expectList('/api/routines', false).error(noConnection());
-      expectList('/api/exercises', false).error(noConnection());
-      expectList('/api/exercises', true).error(noConnection());
-      (await nextRequest('GET', '/api/sessions/preload')).error(noConnection());
-      const element = fixture.nativeElement as HTMLElement;
-      await vi.waitFor(() => expect(element.textContent).toContain('you can start a routine, but not edit it'));
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  it("offers to try again when the lists can't be loaded, and lists them once they are", async () => {
+    const fixture = TestBed.createComponent(Routines);
+    fixture.detectChanges();
+    const noConnection = () => new ProgressEvent('error');
+    expectList('/api/routines', false).error(noConnection());
+    expectList('/api/exercises', false).error(noConnection());
+    expectList('/api/exercises', true).flush([dip]);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('li')).toHaveLength(0);
 
-      const rows = [...element.querySelectorAll<HTMLButtonElement>('li > button')];
-      expect(rows.map((row) => row.querySelector('span')?.textContent)).toEqual(['Leg day', 'Push day']);
-      expect(rows.every((row) => row.disabled)).toBe(true);
+    [...element.querySelectorAll<HTMLButtonElement>('rad-button button')]
+      .find((button) => button.textContent?.includes(english.routines.tryAgain))!
+      .click();
+    TestBed.tick();
+    expectList('/api/routines', false).flush([legDay]);
+    expectList('/api/exercises', false).flush([squat]);
+    await fixture.whenStable();
 
-      element.querySelector<HTMLButtonElement>('li rad-button button')!.click();
-      // The session in progress, then (once there is none on the device) the new one's save: neither gets through. The
-      // preload is asked for again, as this page load has none from the API yet.
-      (await nextRequest('GET', '/api/sessions/preload')).error(noConnection());
-      (await nextRequest('GET', '/api/sessions/in-progress')).error(noConnection());
-      (await nextRequest('PUT', /^\/api\/sessions\//)).error(noConnection());
-      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/session']));
-
-      // Back online, the page loads the lists again by itself.
-      window.dispatchEvent(new Event('online'));
-      (await nextRequest('GET', '/api/sessions/preload')).flush(preloadOf([pushDay, legDay]));
-      expectList('/api/routines', false).flush([legDay]);
-      expectList('/api/exercises', false).flush([squat]);
-      expectList('/api/exercises', true).flush([]);
-      await fixture.whenStable();
-      expect(element.textContent).not.toContain('you can start a routine');
-      expect(element.querySelector<HTMLButtonElement>('li > button')!.disabled).toBe(false);
-      httpTesting.match((request) => request.method === 'PUT');
-    });
+    expect(element.querySelector('li > button')?.textContent).toContain('Leg day');
   });
 });

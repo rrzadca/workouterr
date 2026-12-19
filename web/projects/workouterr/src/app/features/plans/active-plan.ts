@@ -1,4 +1,4 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, httpResource, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { type ActivePlanRequest, GetActivePlanResponse } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
@@ -19,6 +19,15 @@ export class ActivePlanService {
 
   reload() {
     this.activePlan.reload();
+  }
+
+  // Asks the API for the active plan now and shows its answer, resolving with it (null when none is active): a session
+  // starts with the plan entry the rotation gives its routine at that moment. Rejects with the HttpErrorResponse.
+  async fetch() {
+    const response = await firstValueFrom(this.http.get('/api/plans/active', { observe: 'response' }));
+    const active = response.status === HttpStatusCode.NoContent ? null : GetActivePlanResponse.parse(response.body);
+    this.activePlan.set(active);
+    return active;
   }
 
   // Makes the plan active (null: none), then loads it with its rotation. Rejects with the HttpErrorResponse: 404 for a

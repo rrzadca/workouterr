@@ -10,5 +10,5 @@ The only files `api/` and `web/` share.
   `{ "description": "...", "cases": [{ "description": "...", "input": {...}, "expected": {...} }] }`: a case's
   description is its test name, unique in the file. Field and enum names are the API's wire names (`weightStep`,
   `WEIGHT_REPS`); weights are JSON numbers in kg, read as exact decimals; times are whole seconds; instants are ISO 8601 in UTC.
-  The C# tests run every file; the TypeScript tests (`web/projects/domain`) import the files they need directly
-  (never `rotation.json`: rotation runs in the API only).
+  The C# tests run every file; the TypeScript tests (`web/projects/domain`) import only `pre-select.json`, the one
+  rule the browser runs itself.

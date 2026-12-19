@@ -76,7 +76,10 @@ export class Shell {
   // The display name, else the email. Blank while the settings load, so a name never flashes in after the email; the
   // email when they can't be loaded. Undefined only between logout and leaving the page.
   // Under the user's name: the active plan, or "No active plan" (also while it loads).
-  protected readonly activePlanName = computed(() => this.activePlans.activePlan.value()?.plan.name ?? null);
+  // A resource's value can't be read while it is in error (the plan couldn't be loaded): no name then.
+  protected readonly activePlanName = computed(() =>
+    this.activePlans.activePlan.hasValue() ? (this.activePlans.activePlan.value()?.plan.name ?? null) : null,
+  );
   protected readonly userName = computed(() => {
     const settings = this.accountSettings.settings;
     if (settings.isLoading()) {

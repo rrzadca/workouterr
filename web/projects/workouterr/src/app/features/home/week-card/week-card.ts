@@ -1,16 +1,22 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import type { RecentSessionResponse } from '@workouterr/api-client';
+import type { SessionSummaryResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { localDay } from '../../../core/utils/format';
 import { formatDuration, formatLoggedSets } from '../../history/history-format';
 
 const dayMs = 86_400_000;
 
+// What the week shows of a finished session (`GET /api/sessions` answers more).
+export type WeekSession = Pick<
+  SessionSummaryResponse,
+  'id' | 'startedAt' | 'timeZone' | 'finishedAt' | 'routineName' | 'loggedSets'
+>;
+
 // The current week's days, Monday first in every language, each with the sessions finished on it, earliest first. A
 // session counts on the local date where it started (project scope, Session tracking); the week is this device's.
-export function currentWeek(sessions: readonly RecentSessionResponse[], now: Date, language: string) {
+export function currentWeek(sessions: readonly WeekSession[], now: Date, language: string) {
   const byStart = [...sessions].sort((first, second) => Date.parse(first.startedAt) - Date.parse(second.startedAt));
   const today = localDay(now);
   const daysSinceMonday = (new Date(today).getUTCDay() + 6) % 7;
@@ -43,7 +49,7 @@ export class WeekCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
-  readonly sessions = input.required<readonly RecentSessionResponse[]>();
+  readonly sessions = input.required<readonly WeekSession[]>();
 
   // Read again when the page is shown again: the iPad may have kept it open since another day.
   private readonly now = signal(new Date());

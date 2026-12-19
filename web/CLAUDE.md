@@ -4,9 +4,9 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
-  `projects/domain`: the domain rules the browser needs offline (progression, prefill, pre-select), plain TypeScript
-  mirroring `api/src/Workouterr.Domain` (same folders, same rules, `applyProgression` / `findPrefill` /
-  `preSelectMark` for `ProgressionRules.Apply` / `PrefillRules.Find` / `PreSelectRules.Mark`). Generic UI components
+  `projects/domain`: the domain rules the browser runs itself (pre-select, as the session screen marks each exercise
+  while it is logged), plain TypeScript mirroring `api/src/Workouterr.Domain` (same folders, same rule: `preSelectMark`
+  for `PreSelectRules.Mark`); progression and prefill are the API's alone (its start and prefill endpoints). Generic UI components
   come from radinf-ui (below), not from a project here.
 - The domain library is imported from source as `@workouterr/domain` (a `tsconfig.json` path to
   `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and `ng lint`
@@ -61,7 +61,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`OfflineStore.rememberUser`; forgotten on logout and on a 401 that shows the login page): when `/api/auth/me` can't
   reach the API (`isUnreachable`), that user stands in for the answer for the load, so a reload offline opens their
   stored session; without one (or on a server error) the guards show `/unreachable`. Every login, registration and
-  `/api/auth/me` answer first deletes the other users' stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` and `SessionPreload` forget the previous user's from
+  `/api/auth/me` answer first deletes the other users' stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` forgets the previous user's from
   memory when `currentUser`'s ID changes. Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
@@ -198,14 +198,15 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   schema) are app components. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax. Each active routine's row has a Start button: any routine
   starts here, the start page offering only the plan's suggestion. Both pages start through `SessionStarter`
-  (`features/session/services/`, provided by each page), which first waits for the preload on its way
-  (`SessionPreload.settled()`): the page refreshes it after every edit, so a session never starts from the routine as
-  it was before. When the lists can't be reached, the page shows the preload's routines, to start but not to edit, and
-  loads the lists again once `Connectivity` is back online.
+  (`features/session/services/`, provided by each page), which asks for the session in progress and the active plan
+  (`ActivePlanService.fetch()`: the rotation as it is now, whichever device moved it) and then `LiveSession.begin`,
+  which asks for the routine's start data (`GET /api/sessions/start/{routineId}`); any failure shows under the page's
+  title and starts nothing.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
-  (`RotationChips`) or a hint to pick a routine or set a plan. Starting a routine sends the entry the rotation gives
+  (`RotationChips`, with the routine from `GET /api/routines`) or a hint to pick a routine or set a plan. The week
+  card shows the finished sessions from `GET /api/sessions` (none when that fails; the rest of the page still loads). Starting a routine sends the entry the rotation gives
   it (`choices`) as the new session's `planEntryId` (`SessionStarter`, `LiveSession.begin`). The plans page
   (`/plans`) shows the list beside the chosen plan's rotation
   (`GET /api/plans/{id}/rotation`, keyed on the plan's ID alone, as the list's objects are replaced on every change)
@@ -229,7 +230,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   exactly with the domain library's `addDecimals` (weights in whole hundredths).
   `core/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
   session's own time zone).
-  Since plan task 46 the start data and prefills come from the preload (see Offline below).
+  The start data comes from `GET /api/sessions/start/{routineId}`, asked for when the session starts and again when
+  a session in progress is loaded. The session page loads every exercise (active and archived) with the session.
   Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,
   extra / remove, note, mark), each with a `can…` the card uses to offer it; a skipped exercise is one with no sets.
   `change()` runs `preSelectMarks` (the domain library's `preSelectMark`) on every routine exercise whose mark isn't
@@ -269,9 +271,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   and the start and finish times, which `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
   its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
   version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
-  After every change the page calls `SessionPreload.refresh({ afterChange: true })` (the next prefill: a preload
-  request already on its way may predate the change, so this asks again once it ends) and `ActivePlanService.reload()`
-  (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
+  After every change the page calls `ActivePlanService.reload()` (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
   session's target.
 - Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
   marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
@@ -283,33 +283,26 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- Offline (`core/offline/`, `features/session/services/session-preload.ts`): `OfflineStore` keeps the session data in IndexedDB
-  through `idb` (database `workouterr`, version 2: stores `preload`, `liveSession`, `finishedSessions`, and since
-  version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
+- Offline (`core/offline/`; going, see the plan's "Removing offline support"): `OfflineStore` keeps the session data in
+  IndexedDB through `idb` (database `workouterr`, version 2: stores `preload` (no longer written), `liveSession`,
+  `finishedSessions`, and since version 2 `rememberedUser`; a new store is a new version, created in `upgrade` by the device's `oldVersion`, so every
   older database gets what it lacks), every record with its user's ID, and never reads another user's. A connection
   closes when a newer build needs to upgrade (`blocking`), so a tab left on an old build can't hold the upgrade up.
   `Connectivity.online()` is `navigator.onLine` and its events, set to false by a request that couldn't reach the API
   (`isUnreachable` in `core/api/request-error.ts`: status 0, 502, 503, 504) and back to true by one that got an
-  answer; the offline badge (start page, session header) shows it. `SessionPreload` (root) holds the preload
-  (`GET /api/sessions/preload`), read from IndexedDB once per page load and asked for again on every visit of the start
-  page and the routines page (`load({ fresh: true })`; the start page reads its active plan from it) and after every
-  sent finished session,
-  plus the sessions finished on this device that it doesn't hold yet; `recentSessions` joins both for the start page's
-  week (`WeekCard`, `features/home/week-card/`). Every session starts from it (`startOf`,
-  `prefillOf`: `preloaded-start.ts`, `findPrefill` over the preload's history and those finished sessions), online or
-  not; the API's start endpoints only for what it doesn't hold. `LiveSession` writes the session (with its start data,
+  answer; the offline badge (start page, session header) shows it. Sessions start online only (`GET
+/api/sessions/preload` is deprecated, kept for old clients). `LiveSession` writes the session (with its start data,
   prefills and whether a change is unsent) to IndexedDB with every change; on load the stored copy wins while it has an
   unsent change, else the API's, else (unreachable) the copy. A save that can't reach the API is `offline` ("Not in
-  sync"), a server error `failed`. Starting offline keeps the unsaved version-0 session, discarding it is local;
-  finishing offline puts it in `finishedSessions`, sent (`sendFinished`) on the next load, when `Connectivity` comes
-  back online, and after an online finish.
+  sync"), a server error `failed`. A first save that can't reach the API keeps the unsaved version-0 session,
+  discarding it is local; finishing offline puts it in `finishedSessions` (unsent records only), sent
+  (`sendFinished`) on the next load, when `Connectivity` comes back online, and after an online finish.
 - Sync (`LiveSession`): what waits (the live session's unsent change, the unsent finished sessions) is sent again by a
   retry timer (`retryDelayMs`: 5 s, 15 s, 30 s, then every minute; reset by any save the API takes), when
   `Connectivity` turns online and when `loginExpired()` turns false. A 401 counts as `offline` and stops the retries
   (a waiting one too) until the next login; a finish that meets it finishes on the device like an offline one, and is
   kept as unsent before it is sent, so `hasUnsent` finds it. One effect follows the user, the connection and the
-  login, so another user's login forgets the previous one's sessions (`SessionPreload.followUser` first) before
-  anything is sent. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
+  login, so another user's login forgets the previous one's session before anything is sent. A 409 or a 404 (`conflictOf`) asks `SessionConflictPrompt` (root; opens
   `SessionConflictDialog` over any page, one question at a time) and applies the choice: save over the other version,
   save a copy under new IDs (`asNewSession`) when the API no longer takes this one, load the other one
   (`showRemote`), or finish (at `lastLoggedAt`) / discard the other session in progress first; a further conflict on

@@ -399,7 +399,7 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Scope: Non-functional requirements → Online only, Old clients.
   Done when: on the iPad, the old worker is gone after one load (Safari's web inspector lists none) and a deploy is
   picked up by a reload.
-- [ ] **R2. Start sessions online.** `SessionStarter` starts from `GET /api/sessions/start/{routineId}` and adds an
+- [x] **R2. Start sessions online.** `SessionStarter` starts from `GET /api/sessions/start/{routineId}` and adds an
   exercise mid-session with `GET /api/sessions/prefill/{exerciseId}`; `preloaded-start.ts` and `SessionPreload` go.
   The start page reads the session in progress, the active plan with its suggestion and the week from the API, and the
   Routines page lists the routines from the API only. In `projects/domain`, prefill and progression go with their

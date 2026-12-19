@@ -25,12 +25,6 @@
 
   <div class="p-gutter-screen">
     @if (listed(); as routineList) {
-      @if (keptRoutines()) {
-        <div class="mb-4 flex flex-wrap items-center gap-3">
-          <p role="status" class="min-w-0 flex-1 text-label text-text-muted">{{ t('routines.offlineHint') }}</p>
-          <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
-        </div>
-      }
       @if (starter.startError(); as error) {
         <p role="alert" class="mb-4 text-text-muted">{{ t('sessionStart.' + error) }}</p>
       }

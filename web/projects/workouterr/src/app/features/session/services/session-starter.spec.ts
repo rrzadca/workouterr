@@ -3,13 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
-import type { SessionPreloadResponse, SessionResponse, SessionStartResponse } from '@workouterr/api-client';
+import type { ActivePlanResponse, SessionResponse, SessionStartResponse } from '@workouterr/api-client';
 import { of } from 'rxjs';
-import { Connectivity } from '../../../core/offline/connectivity';
+import { ActivePlanService } from '../../plans/active-plan';
 import { LiveSession } from './live-session';
 import { startSession } from './session-changes';
 import type { SessionInProgressChoice } from '../session-in-progress-dialog/session-in-progress-dialog';
-import { SessionPreload } from './session-preload';
 import { SessionStarter } from './session-starter';
 
 const pushDayId = '7a1c2b3d-0000-4000-8000-000000000001';
@@ -31,15 +30,32 @@ const pushDayStart: SessionStartResponse = {
     },
   ],
 };
-const noPlan: SessionPreloadResponse = { routines: [], exercises: [], activePlan: null, history: [] };
+const planId = '5b2e8c4d-0000-4000-8000-000000000001';
+const pushDayPlanEntryId = '5b2e8c4d-0000-4000-8000-0000000000e1';
+const activePlan: ActivePlanResponse = {
+  plan: {
+    id: planId,
+    name: 'Push / pull',
+    description: null,
+    entries: [{ id: pushDayPlanEntryId, routineId: pushDayId }],
+    isActive: true,
+    isArchived: false,
+  },
+  rotation: {
+    planId,
+    nextEntryId: pushDayPlanEntryId,
+    choices: [{ routineId: pushDayId, planEntryId: pushDayPlanEntryId }],
+    lastSession: null,
+  },
+};
 
 describe('SessionStarter', () => {
   // The starter with a session in progress (or none) and the answer its question gets.
   function setUp({
     inProgress = false,
     answer,
-    preload = noPlan,
-  }: { inProgress?: boolean; answer?: SessionInProgressChoice; preload?: SessionPreloadResponse | null } = {}) {
+    plan = null,
+  }: { inProgress?: boolean; answer?: SessionInProgressChoice; plan?: ActivePlanResponse | null } = {}) {
     const session = inProgress
       ? startSession(pushDayStart, new Date().toISOString(), 'Europe/Warsaw', { planEntryId: null })
       : null;
@@ -51,24 +67,17 @@ describe('SessionStarter', () => {
     };
     const dialog = { open: vi.fn(() => ({ closed: of(answer) })) };
     const router = { navigate: vi.fn().mockResolvedValue(true) };
+    const activePlans = { fetch: vi.fn().mockResolvedValue(plan) };
     TestBed.configureTestingModule({
       providers: [
         SessionStarter,
         { provide: LiveSession, useValue: liveSession },
         { provide: RadDialog, useValue: dialog },
         { provide: Router, useValue: router },
-        { provide: Connectivity, useValue: { online: signal(false) } },
-        {
-          provide: SessionPreload,
-          useValue: {
-            preload: signal(preload),
-            settled: () => Promise.resolve(),
-            load: () => Promise.resolve(preload),
-          },
-        },
+        { provide: ActivePlanService, useValue: activePlans },
       ],
     });
-    return { starter: TestBed.inject(SessionStarter), liveSession, dialog, router };
+    return { starter: TestBed.inject(SessionStarter), liveSession, dialog, router, activePlans };
   }
 
   it('starts the routine and opens its session, asking nothing without one in progress', async () => {
@@ -148,12 +157,33 @@ describe('SessionStarter', () => {
     expect(starter.startError()).toBeNull();
   });
 
-  it('starts nothing without a preload: the plan entry would be unknown', async () => {
-    const { starter, liveSession } = setUp({ preload: null });
+  it("starts the plan's routine with the entry the rotation gives it, asked for at the start", async () => {
+    const { starter, liveSession, activePlans } = setUp({ plan: activePlan });
+
+    await starter.start(pushDayId);
+
+    expect(activePlans.fetch).toHaveBeenCalledOnce();
+    expect(liveSession.begin).toHaveBeenCalledExactlyOnceWith(pushDayId, pushDayPlanEntryId);
+  });
+
+  it('starts a routine outside the active plan with no plan entry', async () => {
+    const { starter, liveSession } = setUp({ plan: activePlan });
+    const otherRoutineId = '7a1c2b3d-0000-4000-8000-000000000002';
+
+    await starter.start(otherRoutineId);
+
+    expect(liveSession.begin).toHaveBeenCalledExactlyOnceWith(otherRoutineId, null);
+  });
+
+  it('starts nothing when the active plan cannot be asked for: the plan entry would be unknown', async () => {
+    const { starter, liveSession, activePlans, router } = setUp();
+    activePlans.fetch.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
 
     await starter.start(pushDayId);
 
     expect(starter.startError()).toBe('unreachable');
     expect(liveSession.begin).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(starter.starting()).toBeNull();
   });
 });

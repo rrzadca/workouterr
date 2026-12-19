@@ -9,18 +9,15 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { type HttpRequest } from '@angular/common/http';
 import type {
   ActivePlanResponse,
-  ExerciseResponse,
   RoutineResponse,
-  SessionPreloadResponse,
   SessionRequest,
   SessionStartResponse,
+  SessionSummaryResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
-import { OfflineStore } from '../../core/offline/offline-store';
 import { appIcons } from '../../core/icons';
 import { startSession } from '../session/services/session-changes';
-import { SessionPreload } from '../session/services/session-preload';
 import { Home } from './home';
 
 const pushDay: RoutineResponse = {
@@ -57,17 +54,6 @@ const pushDayStart: SessionStartResponse = {
   ],
 };
 
-const benchPress: ExerciseResponse = {
-  id: pushDay.entries[0].exerciseId,
-  name: 'Bench press',
-  description: null,
-  metrics: 'WEIGHT_REPS',
-  weightStep: 2.5,
-  timeStepSeconds: null,
-  perSide: false,
-  muscleGroups: ['CHEST'],
-  isArchived: false,
-};
 const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
 
 const pullDay: RoutineResponse = { ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000002', name: 'Pull day' };
@@ -138,19 +124,24 @@ describe('Home', () => {
 
   const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
 
-  function preloadOf(routines: RoutineResponse[], activePlan: ActivePlanResponse | null): SessionPreloadResponse {
-    return { routines, exercises: [benchPress], activePlan, history: [] };
-  }
-
-  // The page as a logged-in user opens it: the preload (routines, the active plan, none by default) and the session in
-  // progress. `offline`: the preload can't be had, and the page shows the one this device kept.
+  // The page as a logged-in user opens it: the active plan (none by default), the active routines, the finished
+  // sessions (none by default) and the session in progress, with its start data. `weekFails`: only the sessions can't be had; `unreachable`:
+  // nothing can.
   async function render(
     inProgress: unknown,
     {
       routines = [pushDay],
       activePlan = null,
-      offline = false,
-    }: { routines?: RoutineResponse[]; activePlan?: ActivePlanResponse | null; offline?: boolean } = {},
+      sessions = [],
+      weekFails = false,
+      unreachable = false,
+    }: {
+      routines?: RoutineResponse[];
+      activePlan?: ActivePlanResponse | null;
+      sessions?: SessionSummaryResponse[];
+      weekFails?: boolean;
+      unreachable?: boolean;
+    } = {},
   ) {
     const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
     httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
@@ -161,19 +152,26 @@ describe('Home', () => {
     httpTesting
       .expectOne('/api/settings')
       .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
-    const preloadRequest = await nextRequest('/api/sessions/preload');
-    if (offline) {
-      preloadRequest.error(new ProgressEvent('error'));
-    } else {
-      preloadRequest.flush(preloadOf(routines, activePlan));
-    }
+    const offline = new ProgressEvent('error');
+    const answer = (request: Awaited<ReturnType<typeof nextRequest>>, flush: () => void) =>
+      unreachable ? request.error(offline) : flush();
+    const planRequest = await nextRequest('/api/plans/active');
+    answer(planRequest, () =>
+      activePlan ? planRequest.flush(activePlan) : planRequest.flush(null, { status: 204, statusText: 'No Content' }),
+    );
+    const routinesRequest = await nextRequest('/api/routines?archived=false');
+    answer(routinesRequest, () => routinesRequest.flush(routines));
+    const sessionsRequest = await nextRequest('/api/sessions');
+    answer(sessionsRequest, () => (weekFails ? sessionsRequest.error(offline) : sessionsRequest.flush(sessions)));
     const inProgressRequest = await nextRequest('/api/sessions/in-progress');
-    if (offline) {
-      inProgressRequest.error(new ProgressEvent('error'));
-    } else if (inProgress) {
-      inProgressRequest.flush(inProgress);
-    } else {
-      inProgressRequest.flush(null, { status: 204, statusText: 'No Content' });
+    answer(inProgressRequest, () =>
+      inProgress
+        ? inProgressRequest.flush(inProgress)
+        : inProgressRequest.flush(null, { status: 204, statusText: 'No Content' }),
+    );
+    if (inProgress && !unreachable) {
+      // Its routine's start data: the previous numbers the session screen shows.
+      (await nextRequest(`/api/sessions/start/${pushDay.id}`)).flush(pushDayStart);
     }
     await settle();
     await fixture.whenStable();
@@ -184,13 +182,17 @@ describe('Home', () => {
     };
   }
 
-  // Starts with the given button and answers the session's first save; the request it sent.
+  // Starts with the given button: the active plan is asked for again, then the routine's start data, and the session's
+  // first save is answered; the request it sent.
   async function startWith(
     loader: ReturnType<typeof TestbedHarnessEnvironment.loader>,
     text: string,
     routine: RoutineResponse,
+    activePlan: ActivePlanResponse,
   ) {
     await (await loader.getHarness(RadButtonHarness.with({ text }))).click();
+    (await nextRequest('/api/plans/active')).flush(activePlan);
+    (await nextRequest(`/api/sessions/start/${routine.id}`)).flush({ ...pushDayStart, routineId: routine.id });
     const save = await nextRequest(isSave);
     const body = save.request.body as SessionRequest;
     expect(body.routineId).toBe(routine.id);
@@ -212,7 +214,7 @@ describe('Home', () => {
     // Only the suggestion starts here: the other routines start from the routines page.
     expect(await loader.getAllHarnesses(RadButtonHarness.with({ text: 'Start' }))).toEqual([]);
 
-    const body = await startWith(loader, 'Start session', pullDay);
+    const body = await startWith(loader, 'Start session', pullDay, pushPull);
     expect(body).toMatchObject({ routineId: pullDay.id, planEntryId: pushPull.rotation.nextEntryId });
     expect(navigate).toHaveBeenCalledWith(['/session']);
   });
@@ -244,37 +246,45 @@ describe('Home', () => {
     expect(element.textContent).not.toContain('Next in plan');
   });
 
-  it('without a connection, shows the plan this device kept, says so, and starts the suggestion on the device', async () => {
-    await TestBed.inject(OfflineStore).writePreload({ userId, preload: preloadOf([pushDay, pullDay], pushPull) });
-    const { fixture, element, loader } = await render(null, { offline: true });
+  it('says why a start failed, and stays on the page', async () => {
+    const { fixture, element, loader } = await render(null, { routines: [pushDay, pullDay], activePlan: pushPull });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    expect(element.textContent).toContain('Offline');
-    expect(element.textContent).toContain('Targets may be out of date');
-    expect(element.textContent).toContain('Pull day');
-
     await (await loader.getHarness(RadButtonHarness.with({ text: 'Start session' }))).click();
-    (await nextRequest(isSave)).error(new ProgressEvent('error'));
+    (await nextRequest('/api/plans/active')).flush(pushPull);
+    (await nextRequest(`/api/sessions/start/${pullDay.id}`)).flush(null, {
+      status: 500,
+      statusText: 'Internal Server Error',
+    });
     await settle();
     await fixture.whenStable();
 
-    expect(navigate).toHaveBeenCalledWith(['/session']);
+    httpTesting.expectNone(isSave);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(english.sessionStart.serverError);
+    expect(element.textContent).toContain('Pull day');
   });
 
-  it("shows a finished session on its day: the API's, or one this device finished, once when both have it", async () => {
-    const markedDays = (element: HTMLElement) =>
-      [...element.querySelectorAll('app-week-card li')].filter((day) => day.textContent.includes('session finished'));
+  const markedDays = (element: HTMLElement) =>
+    [...element.querySelectorAll('app-week-card li')].filter((day) => day.textContent.includes('session finished'));
+
+  it("shows the API's finished sessions on their day", async () => {
     const startedAt = new Date().toISOString();
     const finishedAt = new Date(Date.parse(startedAt) + 72 * 60_000).toISOString();
-    const session = { ...startSession(pushDayStart, startedAt, deviceTimeZone), version: 2, finishedAt };
-    session.exercises[0].sets[0].loggedAt = startedAt;
-    const { fixture, element } = await render(null);
-    expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
-    expect(markedDays(element)).toEqual([]);
+    const finished: SessionSummaryResponse = {
+      id: '9e3f1a2b-0000-4000-8000-000000000001',
+      version: 3,
+      startedAt,
+      timeZone: deviceTimeZone,
+      finishedAt,
+      routineName: 'Push day',
+      planName: null,
+      loggedSets: 1,
+      weightLifted: 400,
+    };
 
-    const preload = TestBed.inject(SessionPreload);
-    await preload.addFinished(session, false);
-    await fixture.whenStable();
+    const { element } = await render(null, { sessions: [finished] });
+
     const [today, ...others] = markedDays(element);
     expect(others).toEqual([]);
     expect(today.getAttribute('aria-current')).toBe('date');
@@ -283,28 +293,30 @@ describe('Home', () => {
       '1 h 12 min',
       '1 set',
     ]);
-
-    // Not sent yet as far as this device knows, so it keeps its own, and shows it alone.
-    const refreshing = preload.refresh();
-    (await nextRequest('/api/sessions/preload')).flush({
-      ...preloadOf([pushDay], null),
-      recentSessions: [
-        { id: session.id, startedAt, timeZone: deviceTimeZone, finishedAt, routineName: 'Push day', loggedSets: 1 },
-      ],
-    });
-    await refreshing;
-    await fixture.whenStable();
-    expect(markedDays(element).map((day) => day.querySelectorAll('p').length)).toEqual([3]);
-
-    // Then the API's is the one shown.
-    await preload.dropFinished(session.id);
-    await fixture.whenStable();
-    expect(markedDays(element).map((day) => day.querySelector('p')?.textContent)).toEqual(['Push day']);
   });
 
-  it('without a connection and nothing kept on this device, offers to try again', async () => {
-    const { element } = await render(null, { offline: true });
+  it("shows the week without sessions when they can't be loaded, and the rest of the page", async () => {
+    const { element } = await render(null, { weekFails: true });
 
+    expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
+    expect(markedDays(element)).toEqual([]);
+    expect(element.textContent).toContain('No active plan');
+  });
+
+  it("offers to try again when the page can't be loaded, and loads it again", async () => {
+    const { fixture, element, loader } = await render(null, { unreachable: true });
     expect(element.textContent).toContain(english.home.loadFailed);
+
+    // Not awaited: the harness waits for the page to be stable, which the requests keep it from until answered.
+    const clicking = (await loader.getHarness(RadButtonHarness.with({ text: english.home.tryAgain }))).click();
+    (await nextRequest('/api/plans/active')).flush(pushPull);
+    (await nextRequest('/api/routines?archived=false')).flush([pushDay, pullDay]);
+    (await nextRequest('/api/sessions')).flush([]);
+    await clicking;
+    await settle();
+    await fixture.whenStable();
+
+    expect(element.textContent).not.toContain(english.home.loadFailed);
+    expect(element.textContent).toContain('Pull day');
   });
 });
