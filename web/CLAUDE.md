@@ -54,13 +54,13 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
   out: when the API can't be reached the guards show `/unreachable`, whose "Try again" asks again; a 401 from any
   call not marked `handlesUnauthorized` ends the login and shows the login page, unless IndexedDB holds the user's
-  unsent session data (`OfflineStore.hasUnsent`): then the page and `currentUser` stay, `loginExpired()` turns true and
+  unsent session data (`OfflineStore.hasUnsent`; only an older build's, as `LiveSession` no longer writes it): then the page and `currentUser` stay, `loginExpired()` turns true and
   `Shell` opens `SignInAgainDialog` (`features/login/`; no way to close it but logging in) over it. It is the
   shell's, not `App`'s, so its form code stays out of the first download (a dynamic `import()` in `App` made the e2e
   dev server fail to load modules). The user the API last answered with is remembered in IndexedDB
   (`OfflineStore.rememberUser`; forgotten on logout and on a 401 that shows the login page): when `/api/auth/me` can't
-  reach the API (`isUnreachable`), that user stands in for the answer for the load, so a reload offline opens their
-  stored session; without one (or on a server error) the guards show `/unreachable`. Every login, registration and
+  reach the API (`isUnreachable`), that user stands in for the answer for the load (the session itself is never on
+  the device, so its page shows its own "Try again"); without one (or on a server error) the guards show `/unreachable`. Every login, registration and
   `/api/auth/me` answer first deletes the other users' stored data (`OfflineStore.keepOnlyUser`), so `LiveSession` forgets the previous user's from
   memory when `currentUser`'s ID changes. Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
@@ -220,14 +220,18 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
   the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
   on the version the answer carried), and at once when the page is hidden. The session lives in memory only: `load()`
-  asks `GET /api/sessions/in-progress` once per page load (a failure shows the page's "Try again"). A failed save sets
+  asks `GET /api/sessions/in-progress` once per page load, one request shared by every caller (a failure shows the
+  page's "Try again" and asks again; an answer that comes after another user logged in is dropped). A failed save sets
   `saveState` to `failed` and `saveError` to the request's error, shown under the page's header with "Try again"
-  (`saveNow`); nothing retries by itself, and the next change sends the whole session. A 409 or a 404 (`isSessionConflict`)
-  loads the session again from the API (`reload`, dropping the change it refused; `saveError` is then `reloaded`), and
-  the page goes home when none is left in progress. `finish()` resolves only once its PUT gets through; otherwise it
-  rejects with the session still in progress (reloaded after a conflict, which the finish dialog says). Starting a session saves it at once; starting one while another is in progress asks
-  (`SessionInProgressDialog`, opened by `SessionStarter`): back to it, or `discard()` it (DELETE on its version, after any save on its
-  way) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
+  (`saveNow`); nothing retries by itself, and the next change sends the whole session. A 409 or a 404
+  (`isChangedOnAnotherDevice`) loads the session again from the API (`reload`, dropping the change it refused;
+  `saveError` is then `reloaded`), and the page goes home when none is left in progress. `finish()` waits for a save on
+  its way, sends no other save while its PUT is on its way, and resolves only once that PUT gets through; otherwise it
+  rejects with the session still in progress. After a conflict (to the finish or to the save it waited for) it
+  rejects with `SessionReloadedError`, which the finish dialog says, so a version changed on another device is never
+  finished unseen. Starting a session saves it at once; starting one while another is in progress asks
+  (`SessionInProgressDialog`, opened by `SessionStarter`): back to it, or `discard()` it (DELETE on its version, after
+  any save on its way; false, deleting nothing, when that save met a conflict) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
   until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
   data, or a swap's or an extra's prefill) and no set is logged, the first set is the target's (`targetSetId`), and
   `changeSetOrTarget` makes its change the target's, so every set not logged copies it.

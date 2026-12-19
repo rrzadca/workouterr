@@ -11,8 +11,8 @@ import type {
   SessionStartResponse,
 } from '@workouterr/api-client';
 import { AuthService } from '../../../core/auth/auth';
-import { forgottenAfterMs, LiveSession, saveDelayMs } from './live-session';
-import { logSet } from './session-changes';
+import { forgottenAfterMs, LiveSession, saveDelayMs, SessionReloadedError } from './live-session';
+import { logSet, startSession } from './session-changes';
 
 const pushDay: SessionStartResponse = {
   routineId: '7a1c2b3d-0000-4000-8000-000000000001',
@@ -216,6 +216,24 @@ describe('LiveSession', () => {
     expect(liveSession.session()).toBeNull();
     await vi.advanceTimersByTimeAsync(saveDelayMs);
     http.expectNone((request) => request.method === 'PUT');
+  });
+
+  it('discards nothing when the save it waited for met a 409: the reloaded version is shown first', async () => {
+    await begin();
+    logFirstSet();
+    await vi.advanceTimersByTimeAsync(saveDelayMs);
+    const save = http.expectOne((request) => request.method === 'PUT');
+
+    const discarded = liveSession.discard();
+    const other = { ...liveSession.session()!, version: 5 };
+    save.flush({ status: 409, reason: 'STALE_VERSION', session: other }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    http.expectOne('/api/sessions/in-progress').flush(other);
+
+    expect(await discarded).toBe(false);
+    http.expectNone((request) => request.method === 'DELETE');
+    expect(liveSession.session()?.version).toBe(5);
+    expect(liveSession.saveError()).toBe('reloaded');
   });
 
   it('says a save failed and sends it again on "Try again"', async () => {
@@ -488,10 +506,55 @@ describe('LiveSession', () => {
       await settle();
       http.expectOne('/api/sessions/in-progress').flush(other);
 
-      await expect(finished).rejects.toBeDefined();
+      await expect(finished).rejects.toBeInstanceOf(SessionReloadedError);
       expect(liveSession.session()?.version).toBe(3);
       expect(liveSession.session()?.finishedAt).toBeNull();
       expect(liveSession.saveError()).toBe('reloaded');
+    });
+
+    it('finishes nothing when the save it waited for met a 409: the reloaded version is shown first', async () => {
+      await begin();
+      logFirstSet();
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const save = http.expectOne((request) => request.method === 'PUT');
+
+      const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+      const other = { ...liveSession.session()!, version: 5 };
+      save.flush({ status: 409, reason: 'STALE_VERSION', session: other }, { status: 409, statusText: 'Conflict' });
+      await settle();
+      http.expectOne('/api/sessions/in-progress').flush(other);
+
+      await expect(finished).rejects.toBeInstanceOf(SessionReloadedError);
+      http.expectNone((request) => request.method === 'PUT');
+      expect(liveSession.session()?.version).toBe(5);
+      expect(liveSession.saveError()).toBe('reloaded');
+    });
+
+    it('sends no other save while finishing, even when the page is hidden', async () => {
+      await begin();
+      logFirstSet(0);
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      const first = http.expectOne((request) => request.method === 'PUT');
+      // A change waits behind the save on its way.
+      logFirstSet(1);
+
+      const finished = liveSession.finish('2026-11-28T18:00:00.000Z');
+      first.flush(stored(liveSession.session()!.id, first.request.body as SessionRequest, 2));
+      await settle();
+      const finish = http.expectOne((request) => request.method === 'PUT');
+      const body = finish.request.body as SessionRequest;
+      expect(body.version).toBe(2);
+      expect(body.exercises[0].sets[1].loggedAt).not.toBeNull();
+
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(saveDelayMs);
+      http.expectNone((request) => request.method === 'PUT');
+      visibility.mockRestore();
+
+      finish.flush(stored(liveSession.session()!.id, body, 3));
+      await finished;
+      expect(liveSession.session()).toBeNull();
     });
 
     it('offers a forgotten session once, when its last logged set is over 3 hours old', async () => {
@@ -511,6 +574,47 @@ describe('LiveSession', () => {
       const save = http.expectOne((request) => request.method === 'PUT');
       save.flush(stored(liveSession.session()!.id, save.request.body as SessionRequest, 2));
     });
+  });
+
+  it('asks for the session in progress once when two pages load it at the same time', async () => {
+    const first = liveSession.load();
+    const second = liveSession.load();
+    http.expectOne('/api/sessions/in-progress').flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(await first).toBeNull();
+    expect(await second).toBeNull();
+    // Once per page load.
+    expect(await liveSession.load()).toBeNull();
+    http.expectNone('/api/sessions/in-progress');
+  });
+
+  it('asks for the session in progress again after it failed', async () => {
+    const failed = liveSession.load();
+    http.expectOne('/api/sessions/in-progress').error(new ProgressEvent('error'));
+    await expect(failed).rejects.toBeDefined();
+
+    const loaded = liveSession.load();
+    http.expectOne('/api/sessions/in-progress').flush(null, { status: 204, statusText: 'No Content' });
+    expect(await loaded).toBeNull();
+  });
+
+  it("drops the previous user's session answered after another user logged in, and asks again", async () => {
+    // The first user is known before the switch.
+    TestBed.tick();
+    const loading = liveSession.load();
+    const request = http.expectOne('/api/sessions/in-progress');
+
+    currentUser.set({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e02' });
+    TestBed.tick();
+    request.flush(startSession(pushDay, '2026-11-28T17:00:00.000Z', 'Europe/Warsaw', { planEntryId: null }));
+    await settle();
+    http.expectOne(`/api/sessions/start/${pushDay.routineId}`).flush(pushDay);
+    await loading;
+
+    expect(liveSession.session()).toBeNull();
+    const reloading = liveSession.load();
+    http.expectOne('/api/sessions/in-progress').flush(null, { status: 204, statusText: 'No Content' });
+    expect(await reloading).toBeNull();
   });
 
   it("forgets the previous user's session when another user logs in, sending nothing of it", async () => {

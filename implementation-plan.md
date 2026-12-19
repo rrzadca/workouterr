@@ -425,7 +425,8 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
   Scope: Tech stack and hosting → Auth (expired login); Accounts → Delete account.
   Done when: unit tests cover a 401 and the database deletion, and on the iPad the old database is gone (Safari's
   web inspector, Storage).
-- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes and the remaining specs lose their offline cases;
+- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes (done early, in R3: it checked the sync status R3
+  removed) and the remaining specs lose their offline cases;
   item 4 (airplane mode) leaves `docs/ipad-checklist.md` (its table keeps past runs); `web/CLAUDE.md`,
   `api/CLAUDE.md`, the root `CLAUDE.md` (domain rules convention, iPad checklist line) and `docs/design/README.md`
   lose the offline notes.

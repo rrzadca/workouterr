@@ -27,8 +27,8 @@ Before you start: the iPad is not in silent mode, the volume is up, and a routin
 
 ## 4. Airplane mode mid-session and sync
 
-The end-to-end test `web/e2e/offline-session.spec.ts` covers the same steps on WebKit. This item is for what that test
-can't reproduce: Safari's real airplane mode and its service worker (the tests run without one).
+Retired with the offline support (2026-12-19; R5 removes this item, its end-to-end test `offline-session.spec.ts` is
+already gone): skip it.
 
 - **Check:** start a session, turn on airplane mode, log a set, reload the page (pull down or the reload button),
   log the remaining sets and finish, then turn airplane mode off and open the start page.
