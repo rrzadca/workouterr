@@ -199,11 +199,12 @@ export class LiveSession {
     return !this.askedAboutForgotten && this.lastLoggedIfForgotten(now) !== null;
   }
 
-  // Starts a session of the routine from the API's start data and saves it at once, so the API holds it (and refuses a second
-  // one) before the first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a plan),
-  // which moves the plan's rotation. Without a connection it starts on this device, and is saved once the connection
-  // is back. False when another session is in progress (started on another device): that one is loaded instead.
-  // Rejects when the API answers with another error, or when the start data can't be had (nothing is started then).
+  // Starts a session of the routine from the API's start data and saves it at once, so the API holds it (and refuses a
+  // second one) before the first set is logged. `planEntryId` is the active plan's entry it is done for (null outside a
+  // plan), which moves the plan's rotation. When the start data arrived but the first save can't reach the API, it
+  // starts on this device and is saved once the connection is back. False when another session is in progress
+  // (started on another device): that one is loaded instead. Rejects when the API answers the save with another error,
+  // or when the start data can't be had (nothing is started then).
   async begin(routineId: string, planEntryId: string | null = null) {
     const start = await this.startOf(routineId);
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
