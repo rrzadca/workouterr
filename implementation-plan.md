@@ -29,7 +29,7 @@ web/                          Angular workspace, self-contained
     features/                 one folder per page or area
     core/                     app-wide services: api, auth, diagnostics, i18n, theme; icons and plain helpers (utils/)
     layout/                   shell and app-level dialogs
-  projects/domain/            TypeScript domain rules for offline sessions
+  projects/domain/            TypeScript domain rules the live session runs (pre-select, decimals)
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)
 contracts/                    what api and web share
@@ -427,6 +427,53 @@ rides, any sport), read live from Strava, and its previous / next buttons move b
   Design: not in the mockups (see `docs/design/README.md`); buttons in the app's existing icon-button style.
   Done when: an API test covers the session range, unit tests cover week bounds across a DST change, next disabled on
   the current week and moving back and forth, and you can browse earlier weeks with their walks and rides on the iPad.
+
+### Removing offline support
+
+The offline support of tasks 46–49 goes (decided 2026-12-19): the app is online only and used on one device at a
+time. The API stays backward compatible (the session `PUT` with its version check, the preload endpoint for old
+clients); the browser drops the service worker, IndexedDB, the retries and the conflict dialogs.
+
+- [ ] **R1. Retire the service worker.** The build ships Angular's `safety-worker.js` as `ngsw-worker.js`, so a
+  worker already installed on a device unregisters itself and stops serving its cached build; `provideServiceWorker`,
+  `ngsw-config.json` and the service-worker entries in `angular.json` go. `app-update` keeps only the 426 prompt (a
+  plain reload); the start page's "new version" dialog goes. The Caddyfile comments drop the worker files.
+  Scope: Non-functional requirements → Online only, Old clients.
+  Done when: on the iPad, the old worker is gone after one load (Safari's web inspector lists none) and a deploy is
+  picked up by a reload.
+- [ ] **R2. Start sessions online.** `SessionStarter` starts from `GET /api/sessions/start/{routineId}` and adds an
+  exercise mid-session with `GET /api/sessions/prefill/{exerciseId}`; `preloaded-start.ts` and `SessionPreload` go.
+  The start page reads the session in progress, the active plan with its suggestion and the week from the API, and the
+  Routines page lists the routines from the API only. In `projects/domain`, prefill and progression go with their
+  case runners (the C# tests keep their cases); pre-select and decimals stay. `GET /api/sessions/preload` is marked
+  deprecated in the OpenAPI document; contracts regenerated.
+  Scope: Non-functional requirements → Online only; Tech stack and hosting → Domain rules; Session tracking (the week
+  card).
+  Design: no change.
+  Done when: unit tests cover starting from the API and a failed start, and a session starts with the same prefills
+  as before.
+- [ ] **R3. Simple live session.** `LiveSession` holds the session in memory, loads it from `/api/sessions/in-progress`
+  when the page opens and saves it debounced, once per change; a failed save shows the error message and the next
+  change (or trying again) sends the whole session. Finishing waits for a save that gets through. A `409` or `404`
+  shows an error and reloads the session from the API. The retry timer, `finishedSessions` and `sendFinished`, the
+  sync status, `SessionConflictPrompt` and `SessionConflictDialog` go, with their i18n keys.
+  Scope: Non-functional requirements → Online only.
+  Done when: unit tests cover a save, a failed save sent with the next change, a failed finish and a `409`, and a real
+  session on the iPad saves every set.
+- [ ] **R4. Auth and device storage.** `OfflineStore`, `Connectivity` and the offline badge go, and with them the
+  remembered user, the login form over a session with unsent data, `keepOnlyUser` and `forgetUser`: a 401 always opens
+  the login page and an unreachable API the `/unreachable` page. On start the app deletes the old `workouterr`
+  IndexedDB database. `idb` and `fake-indexeddb` are uninstalled; `src/test-setup.ts` loses the fake.
+  Scope: Tech stack and hosting → Auth (expired login); Accounts → Delete account.
+  Done when: unit tests cover a 401 and the database deletion, and on the iPad the old database is gone (Safari's
+  web inspector, Storage).
+- [ ] **R5. Tests and docs.** `e2e/offline-session.spec.ts` goes and the remaining specs lose their offline cases;
+  item 4 (airplane mode) leaves `docs/ipad-checklist.md` (its table keeps past runs); `web/CLAUDE.md`,
+  `api/CLAUDE.md`, the root `CLAUDE.md` (domain rules convention, iPad checklist line) and `docs/design/README.md`
+  lose the offline notes.
+  Scope: Tech stack and hosting → Tests.
+  Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains, and `./deploy.sh` passes every
+  check.
 
 ## Milestone 1b — Private beta
 

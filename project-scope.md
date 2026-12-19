@@ -81,8 +81,7 @@ Public product, free to use. Anyone can register.
   - A password change or reset ends any link sent before it (the security stamp)
 - Delete account (and all its data), confirmed with the password. Deletion is immediate and removes everything
   linked to the user (there are no backups that keep a copy)
-  - Every device is logged out; the device that deleted forgets the account's stored session data, unsent changes
-    included. Another device keeps its copy until someone logs in there (its login has ended)
+  - Every device is logged out
   - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
     tokens go with it, and the athlete can remove the app on Strava's side)
   - Failed password attempts are rate limited like a password change
@@ -214,8 +213,7 @@ Public product, free to use. Anyone can register.
   - A session records the **plan entry** it was done for (none outside the active plan), chosen when it starts: the
     suggestion's entry, or for a routine started from the Routines page its first place in the plan at or after the
     suggestion (wrapping around), so a routine in the plan twice moves the rotation forward, never back. The API works out the
-    rotation (C# only) and gives the app each routine's entry with the suggestion, so a session started offline
-    records its entry too
+    rotation (C# only) and gives each session its entry when it starts
 - Removed plan entries are soft-deleted, so past sessions keep a valid reference to them
 - A plan's routines can be reordered, added and removed (keeping at least one); a routine can't be swapped in place:
   remove the entry and add a new one. Archived routines can't be added, and an archived plan that holds routines
@@ -232,7 +230,7 @@ Public product, free to use. Anyone can register.
     2026-12-17). Any active routine starts from its Start button in the Routines page's list
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
     session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
-    phone in a list under the week. A session counts on its local date (see below), one finished offline at once
+    phone in a list under the week. A session counts on its local date (see below)
     - With a Strava account connected, the week also lists the account's other Strava activities (walks, hikes,
       rides, any sport; decided 2026-12-19): see Strava → Activities in the week. The day's tick still marks gym
       sessions only
@@ -240,9 +238,8 @@ Public product, free to use. Anyone can register.
       title shows the shown week's range ("15–21 Dec"), or "This week" for the current one, and a "This week" button
       returns to it from another week. Next is disabled on the current week (no future weeks); previous has no limit.
       The start page always opens on the current week
-    - The current week comes from the preload as before. Earlier weeks are read from the API when shown, each with
-      its sessions and Strava activities; they get no offline handling (a failed load shows the week without entries)
-  - Without a connection the Routines page lists the routines kept on the device, to start but not to edit
+    - Every week, the current one included, is read from the API when shown, with its sessions and Strava
+      activities; a failed load shows the week without entries
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
@@ -338,8 +335,8 @@ Public product, free to use. Anyone can register.
   progress charts, personal records and the next prefill
   - Editable: set values, targets, notes, increase / decrease marks, start and finish time (not the time zone)
   - Not editable: adding or removing sets or exercises (delete the session and log it again)
-  - Saved with the same `PUT /api/sessions/:id` and version number (409 flow) as live sessions; a finished session
-    stays finished. Editing is online only, and every save refreshes the offline cache (prefill)
+  - Saved with the same `PUT /api/sessions/:id` and version number as live sessions (a `409` shows an error); a
+    finished session stays finished
 
 ### Progress
 
@@ -391,9 +388,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     fields the user hasn't changed or has left empty with defaults (name, tracked metrics, muscle groups), so picking
     another type replaces what the first pick filled; on an existing exercise it only sets the link
   - The starter set comes linked; exercises that existed before are linked by hand
-- **Upload**: automatic when a session is finished, including one finished offline and synced later, unless the
-  card's auto-upload switch is off (when the session is finished). Sent from the API in the background, retried on
-  failure; the card shows the last upload's status, and a revoked connection asks to reconnect
+- **Upload**: automatic when a session is finished, unless the card's auto-upload switch is off (when the session is
+  finished). Sent from the API in the background, retried on failure; the card shows the last upload's status, and a
+  revoked connection asks to reconnect
   - Retries back off for about a day (Strava down, rate limited), then the upload fails; a file Strava turns down
     fails at once. Strava answering that it already has the session counts as uploaded
   - While a revoked connection waits to be reconnected, its uploads wait too and go once it is; disconnecting drops
@@ -419,8 +416,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Read live: the API lists the athlete's activities of the asked range (by default the last 9 days, like the
     week's sessions; an earlier week when the card moves back) when the start page asks, and keeps each answer in
     memory for 5 minutes per user and range (Strava's read rate limits); a disconnect or reconnect drops them.
-    Nothing from Strava is stored in PostgreSQL, the export or the device's offline data
-  - Without a connection, without the read scope, offline or when Strava can't be reached, the week shows the gym
+    Nothing from Strava is stored in PostgreSQL, the export or the device
+  - Without a connection, without the read scope or when Strava can't be reached, the week shows the gym
     sessions alone, with no error
   - Each activity shows its name (as written on Strava, not translated), its sport with an icon, its distance in km
     (none when Strava has no distance) and its moving time, under its day like a session (in the list under the week
@@ -445,72 +442,30 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - On a phone the live session's top bar shows only the menu button, Discard and Finish session: the routine's name,
     the elapsed time, the badges and the save status don't fit (a failed save is tried again by itself). Held
     sideways, the session screen keeps its portrait layout (one column), as a sidebar leaves the card too little room
-- Tolerant of flaky connectivity: an in-progress session is saved in browser storage and synced when the
-  connection is back
-  - App shell cached by a service worker (`@angular/service-worker`), so a reload while offline (e.g. Safari
-    discarding a background tab) still opens the app, which picks up the session from IndexedDB. Not an
-    installable PWA in V1
-  - Preloaded for offline use (IndexedDB, refreshed on every online load, after every finished session and after
-    every history edit): all active routines and exercises with their prefill data (latest targets and marks,
-    previous numbers), so any routine can be started and finished offline
-    - The prefill data is history, not answers: the past session exercises the prefill rule picks (each active routine
-      entry's last time, each exercise's last time), and the browser runs the same rule (TypeScript) over them and the
-      sessions finished on the device since, so a second session done offline starts from the first one. Every
-      session starts from the preload, online or not, so both paths are the same
-    - The rotation stays C# only: after a session finished offline the suggestion moves at the next online load
-    - Every app page is downloaded once the app has started, so pages open after the connection drops
-  - Session history, charts and records are online only
-  - Sync: the client generates UUIDs for sessions and everything in them; the whole session is saved with an
-    idempotent `PUT /api/sessions/:id` (debounced while online, sent when the connection is back; finishing is the
-    same PUT with a finish time), so retries never create duplicates. The session schema comes from the OpenAPI
-    document (C# types in the API, generated TypeScript types and zod schema in the browser)
-    - What can't be sent (no connection, a server error) is tried again by itself: after 5 s, 15 s, 30 s, then once a
-      minute while something waits; a save that gets through starts the count again. It is also sent when the
-      browser says the connection is back, on the next load and with the next change. A 401 stops the retries until
-      the next login
-  - Conflicts: a session has a version number; a save based on an old version gets `409 Conflict`. The app asks
-    whether to keep this device's version (overwrite) or load the other one; logged sets are never discarded
-    silently. Starting a session offline while another one is in progress elsewhere also gets `409`, and the app
-    asks to finish or discard one of them
-    - The `409` carries the reason and the stored session (this one's newer version, or the other session in
-      progress), so the app can show it without another request. Overwriting is the same save based on that version
-    - A save that changes nothing (a retry whose answer was lost) is never a conflict: the API answers with the stored
-      session
-    - Discarding a session deletes it (`DELETE /api/sessions/:id`, the same call history uses to delete one), with
-      the same version check: discarding an older version gets the `409`, so sets logged on another device are never
-      deleted unseen. A save that arrives after the session was discarded gets `404` and doesn't bring it back; the
-      app says the session was discarded on another device. The exception is a retry of the save that started the
-      session (its answer lost, the session discarded elsewhere before the retry arrived): it starts the session
-      again, and discarding it again is the way back
-    - A save based on an older version is the `409` even when it would also break a rule of the stored session (such
-      as logging a set in a session another device finished): the app shows the stored session instead
-    - The conflict dialog shows both versions (routine, start, logged sets, in progress or finished) and can't be
-      closed without a choice. Its choices, by case:
-      - Changed on another device, still in progress there: keep this device's (saved over the other version) or
-        load the other
-      - Finished on another device: keep this device's sets as a new session (a copy under new IDs; a finished
-        session can't take other sets) or keep only the finished one
-      - Discarded on another device (the `404`): keep this device's sets as a new session, or discard them here too
-      - Another session in progress (a session started offline): finish the other one (at its last logged set,
-        offered only when it has one), discard it, or discard this one and load the other. If the other one changed
-        meanwhile the app asks again with its new version; if it was finished or discarded meanwhile, this one is
-        simply saved
-      - The same choices apply to a session finished offline whose finishing save meets a conflict
-      - Finishing online when the finishing save meets a conflict asks the same; the session stays in progress, and
-        the kept version is finished again. Finishing waits while a conflict is unanswered
-  - A session started offline may use outdated targets (e.g. a session finished on another device hasn't been
-    loaded yet); the app shows that it's offline and the targets can be adjusted by hand
+- Online only, one device at a time (decided 2026-12-19, replacing the offline support built in milestone 1b): it is
+  a web app used with the gym's connection, and the offline support (service worker app shell, IndexedDB preload,
+  sync with retries, conflict dialogs between devices) cost more than it gave
+  - The session lives on the server: every change is saved with an idempotent `PUT /api/sessions/:id` (debounced;
+    the client generates UUIDs for sessions and everything in them, finishing is the same PUT with a finish time).
+    Opening the app loads the session in progress from the API. The session schema comes from the OpenAPI document
+    (C# types in the API, generated TypeScript types and zod schema in the browser)
+  - A save that fails (no connection, a server error) shows the usual error message; the next change, or trying
+    again, sends the whole session. No retry timer, no sync status, nothing kept in browser storage. Finishing needs
+    a save that gets through
+  - Sessions start from the API's start data and prefills (rotation, progression and prefill worked out in C#);
+    pre-select runs in the browser as sets are logged
+  - The API keeps its version check: a save based on an old version gets `409 Conflict`, a save to a discarded
+    session `404`. The app doesn't resolve them (one device at a time): it shows an error and reloads the session
+    from the API
+  - Session history, charts and records are online like everything else
 - API-first backend, so future native iOS/iPadOS apps can reuse it
-- Old clients keep working after a deploy (an open tab, a session saved offline before the deploy, later native
-  apps). No API versioning in V1:
+- Old clients keep working after a deploy (an open tab, later native apps). No API versioning in V1:
   - API changes are backward compatible only: add optional fields, never remove or rename
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
-    `426 Upgrade Required` and the app shows "new version, reload" (unsynced data stays in browser storage)
-  - The service worker checks for updates on load and offers a reload, never while a session is in progress
-    - The start page offers it (a dialog: reload, or later, which keeps this build until the next load), as the page
-      that knows no session is in progress; once per load. Its reload, and the 426 one, first has the worker download
-      the newest build, so the reload doesn't reopen the cached old one
-    - A build the worker can no longer serve (a file it lost that the server no longer has) gets the 426 prompt
+    `426 Upgrade Required` and the app shows "new version, reload"
+  - No service worker: every load gets the newest build (index.html is never cached), and an open tab keeps its
+    build until it is reloaded. The service worker the offline support installed is retired by a worker that
+    unregisters itself, and the app deletes the IndexedDB data it left on the device
   - `/v2` routes only when a native app actually needs them
 - Light and dark theme (see Accounts), readable in a dim gym; the rest-timer's end dialog is clearly visible
   in both
@@ -568,11 +523,13 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     third-party CDNs
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
-- Domain rules are implemented twice, because the browser needs them offline:
-  - C# in the API (source of truth): progression, prefill, personal records, chart values
-  - TypeScript library in the Angular workspace: progression, prefill and pre-select for offline sessions
-  - Both run the same JSON test cases (inputs and expected results, kept in one folder), so the two
-    implementations can't drift apart
+- Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal
+  records, chart values. Progression and prefill were also in TypeScript for offline sessions; with the offline
+  support gone they are C# only (decided 2026-12-19)
+  - The TypeScript library in the Angular workspace keeps pre-select, which the live session runs as sets are
+    logged, and exact decimal helpers
+  - Pre-select's JSON test cases (inputs and expected results, kept in one folder with the C#-only ones) run in
+    both, so the two implementations can't drift apart
 - Auth: ASP.NET Core Identity with cookie sign-in, its tables in the same PostgreSQL database
   (`IdentityDbContext` with EF Core, `Guid` user IDs)
   - The app's own auth endpoints are built on `UserManager` / `SignInManager`, not `MapIdentityApi`: its fixed
@@ -586,16 +543,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - Identity's account lockout is not used: it locks per account, which would show whether an email is
     registered. The app's rate limiting covers it (see below)
   - A login lasts 30 days, extended by use (at most once a day), and expires after 90 days at the latest
-  - If the login expires with unsynced session data, the data stays in browser storage, the login form opens over
-    the session, and the sync is retried after login. If a different user logs in on that device, the previous
-    user's stored data is deleted, never synced to the wrong account
-    - The form starts with the user's email; another address shows that logging in deletes the unsent data, and
-      opens the start page. Without unsent data a 401 opens the login page as usual. Any login (and opening the app
-      with another user's cookie) deletes every other user's data on the device
-  - The device remembers the user the API last said is logged in (IndexedDB, with the session data), so opening the
-    app without a connection goes on as that user and their stored session opens. Only "can't reach the API" does
-    this (no connection, the API down or being deployed); a server error still shows the "can't reach" page. The
-    API's next answer decides: a 401 ends the login as above. Logout and another user's login forget the user
+  - When the login expires (a 401 from any request) the app opens the login page. The session in progress is on
+    the server, so logging in again goes on with it; a change whose save got the 401 is lost
   - Cookie is `HttpOnly`, `Secure`, `SameSite=Strict`; the session ID is rotated on login
   - CSRF: state-changing requests must be JSON and carry an `Origin` header matching the app's domain
     - "Matching" compares the Origin's host and port with the request's `Host` header, so no domain is configured;
@@ -621,21 +570,19 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - Backend: xUnit. Domain rules (progression, prefill, records, chart values) as unit tests, the most thoroughly
     tested part; API tests through `WebApplicationFactory` against a real PostgreSQL in Testcontainers (no EF Core
     in-memory provider)
-  - Domain rules in TypeScript (progression, prefill, pre-select): Angular's default test runner, on the same JSON
-    test cases as the C# tests
-  - Angular: unit tests (Vitest) with Angular's default test runner for logic-heavy services (offline storage, sync with
-    retries and 409 / 401 handling, rest timer, wake lock), using fake timers and a fake IndexedDB; component
+  - Domain rules in TypeScript (pre-select): Angular's default test runner, on the same JSON test cases as the C#
+    tests
+  - Angular: unit tests (Vitest) with Angular's default test runner for logic-heavy services (session saving with
+    its error handling, rest timer, wake lock), using fake timers; component
     tests only for screens with logic (live session). No snapshot tests
   - UI components: tested in radinf-ui; the app's specs use its component harnesses
-  - End to end: a few Playwright tests on WebKit with an iPad viewport (live session from start to finish; going
-    offline mid-session and syncing afterwards)
+  - End to end: a few Playwright tests on WebKit with an iPad viewport (live session from start to finish)
   - The deploy script runs lint (`dotnet format --verify-no-changes`, ESLint), build and type check, the OpenAPI
     up-to-date check and all tests (E2E included; skipping them needs an explicit flag)
     and stops on any failure. CI (GitHub Actions) runs the same checks on every pull request into main, and branch
     protection requires them before a merge
   - Real iPad: a short manual checklist (`docs/ipad-checklist.md`: screen stays awake, sound at rest end, correct
-    timer after locking, airplane mode mid-session and sync, touch targets, decimal comma input) before deploys
-    that touch the session screen or offline code
+    timer after locking, touch targets, decimal comma input) before deploys that touch the session screen
 - Future mobile app: undecided (backend stays API-first)
 - Scheduled jobs: a `BackgroundService` in the API with a `PeriodicTimer`, once a day and once at every start, so
   frequent deploys never postpone them (one API instance, so no locks). Jobs are idempotent (`DELETE ... WHERE expires_at < now()`), so a missed or doubled run does no harm.
@@ -683,7 +630,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - Production hardening (task 57, 2026-12-16), the checklist the launch waits for:
     - Security headers, set by Caddy on every response (the API's too): a Content-Security-Policy allowing only the
       app's own origin (`style-src 'unsafe-inline'`, as Angular adds component styles as `<style>` elements; a nonce
-      would go stale in the service worker's cached index.html), `frame-ancestors 'none'`, `nosniff`,
+      would need index.html rendered per request), `frame-ancestors 'none'`, `nosniff`,
       `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, no `Server` header, and HSTS for a
       year on the public domain (never on localhost, where it would push every local dev server to HTTPS). Checked
       on the local stack in WebKit and Chromium: no violation but zod's eval probe (it tries `new Function` once per
@@ -712,6 +659,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - DISTANCE metric
 - WEIGHT + TIME exercises (e.g. weighted plank)
 - Ad-hoc sessions without a routine
+- Offline use and one session on several devices at once (removed 2026-12-19, see Non-functional requirements)
 - Assisted exercises (e.g. assisted pull-up, where more weight means easier)
 - Per-session and per-set notes (only per-exercise notes in V1)
 - Statistics per muscle group (e.g. weekly sets per group) and primary / secondary muscle groups
@@ -733,7 +681,8 @@ No deadline; side project at its own pace. Suggested milestones:
      timer, light / dark theme with the toggle, logs, error tracking and the `/api/health` uptime check. English only,
      online only. All UI text goes through Transloco keys from day one; UI library components are built only as
      1a needs them, with semantic colour tokens from the start
-   - **1b. Private beta**: offline session support (service worker app shell included), training plans and
+   - **1b. Private beta**: offline session support (service worker app shell included; removed again on
+     2026-12-19, see Non-functional requirements), training plans and
      rotation, Polish, invite-only registration, email verification, password reset, change password and change
      email (needs the email service), rate limiting, scheduled cleanup jobs
 2. **History and progress**: session history (with edits), per-exercise charts, personal records, data export
