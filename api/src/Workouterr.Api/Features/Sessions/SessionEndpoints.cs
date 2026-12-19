@@ -25,8 +25,8 @@ public static class SessionEndpoints
         sessions.MapGet("/in-progress", GetInProgressSession)
             .WithName("GetInProgressSession");
 
-        // PUT, and idempotent: the client sends the whole session under its own IDs, so a retry (or a sync after
-        // being offline) finds the same rows. Starting, every save in between and finishing are this one call.
+        // PUT, and idempotent: the client sends the whole session under its own IDs, so a retry (or a change sent
+        // with the next one) finds the same rows. Starting, every save in between and finishing are this one call.
         sessions.MapPut("/{id:guid}", SaveSession)
             .WithName("SaveSession")
             .ProducesValidationProblem()
@@ -110,7 +110,7 @@ public static class SessionEndpoints
             return Conflict(SessionConflictReason.AnotherInProgress, SessionResponse.From(other));
         }
 
-        // The save that finishes the session (a new one finished offline included) queues its Strava upload, stored
+        // The save that finishes the session (a first save of a finished one included) queues its Strava upload, stored
         // in the same transaction. Later saves of a finished session are history edits: they don't upload again.
         if (stored?.FinishedAt is null && session.FinishedAt is not null)
         {
@@ -268,8 +268,8 @@ public static class SessionEndpoints
         {
             errors[nameof(SessionRequest.RoutineId)] = ["No such routine."];
         }
-        // Any of the user's plans' entries, removed ones and archived plans included: a session started offline is
-        // stored later, after the plan may have changed. It must be an entry of the session's own routine.
+        // Any of the user's plans' entries, removed ones and archived plans included: an old client may store a
+        // session later, after the plan may have changed. It must be an entry of the session's own routine.
         var planEntry = isNew && request.PlanEntryId is { } planEntryId
             ? await database.PlanEntries.AsNoTracking()
                 .Where(entry => entry.Id == planEntryId)

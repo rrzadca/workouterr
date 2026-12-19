@@ -18,7 +18,7 @@ public static class SessionPreloadEndpoint
 
     public static void MapSessionPreloadEndpoint(this IEndpointRouteBuilder endpoints)
     {
-        // The offline support's read, kept for old clients (project scope, Non-functional requirements → Old clients):
+        // What old clients read to start sessions on the device, kept for them (project scope, Non-functional requirements → Old clients):
         // the app now starts sessions from the start and prefill endpoints, so the document marks it deprecated.
         endpoints.MapGet("/api/sessions/preload", GetSessionPreload)
             .WithName("GetSessionPreload")

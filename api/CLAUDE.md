@@ -86,9 +86,10 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   `sets` item per logged set of a linked exercise), or null when no such set exists (nothing is uploaded). The
   description is the total weight lifted in the user's number format, or null when it is 0. Unit tests only
   (`StravaActivityBuilderTests`), no database.
-- Strava upload (`Features/Strava/`): an outbox. The session save that finishes a session (a new one finished offline
-  included; never a history edit) adds a `StravaUpload` row (key: the session's ID) in its own transaction when the
-  user's connection has auto upload on (`StravaUploadOutbox`), and wakes the worker (`StravaUploadSignal`).
+- Strava upload (`Features/Strava/`): an outbox. The session save that finishes a session (a first save of a
+  finished one included; never a history edit) adds a `StravaUpload` row (key: the session's ID) in its own
+  transaction when the user's connection has auto upload on (`StravaUploadOutbox`), and wakes the worker
+  (`StravaUploadSignal`).
   `StravaUploadWorker` (hosted service, idle without Strava configured) runs rounds: `RunDueAsync` takes each due row
   in its own scope, then sleeps until the next is due, a wake, or 5 minutes. `StravaUploader` claims a row with one
   `UPDATE … FOR UPDATE SKIP LOCKED` that leases it (moves `next_attempt_at` 10 minutes on), so two API instances never
@@ -136,7 +137,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   user. Names (routine, plan, exercise) are copied in, so past sessions never change; a set is logged when `LoggedAt`
   is set. `PlanEntryId` (optional in the request) is the plan entry the session was done for: stored by the first save,
   when it must be an entry of the session's routine in one of the user's plans (any: removed entries and archived plans
-  too, as an offline session is stored later), with that plan's name copied into `PlanName`; a later save may leave it
+  too, as an old client may store a session later), with that plan's name copied into `PlanName`; a later save may leave it
   out but not change it.
 - Session endpoints (`SessionEndpoints`): `PUT /api/sessions/{id}` (`SaveSession`) sends the whole session, rows in
   order, with the `version` it is based on (0 for a new one); the API copies the names in when a row is created and
@@ -165,13 +166,13 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   with its first `PUT`. `GET /api/sessions/prefill/{exerciseId}` (`GetExercisePrefill`) answers the same for one
   exercise without an entry (a swap or an extra, added mid-session): `PrefillRules.Find` with no entry, so the last
   time it was done in any session, `isFromThisEntry` always false.
-- Session preload (`SessionPreloadEndpoint`): `GET /api/sessions/preload` (`GetSessionPreload`) answers what the app
-  keeps in IndexedDB to start and finish sessions offline: the active routines, the active exercises plus those the
-  session in progress holds, the active plan with its rotation (`PlanEndpoints.FindActivePlanAsync`, shared with
-  `GetActivePlan`), and `history`: only the past session exercises `PrefillRules.Find` picks (for each active routine
-  entry with it, and for each exercise sent without one), each with its target, mark, entry strategy
+- Session preload (`SessionPreloadEndpoint`): `GET /api/sessions/preload` (`GetSessionPreload`) answers what old
+  clients keep on the device to start and finish sessions without the API: the active routines, the active exercises
+  plus those the session in progress holds, the active plan with its rotation (`PlanEndpoints.FindActivePlanAsync`,
+  shared with `GetActivePlan`), and `history`: only the past session exercises `PrefillRules.Find` picks (for each
+  active routine entry with it, and for each exercise sent without one), each with its target, mark, entry strategy
   (`ProgressionStrategyResponse`), note and logged sets, grouped by session, latest first. Prefill over that history
-  finds what it finds over the whole one, so the browser runs the same rule on it (the start endpoints'
+  finds what it finds over the whole one, so an old client runs the same rule on it (the start endpoints'
   `LoadHistoryAsync` and `LoadPreviousAsync` are shared). `recentSessions` (optional) has every session finished in
   the last 9 days (times, routine name, logged sets' count), for the start page's week. Deprecated in the document
   (an operation transformer sets `deprecated`): the app no longer calls it, and it stays for old clients.

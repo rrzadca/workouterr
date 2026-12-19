@@ -79,13 +79,13 @@ public class StravaUploadTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task SessionFinishedOffline_IsUploaded_WhenItSyncs()
+    public async Task SessionSavedFinished_IsUploaded_Once()
     {
         var time = NewClock();
         await using var application = WithTime(time);
-        var gym = await GymAsync(application, "upload-offline@example.com", "Offline day", athleteId: 2002);
+        var gym = await GymAsync(application, "upload-saved-finished@example.com", "Late save day", athleteId: 2002);
 
-        // Started and finished without a connection: its first save is the finished session. Sent twice (a retry
+        // Its first save is the finished session (as an old client stores one done on the device). Sent twice (a retry
         // whose answer was lost), it is queued once.
         await SaveAsync(gym, gym.Session(version: 0, finished: true));
         await SaveAsync(gym, gym.Session(version: 0, finished: true));

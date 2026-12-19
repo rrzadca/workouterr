@@ -152,9 +152,9 @@ describe('Home', () => {
     httpTesting
       .expectOne('/api/settings')
       .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
-    const offline = new ProgressEvent('error');
+    const networkError = new ProgressEvent('error');
     const answer = (request: Awaited<ReturnType<typeof nextRequest>>, flush: () => void) =>
-      unreachable ? request.error(offline) : flush();
+      unreachable ? request.error(networkError) : flush();
     const planRequest = await nextRequest('/api/plans/active');
     answer(planRequest, () =>
       activePlan ? planRequest.flush(activePlan) : planRequest.flush(null, { status: 204, statusText: 'No Content' }),
@@ -162,7 +162,7 @@ describe('Home', () => {
     const routinesRequest = await nextRequest('/api/routines?archived=false');
     answer(routinesRequest, () => routinesRequest.flush(routines));
     const sessionsRequest = await nextRequest('/api/sessions');
-    answer(sessionsRequest, () => (weekFails ? sessionsRequest.error(offline) : sessionsRequest.flush(sessions)));
+    answer(sessionsRequest, () => (weekFails ? sessionsRequest.error(networkError) : sessionsRequest.flush(sessions)));
     const inProgressRequest = await nextRequest('/api/sessions/in-progress');
     answer(inProgressRequest, () =>
       inProgress

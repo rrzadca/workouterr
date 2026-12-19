@@ -2,7 +2,7 @@
 
 The things only a real iPad can show: Safari's own handling of the screen, sound, timers and the keyboard, which the
 Playwright tests on WebKit don't reproduce. Run it on the iPad against production after a deploy that touches the
-session screen or the offline code. Note the result of each run under its item and turn any failure into a plan task.
+session screen. Note the result of each run under its item and turn any failure into a plan task.
 
 Before you start: the iPad is not in silent mode, the volume is up, and a routine is ready to start.
 
@@ -25,24 +25,13 @@ Before you start: the iPad is not in silent mode, the volume is up, and a routin
 - **Expected:** the rest timer and the elapsed time show the real time that passed, not the moment the iPad was
   locked. A rest that ended while locked shows the cue on return (it may stay silent).
 
-## 4. Airplane mode mid-session and sync
-
-Retired with the offline support (2026-12-19; R5 removes this item, its end-to-end test `offline-session.spec.ts` is
-already gone): skip it.
-
-- **Check:** start a session, turn on airplane mode, log a set, reload the page (pull down or the reload button),
-  log the remaining sets and finish, then turn airplane mode off and open the start page.
-- **Expected:** the reload reopens the app with the session and its logged sets. Logging works offline, the offline
-  indicator shows, and once back online the indicator goes and the session syncs: the next session of the routine
-  starts from its sets (and from task 50 on, it appears in the history with every set).
-
-## 5. Touch targets
+## 4. Touch targets
 
 - **Check:** log a whole exercise one-handed, between sets, in both orientations: steppers, the log button, previous
   / next, the exercise list, the note and mark dialog.
 - **Expected:** every tap hits what you meant the first time; nothing needs zooming or a second try.
 
-## 6. Decimal comma
+## 5. Decimal comma
 
 - **Check:** with the app in Polish, type a weight with a comma (`22,5`) in a set and in the exercise editor's weight
   step.
@@ -50,6 +39,6 @@ already gone): skip it.
 
 ## Runs
 
-| Date | Version | 1 Awake | 2 Sound | 3 Timer | 4 Offline | 5 Touch | 6 Comma | Notes |
-|------|---------|---------|---------|---------|-----------|---------|---------|-------|
+| Date | Version | 1 Awake | 2 Sound | 3 Timer | Offline (retired) | 4 Touch | 5 Comma | Notes |
+|------|---------|---------|---------|---------|-------------------|---------|---------|-------|
 | 2026-12-14 | `07d0511` | Pass | Pass | Pass | n/a (task 46) | Pass | Pass | First gym session; mostly landscape |

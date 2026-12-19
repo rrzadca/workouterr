@@ -39,6 +39,5 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   only, with no steppers: without history the first set sets it (until a set is logged), and every set changes on its
   own otherwise.
 - **Not in the mockups** (designed from the existing components when built): the start page's week card,
-  forgotten-session prompt, session summary, 409 conflict dialog, offline badge, sign-in-again overlay, "new version"
-  prompt, invite registration, "check your inbox", email verification and password reset screens, plan archive,
-  editing marks and times in history, legal pages.
+  forgotten-session prompt, session summary, "new version" prompt, invite registration, "check your inbox", email
+  verification and password reset screens, plan archive, editing marks and times in history, legal pages.
