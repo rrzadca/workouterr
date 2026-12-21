@@ -17,7 +17,7 @@ import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { valueFormatOf } from '../session/services/session-format';
 import { ProgressChart } from './progress-chart/progress-chart';
-import { chartBars, chartView, type ChartMode } from './progress-format';
+import { chartBars, chartView, offersVolume, type ChartMode } from './progress-format';
 import { exerciseRecords, personalRecordRows } from './records-format';
 
 // Per-exercise progress (project scope, Progress; docs/design/screens/ProgressScreen.jsx): the chosen exercise's
@@ -109,6 +109,7 @@ export class Progress {
       chosen,
       isLatest: chosen === bars.at(-1),
       view,
+      offersVolume: offersVolume(exercise.metrics),
       records: exerciseRecords(this.progress.value().records, format),
     };
   });

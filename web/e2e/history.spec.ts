@@ -1,4 +1,14 @@
-import { createRoutine, expect, findExercise, logIn, openFromSidebar, startRoutine, test, typeInto } from './fixtures';
+import {
+  createExercise,
+  createRoutine,
+  expect,
+  findExercise,
+  logIn,
+  openFromSidebar,
+  startRoutine,
+  test,
+  typeInto,
+} from './fixtures';
 
 // Plan task 50's "done when": editing a past session's mark changes the next session's prefill, which the API's start
 // data carries.
@@ -45,4 +55,51 @@ test("editing a past session's mark changes the next session's target", async ({
   // The next session moves one rung down instead: 10 → 8 reps at the same weight.
   await startRoutine(page, 'Push day');
   await expect(page.getByRole('article', { name: 'Bench press' }).getByText('Target: 1 × 8 @ 40 kg')).toBeVisible();
+});
+
+// Plan task W5's "done when": a weight and time set is logged on the session screen and edited in history.
+test('a weight and time set is logged and edited in history', async ({ page, user }) => {
+  await logIn(page, user);
+  const farmersWalk = await createExercise(page, {
+    name: "Farmer's walk",
+    metrics: 'WEIGHT_TIME',
+    muscleGroups: ['FOREARMS', 'CORE'],
+    weightStep: 2,
+    timeStepSeconds: 5,
+  });
+  await createRoutine(page, {
+    name: 'Carry day',
+    entries: [{ exerciseId: farmersWalk.id, sets: 1, restSeconds: 60, timeLadder: [30, 45, 60] }],
+  });
+
+  // The weight and time steppers set the first set, which is the target while the exercise has no history.
+  await startRoutine(page, 'Carry day');
+  const card = page.getByRole('article', { name: "Farmer's walk" });
+  await typeInto(card.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '32');
+  await typeInto(card.getByRole('textbox', { name: 'Set 1, time', exact: true }), '45');
+  await expect(card.getByText('Target: 1 × 45 s @ 32 kg')).toBeVisible();
+  await card.getByRole('button', { name: 'Log set 1' }).click();
+  const noteAndMark = page.getByRole('dialog', { name: "Farmer's walk: note and mark" });
+  await expect(noteAndMark.getByRole('radio', { name: 'Increase' })).toBeChecked();
+  await noteAndMark.getByRole('button', { name: 'Done' }).click();
+  const summary = page.getByRole('dialog', { name: 'All sets done' });
+  await expect(summary).toContainText('32 kg × 45 s');
+  await summary.getByRole('button', { name: 'Finish session' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+
+  // History shows the set and its editor changes the time.
+  await openFromSidebar(page, 'History');
+  await expect(page.getByText('32 kg × 45 s')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit session' });
+  await typeInto(editor.getByRole('textbox', { name: "Set 1 of Farmer's walk, time", exact: true }), '1:00');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText('32 kg × 1:00')).toBeVisible();
+
+  // The increase moves the time one rung up: 45 → 60 s at the same weight.
+  await startRoutine(page, 'Carry day');
+  await expect(
+    page.getByRole('article', { name: "Farmer's walk" }).getByText('Target: 1 × 1:00 @ 32 kg'),
+  ).toBeVisible();
 });

@@ -499,7 +499,8 @@
       "best": {
         "WEIGHT_REPS": "Heaviest weight",
         "REPS": "Most reps",
-        "TIME": "Longest set"
+        "TIME": "Longest set",
+        "WEIGHT_TIME": "Heaviest weight"
       },
       "repMaxes": "Best weight for each rep count",
       "columns": {

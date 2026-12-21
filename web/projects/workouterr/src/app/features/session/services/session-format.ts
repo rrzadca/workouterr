@@ -1,5 +1,6 @@
 import type { TranslocoService } from '@jsverse/transloco';
 import type { TrackedMetrics } from '@workouterr/api-client';
+import { tracksWeight } from '@workouterr/domain';
 import { formatDecimal, formatSeconds } from '../../../core/utils/format';
 import type { SetValues } from './session-changes';
 
@@ -57,10 +58,13 @@ export function formatTarget(setCount: number, target: SetValues, format: ValueF
 }
 
 // Every set logged last time: `10 · 10 · 9 @ 40 kg` when the weight stayed the same, else each set's own
-// (`40 × 10 · 42.5 × 8 kg`).
+// (`40 × 10 · 42.5 × 8 kg`). A weighted set alone reads as a set: `40 kg × 10`, `32 kg × 45 s`.
 export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat) {
   if (sets.length === 0) {
     return '—';
+  }
+  if (sets.length === 1 && tracksWeight(format.metrics)) {
+    return formatSet(sets[0], format);
   }
   switch (format.metrics) {
     case 'WEIGHT_REPS': {

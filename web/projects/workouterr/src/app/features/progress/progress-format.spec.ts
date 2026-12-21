@@ -1,6 +1,6 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
 import type { ValueFormat } from '../session/services/session-format';
-import { barHeights, chartBars, chartView } from './progress-format';
+import { barHeights, chartBars, chartView, offersVolume } from './progress-format';
 
 const translations: Record<string, string> = {
   'session.values.weight': '{{value}} kg',
@@ -45,6 +45,12 @@ describe('chartView', () => {
     expect(chartView('REPS', 'volume')).toBe('best');
     expect(chartView('TIME', 'top')).toBe('best');
   });
+
+  it('shows the top set of a weight and time exercise, with no volume to switch to', () => {
+    expect(chartView('WEIGHT_TIME', 'volume')).toBe('top');
+    expect(offersVolume('WEIGHT_TIME')).toBe(false);
+    expect(offersVolume('WEIGHT_REPS')).toBe(true);
+  });
 });
 
 describe('chartBars', () => {
@@ -84,6 +90,20 @@ describe('chartBars', () => {
     expect(chartBars(sidePlank, 'best', formatFor('TIME', true))[0]).toEqual(
       expect.objectContaining({ value: 75, valueText: '1:15/side' }),
     );
+  });
+});
+
+describe('chartBars of a weight and time exercise', () => {
+  it('charts the top set weight, written with its time in the language’s number format', () => {
+    const farmersWalk = progressOf('WEIGHT_TIME', [
+      point('2026-11-02T17:00:00Z', { weight: 32, timeSeconds: 45 }),
+      point('2026-11-05T17:00:00Z', { weight: 34.5, timeSeconds: 90 }),
+    ]);
+
+    expect(chartBars(farmersWalk, 'top', formatFor('WEIGHT_TIME', false, 'pl'))).toEqual([
+      expect.objectContaining({ value: 32, valueText: '32 kg × 45 s' }),
+      expect.objectContaining({ value: 34.5, valueText: '34,5 kg × 1:30' }),
+    ]);
   });
 });
 

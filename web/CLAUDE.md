@@ -281,10 +281,10 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
   version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
   After every change the page calls `ActivePlanService.reload()` (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
-  session's target.
+  session's target, and a weight and time set logged in a session is edited here.
 - Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
   marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
-  the top set and the volume (the radio group stand-in). `progress-format.ts` picks each bar's value and writes its
+  the top set and the volume (the radio group stand-in, `offersVolume`); WEIGHT_TIME charts its top set alone. `progress-format.ts` picks each bar's value and writes its
   date (the session's own clock) and value with the session screen's `formatSet`. `ProgressChart` draws the bars
   (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session shows under the
   chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
@@ -315,7 +315,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
-  reads them. Shared steps (`logIn`, `findExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`, `typeInto`) live in
+  reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
+  `typeInto`) live in
   `e2e/fixtures.ts`.
 
 ## Commands

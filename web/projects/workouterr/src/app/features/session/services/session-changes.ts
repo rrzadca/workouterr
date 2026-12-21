@@ -399,10 +399,6 @@ function preSelectedMark(exercise: SessionExerciseResponse, entry: SessionStartE
   if (!hasValues(target, entry.metrics)) {
     return 'KEEP';
   }
-  // The domain library has no WEIGHT + TIME rule yet (plan W2).
-  if (entry.metrics === 'WEIGHT_TIME') {
-    return 'KEEP';
-  }
   return preSelectMark(
     entry.metrics,
     withoutNulls(target),
