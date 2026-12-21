@@ -5794,6 +5794,20 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "timeLadder": {
+            "maxItems": 10,
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "maximum": 3600,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -5824,6 +5838,16 @@
             "format": "int32"
           },
           "repLadder": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "timeLadder": {
             "type": [
               "null",
               "array"
@@ -6789,7 +6813,8 @@
         "enum": [
           "WEIGHT_REPS",
           "REPS",
-          "TIME"
+          "TIME",
+          "WEIGHT_TIME"
         ]
       },
       "UpdateSettingsRequest": {

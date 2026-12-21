@@ -30,11 +30,13 @@ public class Exercise
     public TrackedMetrics Metrics { get; set; }
 
     /// <summary>The +/- and progression step for the weight, in kg (e.g. 1.25). Set only for
-    /// <see cref="TrackedMetrics.WeightReps"/>; the reps step is always 1.</summary>
+    /// <see cref="TrackedMetrics.WeightReps"/> and <see cref="TrackedMetrics.WeightTime"/>; the reps step is always
+    /// 1.</summary>
     public decimal? WeightStep { get; set; }
 
-    /// <summary>The +/- and progression step for the time, in whole seconds (e.g. 5). Set only for
-    /// <see cref="TrackedMetrics.Time"/>.</summary>
+    /// <summary>The +/- step for the time, in whole seconds (e.g. 5), and the progression step of
+    /// <see cref="TrackedMetrics.Time"/>. Set only for it and <see cref="TrackedMetrics.WeightTime"/>, whose
+    /// progression follows the routine entry's time ladder instead.</summary>
     public int? TimeStepSeconds { get; set; }
 
     /// <summary>Done one side at a time: the logged reps or time mean "each side" ("10/side").</summary>

@@ -42,20 +42,23 @@ public record DemoRoutine(
     public RoutineRequest ToRequest(Language language, IReadOnlyDictionary<string, Guid> exerciseIds) => new(
         Name.In(language),
         Entries.Select(entry => new RoutineEntryRequest(
-                exerciseIds[entry.Exercise], entry.Sets, RestSeconds: entry.RestSeconds, RepLadder: entry.RepLadder))
+                exerciseIds[entry.Exercise], entry.Sets, RestSeconds: entry.RestSeconds, RepLadder: entry.RepLadder,
+                TimeLadder: entry.TimeLadder))
             .ToList(),
         Description?.In(language));
 }
 
 /// <param name="Exercise">A starter exercise, by its English name.</param>
 /// <param name="Target">The target of the entry's first session in the history: weight and reps for WEIGHT_REPS, reps
-/// for REPS, the time for TIME.</param>
+/// for REPS, the time for TIME, weight and time for WEIGHT_TIME.</param>
+/// <param name="TimeLadder">For a WEIGHT_TIME exercise; the starter set, so the template, has none today.</param>
 public record DemoRoutineEntry(
     string Exercise,
     int Sets,
     int RestSeconds,
     Target Target,
-    List<int>? RepLadder = null);
+    List<int>? RepLadder = null,
+    List<int>? TimeLadder = null);
 
 /// <param name="Routines">The rotation, by <see cref="DemoRoutine.Key"/>.</param>
 public record DemoPlan(

@@ -505,6 +505,42 @@ public class SessionEndpointTests(ApiFactory factory)
             listed!.Select(exercise => (exercise.Name, exercise.IsUsed)));
     }
 
+    [Fact]
+    public async Task Save_StoresWeightAndTimeSets_AndRejectsRepsOrAMissingValue()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-weight-time@example.com");
+        var farmersWalk = await CreateExerciseAsync(gym.Client, new("Farmer's walk", TrackedMetrics.WeightTime,
+            [MuscleGroup.Forearms, MuscleGroup.Core], WeightStep: 2m, TimeStepSeconds: 5));
+        var routine = await CreateRoutineAsync(gym.Client, new RoutineRequest("Carry",
+            [new(farmersWalk, 2, TimeLadder: [30, 45, 60])]));
+        SessionRequest Session(List<ExerciseSetRequest> sets) =>
+            new(0, StartedAt, "Europe/Warsaw", routine.Id,
+            [
+                new(Guid.NewGuid(), farmersWalk, SessionExerciseKind.Routine, sets,
+                    RoutineEntryId: routine.Entries[0].Id, TargetWeight: 32m, TargetTimeSeconds: 45,
+                    Mark: ProgressionMark.Increase),
+            ]);
+
+        using var withReps = await SaveAsync(gym,
+            Session([new(Guid.NewGuid(), 32m, 8, 45, LoggedAt: StartedAt.AddMinutes(2))]), Guid.NewGuid());
+        using var withoutTime = await SaveAsync(gym,
+            Session([new(Guid.NewGuid(), 32m, LoggedAt: StartedAt.AddMinutes(2))]), Guid.NewGuid());
+        using var saved = await SaveAsync(gym, Session(
+        [
+            new(Guid.NewGuid(), 32m, TimeSeconds: 45, LoggedAt: StartedAt.AddMinutes(2)),
+            new(Guid.NewGuid(), 32.5m, TimeSeconds: 0, LoggedAt: StartedAt.AddMinutes(4)),
+        ]));
+
+        await AssertValidationErrorAsync(withReps, "Exercises[0].Sets[0].Reps");
+        await AssertValidationErrorAsync(withoutTime, "Exercises[0].Sets[0].TimeSeconds");
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var exercise = Assert.Single((await ReadAsync<SessionResponse>(saved)).Exercises);
+        Assert.Equal<(decimal?, int?, int?)>(
+            (32m, null, 45), (exercise.TargetWeight, exercise.TargetReps, exercise.TargetTimeSeconds));
+        Assert.Equal<(decimal?, int?, int?)>([(32m, null, 45), (32.5m, null, 0)],
+            exercise.Sets.Select(set => (set.Weight, set.Reps, set.TimeSeconds)));
+    }
+
     // Start data
 
     [Fact]

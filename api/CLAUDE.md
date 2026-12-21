@@ -114,9 +114,11 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 - Routines (`Features/Routines/`): create and update send the whole routine, its entries in order, so reordering is
   an update. An entry with an ID keeps its row (and history), one without is new, a stored entry left out is
   soft-deleted (`IsRemoved`) and can't come back. Rules that need the database (the entry belongs to the routine,
-  its exercise is the user's, unchanged, not archived when new, and has a rep ladder exactly when it tracks
-  WEIGHT_REPS) are checked in `RoutineEndpoints.ValidateAndApplyAsync`, keyed like request validation
-  (`Entries[2].RepLadder`). The rule that an active routine never holds an archived exercise (`project-scope.md`,
+  its exercise is the user's, unchanged, not archived when new, has a rep ladder exactly when it tracks
+  WEIGHT_REPS and a time ladder (`TimeLadder`, whole seconds, 1 s – 1 h a rung) exactly when it tracks WEIGHT_TIME)
+  are checked in `RoutineEndpoints.ValidateAndApplyAsync`, keyed like request validation (`Entries[2].RepLadder`).
+  Both ladders have the same request limits (1–10 rungs, strictly ascending). Which values a set and a target hold
+  per metric combination is `TrackedMetricsExtensions` (`TracksWeight`, `TracksReps`, `TracksTime`, in the domain). The rule that an active routine never holds an archived exercise (`project-scope.md`,
   Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
   `RoutineWithArchivedExercisesProblem` to restoring a routine.
 - Training plans (`Features/Plans/`): `Plan` → `PlanEntry`, like a routine: create and update send the whole plan (at

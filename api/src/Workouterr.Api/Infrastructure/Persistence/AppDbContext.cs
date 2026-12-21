@@ -121,8 +121,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<RoutineEntry>(entryEntity =>
         {
-            // A PostgreSQL integer array, like the muscle groups: the ladder is read and written whole, never joined.
+            // PostgreSQL integer arrays, like the muscle groups: a ladder is read and written whole, never joined.
             entryEntity.PrimitiveCollection(entry => entry.RepLadder);
+            entryEntity.PrimitiveCollection(entry => entry.TimeLadder);
             // Cascade, like the exercise's own key to the user: deleting a user cascades to their exercises and their
             // routines along separate paths, and PostgreSQL checks a NO ACTION or RESTRICT key at the end of each
             // cascade, so either would refuse to delete the user. Exercises are only archived, never deleted, so this

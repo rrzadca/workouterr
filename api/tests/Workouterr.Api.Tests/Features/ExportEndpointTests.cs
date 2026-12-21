@@ -35,12 +35,15 @@ public class ExportEndpointTests(ApiFactory factory)
                 Set(60m, 10, loggedAfterMinutes: 5), Set(70m, 5, loggedAfterMinutes: 8), Set(80m, 5, loggedAfterMinutes: null)),
             Exercise(gym.Row, SessionExerciseKind.Routine, gym.Push.Entries[1].Id, note: null,
                 Set(22.5m, 12, loggedAfterMinutes: 15)));
-        // In progress, outside a plan: its logged set is exported too.
+        // In progress, outside a plan: its logged sets are exported too, a weight and time one among them.
         var inProgress = Guid.NewGuid();
         await SaveAsync(gym.Client, inProgress, gym.Push.Id, StartedAt.AddDays(1), "America/New_York", finishedAt: null,
             planEntryId: null,
             Exercise(gym.Plank, SessionExerciseKind.Extra, null, note: null,
-                new ExerciseSetRequest(Guid.NewGuid(), TimeSeconds: 60, LoggedAt: StartedAt.AddDays(1).AddMinutes(3))));
+                new ExerciseSetRequest(Guid.NewGuid(), TimeSeconds: 60, LoggedAt: StartedAt.AddDays(1).AddMinutes(3))),
+            Exercise(gym.FarmersWalk, SessionExerciseKind.Routine, gym.Push.Entries[2].Id, note: null,
+                new ExerciseSetRequest(Guid.NewGuid(), 32m, TimeSeconds: 45,
+                    LoggedAt: StartedAt.AddDays(1).AddMinutes(4))));
         // Another user's data stays out.
         var other = await LoggedInGymAsync("export-other@example.com");
         await SaveAsync(other.Client, Guid.NewGuid(), other.Push.Id, StartedAt, "Europe/Warsaw", StartedAt.AddHours(1),
@@ -71,9 +74,12 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(DataExport.CurrentFormatVersion, export.FormatVersion);
         Assert.Equal("export@example.com", export.Email);
         Assert.Equal(Language.English, export.Settings.Language);
-        Assert.Equal(["Bench press", "Dumbbell row", "Plank"], export.Exercises.Select(exercise => exercise.Name));
-        Assert.Equal([true, true, true], export.Exercises.Select(exercise => exercise.IsUsed));
+        Assert.Equal(["Bench press", "Dumbbell row", "Farmer's walk", "Plank"],
+            export.Exercises.Select(exercise => exercise.Name));
+        Assert.Equal([true, true, true, true], export.Exercises.Select(exercise => exercise.IsUsed));
+        Assert.Equal(TrackedMetrics.WeightTime, export.Exercises[2].Metrics);
         AssertSameJson(gym.Push, Assert.Single(export.Routines));
+        Assert.Equal([30, 45, 60], export.Routines[0].Entries[2].TimeLadder);
         AssertSameJson(gym.Plan, Assert.Single(export.Plans));
         Assert.Equal([finished, inProgress], export.Sessions.Select(session => session.Id));
         AssertSameJson(await GetSessionAsync(gym.Client, finished), export.Sessions[0]);
@@ -96,7 +102,9 @@ public class ExportEndpointTests(ApiFactory factory)
             + "\"Felt \"\"easy\"\", go up\",2026-11-02T19:08:00+01:00\r\n"
             + $"{finished},2026-11-02T19:00:00+01:00,Push,PPL,Dumbbell row,1,22.50,12,,true,22.50,12,,,"
             + "2026-11-02T19:15:00+01:00\r\n"
-            + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Plank,1,,,60,false,,,60,,2026-11-03T13:03:00-05:00\r\n",
+            + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Plank,1,,,60,false,,,60,,2026-11-03T13:03:00-05:00\r\n"
+            + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Farmer's walk,1,32.00,,45,false,32.00,,45,,"
+            + "2026-11-03T13:04:00-05:00\r\n",
             csv);
     }
 
@@ -134,10 +142,10 @@ public class ExportEndpointTests(ApiFactory factory)
 
     // Helpers
 
-    /// <summary>A logged-in user with "Push" (bench press, per-side dumbbell row) in the active plan "PPL", and a
-    /// plank.</summary>
+    /// <summary>A logged-in user with "Push" (bench press, per-side dumbbell row, farmer's walk) in the active plan
+    /// "PPL", and a plank.</summary>
     private sealed record Gym(
-        HttpClient Client, Guid Bench, Guid Row, Guid Plank, RoutineResponse Push, PlanResponse Plan);
+        HttpClient Client, Guid Bench, Guid Row, Guid Plank, Guid FarmersWalk, RoutineResponse Push, PlanResponse Plan);
 
     private async Task<Gym> LoggedInGymAsync(string email)
     {
@@ -150,11 +158,18 @@ public class ExportEndpointTests(ApiFactory factory)
                 PerSide: true));
         var plank = await PostAsync<ExerciseResponse>(client, "/api/exercises",
             new ExerciseRequest("Plank", TrackedMetrics.Time, [MuscleGroup.Core], TimeStepSeconds: 5));
+        var farmersWalk = await PostAsync<ExerciseResponse>(client, "/api/exercises",
+            new ExerciseRequest("Farmer's walk", TrackedMetrics.WeightTime, [MuscleGroup.Forearms], WeightStep: 2m,
+                TimeStepSeconds: 5));
         var push = await PostAsync<RoutineResponse>(client, "/api/routines",
             new RoutineRequest("Push",
-                [new(bench.Id, 3, RepLadder: [8, 10, 12]), new(row.Id, 3, RepLadder: [10, 12])]));
+            [
+                new(bench.Id, 3, RepLadder: [8, 10, 12]),
+                new(row.Id, 3, RepLadder: [10, 12]),
+                new(farmersWalk.Id, 2, TimeLadder: [30, 45, 60]),
+            ]));
         var plan = await PostAsync<PlanResponse>(client, "/api/plans", new PlanRequest("PPL", [new(push.Id)]));
-        return new Gym(client, bench.Id, row.Id, plank.Id, push, plan);
+        return new Gym(client, bench.Id, row.Id, plank.Id, farmersWalk.Id, push, plan);
     }
 
     private static SessionExerciseRequest Exercise(

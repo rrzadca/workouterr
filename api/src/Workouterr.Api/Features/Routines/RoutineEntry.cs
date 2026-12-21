@@ -28,10 +28,17 @@ public class RoutineEntry
 
     /// <summary>
     /// The progression strategy. For an exercise that tracks <see cref="TrackedMetrics.WeightReps"/>, the rep ladder:
-    /// strictly ascending rungs (8 / 10 / 12; a single rung is linear progression). For REPS or TIME, null: increase
-    /// and decrease move one step (1 rep, or the exercise's time step), so there is nothing to store.
+    /// strictly ascending rungs (8 / 10 / 12; a single rung is linear progression). For REPS or TIME, null (and
+    /// <see cref="TimeLadder"/> too): increase and decrease move one step (1 rep, or the exercise's time step), so
+    /// there is nothing to store.
     /// </summary>
     public List<int>? RepLadder { get; set; }
+
+    /// <summary>
+    /// For an exercise that tracks <see cref="TrackedMetrics.WeightTime"/>, the time ladder in whole seconds: strictly
+    /// ascending rungs (30 / 45 / 60), used like the rep ladder. Null for every other exercise.
+    /// </summary>
+    public List<int>? TimeLadder { get; set; }
 
     public bool IsRemoved { get; set; }
 }

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Infrastructure.Validation;
 
 namespace Workouterr.Api.Features.Routines;
@@ -42,7 +43,11 @@ public record RoutineEntryRequest(
     // The rungs, strictly ascending (the editor sorts them). Required for a WEIGHT_REPS exercise and only for it.
     [property: MinLength(1), MaxLength(RoutineEntryRequest.MaxRungs)]
     [property: EachInRange(RoutineEntryRequest.MinReps, RoutineEntryRequest.MaxReps)]
-    List<int>? RepLadder = null) : IValidatableObject
+    List<int>? RepLadder = null,
+    // The rungs in whole seconds, 1 s – 1 h, strictly ascending. Required for a WEIGHT_TIME exercise and only for it.
+    [property: MinLength(1), MaxLength(RoutineEntryRequest.MaxRungs)]
+    [property: EachInRange(SessionExerciseRequest.MinTargetTimeSeconds, ExerciseSetRequest.MaxTimeSeconds)]
+    List<int>? TimeLadder = null) : IValidatableObject
 {
     public const int MinSets = 1;
     public const int MaxSets = 20;
@@ -54,11 +59,18 @@ public record RoutineEntryRequest(
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (RepLadder is not null && RepLadder.Zip(RepLadder.Skip(1)).Any(pair => pair.First >= pair.Second))
+        if (RepLadder is not null && !IsStrictlyAscending(RepLadder))
         {
             yield return new ValidationResult("The rungs must be strictly ascending.", [nameof(RepLadder)]);
         }
+        if (TimeLadder is not null && !IsStrictlyAscending(TimeLadder))
+        {
+            yield return new ValidationResult("The rungs must be strictly ascending.", [nameof(TimeLadder)]);
+        }
     }
+
+    private static bool IsStrictlyAscending(List<int> rungs) =>
+        rungs.Zip(rungs.Skip(1)).All(pair => pair.First < pair.Second);
 }
 
 public record RoutineResponse(
@@ -70,12 +82,20 @@ public record RoutineResponse(
         routine.Entries.Where(entry => !entry.IsRemoved)
             .OrderBy(entry => entry.Position)
             .Select(entry => new RoutineEntryResponse(
-                entry.Id, entry.ExerciseId, entry.Sets, entry.RestSeconds, entry.RepLadder))
+                entry.Id, entry.ExerciseId, entry.Sets, entry.RestSeconds, entry.RepLadder, entry.TimeLadder))
             .ToList(),
         routine.IsArchived);
 }
 
-public record RoutineEntryResponse(Guid Id, Guid ExerciseId, int Sets, int RestSeconds, List<int>? RepLadder);
+public record RoutineEntryResponse(
+    Guid Id,
+    Guid ExerciseId,
+    int Sets,
+    int RestSeconds,
+    List<int>? RepLadder,
+    // Optional, so the field could be added without breaking a client that doesn't know it; set only for a
+    // WEIGHT_TIME exercise.
+    List<int>? TimeLadder = null);
 
 /// <summary>The 409 to restoring a routine that holds archived exercises: the app lists them, to restore them (or
 /// remove them from the routine) first.</summary>
