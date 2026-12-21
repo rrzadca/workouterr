@@ -45,7 +45,7 @@ export function chartBars(progress: ExerciseProgressResponse, view: ChartView, f
   });
 }
 
-// The best set's value on the chart: the top set's weight, the most reps, the longest time.
+// The best set's value on the chart: the top set's weight (also for weight + time), the most reps, the longest time.
 function valueOf(point: ProgressPointResponse, format: ValueFormat) {
   switch (format.metrics) {
     case 'WEIGHT_REPS':
@@ -54,6 +54,8 @@ function valueOf(point: ProgressPointResponse, format: ValueFormat) {
       return point.reps ?? 0;
     case 'TIME':
       return point.timeSeconds ?? 0;
+    case 'WEIGHT_TIME':
+      return point.weight ?? 0;
   }
 }
 

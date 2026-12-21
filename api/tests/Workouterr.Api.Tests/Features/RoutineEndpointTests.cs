@@ -24,6 +24,7 @@ public class RoutineEndpointTests(ApiFactory factory)
                 new(exercises.Squat, 3, RepLadder: [5, 6, 8], RestSeconds: 180),
                 new(exercises.Plank, 2),
                 new(exercises.Squat, 2, RepLadder: [12], RestSeconds: 0),
+                new(exercises.FarmersWalk, 3, TimeLadder: [30, 45, 60]),
             ],
             Description: "   "));
 
@@ -33,14 +34,18 @@ public class RoutineEndpointTests(ApiFactory factory)
         Assert.Equal("Legs", created.Name);
         Assert.Null(created.Description);
         Assert.False(created.IsArchived);
-        Assert.Equal([exercises.Squat, exercises.Plank, exercises.Squat],
+        Assert.Equal([exercises.Squat, exercises.Plank, exercises.Squat, exercises.FarmersWalk],
             created.Entries.Select(entry => entry.ExerciseId));
-        Assert.Equal([3, 2, 2], created.Entries.Select(entry => entry.Sets));
+        Assert.Equal([3, 2, 2, 3], created.Entries.Select(entry => entry.Sets));
         // A rest time left out is the default 60 s.
-        Assert.Equal([180, 60, 0], created.Entries.Select(entry => entry.RestSeconds));
+        Assert.Equal([180, 60, 0, 60], created.Entries.Select(entry => entry.RestSeconds));
         Assert.Equal([5, 6, 8], created.Entries[0].RepLadder);
+        Assert.Null(created.Entries[0].TimeLadder);
         Assert.Null(created.Entries[1].RepLadder);
-        Assert.Equal(3, created.Entries.Select(entry => entry.Id).Distinct().Count());
+        Assert.Null(created.Entries[1].TimeLadder);
+        Assert.Null(created.Entries[3].RepLadder);
+        Assert.Equal([30, 45, 60], created.Entries[3].TimeLadder);
+        Assert.Equal(4, created.Entries.Select(entry => entry.Id).Distinct().Count());
         Assert.Equal(created, await GetAsync(client, created.Id), RoutineComparer.Instance);
     }
 
@@ -74,6 +79,13 @@ public class RoutineEndpointTests(ApiFactory factory)
         // Strictly ascending: unsorted, and a rung given twice.
         { "Entries[0].RepLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"repLadder":[12,8,10]}]}""" },
         { "Entries[0].RepLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"repLadder":[8,8,10]}]}""" },
+        // The time ladder: 1 to 10 rungs, each 1 s – 1 h, strictly ascending.
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[]}]}""" },
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[1,2,3,4,5,6,7,8,9,10,11]}]}""" },
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[0,30]}]}""" },
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[30,3601]}]}""" },
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[60,30,45]}]}""" },
+        { "Entries[0].TimeLadder", """{"name":"Legs","entries":[{"exerciseId":"EXERCISE","sets":3,"timeLadder":[30,30,45]}]}""" },
         { "Entries", $$"""{"name":"Legs","entries":[{"id":"{{Guid.Empty}}","exerciseId":"EXERCISE","sets":3},{"id":"{{Guid.Empty}}","exerciseId":"EXERCISE","sets":3}]}""" },
     };
 
@@ -117,10 +129,44 @@ public class RoutineEndpointTests(ApiFactory factory)
         using var withoutLadder = await CreateAsync(client, new RoutineRequest("Legs", [new(exercises.Squat, 3)]));
         using var stepWithLadder = await CreateAsync(client, new RoutineRequest("Core",
             [new(exercises.PullUp, 3), new(exercises.Plank, 3, RepLadder: [8, 10])]));
+        using var weightAndTimeWithRepLadder = await CreateAsync(client, new RoutineRequest("Carry",
+            [new(exercises.FarmersWalk, 3, RepLadder: [8, 10], TimeLadder: [30, 45])]));
 
         await AssertValidationErrorAsync(withoutLadder, "Entries[0].RepLadder");
         await AssertValidationErrorAsync(stepWithLadder, "Entries[1].RepLadder");
+        await AssertValidationErrorAsync(weightAndTimeWithRepLadder, "Entries[0].RepLadder");
         Assert.Empty(await ListAsync(client));
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_RequireATimeLadderForWeightAndTimeOnly()
+    {
+        var (client, exercises) = await LoggedInWithExercisesAsync("routine-time-ladder@example.com");
+        var existing = await CreateRoutineAsync(client, new RoutineRequest("Carry",
+            [new(exercises.FarmersWalk, 3, TimeLadder: [30, 45, 60])]));
+
+        using var withoutLadder = await CreateAsync(client, new RoutineRequest("Carry",
+            [new(exercises.FarmersWalk, 3)]));
+        using var othersWithLadder = await CreateAsync(client, new RoutineRequest("Others",
+        [
+            new(exercises.Squat, 3, RepLadder: [8, 10], TimeLadder: [30]),
+            new(exercises.PullUp, 3, TimeLadder: [30]),
+            new(exercises.Plank, 3, TimeLadder: [30]),
+        ]));
+        using var updateWithoutLadder = await UpdateAsync(client, existing.Id, new RoutineRequest("Carry",
+            [new(exercises.FarmersWalk, 3, Id: existing.Entries[0].Id)]));
+        using var updateWithLadder = await UpdateAsync(client, existing.Id, new RoutineRequest("Carry",
+            [new(exercises.FarmersWalk, 4, Id: existing.Entries[0].Id, TimeLadder: [45])]));
+
+        await AssertValidationErrorAsync(withoutLadder, "Entries[0].TimeLadder");
+        await AssertValidationErrorAsync(
+            othersWithLadder, "Entries[0].TimeLadder", "Entries[1].TimeLadder", "Entries[2].TimeLadder");
+        await AssertValidationErrorAsync(updateWithoutLadder, "Entries[0].TimeLadder");
+        Assert.Equal(HttpStatusCode.OK, updateWithLadder.StatusCode);
+        var updated = await GetAsync(client, existing.Id);
+        Assert.Equal(existing.Entries[0].Id, updated.Entries[0].Id);
+        Assert.Equal([45], updated.Entries[0].TimeLadder);
+        Assert.Single(await ListAsync(client));
     }
 
     [Fact]
@@ -388,9 +434,9 @@ public class RoutineEndpointTests(ApiFactory factory)
             response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
     }
 
-    private record ExerciseIds(Guid Squat, Guid PullUp, Guid Plank);
+    private record ExerciseIds(Guid Squat, Guid PullUp, Guid Plank, Guid FarmersWalk);
 
-    // A user with three exercises of their own: one per kind of progression.
+    // A user with four exercises of their own: one per combination of tracked metrics.
     private async Task<(HttpClient Client, ExerciseIds Exercises)> LoggedInWithExercisesAsync(string email)
     {
         await factory.CreateUserWithoutExercisesAsync(email);
@@ -398,7 +444,9 @@ public class RoutineEndpointTests(ApiFactory factory)
         return (client, new ExerciseIds(
             await CreateExerciseAsync(client, new("Squat", TrackedMetrics.WeightReps, [MuscleGroup.Legs], WeightStep: 2.5m)),
             await CreateExerciseAsync(client, new("Pull-up", TrackedMetrics.Reps, [MuscleGroup.Back])),
-            await CreateExerciseAsync(client, new("Plank", TrackedMetrics.Time, [MuscleGroup.Core], TimeStepSeconds: 5))));
+            await CreateExerciseAsync(client, new("Plank", TrackedMetrics.Time, [MuscleGroup.Core], TimeStepSeconds: 5)),
+            await CreateExerciseAsync(client, new("Farmer's walk", TrackedMetrics.WeightTime,
+                [MuscleGroup.Forearms, MuscleGroup.Core], WeightStep: 2, TimeStepSeconds: 5))));
     }
 
     private async Task<Guid> UserIdAsync(string email)
@@ -423,11 +471,14 @@ public class RoutineEndpointTests(ApiFactory factory)
         return await ReadAsync<RoutineResponse>(response);
     }
 
-    private static async Task AssertValidationErrorAsync(HttpResponseMessage response, string field)
+    private static async Task AssertValidationErrorAsync(HttpResponseMessage response, params string[] fields)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await ReadAsync<JsonElement>(response);
-        Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _), $"No error for {field}: {problem}");
+        foreach (var field in fields)
+        {
+            Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _), $"No error for {field}: {problem}");
+        }
     }
 
     private static async Task<List<RoutineResponse>> ListAsync(HttpClient client, string query = "") =>
@@ -456,7 +507,7 @@ public class RoutineEndpointTests(ApiFactory factory)
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<T>(TestContext.Current.CancellationToken))!;
 
-    // Records compare lists by reference; these compare the rep ladders and entries by their values.
+    // Records compare lists by reference; these compare the ladders and entries by their values.
     private sealed class RoutineEntryComparer : IEqualityComparer<RoutineEntryResponse>
     {
         public static readonly RoutineEntryComparer Instance = new();
@@ -464,7 +515,10 @@ public class RoutineEndpointTests(ApiFactory factory)
         public bool Equals(RoutineEntryResponse? x, RoutineEntryResponse? y) =>
             x is not null && y is not null && x.Id == y.Id && x.ExerciseId == y.ExerciseId && x.Sets == y.Sets
             && x.RestSeconds == y.RestSeconds
-            && (x.RepLadder ?? []).SequenceEqual(y.RepLadder ?? []) && x.RepLadder is null == y.RepLadder is null;
+            && SameLadder(x.RepLadder, y.RepLadder) && SameLadder(x.TimeLadder, y.TimeLadder);
+
+        private static bool SameLadder(List<int>? x, List<int>? y) =>
+            (x ?? []).SequenceEqual(y ?? []) && x is null == y is null;
 
         public int GetHashCode(RoutineEntryResponse entry) => entry.Id.GetHashCode();
     }

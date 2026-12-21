@@ -352,7 +352,7 @@ public static class SessionEndpoints
             {
                 var firstTargetField = exercise.Metrics switch
                 {
-                    TrackedMetrics.WeightReps => nameof(SessionExerciseRequest.TargetWeight),
+                    TrackedMetrics.WeightReps or TrackedMetrics.WeightTime => nameof(SessionExerciseRequest.TargetWeight),
                     TrackedMetrics.Reps => nameof(SessionExerciseRequest.TargetReps),
                     _ => nameof(SessionExerciseRequest.TargetTimeSeconds),
                 };
@@ -460,9 +460,9 @@ public static class SessionEndpoints
     {
         (string Name, bool IsSet, bool IsTracked)[] fields =
         [
-            (fieldNames.Weight, weight is not null, metrics == TrackedMetrics.WeightReps),
-            (fieldNames.Reps, reps is not null, metrics is TrackedMetrics.WeightReps or TrackedMetrics.Reps),
-            (fieldNames.TimeSeconds, timeSeconds is not null, metrics == TrackedMetrics.Time),
+            (fieldNames.Weight, weight is not null, metrics.TracksWeight()),
+            (fieldNames.Reps, reps is not null, metrics.TracksReps()),
+            (fieldNames.TimeSeconds, timeSeconds is not null, metrics.TracksTime()),
         ];
         foreach (var field in fields.Where(field => field.IsSet && !field.IsTracked))
         {

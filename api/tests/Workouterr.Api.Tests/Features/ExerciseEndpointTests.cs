@@ -18,6 +18,10 @@ public class ExerciseEndpointTests(ApiFactory factory)
 
     private static readonly ExerciseRequest PullUp = new("Pull-up", TrackedMetrics.Reps, [MuscleGroup.Back]);
 
+    private static readonly ExerciseRequest FarmersWalk = new(
+        "Farmer's walk", TrackedMetrics.WeightTime, [MuscleGroup.Forearms, MuscleGroup.Core], WeightStep: 2m,
+        TimeStepSeconds: 5);
+
     // Create
 
     [Fact]
@@ -35,6 +39,24 @@ public class ExerciseEndpointTests(ApiFactory factory)
                 PerSide: true, created.MuscleGroups, IsArchived: false, IsUsed: false),
             created);
         Assert.Equal([MuscleGroup.Chest, MuscleGroup.Arms], created.MuscleGroups);
+        Assert.Equal(created.Id, Assert.Single(await ListAsync(client)).Id);
+    }
+
+    [Fact]
+    public async Task Create_StoresAWeightAndTimeExercise_WithBothSteps()
+    {
+        using var client = await LoggedInClientAsync("exercise-weight-time@example.com");
+
+        using var response = await CreateAsync(client, FarmersWalk);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await ReadAsync<ExerciseResponse>(response);
+        Assert.Equal(
+            new ExerciseResponse(created.Id, "Farmer's walk", null, TrackedMetrics.WeightTime, 2m, 5,
+                PerSide: false, created.MuscleGroups, IsArchived: false, IsUsed: false),
+            created);
+        Assert.Contains("\"metrics\":\"WEIGHT_TIME\"", await response.Content.ReadAsStringAsync(
+            TestContext.Current.CancellationToken));
         Assert.Equal(created.Id, Assert.Single(await ListAsync(client)).Id);
     }
 
@@ -93,6 +115,9 @@ public class ExerciseEndpointTests(ApiFactory factory)
         { "TimeStepSeconds", Plank with { TimeStepSeconds = 601 } },
         { "TimeStepSeconds", Plank with { TimeStepSeconds = null } },
         { "TimeStepSeconds", BenchPress with { TimeStepSeconds = 5 } },
+        // WEIGHT_TIME needs both steps.
+        { "WeightStep", FarmersWalk with { WeightStep = null } },
+        { "TimeStepSeconds", FarmersWalk with { TimeStepSeconds = null } },
         { "StravaExerciseType", BenchPress with { StravaExerciseType = "BARBELL_BENCHPRESS" } },
         { "StravaExerciseType", BenchPress with { StravaExerciseType = "barbell_bench_press" } },
         { "StravaExerciseType", BenchPress with { StravaExerciseType = "" } },

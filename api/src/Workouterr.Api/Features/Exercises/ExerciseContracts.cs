@@ -19,11 +19,11 @@ public record ExerciseRequest(
     // One or more; a group sent twice counts once.
     [property: Required, MinLength(1)] List<MuscleGroup> MuscleGroups,
     [property: MaxLength(Exercise.DescriptionMaxLength)] string? Description = null,
-    // In kg, at most 2 decimals. Required for WEIGHT_REPS and only for it.
+    // In kg, at most 2 decimals. Required for WEIGHT_REPS and WEIGHT_TIME, and only for them.
     [property: Range(ExerciseRequest.WeightStepMin, ExerciseRequest.WeightStepMax)]
     [property: DecimalPlaces(Exercise.WeightStepScale)]
     decimal? WeightStep = null,
-    // Whole seconds, 1 s – 10 min. Required for TIME and only for it.
+    // Whole seconds, 1 s – 10 min. Required for TIME and WEIGHT_TIME, and only for them.
     [property: Range(1, ExerciseRequest.TimeStepMaxSeconds)] int? TimeStepSeconds = null,
     bool PerSide = false) : IValidatableObject
 {
@@ -64,15 +64,16 @@ public record ExerciseRequest(
             yield return new ValidationResult(
                 $"'{StravaExerciseType}' is not a Strava exercise type.", [nameof(StravaExerciseType)]);
         }
-        if (Metrics == TrackedMetrics.WeightReps ^ WeightStep is not null)
+        if (Metrics.TracksWeight() ^ WeightStep is not null)
         {
             yield return new ValidationResult(
-                "A weight step is required for WEIGHT_REPS and not allowed otherwise.", [nameof(WeightStep)]);
+                "A weight step is required for WEIGHT_REPS and WEIGHT_TIME and not allowed otherwise.",
+                [nameof(WeightStep)]);
         }
-        if (Metrics == TrackedMetrics.Time ^ TimeStepSeconds is not null)
+        if (Metrics.TracksTime() ^ TimeStepSeconds is not null)
         {
             yield return new ValidationResult(
-                "A time step is required for TIME and not allowed otherwise.", [nameof(TimeStepSeconds)]);
+                "A time step is required for TIME and WEIGHT_TIME and not allowed otherwise.", [nameof(TimeStepSeconds)]);
         }
     }
 

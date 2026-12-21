@@ -229,6 +229,11 @@ public static class RoutineEndpoints
                 errors[$"{key}.{nameof(RoutineEntryRequest.RepLadder)}"] =
                     ["A rep ladder is required for a WEIGHT_REPS exercise and not allowed otherwise."];
             }
+            if (exercise.Metrics == TrackedMetrics.WeightTime ^ entry.TimeLadder is not null)
+            {
+                errors[$"{key}.{nameof(RoutineEntryRequest.TimeLadder)}"] =
+                    ["A time ladder is required for a WEIGHT_TIME exercise and not allowed otherwise."];
+            }
         }
         if (errors.Count > 0)
         {
@@ -245,6 +250,7 @@ public static class RoutineEndpoints
             target.Sets = entry.Sets;
             target.RestSeconds = entry.RestSeconds;
             target.RepLadder = entry.RepLadder?.ToList();
+            target.TimeLadder = entry.TimeLadder?.ToList();
         }
         var keptIds = request.Entries.Select(entry => entry.Id).OfType<Guid>().ToHashSet();
         foreach (var removed in storedEntries.Values.Where(entry => !keptIds.Contains(entry.Id)))

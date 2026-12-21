@@ -72,7 +72,7 @@
       "AGILITY_LADDER"
     ]
   },
-  {"name": "Carry", "metrics": "TIME", "muscleGroups": ["ARMS", "FOREARMS", "CORE"],
+  {"name": "Carry", "metrics": "WEIGHT_TIME", "muscleGroups": ["ARMS", "FOREARMS", "CORE"],
     "types": [
       "CARRY_GENERIC",
       "BAR_HOLDS",

@@ -72,6 +72,7 @@ public static class DemoAccountBuilder
             Sets = entry.Sets,
             RestSeconds = entry.RestSeconds,
             RepLadder = entry.RepLadder,
+            TimeLadder = entry.TimeLadder,
         }).ToList();
         return routine;
     }
@@ -82,10 +83,14 @@ public static class DemoAccountBuilder
         var target = entry.Target;
         var fits = exercise.Metrics switch
         {
-            TrackedMetrics.WeightReps => entry.RepLadder is not null
+            TrackedMetrics.WeightReps => entry is { RepLadder: not null, TimeLadder: null }
                 && target is { Weight: not null, Reps: not null, TimeSeconds: null },
-            TrackedMetrics.Reps => entry.RepLadder is null && target is { Weight: null, Reps: not null, TimeSeconds: null },
-            TrackedMetrics.Time => entry.RepLadder is null && target is { Weight: null, Reps: null, TimeSeconds: not null },
+            TrackedMetrics.Reps => entry is { RepLadder: null, TimeLadder: null }
+                && target is { Weight: null, Reps: not null, TimeSeconds: null },
+            TrackedMetrics.Time => entry is { RepLadder: null, TimeLadder: null }
+                && target is { Weight: null, Reps: null, TimeSeconds: not null },
+            TrackedMetrics.WeightTime => entry is { RepLadder: null, TimeLadder: not null }
+                && target is { Weight: not null, Reps: null, TimeSeconds: not null },
             _ => false,
         };
         if (!fits)

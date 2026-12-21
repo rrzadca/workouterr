@@ -23,6 +23,10 @@ public class StravaEndpointTests(ApiFactory factory)
         Assert.Equal(TrackedMetrics.WeightReps, benchPress.Metrics);
         Assert.Equal([MuscleGroup.Chest, MuscleGroup.Shoulders, MuscleGroup.Arms], benchPress.MuscleGroups);
         Assert.Contains(new StravaExerciseTypeResponse("BARBELL_BENCH_PRESS", "Barbell bench press"), benchPress.Types);
+        // Carries default to weight + time (a dead hang is switched to TIME by hand).
+        var carry = families.Single(family => family.Name == "Carry");
+        Assert.Equal(TrackedMetrics.WeightTime, carry.Metrics);
+        Assert.Contains("FARMERS_WALK", carry.Types.Select(type => type.Type));
     }
 
     [Fact]

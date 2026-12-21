@@ -527,6 +527,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sets");
 
+                    b.PrimitiveCollection<List<int>>("TimeLadder")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("time_ladder");
+
                     b.HasKey("Id")
                         .HasName("pk_routine_entries");
 

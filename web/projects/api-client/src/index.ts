@@ -165,7 +165,7 @@ export const SettingsResponse = zod.object({
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
 export type SettingsResponseOutput = zod.output<typeof SettingsResponse>;
 
-export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
+export const TrackedMetrics = zod.enum(['WEIGHT_REPS', 'REPS', 'TIME', 'WEIGHT_TIME']);
 
 export type TrackedMetrics = zod.input<typeof TrackedMetrics>;
 export type TrackedMetricsOutput = zod.output<typeof TrackedMetrics>;
@@ -198,6 +198,7 @@ export const RoutineEntryResponse = zod.object({
   sets: zod.int(),
   restSeconds: zod.int(),
   repLadder: zod.array(zod.int()).nullable(),
+  timeLadder: zod.array(zod.int()).nullish(),
 });
 
 export type RoutineEntryResponse = zod.input<typeof RoutineEntryResponse>;
@@ -708,6 +709,12 @@ export const routineEntryRequestRepLadderItemMax = 100;
 export const routineEntryRequestRepLadderMin = 1;
 export const routineEntryRequestRepLadderMax = 10;
 
+export const routineEntryRequestTimeLadderItemMin = 1;
+export const routineEntryRequestTimeLadderItemMax = 3600;
+
+export const routineEntryRequestTimeLadderMin = 1;
+export const routineEntryRequestTimeLadderMax = 10;
+
 export const RoutineEntryRequest = zod.object({
   exerciseId: zod.uuid(),
   sets: zod.int().min(routineEntryRequestSetsMin).max(routineEntryRequestSetsMax),
@@ -721,6 +728,11 @@ export const RoutineEntryRequest = zod.object({
     .array(zod.int().min(routineEntryRequestRepLadderItemMin).max(routineEntryRequestRepLadderItemMax))
     .min(routineEntryRequestRepLadderMin)
     .max(routineEntryRequestRepLadderMax)
+    .nullish(),
+  timeLadder: zod
+    .array(zod.int().min(routineEntryRequestTimeLadderItemMin).max(routineEntryRequestTimeLadderItemMax))
+    .min(routineEntryRequestTimeLadderMin)
+    .max(routineEntryRequestTimeLadderMax)
     .nullish(),
 });
 

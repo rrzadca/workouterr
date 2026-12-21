@@ -159,6 +159,8 @@ export function meetsTarget(set: SetValues, target: SetValues, metrics: TrackedM
       return atLeast(set.reps, target.reps);
     case 'TIME':
       return atLeast(set.timeSeconds, target.timeSeconds);
+    case 'WEIGHT_TIME':
+      return atLeast(set.weight, target.weight) && atLeast(set.timeSeconds, target.timeSeconds);
   }
 }
 
@@ -166,8 +168,10 @@ export function meetsTarget(set: SetValues, target: SetValues, metrics: TrackedM
 // loaded list (exercises are never deleted, so only a list loaded before a new one was made).
 export function metricsOf(exercise: SessionExerciseResponse): TrackedMetrics {
   const values = [targetOf(exercise), ...exercise.sets];
-  if (values.some((value) => value.weight !== null && value.weight !== undefined)) {
-    return 'WEIGHT_REPS';
+  const hasWeight = values.some((value) => value.weight !== null && value.weight !== undefined);
+  const hasTime = values.some((value) => value.timeSeconds !== null && value.timeSeconds !== undefined);
+  if (hasWeight) {
+    return hasTime ? 'WEIGHT_TIME' : 'WEIGHT_REPS';
   }
-  return values.some((value) => value.timeSeconds !== null && value.timeSeconds !== undefined) ? 'TIME' : 'REPS';
+  return hasTime ? 'TIME' : 'REPS';
 }

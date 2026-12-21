@@ -46,7 +46,7 @@ public class OpenApiDocumentTests(ApiFactory factory)
 
     [Theory]
     [InlineData("MuscleGroup", new[] { "CHEST", "BACK", "SHOULDERS", "ARMS", "FOREARMS", "ABS", "CORE", "LEGS" })]
-    [InlineData("TrackedMetrics", new[] { "WEIGHT_REPS", "REPS", "TIME" })]
+    [InlineData("TrackedMetrics", new[] { "WEIGHT_REPS", "REPS", "TIME", "WEIGHT_TIME" })]
     public async Task ExerciseEnums_AreSchemasListingTheirWireNames(string schemaName, string[] expectedNames)
     {
         using var document = await GetDocumentAsync();
