@@ -10,21 +10,13 @@ status: done
 There are two parts, joined by the week's local dates (spec decision Q1).
 
 1. **The API filters by local date.** `GET /api/sessions` gains two optional query parameters, `from` and `to`
-   (`DateOnly?`, inclusive). Each one given adds a condition on the session's local start date:
-
-   ```csharp
-   DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(session.StartedAt.UtcDateTime, session.TimeZone))
-   ```
-
-   Npgsql's EF Core provider translates this to `CAST(s.started_at AT TIME ZONE s.time_zone AS date)`. A throwaway
-   spike test proved this against the test PostgreSQL before this plan was written. Two other shapes don't translate
-   and throw: `ConvertTimeBySystemTimeZoneId(session.StartedAt, …)` followed by `.DateTime` or `.Date`. The
-   conversion has to start from `.UtcDateTime`.
-   - `AT TIME ZONE` on a `timestamptz` and a zone name gives the wall-clock time in that zone. The cast to `date` drops
-     the time. That is exactly `localDay(startedAt, timeZone)` on the web side, worked out in the database.
-   - The cost is one conversion per row of the user's finished sessions (a few hundred a year). The query already
-     filters by `user_id` first, so no index is needed. An index on the expression could come later if it ever
-     matters.
+   (`DateOnly?`, inclusive). The query keeps the sessions started within a day of the range in UTC (`from` − 1 day at
+   00:00 UTC to `to` + 2 days at 00:00 UTC, excluded): every UTC offset, −12 h to +14 h, is within a day, so no
+   session of the range is lost. The handler then works out each row's local start date with .NET's time zone data
+   and keeps those in the range (Decisions, Q2).
+   - That is exactly `localDay(startedAt, timeZone)` on the web side.
+   - The margin brings in at most two extra days of sessions, dropped in C#; the query already filters by `user_id`
+     first, so no index is needed.
    - `from` later than `to` is a 400 validation problem on `from`, answered by the handler the way `ListExercises`
      answers a bad muscle group. A value that isn't a date fails binding, which is already a 400 Problem Details in
      every environment (`BadRequestExceptionHandler`).
@@ -178,13 +170,8 @@ Each step ends with `dotnet build`, `dotnet test` and the web checks green.
 - **Old clients.** An open tab from before the deploy calls `GET /api/sessions` without parameters and gets the same
   answer. A new app on an old API (not possible in one deploy, but the safe direction) would get every session, and
   the card would still place them by date.
-- **Time zone names in PostgreSQL.** The API checks a zone with .NET's time zone data, and `AT TIME ZONE` uses
-  PostgreSQL's.
-  - A name .NET accepts but PostgreSQL doesn't know would make the filtered query fail with a 500. That user's weeks
-    would show empty (the card's failed-load state); History, unfiltered, is unaffected.
-  - Both images carry current IANA data, and every stored session so far is `Europe/Warsaw`, so the risk is low.
-  - If it ever happens, the API's error log names the route (`UnhandledExceptionLogger`). The fix is a newer
-    PostgreSQL image, or validating zones against `pg_timezone_names`.
+- **Time zone names.** The API checks a zone with .NET's time zone data on save, and the filter uses the same data,
+  so a stored zone can't fail the list. PostgreSQL's tzdata is never asked (Decisions, Q2).
 - **Rollback.** The previous images ignore the parameters (minimal APIs don't reject unknown query strings) and the
   previous app sends none, so rolling back needs only the old images.
 
@@ -197,6 +184,12 @@ The plan's own questions; the spec's are in its Decisions.
   `Home` from growing, and gives the date-change rule a small unit to test with a fake clock. Rejected: `Home` holding
   the state with inputs and outputs (the largest page grows, the card is a thin view), and `WeekCard` owning
   everything (`Home` renders it only after loading, so the first-load wait would go).
+- 2026-12-21, Q2 (after the code review): the local date is worked out in C#, not in SQL. The first build had the
+  query convert each row with `CAST(started_at AT TIME ZONE time_zone AS date)` (Npgsql's translation of
+  `TimeZoneInfo.ConvertTimeBySystemTimeZoneId` on `StartedAt.UtcDateTime`). That uses PostgreSQL's tzdata, while the
+  save validates a zone against .NET's: a zone only .NET knows would make every filtered list of that user a 500, and
+  the start page a silently empty week. Rejected: checking zones against `pg_timezone_names` on save (a database
+  round trip per save, and a zone could still disappear from a later PostgreSQL image).
 
 ## Open questions
 

@@ -963,6 +963,35 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task List_WithARange_HasTheSessionsOnItsEdgesInTheFarthestTimeZones()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-far-zones@example.com");
+
+        async Task<Guid> FinishAtAsync(string startedAt, string timeZone)
+        {
+            var id = Guid.NewGuid();
+            var start = DateTimeOffset.Parse(startedAt, System.Globalization.CultureInfo.InvariantCulture);
+            using var response = await SaveAsync(gym, NothingLogged(gym.NewSession(freshIds: true)) with
+            {
+                StartedAt = start,
+                TimeZone = timeZone,
+                FinishedAt = start.AddHours(1),
+            }, id);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return id;
+        }
+
+        // 00:30 on Monday the 14th at UTC+14: 10:30 on the 13th in UTC.
+        var firstMorning = await FinishAtAsync("2026-12-13T10:30:00Z", "Pacific/Kiritimati");
+        // 23:30 on Sunday the 20th at UTC−12: 11:30 on the 21st in UTC.
+        var lastNight = await FinishAtAsync("2026-12-21T11:30:00Z", "Etc/GMT+12");
+
+        var sessions = await ListAsync(gym.Client, "?from=2026-12-14&to=2026-12-20");
+
+        Assert.Equal([lastNight, firstMorning], sessions.Select(session => session.Id));
+    }
+
+    [Fact]
     public async Task List_WithOneEndOfARange_IsOpenOnTheOther()
     {
         var week = await SessionsAroundAWeekAsync("session-history-open-range");

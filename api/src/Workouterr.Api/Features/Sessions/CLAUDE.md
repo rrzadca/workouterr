@@ -53,9 +53,10 @@ Loaded when you work on this folder. The conventions every feature shares are in
   lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year) for
   History. The optional `from` / `to` (ISO dates, both included, either may be left out; `from` after `to` is a 400 on
   `from`) keep the sessions whose start's local date, in their own time zone, is in the range: the start page's week.
-  The query works that date out as `CAST(started_at AT TIME ZONE time_zone AS date)`, which Npgsql translates from
-  `DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(StartedAt.UtcDateTime, TimeZone))` (only from the
-  UTC `DateTime`: the same call on the `DateTimeOffset` doesn't translate). Paging would come as more optional
+  The query narrows the rows by UTC, a day wider on each side than the range (every offset is within a day), and the
+  handler keeps the exact local dates in C#, with .NET's time zone data: the data that validated the zone on save.
+  Never `AT TIME ZONE` in SQL: PostgreSQL's tzdata can lack a zone .NET accepted, and one such row would fail the
+  whole list with a 500. Paging would come as more optional
   parameters, so a client that sends none keeps the whole answer. `GET /api/sessions/{id}`
   (`GetSession`) answers one session with its rows, 404 for another user's. Edits and deletions are the live session's
   `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
