@@ -5,7 +5,8 @@ project is also the owner's learning path for ASP.NET Core, Angular and running 
 
 - `project-scope.md`: every product rule and decision. Read the relevant section before building or changing a
   feature; when a decision changes, update it there.
-- `implementation-plan.md`: the ordered tasks and the repository layout. Start from the first unticked task.
+- `implementation-plan.md`: the open tasks and the repository layout. Start from the first unticked task.
+  `docs/history/completed-tasks.md` holds the finished ones: read a task there only when another refers to it.
 
 `api/` (.NET) and `web/` (Angular workspace) are self-contained siblings; run each side's tooling from its own
 folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
