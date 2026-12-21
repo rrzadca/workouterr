@@ -161,7 +161,7 @@ describe('Consent', () => {
   it('names the version of the texts', async () => {
     const { element } = await render();
 
-    // The version as the page writes it in English ("December 21, 2026").
+    // The version as the page writes it in English ("December 22, 2026").
     const [year, month, day] = legalVersion.split('-').map(Number);
     const date = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
       new Date(Date.UTC(year, month - 1, day)),

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -112,6 +113,11 @@ public static class ExportEndpoints
             .OrderBy(plan => plan.Name).ThenBy(plan => plan.Id)
             .ToListAsync(cancellationToken);
 
+        var activities = await database.Activities.AsNoTracking()
+            .Where(activity => activity.UserId == userId)
+            .OrderBy(activity => activity.StartedAt).ThenBy(activity => activity.Id)
+            .ToListAsync(cancellationToken);
+
         return new DataExport(
             DataExport.CurrentFormatVersion,
             exportedAt,
@@ -120,6 +126,7 @@ public static class ExportEndpoints
             exercises.Select(exercise => ExerciseResponse.From(exercise, usedExerciseIds.Contains(exercise.Id))).ToList(),
             routines.Select(RoutineResponse.From).ToList(),
             plans.Select(PlanResponse.From).ToList(),
-            sessions.Select(SessionResponse.From).ToList());
+            sessions.Select(SessionResponse.From).ToList(),
+            activities.Select(ActivityResponse.From).ToList());
     }
 }

@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `Features/` (`Sessions`,
-`Strava`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
+`Strava`, `Activities`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
 before writing tests for the feature (tests live in `tests/`, outside the folder). The other features' notes are in
 the Features section below.
 
@@ -48,7 +48,8 @@ the Features section below.
 - Request validation: data annotations on the request record (published in the document, so the browser's zod schema
   has them); rules across fields in `IValidatableObject.Validate`. An annotation the generator doesn't publish gets a
   schema transformer (`Infrastructure/Validation/`: `DecimalPlacesAttribute` → `multipleOf`, `EachInRangeAttribute`
-  → the items' `minimum` / `maximum`, `EmailAddressAttribute` → a `pattern` with the attribute's own rule). Limits that only the request checks are constants on the request type; the
+  → the items' `minimum` / `maximum`, `EmailAddressAttribute` → a `pattern` with the attribute's own rule). A
+  device's time zone is checked by `IanaTimeZones.IsKnown` (`Infrastructure/Validation/`) in the request's `Validate`. Limits that only the request checks are constants on the request type; the
   entity keeps only what its columns need. A body or parameter that can't be bound is a 400 Problem Details in every
   environment (`BadRequestExceptionHandler` answers Development's `BadHttpRequestException`).
 - Query binding parses enums by their C# names, so an enum in the query string is bound as a string and read with
@@ -89,6 +90,11 @@ the Features section below.
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
   version header parameter and 426 on every operation, the CSRF guard's 403 and 415 on state-changing ones.
+- CSRF guard (`Features/Auth/CsrfGuard`): a state-changing request needs the app's own Origin and, with a body, JSON.
+  An endpoint that takes a file carries `AcceptsMultipartForm` metadata, which lets `multipart/form-data` through
+  there only (the Origin is still checked; `UseRouting` runs first, so the guard sees the endpoint), and
+  `.DisableAntiforgery()`. A read that answers 403 for a reason of its own (the archive's demo rule) is named in
+  `OpenApiDocumentTests.ReadsWithTheirOwn403`.
 - Every route sits under `/api`, so the dev proxy and Caddy forward it to the API.
 - Database names are snake_case (`EFCore.NamingConventions`); tables EF or Identity name explicitly get a snake_case
   name in `AppDbContext`. Migrations live in `Infrastructure/Persistence/Migrations`, are generated and never edited
@@ -127,7 +133,8 @@ the Features section below.
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
   by a change that isn't backward compatible), the email, the settings and every exercise, routine, plan and session
-  (the one in progress too) in the types their endpoints answer with. `DataExportSchemaTransformer` adds it to the
+  (the one in progress too) in the types their endpoints answer with, and the stored activities (`activities`,
+  `ActivityResponse`, each with its source, oldest first; optional, added to format 1). `DataExportSchemaTransformer` adds it to the
   document's components, its properties pointing at those types' components. `sets.csv` (`SetsCsv`): one row per
   logged set, RFC 4180, UTF-8 without a BOM, invariant numbers (a weight keeps its stored places, `62.50`) and times
   on the session's own clock with its offset. .NET 10's async ZIP still writes synchronously when an entry closes, so

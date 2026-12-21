@@ -32,3 +32,11 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   service's `notice` and replaces itself with `/settings`, where the card shows it. The callback URL is the page's own
   origin, so it works under `npm start`, on the local stack and in production alike (Strava accepts `localhost` and
   the production domain; `docs/server-setup.md`, Strava).
+- Activity archive (`src/app/features/settings/strava-archive.ts`): `StravaArchiveService` (root) loads
+  `/api/activities/strava-archive` (the last import and the count) for a logged-in account that isn't a demo, once
+  read. `StravaArchiveSection` (`strava-archive-section/`) sits in the Strava card under the connection or the connect
+  button (not rendered for a demo): a hidden file input (`accept` bound, `.csv,text/csv`) behind the import button,
+  a file over `maxArchiveFileBytes` refused before sending, `import()` posts `FormData` (`file`, `timeZone`), the
+  API's reason (`archiveImportFailure`) or a request failure under the button, and the last import's line (date and
+  the three counts through `pluralKey`). Delete opens `DeleteStravaArchiveDialog` (the count; closes with true), then
+  `deleteAll()`. The card's spec replaces the section with a stand-in; the section has its own spec.

@@ -56,7 +56,7 @@ All of the owner's Strava activities, past ones included, in Workouterr: shown i
 later tasks. They come from the archive Strava sends on request (Settings → My account → Download or delete your
 account), whose `activities.csv` lists every activity; the API reads only what the athlete's token can see now.
 
-- [ ] **63. Import the Strava archive.** In the Strava card in Settings, shown only while a Strava account is
+- [x] **63. Import the Strava archive.** In the Strava card in Settings, shown only while a Strava account is
       connected, the user picks the archive's `activities.csv` and the API imports its activities for that user;
       the card then shows how many were imported or updated, and when the last import ran.
       Decide first, and record in the scope: that imported activities are stored in PostgreSQL (the scope says nothing
@@ -83,12 +83,21 @@ account), whose `activities.csv` lists every activity; the API reads only what t
 - [ ] **64. Strava activities in the week.** The start page's week card lists the shown week's Strava activities
       (imported in task 63) under their days beside the gym sessions: name, sport with an icon, distance in km (none
       without one) and moving time; the day's tick still marks gym sessions only.
-      Decide first, and record in the scope: whether the week reads the imported activities only, or also the live
-      ones from Strava's API for activities newer than the last import (Strava → Activities in the week); how the
-      week's request carries them (the range task 62 chose, an optional field through the `api-change` skill); the
-      icon per sport and the sports without one.
+      The week reads stored activities only (task 63: nothing is read from Strava's API), by the indexed local start
+      date of the `activities` table.
+      Decide first, and record in the scope: how the week's request carries them (the range task 62 chose, an
+      optional field through the `api-change` skill); the icon per sport and the sports without one.
       Scope: Strava → Activities in the week; Session tracking (the week card).
       Design: not in the mockups; built from the week card's session entry.
       Spec: `specs/064-strava-activities-in-week/`.
       Done when: unit tests cover a week with activities and one without, and on an iPad-sized viewport a past week
       shows the activities from the imported archive under their days.
+- [ ] **65. Garmin activities.** New activities from the owner's Garmin devices (Epix 2, Edge 530) through Garmin's
+      official Personal API (pull, with the owner's own token; first check
+      https://connect.garmin.com/app/settings/personalApiToken), stored in the `activities` table with source
+      `GARMIN`.
+      Decide first, and record in the scope: the fields and history the API gives, how often it is pulled, where the
+      token is kept, which copy wins when an activity is both in the archive and in Garmin, and the privacy text.
+      Scope: Strava (Activities in the week, Archive import); Non-functional requirements → Privacy.
+      Spec: `specs/065-garmin-activities/`.
+      Done when: set by its spec (the spec named only the decisions; the owner sets the check).

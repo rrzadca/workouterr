@@ -4,23 +4,26 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import { AuthService } from '../../../core/auth/auth';
 import { LanguageService } from '../../../core/i18n/language';
+import { StravaArchiveSection } from '../strava-archive-section/strava-archive-section';
 import { StravaConnectionService, stravaRequestFailure } from '../strava-connection';
 
 // While the last upload is on its way, the card asks again this often, so it shows the outcome without a reload.
 export const uploadStatusRefreshMs = 5000;
 
 // The Settings page's Strava card, in the preferences card's style: connect, the auto-upload switch, disconnect, the
-// last upload's status and, when Strava revoked the app, a request to connect again. Shown only when the server has
-// Strava configured.
+// last upload's status and, when Strava revoked the app, a request to connect again; below them, the activity archive
+// section (not for a demo). Shown only when the server has Strava configured.
 @Component({
-  imports: [RadButton, RadCard, RadCardHeader, RadFormInputSwitch, RadIcon, TranslocoDirective],
+  imports: [RadButton, RadCard, RadCardHeader, RadFormInputSwitch, RadIcon, StravaArchiveSection, TranslocoDirective],
   selector: 'app-strava-card',
   templateUrl: './strava-card.html',
 })
 export class StravaCard {
   private readonly stravaConnection = inject(StravaConnectionService);
   private readonly languages = inject(LanguageService);
+  private readonly auth = inject(AuthService);
 
   protected readonly status = this.stravaConnection.status;
   // The callback's outcome or the last action's failure: one message at a time.
@@ -30,6 +33,7 @@ export class StravaCard {
   protected readonly autoUpload = linkedSignal(() =>
     this.status.hasValue() ? (this.status.value().connection?.autoUpload ?? true) : true,
   );
+  protected readonly isDemo = computed(() => this.auth.currentUser()?.isDemo === true);
   protected readonly connecting = signal(false);
   protected readonly disconnecting = signal(false);
 

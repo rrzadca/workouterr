@@ -1,6 +1,6 @@
 ---
 task: 63
-status: approved
+status: done
 ---
 
 # 63. Import the Strava archive

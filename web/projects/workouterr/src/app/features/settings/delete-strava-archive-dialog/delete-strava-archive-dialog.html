@@ -1,0 +1,10 @@
+<ng-container *transloco="let t; prefix: 'settings.strava.archive.deleteDialog'">
+  <h2 radDialogTitle>{{ t('title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">
+    {{ t(description().key, { count: description().count }) }}
+  </p>
+  <rad-dialog-footer>
+    <rad-button size="lg" (click)="cancel()">{{ t('cancel') }}</rad-button>
+    <rad-button variant="danger" size="lg" (click)="confirm()">{{ t('confirm') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

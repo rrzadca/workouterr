@@ -21,4 +21,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The anonymised Strava archive samples (Features/Activities/ArchiveSamples), next to the build as samples/. -->
+  <ItemGroup>
+    <None Update="Features\Activities\samples\*.csv" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

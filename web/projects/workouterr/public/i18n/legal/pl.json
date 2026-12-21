@@ -16,6 +16,7 @@
           "Twoje konto: adres e-mail, hasło (przechowywane wyłącznie jako jednokierunkowy skrót), opcjonalne imię, język, motyw i ustawienie dźwięku licznika przerwy, datę założenia konta oraz zaakceptowaną wersję tych dokumentów wraz z chwilą akceptacji.",
           "Twoje treningi: ćwiczenia, rutyny, plany treningowe i sesje z zapisanymi seriami (ciężar, powtórzenia, czas), celami, ocenami, notatkami, godzinami rozpoczęcia i zakończenia oraz strefą czasową.",
           "Połączenie ze Stravą, jeśli je utworzysz: identyfikator i imię i nazwisko sportowca w Stravie, tokeny dostępu wydane przez Stravę oraz stan każdego przesłania.",
+          "Aktywności z zaimportowanego archiwum Stravy (zob. Strava).",
           "Logowania: identyfikator każdego zalogowanego urządzenia i termin wygaśnięcia logowania.",
           "Zapisy bezpieczeństwa: nieudane próby logowania, resetu hasła i podobne, przechowywane wyłącznie jako skróty adresu e-mail i adresu sieciowego, abyśmy mogli ograniczać powtarzane próby.",
           "Logi serwera: co robił serwer i jakie napotkał błędy, oznaczone Twoim identyfikatorem użytkownika. Nigdy nie zawierają adresu e-mail, notatek ani wartości z treningów."
@@ -47,10 +48,11 @@
         ]
       },
       {
-        "heading": "Strava, tylko jeśli ją połączysz",
+        "heading": "Strava",
         "paragraphs": [
           "Jeśli połączysz konto Strava w Ustawieniach, aplikacja wysyła do niego każdą zakończoną sesję (chyba że wyłączysz automatyczne przesyłanie): godzinę rozpoczęcia i czas trwania, nazwę rutyny, zapisane serie ćwiczeń powiązanych ze Stravą oraz łączny podniesiony ciężar. Notatki nigdy nie są wysyłane.",
-          "Strava, Inc. ma siedzibę w Stanach Zjednoczonych, więc te dane opuszczają Unię Europejską, na Twoje żądanie. Od tej chwili Strava przetwarza je jako odrębny administrator, według własnej polityki prywatności. Rozłączenie zatrzymuje kolejne przesyłanie; aktywności już przesłane zostają w Stravie, dopóki ich tam nie usuniesz."
+          "Strava, Inc. ma siedzibę w Stanach Zjednoczonych, więc te dane opuszczają Unię Europejską, na Twoje żądanie. Od tej chwili Strava przetwarza je jako odrębny administrator, według własnej polityki prywatności. Rozłączenie zatrzymuje kolejne przesyłanie; aktywności już przesłane zostają w Stravie, dopóki ich tam nie usuniesz.",
+          "Jeśli zaimportujesz archiwum, które wysyła Ci Strava (plik activities.csv), aplikacja zapisuje każdą zawartą w nim aktywność: jej identyfikator w Stravie, nazwę, dyscyplinę, czas rozpoczęcia i strefę czasową, dystans, czas ruchu i czas całkowity, sumę przewyższeń, średnie i maksymalne tętno, kalorie oraz informację, czy była dojazdem. Opisy i prywatne notatki nie są zapisywane, a aktywności wysłane przez Workouterr są pomijane. Aktywności są przechowywane, dopóki nie usuniesz ich w Ustawieniach albo nie usuniesz konta, i trafiają do eksportu Twoich danych. Plik jest odczytywany jednorazowo i nie jest przechowywany."
         ]
       },
       {

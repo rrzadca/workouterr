@@ -79,6 +79,11 @@
         </rad-button>
       }
 
+      <!-- The archive is the user's own file: shown connected or not, but not to a demo. -->
+      @if (!isDemo()) {
+        <app-strava-archive-section />
+      }
+
       @if (notice() === 'connected') {
         <p
           role="status"

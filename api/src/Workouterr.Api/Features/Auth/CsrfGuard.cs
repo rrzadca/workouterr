@@ -7,6 +7,8 @@ namespace Workouterr.Api.Features.Auth;
 /// Turns away state-changing requests another site could make the browser send. A page elsewhere can submit a form to
 /// the API, but only as form data or plain text, and the browser stamps it with that page's Origin. Requiring JSON and
 /// our own Origin leaves such a request nothing to get through with; SameSite=Strict on the cookie is the second line.
+/// An endpoint that takes a file (<see cref="AcceptsMultipartForm"/>) also accepts <c>multipart/form-data</c>: a form
+/// another site could submit, but stamped with that site's Origin, which the guard checks first.
 /// </summary>
 public class CsrfGuard(RequestDelegate next)
 {
@@ -30,8 +32,10 @@ public class CsrfGuard(RequestDelegate next)
             return;
         }
 
-        // A request without a body (logout) has nothing a form could have filled in; one with a body must be JSON.
-        if (HasBody(request) && !request.HasJsonContentType())
+        // A request without a body (logout) has nothing a form could have filled in; one with a body must be JSON, or
+        // a multipart form where the endpoint takes one. UseRouting runs first (WebApplication adds it at the start),
+        // so the endpoint is known here.
+        if (HasBody(request) && !request.HasJsonContentType() && !IsAcceptedMultipartForm(context))
         {
             await TypedResults.Problem(statusCode: StatusCodes.Status415UnsupportedMediaType, title: JsonRequiredTitle)
                 .ExecuteAsync(context);
@@ -40,6 +44,10 @@ public class CsrfGuard(RequestDelegate next)
 
         await next(context);
     }
+
+    private static bool IsAcceptedMultipartForm(HttpContext context) =>
+        context.Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true
+        && context.GetEndpoint()?.Metadata.GetMetadata<AcceptsMultipartForm>() is not null;
 
     // Also tells the OpenAPI document which operations can answer the guard's 403 and 415.
     internal static bool IsSafe(string method) =>
@@ -60,6 +68,10 @@ public class CsrfGuard(RequestDelegate next)
         || request.ContentLength > 0 || request.ContentType is not null
         || request.Headers.ContainsKey(HeaderNames.TransferEncoding);
 }
+
+/// <summary>Endpoint metadata: the endpoint takes a <c>multipart/form-data</c> body (a file), which the CSRF guard
+/// otherwise turns away.</summary>
+public sealed class AcceptsMultipartForm;
 
 public static class CsrfGuardExtensions
 {

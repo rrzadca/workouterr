@@ -556,6 +556,56 @@
         "stravaUnreachable": "Couldn't reach Strava. Try again in a moment.",
         "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
         "serverError": "Something went wrong on our side. Try again in a moment."
+      },
+      "archive": {
+        "title": "Activity archive",
+        "help": "Bring in your past activities: request your archive on Strava (Settings → My Account → Download or Delete Your Account), unzip it and pick its activities.csv.",
+        "import": "Import activities.csv",
+        "lastImport": "Last import {{date}}: {{added}}, {{updated}}, {{removed}}.",
+        "added": {
+          "zero": "{{count}} new",
+          "one": "{{count}} new",
+          "two": "{{count}} new",
+          "few": "{{count}} new",
+          "many": "{{count}} new",
+          "other": "{{count}} new"
+        },
+        "updated": {
+          "zero": "{{count}} updated",
+          "one": "{{count}} updated",
+          "two": "{{count}} updated",
+          "few": "{{count}} updated",
+          "many": "{{count}} updated",
+          "other": "{{count}} updated"
+        },
+        "removed": {
+          "zero": "{{count}} removed",
+          "one": "{{count}} removed",
+          "two": "{{count}} removed",
+          "few": "{{count}} removed",
+          "many": "{{count}} removed",
+          "other": "{{count}} removed"
+        },
+        "delete": "Delete imported activities",
+        "deleteDialog": {
+          "title": "Delete imported activities?",
+          "description": {
+            "zero": "{{count}} activities imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are.",
+            "one": "{{count}} activity imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are.",
+            "two": "{{count}} activities imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are.",
+            "few": "{{count}} activities imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are.",
+            "many": "{{count}} activities imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are.",
+            "other": "{{count}} activities imported from your Strava archive will be deleted. Your sessions and your Strava connection stay as they are."
+          },
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        },
+        "failures": {
+          "TOO_LARGE": "The file is larger than {{limit}} MB. Pick activities.csv from the unzipped archive, not the ZIP.",
+          "UNKNOWN_LANGUAGE": "This isn't Strava's activities.csv in English or Polish. Set Strava to English or Polish and request the archive again.",
+          "EMPTY": "The file has no activities.",
+          "BAD_ROW": "Row {{row}} of the file can't be read, so nothing was imported."
+        }
       }
     },
     "email": {

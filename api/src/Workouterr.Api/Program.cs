@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Account;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Email;
@@ -70,6 +71,7 @@ builder.Services.AddDemo();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
 builder.Services.AddStrava();
+builder.Services.AddActivities();
 builder.Services.AddEmail();
 builder.Services.AddScheduledJobs();
 
@@ -118,6 +120,7 @@ application.MapSessionHistoryEndpoint();
 application.MapProgressEndpoints();
 application.MapExportEndpoints();
 application.MapStravaEndpoints();
+application.MapActivityEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();

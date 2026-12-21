@@ -44,7 +44,7 @@ describe('LegalPage', () => {
     const page = await open('/privacy');
 
     expect(page.querySelector('h1')?.textContent).toBe('Privacy policy');
-    expect(page.textContent).toContain('In effect from December 21, 2026');
+    expect(page.textContent).toContain('In effect from December 22, 2026');
     expect(page.textContent).toContain(`run by ${legalDetails.companyName}, ${legalDetails.companyAddress}`);
     expect(page.textContent).toContain(`Write to ${legalDetails.contactEmail}`);
     expect(page.textContent).not.toContain('{{');
@@ -107,13 +107,46 @@ describe('LegalPage', () => {
     },
   );
 
+  // Spec 063: the policy names the activities of an imported Strava archive, what is kept of them and until when, in
+  // a section that no longer says "only if you connect it" (the import needs no connection).
+  it.each([
+    {
+      language: 'en',
+      texts: englishLegal,
+      heading: 'Strava',
+      phrases: [
+        'If you import the archive Strava sends you (its activities.csv file), the app stores each of its activities',
+        'Descriptions and private notes are not stored',
+        'They are kept until you delete them in Settings or delete your account',
+        'The activities of a Strava archive you import (see Strava).',
+      ],
+    },
+    {
+      language: 'pl',
+      texts: polishLegal,
+      heading: 'Strava',
+      phrases: [
+        'Jeśli zaimportujesz archiwum, które wysyła Ci Strava (plik activities.csv), aplikacja zapisuje każdą',
+        'Opisy i prywatne notatki nie są zapisywane',
+        'Aktywności są przechowywane, dopóki nie usuniesz ich w Ustawieniach albo nie usuniesz konta',
+        'Aktywności z zaimportowanego archiwum Stravy (zob. Strava).',
+      ],
+    },
+  ])('the $language privacy policy names the imported Strava activities', ({ texts, heading, phrases }) => {
+    const sections = texts.privacy.sections as { heading: string; paragraphs?: string[]; items?: string[] }[];
+    const text = JSON.stringify(sections);
+
+    expect(sections.map((section) => section.heading)).toContain(heading);
+    expect(phrases.filter((phrase) => !text.includes(phrase))).toEqual([]);
+  });
+
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');
 
     const page = await open('/terms');
 
     expect(page.querySelector('h1')?.textContent).toBe('Regulamin');
-    expect(page.textContent).toContain('Obowiązuje od 21 grudnia 2026');
+    expect(page.textContent).toContain('Obowiązuje od 22 grudnia 2026');
     expect(page.textContent).toContain(`Kontakt: ${legalDetails.contactEmail}.`);
   });
 });

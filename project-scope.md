@@ -61,10 +61,11 @@ the app with a demo account.
   - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
     tokens go with it, and the athlete can remove the app on Strava's side)
   - Failed password attempts are rate limited like a password change
-- Export all data (exercises, routines, training plans, sessions) as a ZIP download, streamed by the API:
+- Export all data (exercises, routines, training plans, sessions, activities) as a ZIP download, streamed by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
     format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
-    with their current entries) and every session, the one in progress too
+    with their current entries), every session, the one in progress too, and the imported activities in `activities`,
+    each with its source (added 2026-12-21, task 63; the format version stays 1)
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -216,9 +217,8 @@ the app with a demo account.
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
     session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
     phone in a list under the week. A session counts on its local date (see below)
-    - With a Strava account connected, the week also lists the account's other Strava activities (walks, hikes,
-      rides, any sport; decided 2026-12-19): see Strava → Activities in the week. The day's tick still marks gym
-      sessions only
+    - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
+      only since 2026-12-21): see Strava → Activities in the week. The day's tick still marks gym sessions only
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
       title shows the shown week's range in the app's language, with the year when the week isn't wholly in the
       current year (e.g. "Nov 30 – Dec 6", "30 lis–6 gru"; task 62), or "This week" for the current one, and a "This
@@ -408,25 +408,40 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     format (e.g. "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
     description and the duration (its strength view is in the mobile app only), so this is what the website shows
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
-- **Activities in the week** (decided 2026-12-19): the start page's week card lists the connected account's Strava
-  activities of the shown week beside the gym sessions, so walks, hikes and rides count too
-  - Every sport type except Workouterr's own uploads (left out by the activity IDs its uploads recorded and by an
-    external ID that is a Workouterr session's ID); a Weight Training activity made elsewhere is listed
-  - Read live: the API lists the athlete's activities of the shown week's local dates, like the week's sessions (it
-    widens them for Strava's timestamps and cuts by each activity's local start date; task 62, 2026-12-21) when the
-    start page asks, and keeps each answer in
-    memory for 5 minutes per user and range (Strava's read rate limits); a disconnect or reconnect drops them.
-    Nothing from Strava is stored in PostgreSQL, the export or the device
-  - Without a connection, without the read scope or when Strava can't be reached, the week shows the gym
-    sessions alone, with no error
+- **Activities in the week** (decided 2026-12-19): the start page's week card lists the user's stored activities of
+  the shown week (imported from the Strava archive; from Garmin once task 65 lands), by their local start date,
+  beside the gym sessions, so walks, hikes and rides count too
+  - Nothing is read from Strava's API for them, and nothing read from it is stored: Strava's API Policy (effective
+    2026-06-01) allows at most a 7-day cache (6.2), forbids keeping its data in any database (5.5) and forbids
+    analytics on it (5.4) (decided 2026-12-21, task 63; this replaces the live read decided 2026-12-19)
   - Each activity shows its name (as written on Strava, not translated), its sport with an icon, its distance in km
     (none when Strava has no distance) and its moving time, under its day like a session (in the list under the week
     on a phone). It counts on the local date it started, in the time zone Strava reports for it
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
-  request, whose `activities.csv` the user picks in the Strava card, shown only while an account is connected. The
-  activities are shown in the week card and kept for later analysis, so unlike the live list above they are stored;
-  task 63 decides what is kept and what goes with them
+  request (Settings → My account → Download or delete your account). It is the user's own file, not data read through
+  Strava's API, so its activities may be stored and analysed, which the API Policy forbids for API data
+  - The user picks the archive's `activities.csv` (not the ZIP, 449 MB of GPS files for the owner) in the Strava
+    card's "Activity archive" section, shown whenever the card is, connected or not, but not to a demo user (the API
+    answers a demo 403). The file is refused above 5 MB (about ten times the owner's), read once and not kept
+  - English and Polish archives, told apart by the header row; each has its own month names, sport names and number
+    format. Any other language is refused with a message to switch Strava's language and request the archive again
+  - Kept per activity: its Strava ID, name, sport (as written, and Strava's sport type when the name is known; an
+    unknown name is kept with no type), start (UTC, as the file writes it), the importing device's time zone and the
+    local start worked out from them, distance in metres, moving and elapsed time, elevation gain, average and max
+    heart rate, calories and the commute flag. Descriptions, private notes, gear, weather, power and file names are
+    never stored. An activity recorded abroad may land on a neighbouring day; accepted
+  - Workouterr's own uploads are left out and never stored: an activity whose ID one of the user's uploads recorded,
+    or a Weight Training activity starting within 60 seconds of one of the user's finished sessions (a disconnect
+    deletes the upload rows)
+  - A second import treats the file as the whole truth: it adds and updates by Strava ID and deletes the imported
+    activities missing from it that start no later than its newest activity, so an older archive never deletes newer
+    ones. Activities of other sources are never touched. No confirmation: the section shows the counts (new,
+    updated, removed) and the date of the last import
+  - All or nothing: a bad file (too large, not Strava's header, no rows) or a row that can't be read refuses the
+    whole import with the reason (and the row, as a spreadsheet numbers it); nothing stored changes
+  - Not tied to the Strava connection: disconnecting or connecting another account keeps them. Kept until the user
+    deletes them (Delete imported activities, with a confirmation giving the count) or the account
 
 ## Non-functional requirements
 
@@ -486,7 +501,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
     mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request,
-    and that the start page reads the account's recent activities from Strava (kept in memory for minutes, not stored)
+    and that the activities of an imported Strava archive are stored until the user deletes them or the account
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
       from the login page and from Settings
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;

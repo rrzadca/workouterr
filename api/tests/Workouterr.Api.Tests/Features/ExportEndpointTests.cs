@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Export;
 using Workouterr.Api.Features.Plans;
@@ -12,6 +13,7 @@ using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Api.Tests.Features.Activities;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Sessions;
 
@@ -106,6 +108,38 @@ public class ExportEndpointTests(ApiFactory factory)
             + $"{inProgress},2026-11-03T13:00:00-05:00,Push,,Farmer's walk,1,32.00,,45,false,32.00,,45,,"
             + "2026-11-03T13:04:00-05:00\r\n",
             csv);
+    }
+
+    // AC-12: the imported activities, every source with its own, oldest first; the format stays 1.
+    [Fact]
+    public async Task ExportData_CarriesTheImportedActivities()
+    {
+        await factory.CreateUserWithoutExercisesAsync("export-activities@example.com");
+        using var client = await factory.LogInAsync("export-activities@example.com");
+        await StravaArchiveRequests.ImportAsync(client, ArchiveSamples.Polish);
+
+        using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var archive = new ZipArchive(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        string json;
+        await using (var jsonStream = await archive.GetEntry(ExportEndpoints.JsonEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken))
+        using (var reader = new StreamReader(jsonStream, Encoding.UTF8))
+        {
+            json = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        }
+        var export = JsonSerializer.Deserialize<DataExport>(json, JsonSerializerOptions.Web)!;
+        Assert.Equal(1, export.FormatVersion);
+        var activities = export.Activities!;
+        Assert.Equal(ArchiveSamples.RowCount, activities.Count);
+        Assert.All(activities, activity => Assert.Equal(ActivitySource.StravaArchive, activity.Source));
+        Assert.Equal(activities.OrderBy(activity => activity.StartedAt), activities);
+        var ride = activities.Single(activity => activity.SourceId == "1000000001");
+        Assert.Equal(("Aktywność 1", "Jazda", "Ride", 34709.0m), (ride.Name, ride.Sport, ride.SportType, ride.DistanceMeters));
+        Assert.Contains("\"source\":\"STRAVA_ARCHIVE\"", json);
+        Assert.Contains("\"localStartedAt\":\"2026-12-19T10:02:03\"", json);
     }
 
     [Fact]

@@ -185,6 +185,131 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("AverageHeartRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("average_heart_rate");
+
+                    b.Property<decimal?>("Calories")
+                        .HasColumnType("numeric")
+                        .HasColumnName("calories");
+
+                    b.Property<bool>("Commute")
+                        .HasColumnType("boolean")
+                        .HasColumnName("commute");
+
+                    b.Property<decimal?>("DistanceMeters")
+                        .HasColumnType("numeric")
+                        .HasColumnName("distance_meters");
+
+                    b.Property<int?>("ElapsedTimeSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("elapsed_time_seconds");
+
+                    b.Property<decimal?>("ElevationGainMeters")
+                        .HasColumnType("numeric")
+                        .HasColumnName("elevation_gain_meters");
+
+                    b.Property<DateTime>("LocalStartedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("local_started_at");
+
+                    b.Property<decimal?>("MaxHeartRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("max_heart_rate");
+
+                    b.Property<int?>("MovingTimeSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("moving_time_seconds");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("SourceId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("Sport")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sport");
+
+                    b.Property<string>("SportType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("sport_type");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_activities");
+
+                    b.HasIndex("UserId", "LocalStartedAt")
+                        .HasDatabaseName("ix_activities_user_id_local_started_at");
+
+                    b.HasIndex("UserId", "Source", "SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_activities_user_id_source_source_id");
+
+                    b.ToTable("activities", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.StravaArchiveImport", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("integer")
+                        .HasColumnName("added");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<int>("Removed")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed");
+
+                    b.Property<int>("Updated")
+                        .HasColumnType("integer")
+                        .HasColumnName("updated");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_strava_archive_imports");
+
+                    b.ToTable("strava_archive_imports", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Auth.AuthAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -961,6 +1086,26 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.Activity", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_activities_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.StravaArchiveImport", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Activities.StravaArchiveImport", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_strava_archive_imports_users_user_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Auth.Login", b =>
