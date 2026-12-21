@@ -7,6 +7,7 @@ import {
   type ExerciseRequest,
   ListExercisesResponse,
   type RoutineRequest,
+  type SessionRequest,
 } from '@workouterr/api-client';
 import { e2eEmailSettings } from './email';
 
@@ -109,6 +110,28 @@ export async function createRoutine(page: Page, routine: RoutineRequest) {
   });
   expect(response.ok()).toBe(true);
   return CreateRoutineResponse.parse(await response.json());
+}
+
+/**
+ * Saves a finished session of the routine, started at `startedAt` and an hour long, through the API with the login the
+ * page holds: for a past week's history, which the session screen can only make today. It is dated in the browser's
+ * time zone, as the session screen does.
+ */
+export async function saveFinishedSession(page: Page, routineId: string, startedAt: Date) {
+  const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const session: SessionRequest = {
+    version: 0,
+    startedAt: startedAt.toISOString(),
+    timeZone,
+    routineId,
+    exercises: [],
+    finishedAt: new Date(startedAt.getTime() + 3_600_000).toISOString(),
+  };
+  const response = await page.request.put(`/api/sessions/${randomUUID()}`, {
+    data: session,
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok()).toBe(true);
 }
 
 /** Opens a page from the sidebar, which in portrait slides in from the menu button. */

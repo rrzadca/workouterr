@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { ListRoutinesResponse, ListSessionsResponse, type RoutineResponse } from '@workouterr/api-client';
+import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
 import { ActivePlanService } from '../plans/active-plan';
@@ -14,16 +14,18 @@ import { loggedSetCount, setCount } from '../session/services/session-changes';
 import { SessionStarter } from '../session/services/session-starter';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { WeekCard } from './week-card/week-card';
+import { WeekNavigation } from './week-card/week-navigation';
 
-// The start page (docs/design/screens/StartScreen.jsx): the current week with its finished sessions, then the session in
-// progress, if there is one, to go back to; else the active plan's suggestion (the next routine in its rotation) to
-// start, or a hint to pick a routine or set a plan. Any other routine starts from the routines page. A session that
-// looks forgotten opens its own page, which offers to finish it.
-// The plan, its routines and the week come from the API on every visit (the rotation moves with every finished
-// session); a week that can't be loaded shows no sessions, while the page waits for the rest or offers to try again.
+// The start page (docs/design/screens/StartScreen.jsx): a week with its finished sessions (the current one when the page
+// opens; the card moves between weeks), then the session in progress, if there is one, to go back to; else the active
+// plan's suggestion (the next routine in its rotation) to start, or a hint to pick a routine or set a plan. Any other
+// routine starts from the routines page. A session that looks forgotten opens its own page, which offers to finish it.
+// The plan, its routines and the week (by its dates, `WeekNavigation`) come from the API on every visit (the rotation
+// moves with every finished session); a week that can't be loaded shows no sessions, while the page waits for the rest
+// or offers to try again.
 @Component({
   imports: [SidebarToggle, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
-  providers: [SessionStarter],
+  providers: [SessionStarter, WeekNavigation],
   selector: 'app-home',
   templateUrl: './home.html',
 })
@@ -34,14 +36,14 @@ export class Home {
   private readonly liveSession = inject(LiveSession);
   protected readonly starter = inject(SessionStarter);
   private readonly activePlans = inject(ActivePlanService);
+  // Injected here, not only in the card, so the first week loads with the rest of the page.
+  private readonly week = inject(WeekNavigation);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The active routines, for the suggestion's name, description and exercise count.
   private readonly routines = httpResource(() => ({ url: '/api/routines', params: { archived: false } }), {
     parse: ListRoutinesResponse.parse,
   });
-  // The finished sessions, for the week.
-  private readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
   protected readonly inProgress = computed(() => {
     const session = this.liveSession.session();
     if (!session) {
@@ -83,18 +85,18 @@ export class Home {
       steps: rotationSteps(active.plan.entries, (routineId) => routines.get(routineId)?.name ?? ''),
     };
   });
-  protected readonly recentSessions = computed(() => (this.sessions.hasValue() ? this.sessions.value() : []));
   protected readonly failed = computed(
     () => this.sessionLoad() === 'failed' || !!this.activePlans.activePlan.error() || !!this.routines.error(),
   );
-  // The week waits for its sessions too, so its ticks don't appear after the rest; it shows none when they fail.
+  // The page waits for the first week's sessions too, so its ticks don't appear after the rest; it shows none when they
+  // fail. Later weeks load inside the card.
   protected readonly loaded = computed(
     () =>
       this.sessionLoad() === 'loaded' &&
       !this.activePlans.activePlan.isLoading() &&
       this.activePlans.activePlan.status() !== 'idle' &&
       this.routines.hasValue() &&
-      !this.sessions.isLoading(),
+      this.week.firstLoadDone(),
   );
 
   constructor() {
@@ -104,11 +106,13 @@ export class Home {
   }
 
   protected retry() {
-    for (const resource of [this.activePlans.activePlan, this.routines, this.sessions]) {
+    for (const resource of [this.activePlans.activePlan, this.routines]) {
       if (resource.error()) {
         resource.reload();
       }
     }
+    // A failed week isn't a page error, but when nothing could be loaded it failed too.
+    this.week.reloadIfFailed();
     if (this.sessionLoad() === 'failed') {
       void this.loadSession();
     }

@@ -3440,6 +3440,22 @@
         "operationId": "ListSessions",
         "parameters": [
           {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
             "$ref": "#/components/parameters/ClientVersion"
           }
         ],
@@ -3463,6 +3479,16 @@
                   "items": {
                     "$ref": "#/components/schemas/SessionSummaryResponse"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }

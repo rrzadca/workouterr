@@ -122,7 +122,9 @@
     "setPlan": "Set a plan",
     "week": {
       "title": "This week",
-      "sessionFinished": "{{date}}: session finished"
+      "sessionFinished": "{{date}}: session finished",
+      "previous": "Previous week",
+      "next": "Next week"
     }
   },
   "sessionStart": {

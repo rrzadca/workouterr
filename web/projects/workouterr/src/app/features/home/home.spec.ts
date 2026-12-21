@@ -85,6 +85,9 @@ describe('Home', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
+    // Midday on Thursday 17 December 2026, the same date in every time zone the tests may run in: the week asked for
+    // is Monday 14 to Sunday 20.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 17, 12) });
     // jsdom has no matchMedia; ThemeService (behind the account settings the rest timer reads) asks it the system theme.
     window.matchMedia = vi.fn(() => ({
       matches: false,
@@ -103,7 +106,12 @@ describe('Home', () => {
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpTesting.verify());
+  afterEach(() => {
+    httpTesting.verify();
+    vi.useRealTimers();
+  });
+
+  const thisWeek = '/api/sessions?from=2026-12-14&to=2026-12-20';
 
   // A little longer than a tick.
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -161,7 +169,7 @@ describe('Home', () => {
     );
     const routinesRequest = await nextRequest('/api/routines?archived=false');
     answer(routinesRequest, () => routinesRequest.flush(routines));
-    const sessionsRequest = await nextRequest('/api/sessions');
+    const sessionsRequest = await nextRequest(thisWeek);
     answer(sessionsRequest, () => (weekFails ? sessionsRequest.error(networkError) : sessionsRequest.flush(sessions)));
     const inProgressRequest = await nextRequest('/api/sessions/in-progress');
     answer(inProgressRequest, () =>
@@ -311,7 +319,7 @@ describe('Home', () => {
     const clicking = (await loader.getHarness(RadButtonHarness.with({ text: english.home.tryAgain }))).click();
     (await nextRequest('/api/plans/active')).flush(pushPull);
     (await nextRequest('/api/routines?archived=false')).flush([pushDay, pullDay]);
-    (await nextRequest('/api/sessions')).flush([]);
+    (await nextRequest(thisWeek)).flush([]);
     // The session in progress is asked for again too: there is no copy on the device to fall back on.
     (await nextRequest('/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
     await clicking;
@@ -320,5 +328,139 @@ describe('Home', () => {
 
     expect(element.textContent).not.toContain(english.home.loadFailed);
     expect(element.textContent).toContain('Pull day');
+  });
+
+  // Moving between weeks
+
+  type Rendered = Awaited<ReturnType<typeof render>>;
+  const previousWeek = { ariaLabel: english.home.week.previous };
+  const nextWeek = { ariaLabel: english.home.week.next };
+  const backToThisWeek = { text: english.home.week.title };
+  const weekOf = (from: string, to: string) => `/api/sessions?from=${from}&to=${to}`;
+  const weekTitle = (element: HTMLElement) => element.querySelector('#home-week')?.textContent.trim();
+  // English sets the range's dash between thin spaces (U+2009).
+  const englishRange = (start: string, end: string) => `${start}\u2009–\u2009${end}`;
+
+  // Presses a button of the card and answers the week it asks for (no sessions by default). Not awaited at first: the
+  // harness waits for the page to be stable, which the request keeps it from until answered.
+  async function moveWeek(
+    { fixture, loader }: Rendered,
+    button: Parameters<typeof RadButtonHarness.with>[0],
+    week: string,
+    answer: (request: Awaited<ReturnType<typeof nextRequest>>) => void = (request) => request.flush([]),
+  ) {
+    const clicking = (await loader.getHarness(RadButtonHarness.with(button))).click();
+    answer(await nextRequest(week));
+    await clicking;
+    await settle();
+    await fixture.whenStable();
+  }
+
+  const finishedOn = (startedAt: Date): SessionSummaryResponse => ({
+    id: '9e3f1a2b-0000-4000-8000-000000000002',
+    version: 1,
+    startedAt: startedAt.toISOString(),
+    timeZone: deviceTimeZone,
+    finishedAt: new Date(startedAt.getTime() + 3_600_000).toISOString(),
+    routineName: 'Push day',
+    planName: null,
+    loggedSets: 3,
+    weightLifted: 960,
+  });
+
+  it('opens on the current week, with next disabled and no way back to it', async () => {
+    const { element, loader } = await render(null);
+
+    expect(weekTitle(element)).toBe('This week');
+    expect(await (await loader.getHarness(RadButtonHarness.with(nextWeek))).isDisabled()).toBe(true);
+    expect(await (await loader.getHarness(RadButtonHarness.with(previousWeek))).isDisabled()).toBe(false);
+    expect(await loader.getAllHarnesses(RadButtonHarness.with(backToThisWeek))).toEqual([]);
+  });
+
+  it('moves back to an earlier week with its sessions, forward again, and back to this week', async () => {
+    const page = await render(null);
+    const { element, loader } = page;
+
+    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'));
+    // Midday on Wednesday 2 December, on this device's clock.
+    await moveWeek(page, previousWeek, weekOf('2026-11-30', '2026-12-06'), (request) =>
+      request.flush([finishedOn(new Date(2026, 11, 2, 12))]),
+    );
+
+    expect(weekTitle(element)).toBe(englishRange('Nov 30', 'Dec 6'));
+    const [wednesday, ...others] = markedDays(element);
+    expect(others).toEqual([]);
+    expect(wednesday.textContent).toContain('Wednesday, December 2');
+    expect(wednesday.textContent).toContain('Push day');
+    expect(wednesday.getAttribute('aria-current')).toBeNull();
+    expect(await (await loader.getHarness(RadButtonHarness.with(nextWeek))).isDisabled()).toBe(false);
+
+    await moveWeek(page, nextWeek, weekOf('2026-12-07', '2026-12-13'));
+    expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
+    expect(markedDays(element)).toEqual([]);
+
+    // The current week is read again: nothing is kept from the first visit.
+    await moveWeek(page, backToThisWeek, thisWeek);
+    expect(weekTitle(element)).toBe('This week');
+    expect(await (await loader.getHarness(RadButtonHarness.with(nextWeek))).isDisabled()).toBe(true);
+    expect(await loader.getAllHarnesses(RadButtonHarness.with(backToThisWeek))).toEqual([]);
+  });
+
+  it("shows a week whose sessions can't be loaded without them, and no error", async () => {
+    const page = await render(null);
+
+    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'), (request) =>
+      request.error(new ProgressEvent('error')),
+    );
+
+    expect(weekTitle(page.element)).toBe(englishRange('Dec 7', '13'));
+    expect(page.element.querySelectorAll('app-week-card li')).toHaveLength(7);
+    expect(markedDays(page.element)).toEqual([]);
+    expect(page.element.querySelector('[role="alert"]')).toBeNull();
+    expect(page.element.textContent).toContain('No active plan');
+  });
+
+  it('shows a week at once while it loads, and never the answer for a week already left', async () => {
+    const { fixture, element } = await render(null, { sessions: [finishedOn(new Date(2026, 11, 16, 12))] });
+    expect(markedDays(element)).toHaveLength(1);
+    // The native button: a harness waits for the page to be stable first, which a week still loading keeps it from.
+    const pressPrevious = () => {
+      element.querySelector<HTMLButtonElement>(`button[aria-label="${english.home.week.previous}"]`)?.click();
+      fixture.detectChanges();
+    };
+    const section = () => element.querySelector('app-week-card section');
+
+    pressPrevious();
+    const lastWeek = await nextRequest(weekOf('2026-12-07', '2026-12-13'));
+    fixture.detectChanges();
+
+    expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
+    expect(section()?.getAttribute('aria-busy')).toBe('true');
+    expect(markedDays(element)).toEqual([]);
+
+    // Previous again before that week answers: its request is dropped, and only the newer week's answer shows.
+    pressPrevious();
+    const weekBefore = await nextRequest(weekOf('2026-11-30', '2026-12-06'));
+    expect(lastWeek.cancelled).toBe(true);
+    weekBefore.flush([finishedOn(new Date(2026, 11, 2, 12))]);
+    await settle();
+    await fixture.whenStable();
+
+    expect(weekTitle(element)).toBe(englishRange('Nov 30', 'Dec 6'));
+    expect(section()?.getAttribute('aria-busy')).toBeNull();
+    expect(markedDays(element).map((day) => day.textContent)).toEqual([expect.stringContaining('December 2')]);
+  });
+
+  it('follows the date into a new week when the page is shown again', async () => {
+    const { fixture, element } = await render(null);
+
+    vi.setSystemTime(new Date(2026, 11, 21, 12));
+    document.dispatchEvent(new Event('visibilitychange'));
+    (await nextRequest(weekOf('2026-12-21', '2026-12-27'))).flush([]);
+    await settle();
+    await fixture.whenStable();
+
+    expect(weekTitle(element)).toBe('This week');
+    expect(element.querySelector('app-week-card [aria-current="date"]')?.textContent).toContain('December 21');
   });
 });

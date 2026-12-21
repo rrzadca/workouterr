@@ -953,6 +953,81 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task List_WithARange_HasTheSessionsStartedOnItsLocalDates()
+    {
+        var week = await SessionsAroundAWeekAsync("session-history-range");
+
+        var sessions = await ListAsync(week.Gym.Client, "?from=2026-12-14&to=2026-12-20");
+
+        Assert.Equal([week.LastEvening, week.FirstMidnight], sessions.Select(session => session.Id));
+    }
+
+    [Fact]
+    public async Task List_WithARange_HasTheSessionsOnItsEdgesInTheFarthestTimeZones()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-far-zones@example.com");
+
+        async Task<Guid> FinishAtAsync(string startedAt, string timeZone)
+        {
+            var id = Guid.NewGuid();
+            var start = DateTimeOffset.Parse(startedAt, System.Globalization.CultureInfo.InvariantCulture);
+            using var response = await SaveAsync(gym, NothingLogged(gym.NewSession(freshIds: true)) with
+            {
+                StartedAt = start,
+                TimeZone = timeZone,
+                FinishedAt = start.AddHours(1),
+            }, id);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return id;
+        }
+
+        // 00:30 on Monday the 14th at UTC+14: 10:30 on the 13th in UTC.
+        var firstMorning = await FinishAtAsync("2026-12-13T10:30:00Z", "Pacific/Kiritimati");
+        // 23:30 on Sunday the 20th at UTC−12: 11:30 on the 21st in UTC.
+        var lastNight = await FinishAtAsync("2026-12-21T11:30:00Z", "Etc/GMT+12");
+
+        var sessions = await ListAsync(gym.Client, "?from=2026-12-14&to=2026-12-20");
+
+        Assert.Equal([lastNight, firstMorning], sessions.Select(session => session.Id));
+    }
+
+    [Fact]
+    public async Task List_WithOneEndOfARange_IsOpenOnTheOther()
+    {
+        var week = await SessionsAroundAWeekAsync("session-history-open-range");
+
+        var fromOnly = await ListAsync(week.Gym.Client, "?from=2026-12-14");
+        var toOnly = await ListAsync(week.Gym.Client, "?to=2026-12-20");
+
+        Assert.Equal([week.NextMidnight, week.LastEvening, week.FirstMidnight], fromOnly.Select(session => session.Id));
+        // Latest start first: by the UTC instant, so 01:00 UTC on the 14th comes before 23:30 UTC on the 13th.
+        Assert.Equal([week.LastEvening, week.SundayBefore, week.FirstMidnight], toOnly.Select(session => session.Id));
+    }
+
+    [Fact]
+    public async Task List_WithARangeThatEndsBeforeItStarts_IsRefused()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-reversed-range@example.com");
+
+        using var response = await gym.Client.GetAsync(
+            "/api/sessions?from=2026-12-20&to=2026-12-14", TestContext.Current.CancellationToken);
+
+        await AssertValidationErrorAsync(response, "from");
+    }
+
+    [Fact]
+    public async Task List_WithARangeThatIsNotADate_IsRefused()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-history-bad-range@example.com");
+
+        using var response = await gym.Client.GetAsync(
+            "/api/sessions?from=yesterday", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Get_AnswersTheSession_AndAnotherUsersIsNotFound()
     {
         var gym = await LoggedInWithRoutineAsync("session-history-get@example.com");
@@ -1170,9 +1245,54 @@ public class SessionEndpointTests(ApiFactory factory)
         public int GetHashCode(ProgressionStrategyResponse? strategy) => strategy?.Metrics.GetHashCode() ?? 0;
     }
 
-    private static async Task<List<SessionSummaryResponse>> ListAsync(HttpClient client)
+    /// <summary>Finished sessions around the week of 14 to 20 December 2026, each on the edge of a local date, where its
+    /// UTC date differs; plus a session in progress and another user's session inside the week.</summary>
+    private sealed record WeekEdges(
+        Gym Gym, Guid SundayBefore, Guid FirstMidnight, Guid LastEvening, Guid NextMidnight);
+
+    private async Task<WeekEdges> SessionsAroundAWeekAsync(string emailPrefix)
     {
-        using var response = await client.GetAsync("/api/sessions", TestContext.Current.CancellationToken);
+        var gym = await LoggedInWithRoutineAsync($"{emailPrefix}@example.com");
+        var other = await LoggedInWithRoutineAsync($"{emailPrefix}-other@example.com");
+
+        async Task<Guid> FinishAtAsync(Gym owner, string startedAt, string timeZone)
+        {
+            var id = Guid.NewGuid();
+            var start = DateTimeOffset.Parse(startedAt, System.Globalization.CultureInfo.InvariantCulture);
+            var request = NothingLogged(owner.NewSession(freshIds: true)) with
+            {
+                StartedAt = start,
+                TimeZone = timeZone,
+                FinishedAt = start.AddHours(1),
+            };
+            using var response = await SaveAsync(owner, request, id);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return id;
+        }
+
+        var edges = new WeekEdges(
+            gym,
+            // 20:00 on Sunday the 13th in New York: already the 14th in UTC.
+            SundayBefore: await FinishAtAsync(gym, "2026-12-14T01:00:00Z", "America/New_York"),
+            // 00:30 on Monday the 14th in Warsaw: still the 13th in UTC.
+            FirstMidnight: await FinishAtAsync(gym, "2026-12-13T23:30:00Z", "Europe/Warsaw"),
+            // 23:30 on Sunday the 20th in Warsaw.
+            LastEvening: await FinishAtAsync(gym, "2026-12-20T22:30:00Z", "Europe/Warsaw"),
+            // 00:30 on Monday the 21st in Warsaw: still the 20th in UTC.
+            NextMidnight: await FinishAtAsync(gym, "2026-12-20T23:30:00Z", "Europe/Warsaw"));
+        await FinishAtAsync(other, "2026-12-16T10:00:00Z", "Europe/Warsaw");
+        // In progress: not history yet.
+        using var inProgress = await SaveAsync(gym, NothingLogged(gym.NewSession()) with
+        {
+            StartedAt = new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero),
+        });
+        Assert.Equal(HttpStatusCode.OK, inProgress.StatusCode);
+        return edges;
+    }
+
+    private static async Task<List<SessionSummaryResponse>> ListAsync(HttpClient client, string query = "")
+    {
+        using var response = await client.GetAsync($"/api/sessions{query}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync<List<SessionSummaryResponse>>(response);
     }

@@ -122,7 +122,9 @@
     "setPlan": "Ustaw plan",
     "week": {
       "title": "Ten tydzień",
-      "sessionFinished": "{{date}}: trening ukończony"
+      "sessionFinished": "{{date}}: trening ukończony",
+      "previous": "Poprzedni tydzień",
+      "next": "Następny tydzień"
     }
   },
   "sessionStart": {
