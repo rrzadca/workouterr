@@ -50,8 +50,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
   (an operation transformer sets `deprecated`): the app no longer calls it, and it stays for old clients.
 - Session history (`SessionHistoryEndpoint`): `GET /api/sessions` (`ListSessions`) answers every finished session,
   latest start first, as `SessionSummaryResponse` (times, names, version, the logged sets' count and the weight
-  lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year); paging
-  would come as optional query parameters, so a client that sends none keeps this answer. `GET /api/sessions/{id}`
+  lifted: Σ weight × reps of the logged sets, worked out in SQL). All in one answer (a few hundred rows a year) for
+  History. The optional `from` / `to` (ISO dates, both included, either may be left out; `from` after `to` is a 400 on
+  `from`) keep the sessions whose start's local date, in their own time zone, is in the range: the start page's week.
+  The query works that date out as `CAST(started_at AT TIME ZONE time_zone AS date)`, which Npgsql translates from
+  `DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(StartedAt.UtcDateTime, TimeZone))` (only from the
+  UTC `DateTime`: the same call on the `DateTimeOffset` doesn't translate). Paging would come as more optional
+  parameters, so a client that sends none keeps the whole answer. `GET /api/sessions/{id}`
   (`GetSession`) answers one session with its rows, 404 for another user's. Edits and deletions are the live session's
   `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
   values, targets, marks, notes and the start and finish times change.

@@ -1,0 +1,97 @@
+import { mondayOf, weekDays, weekRange, weekTitle, type WeekSession } from './week';
+
+function finishedSession(id: string, startedAt: string, timeZone: string): WeekSession {
+  return { id, startedAt, timeZone, finishedAt: startedAt, routineName: 'Push day', loggedSets: 3 };
+}
+
+// Days as `localDay` gives them: midnight UTC of the date.
+const date = (year: number, month: number, day: number) => Date.UTC(year, month - 1, day);
+
+describe('mondayOf', () => {
+  it("gives the day's own Monday, a Sunday's the one before, across a month", () => {
+    expect(mondayOf(date(2026, 12, 17))).toBe(date(2026, 12, 14));
+    expect(mondayOf(date(2026, 12, 14))).toBe(date(2026, 12, 14));
+    expect(mondayOf(date(2026, 11, 1))).toBe(date(2026, 10, 26));
+  });
+});
+
+describe('weekDays', () => {
+  const thursday = date(2026, 12, 17);
+  const sessionsByDate = (week: ReturnType<typeof weekDays>) =>
+    week
+      .filter((day) => day.sessions.length > 0)
+      .map((day) => [day.dayOfMonth, day.sessions.map((session) => session.id)]);
+
+  it('runs from Monday to Sunday, with today marked', () => {
+    const week = weekDays(date(2026, 12, 14), [], thursday, 'en');
+
+    expect(week.map((day) => `${day.weekday} ${day.dayOfMonth}`)).toEqual([
+      'Mon 14',
+      'Tue 15',
+      'Wed 16',
+      'Thu 17',
+      'Fri 18',
+      'Sat 19',
+      'Sun 20',
+    ]);
+    expect(week.filter((day) => day.isToday).map((day) => day.dayOfMonth)).toEqual(['17']);
+    expect(sessionsByDate(week)).toEqual([]);
+  });
+
+  it('marks no day as today in another week, and runs across a month', () => {
+    const week = weekDays(date(2026, 10, 26), [], thursday, 'en');
+
+    expect(week.map((day) => day.dayOfMonth)).toEqual(['26', '27', '28', '29', '30', '31', '1']);
+    expect(week.some((day) => day.isToday)).toBe(false);
+  });
+
+  it("puts each session on the date where it was done, a day's earliest first, and leaves other weeks' out", () => {
+    const sessions = [
+      // 00:30 on Tuesday in Warsaw is still Monday in UTC.
+      finishedSession('tuesday', '2026-12-14T23:30:00Z', 'Europe/Warsaw'),
+      // Twice on Wednesday.
+      finishedSession('wednesday evening', '2026-12-16T17:00:00Z', 'Europe/Warsaw'),
+      finishedSession('wednesday morning', '2026-12-16T07:00:00Z', 'Europe/Warsaw'),
+      // Sunday evening in New York, already Monday in UTC.
+      finishedSession('last sunday', '2026-12-14T01:00:00Z', 'America/New_York'),
+    ];
+
+    expect(sessionsByDate(weekDays(date(2026, 12, 14), sessions, thursday, 'en'))).toEqual([
+      ['15', ['tuesday']],
+      ['16', ['wednesday morning', 'wednesday evening']],
+    ]);
+  });
+});
+
+describe('weekTitle', () => {
+  const today = date(2026, 12, 17);
+  const titles = (monday: number) => [weekTitle(monday, today, 'en'), weekTitle(monday, today, 'pl')];
+  // English sets the dash between thin spaces (U+2009); Polish sets it closed up.
+  const englishRange = (start: string, end: string) => `${start}\u2009–\u2009${end}`;
+
+  it('is null on the current week, which the card calls "This week"', () => {
+    expect(titles(date(2026, 12, 14))).toEqual([null, null]);
+  });
+
+  it('writes a week within a month', () => {
+    expect(titles(date(2026, 12, 7))).toEqual([englishRange('Dec 7', '13'), '7–13 gru']);
+  });
+
+  it('writes a week across two months', () => {
+    expect(titles(date(2026, 11, 30))).toEqual([englishRange('Nov 30', 'Dec 6'), '30 lis–6 gru']);
+  });
+
+  it('adds the years to a week across two years', () => {
+    expect(titles(date(2025, 12, 29))).toEqual([englishRange('Dec 29, 2025', 'Jan 4, 2026'), '29 gru 2025–4 sty 2026']);
+  });
+
+  it('adds the year to a week of an earlier year', () => {
+    expect(titles(date(2025, 12, 15))).toEqual([englishRange('Dec 15', '21, 2025'), '15–21 gru 2025']);
+  });
+});
+
+describe('weekRange', () => {
+  it("gives the week's Monday and Sunday as ISO dates", () => {
+    expect(weekRange(date(2026, 12, 28))).toEqual({ from: '2026-12-28', to: '2027-01-03' });
+  });
+});

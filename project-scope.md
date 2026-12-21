@@ -220,11 +220,16 @@ the app with a demo account.
       rides, any sport; decided 2026-12-19): see Strava → Activities in the week. The day's tick still marks gym
       sessions only
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
-      title shows the shown week's range ("15–21 Dec"), or "This week" for the current one, and a "This week" button
-      returns to it from another week. Next is disabled on the current week (no future weeks); previous has no limit.
-      The start page always opens on the current week
+      title shows the shown week's range in the app's language, with the year when the week isn't wholly in the
+      current year (e.g. "Nov 30 – Dec 6", "30 lis–6 gru"; task 62), or "This week" for the current one, and a "This
+      week" button returns to it from another week. Next is disabled on the current week (no future weeks); previous
+      has no limit. The start page always opens on the current week
     - Every week, the current one included, is read from the API when shown, with its sessions and Strava
-      activities; a failed load shows the week without entries
+      activities; a failed load shows the week without entries. A week is asked for by its Monday-to-Sunday local
+      dates; the API answers the sessions whose start's local date, in their own time zone, falls in them (task 62,
+      2026-12-21). While another week loads, the card shows its dates at once and its ticks when they arrive. When
+      the date changes with the page open, a card on the current week follows it to the new week, and a card on an
+      earlier week stays there
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
@@ -404,11 +409,12 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     description and the duration (its strength view is in the mobile app only), so this is what the website shows
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
 - **Activities in the week** (decided 2026-12-19): the start page's week card lists the connected account's Strava
-  activities of the current week beside the gym sessions, so walks, hikes and rides count too
+  activities of the shown week beside the gym sessions, so walks, hikes and rides count too
   - Every sport type except Workouterr's own uploads (left out by the activity IDs its uploads recorded and by an
     external ID that is a Workouterr session's ID); a Weight Training activity made elsewhere is listed
-  - Read live: the API lists the athlete's activities of the asked range (by default the last 9 days, like the
-    week's sessions; an earlier week when the card moves back) when the start page asks, and keeps each answer in
+  - Read live: the API lists the athlete's activities of the shown week's local dates, like the week's sessions (it
+    widens them for Strava's timestamps and cuts by each activity's local start date; task 62, 2026-12-21) when the
+    start page asks, and keeps each answer in
     memory for 5 minutes per user and range (Strava's read rate limits); a disconnect or reconnect drops them.
     Nothing from Strava is stored in PostgreSQL, the export or the device
   - Without a connection, without the read scope or when Strava can't be reached, the week shows the gym

@@ -1,6 +1,6 @@
 ---
 task: 62
-status: approved
+status: done
 ---
 
 # 62. Move between weeks

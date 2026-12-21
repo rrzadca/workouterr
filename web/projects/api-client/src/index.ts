@@ -1518,6 +1518,11 @@ export const GetSessionHeader = zod.object({
 
 export const GetSessionResponse = SessionResponse;
 
+export const ListSessionsQueryParams = zod.object({
+  from: zod.iso.date().optional(),
+  to: zod.iso.date().optional(),
+});
+
 export const ListSessionsHeader = zod.object({
   'X-Client-Version': zod
     .string()

@@ -2,8 +2,24 @@
   *transloco="let t"
   class="@container rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
   aria-labelledby="home-week"
+  [attr.aria-busy]="navigation.loading() ? 'true' : null"
 >
-  <h2 id="home-week" class="text-title-3 font-semibold text-text-strong">{{ t('home.week.title') }}</h2>
+  <div class="flex items-center gap-2">
+    <!-- Announced when the week changes; it also names the card's region. -->
+    <h2 id="home-week" aria-live="polite" class="min-w-0 flex-1 truncate text-title-3 font-semibold text-text-strong">
+      {{ title() ?? t('home.week.title') }}
+    </h2>
+    @if (!navigation.isCurrent()) {
+      <rad-button (click)="navigation.thisWeek()">{{ t('home.week.title') }}</rad-button>
+    }
+    <rad-button icon="chevron-left" [ariaLabel]="t('home.week.previous')" (click)="navigation.previous()" />
+    <rad-button
+      icon="chevron-right"
+      [ariaLabel]="t('home.week.next')"
+      [disabled]="navigation.isCurrent()"
+      (click)="navigation.next()"
+    />
+  </div>
   <ul class="mt-3.5 grid grid-cols-7 @lg:gap-x-2">
     @for (day of days(); track day.day) {
       <li class="flex min-w-0 flex-col items-center gap-1.5" [attr.aria-current]="day.isToday ? 'date' : null">

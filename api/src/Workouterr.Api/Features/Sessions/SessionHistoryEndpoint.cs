@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
@@ -18,7 +19,8 @@ public static class SessionHistoryEndpoint
         // The history list (project-scope.md, Session tracking → Session history). Edits and deletions go through the
         // live session's PUT and DELETE, with the same version check.
         sessions.MapGet("", ListSessions)
-            .WithName("ListSessions");
+            .WithName("ListSessions")
+            .ProducesValidationProblem();
 
         // One session with its exercises and sets, finished or in progress.
         sessions.MapGet("/{id:guid}", GetSession)
@@ -27,16 +29,40 @@ public static class SessionHistoryEndpoint
     }
 
     /// <summary>
-    /// Every finished session of the user, latest start first, as a summary: no exercises, only the counts the list
-    /// shows. All of them in one answer: a few hundred short rows a year. Paging can come later as optional query
-    /// parameters, leaving this answer to clients that send none.
+    /// The user's finished sessions, latest start first, as a summary: no exercises, only the counts the list shows.
+    /// Without a range, all of them in one answer (a few hundred short rows a year: History). With one, only those
+    /// started on its local dates (the start page's week).
     /// </summary>
-    private static async Task<Ok<List<SessionSummaryResponse>>> ListSessions(
-        ClaimsPrincipal user, AppDbContext database)
+    /// <param name="from">The range's first date, included; left out, the range has no start.</param>
+    /// <param name="to">The range's last date, included; left out, the range has no end.</param>
+    /// <remarks>A session counts on the date where it started, in its own time zone (project-scope.md, Session
+    /// tracking), worked out in the query: <c>CAST(started_at AT TIME ZONE time_zone AS date)</c>. Npgsql translates
+    /// the conversion only from the UTC <see cref="DateTime"/>, hence <c>UtcDateTime</c>.</remarks>
+    private static async Task<Results<Ok<List<SessionSummaryResponse>>, ValidationProblem>> ListSessions(
+        ClaimsPrincipal user, AppDbContext database, [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
     {
+        if (from > to)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(from)] = ["The range can't start after it ends."],
+            });
+        }
+
         var userId = user.UserId();
-        var summaries = await database.Sessions.AsNoTracking()
-            .Where(session => session.UserId == userId && session.FinishedAt != null)
+        var query = database.Sessions.AsNoTracking()
+            .Where(session => session.UserId == userId && session.FinishedAt != null);
+        if (from is { } first)
+        {
+            query = query.Where(session => DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(session.StartedAt.UtcDateTime, session.TimeZone)) >= first);
+        }
+        if (to is { } last)
+        {
+            query = query.Where(session => DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(session.StartedAt.UtcDateTime, session.TimeZone)) <= last);
+        }
+        var summaries = await query
             .OrderByDescending(session => session.StartedAt)
             .ThenBy(session => session.Id)
             .Select(session => new SessionSummaryResponse(

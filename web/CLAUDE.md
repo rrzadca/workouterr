@@ -158,8 +158,8 @@ Pages section below.
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
-  reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
-  `typeInto`) live in `e2e/fixtures.ts`.
+  reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `saveFinishedSession`,
+  `openFromSidebar`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Pages
 
@@ -183,11 +183,22 @@ Pages section below.
   `legal-page.spec` checks the texts mention nothing the service no longer does.
   `LegalLinks` (`legal-links/`, the two titles as links, same tab) sits under the login page's demo button and under
   the last card in Settings, for every account; the consent page links them too, in its first checkbox (new tabs).
+- Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
+  suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
+  holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves
+  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its `httpResource` asks
+  `GET /api/sessions?from=&to=` (`weekRange`, the Monday-to-Sunday local dates); a new week cancels the request for
+  the one left, and the card shows sessions only once the week answered (none while it loads, `aria-busy`, or when it
+  fails, with no error). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true);
+  its Try again reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each session on its
+  own local date, as before), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
+  year outside today's; English puts thin spaces round the dash). `e2e/week.spec.ts` moves back to a week with a
+  session saved through the API (`saveFinishedSession`) and returns.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
-  (`RotationChips`, with the routine from `GET /api/routines`) or a hint to pick a routine or set a plan. The week
-  card shows the finished sessions from `GET /api/sessions` (none when that fails; the rest of the page still loads). Starting a routine sends the entry the rotation gives
+  (`RotationChips`, with the routine from `GET /api/routines`) or a hint to pick a routine or set a plan (the week
+  card above it: Start page). Starting a routine sends the entry the rotation gives
   it (`choices`) as the new session's `planEntryId` (`SessionStarter`, `LiveSession.begin`). The plans page
   (`/plans`) shows the list beside the chosen plan's rotation
   (`GET /api/plans/{id}/rotation`, keyed on the plan's ID alone, as the list's objects are replaced on every change)

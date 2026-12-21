@@ -13,7 +13,7 @@
         <rad-button icon="refresh-cw" (click)="retry()">{{ t('home.tryAgain') }}</rad-button>
       </div>
     } @else if (loaded()) {
-      <app-week-card [sessions]="recentSessions()" />
+      <app-week-card />
 
       @if (inProgress(); as session) {
         <section
