@@ -24,6 +24,7 @@ const metricFields: Record<TrackedMetrics, readonly (keyof SetValues)[]> = {
   WEIGHT_REPS: ['weight', 'reps'],
   REPS: ['reps'],
   TIME: ['timeSeconds'],
+  WEIGHT_TIME: ['weight', 'timeSeconds'],
 };
 
 export interface StartSessionOptions {
@@ -396,6 +397,10 @@ function preSelectedMark(exercise: SessionExerciseResponse, entry: SessionStartE
   const target = targetOf(exercise);
   // Without a target no set could be logged.
   if (!hasValues(target, entry.metrics)) {
+    return 'KEEP';
+  }
+  // The domain library has no WEIGHT + TIME rule yet (plan W2).
+  if (entry.metrics === 'WEIGHT_TIME') {
     return 'KEEP';
   }
   return preSelectMark(

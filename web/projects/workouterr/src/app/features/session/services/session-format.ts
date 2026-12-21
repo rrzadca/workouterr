@@ -26,7 +26,7 @@ export function valueFormatOf(
   };
 }
 
-// One set: `40 kg × 10`, `12 reps`, `1:30`, each with `/side` for a per-side exercise.
+// One set: `40 kg × 10`, `12 reps`, `1:30`, `32 kg × 45 s`, each with `/side` for a per-side exercise.
 export function formatSet(values: SetValues, format: ValueFormat) {
   switch (format.metrics) {
     case 'WEIGHT_REPS':
@@ -37,10 +37,12 @@ export function formatSet(values: SetValues, format: ValueFormat) {
       });
     case 'TIME':
       return withSide(formatSeconds(values.timeSeconds ?? 0), format);
+    case 'WEIGHT_TIME':
+      return withSide(`${weight(values, format)} × ${formatSeconds(values.timeSeconds ?? 0)}`, format);
   }
 }
 
-// The target for a number of sets: `3 × 10 @ 40 kg`, `3 × 12`, `2 × 1:30`.
+// The target for a number of sets: `3 × 10 @ 40 kg`, `3 × 12`, `2 × 1:30`, `3 × 45 s @ 32 kg`.
 export function formatTarget(setCount: number, target: SetValues, format: ValueFormat) {
   switch (format.metrics) {
     case 'WEIGHT_REPS':
@@ -49,6 +51,8 @@ export function formatTarget(setCount: number, target: SetValues, format: ValueF
       return `${setCount} × ${withSide(String(target.reps ?? 0), format)}`;
     case 'TIME':
       return `${setCount} × ${withSide(formatSeconds(target.timeSeconds ?? 0), format)}`;
+    case 'WEIGHT_TIME':
+      return `${setCount} × ${withSide(formatSeconds(target.timeSeconds ?? 0), format)} @ ${weight(target, format)}`;
   }
 }
 
@@ -71,6 +75,15 @@ export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat
       return withSide(sets.map((set) => set.reps ?? 0).join(' · '), format);
     case 'TIME':
       return withSide(sets.map((set) => formatSeconds(set.timeSeconds ?? 0)).join(' · '), format);
+    case 'WEIGHT_TIME': {
+      const sameWeight = sets.every((set) => set.weight === sets[0].weight);
+      const times = sets.map((set) => formatSeconds(set.timeSeconds ?? 0));
+      if (sameWeight) {
+        return `${withSide(times.join(' · '), format)} @ ${weight(sets[0], format)}`;
+      }
+      const each = sets.map((set, index) => `${formatDecimal(set.weight ?? 0, format.language)} × ${times[index]}`);
+      return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
+    }
   }
 }
 
