@@ -14,6 +14,7 @@ import {
   SessionExerciseRequest,
   type TrackedMetrics,
 } from '@workouterr/api-client';
+import { tracksReps, tracksTime, tracksWeight } from '@workouterr/domain';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal, formatSeconds, parseSeconds, parseWeight } from '../../../core/utils/format';
 import { Stepper } from '../../routines/stepper/stepper';
@@ -27,9 +28,9 @@ const targetTimeSecondsMin =
   targetFields.targetTimeSeconds.unwrap().unwrap().minValue ?? exerciseSetRequestTimeSecondsMin;
 
 // A set's or a target's values, one stepper per tracked metric (docs/design/screens/kit.jsx: MetricSteppers): weight
-// and reps, reps, or time. + and − move by the exercise's step (1 for reps); the limits are the API's, for a set (0 reps
-// or 0 s is a failed attempt) or for a target (at least 1: the first set, while it sets the target). No units, so a
-// set's steppers and its log button fit on one line.
+// and reps, reps, time, or weight and time. + and − move by the exercise's step (1 for reps); the limits are the API's,
+// for a set (0 reps or 0 s is a failed attempt) or for a target (at least 1: the first set, while it sets the target).
+// No units, so a set's steppers and its log button fit on one line.
 @Component({
   imports: [Stepper, TranslocoDirective],
   selector: 'app-metric-steppers',
@@ -51,6 +52,10 @@ export class MetricSteppers {
   protected readonly parseWeight = parseWeight;
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
+
+  protected readonly tracksWeight = computed(() => tracksWeight(this.metrics()));
+  protected readonly tracksReps = computed(() => tracksReps(this.metrics()));
+  protected readonly tracksTime = computed(() => tracksTime(this.metrics()));
 
   // A new function when the language changes, so the steppers write their weights again (2.5 or 2,5).
   protected readonly formatWeight = computed(() => {

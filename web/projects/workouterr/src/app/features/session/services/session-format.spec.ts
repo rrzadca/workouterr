@@ -1,4 +1,53 @@
-import { formatClock, fromDateTimeLocal, toDateTimeLocal } from './session-format';
+import {
+  formatClock,
+  formatLoggedSets,
+  formatSet,
+  formatTarget,
+  fromDateTimeLocal,
+  toDateTimeLocal,
+} from './session-format';
+import { valueFormatFor } from './session-format.testing';
+
+const weightTimeSet = (weight: number, timeSeconds: number) => ({ weight, reps: null, timeSeconds });
+
+describe('weight and time values', () => {
+  it.each([
+    ['en', '32 kg × 45 s', '3 × 45 s @ 32 kg', '45 s · 45 s · 40 s @ 32 kg', '32.5 kg × 1:30'],
+    ['pl', '32 kg × 45 s', '3 × 45 s @ 32 kg', '45 s · 45 s · 40 s @ 32 kg', '32,5 kg × 1:30'],
+  ] as const)(
+    'write the set, the target and the logged sets in %s, with minutes from a minute up',
+    (language, set, target, logged, fromAMinute) => {
+      const format = valueFormatFor('WEIGHT_TIME', { language });
+
+      expect(formatSet(weightTimeSet(32, 45), format)).toBe(set);
+      expect(formatTarget(3, weightTimeSet(32, 45), format)).toBe(target);
+      expect(formatLoggedSets([weightTimeSet(32, 45), weightTimeSet(32, 45), weightTimeSet(32, 40)], format)).toBe(
+        logged,
+      );
+      expect(formatSet(weightTimeSet(32.5, 90), format)).toBe(fromAMinute);
+    },
+  );
+
+  it('read a set alone as a set', () => {
+    expect(formatLoggedSets([weightTimeSet(32, 45)], valueFormatFor('WEIGHT_TIME'))).toBe('32 kg × 45 s');
+    expect(
+      formatLoggedSets(
+        [{ weight: 40, reps: 10, timeSeconds: null }],
+        valueFormatFor('WEIGHT_REPS', { language: 'pl' }),
+      ),
+    ).toBe('40 kg × 10');
+  });
+
+  it.each([
+    ['en', '32 × 45 s · 34.5 × 40 s kg', '16 kg × 45 s/side'],
+    ['pl', '32 × 45 s · 34,5 × 40 s kg', '16 kg × 45 s/stronę'],
+  ] as const)('write each set’s weight when it changed, and per side, in %s', (language, mixed, perSide) => {
+    expect(
+      formatLoggedSets([weightTimeSet(32, 45), weightTimeSet(34.5, 40)], valueFormatFor('WEIGHT_TIME', { language })),
+    ).toBe(mixed);
+    expect(formatSet(weightTimeSet(16, 45), valueFormatFor('WEIGHT_TIME', { perSide: true, language }))).toBe(perSide);
+  });
+});
 
 describe('formatClock', () => {
   it('writes the elapsed time as hours, minutes and seconds', () => {

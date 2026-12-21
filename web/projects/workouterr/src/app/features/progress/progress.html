@@ -38,7 +38,7 @@
                 {{ t('progress.acrossRoutines', { subtitle: t('progress.subtitles.' + chart.view) }) }}
               </p>
             </div>
-            @if (chart.view !== 'best') {
+            @if (chart.offersVolume) {
               <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
               <rad-form-input-radio-group
                 size="lg"

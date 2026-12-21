@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { CreateRoutineResponse, ListExercisesResponse, type RoutineRequest } from '@workouterr/api-client';
+import {
+  CreateExerciseResponse,
+  CreateRoutineResponse,
+  type ExerciseRequest,
+  ListExercisesResponse,
+  type RoutineRequest,
+} from '@workouterr/api-client';
 import { e2eEmailSettings } from './email';
 
 export { expect };
@@ -65,6 +71,19 @@ export async function findExercise(page: Page, name: string) {
     throw new Error(`No exercise named ${name}.`);
   }
   return exercise;
+}
+
+/**
+ * Creates an exercise through the API, with the login the page holds, and returns it: for one the starter set lacks
+ * (a weight and time exercise).
+ */
+export async function createExercise(page: Page, exercise: ExerciseRequest) {
+  const response = await page.request.post('/api/exercises', {
+    data: exercise,
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok()).toBe(true);
+  return CreateExerciseResponse.parse(await response.json());
 }
 
 /**

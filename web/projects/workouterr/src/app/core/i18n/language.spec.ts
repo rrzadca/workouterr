@@ -30,6 +30,11 @@ describe('LanguageService', () => {
     });
   });
 
+  // Spec files can share one storage: a language kept here would switch the next file's pages.
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   it("starts in the browser's language when this device has no copy", () => {
     // jsdom's browser speaks en-US.
     expect(TestBed.inject(LanguageService).language()).toBe('en');

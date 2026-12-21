@@ -1,5 +1,5 @@
 <ng-container *transloco="let t">
-  @if (metrics() === 'WEIGHT_REPS') {
+  @if (tracksWeight()) {
     <app-stepper
       inputMode="decimal"
       [label]="t('session.valueLabel', { owner: label(), field: t('session.weight') })"
@@ -12,7 +12,7 @@
       (valueChange)="change({ weight: $event })"
     />
   }
-  @if (metrics() === 'WEIGHT_REPS' || metrics() === 'REPS') {
+  @if (tracksReps()) {
     <app-stepper
       [label]="t('session.valueLabel', { owner: label(), field: t('session.reps') })"
       [value]="values().reps"
@@ -21,7 +21,7 @@
       (valueChange)="change({ reps: $event })"
     />
   }
-  @if (metrics() === 'TIME') {
+  @if (tracksTime()) {
     <app-stepper
       [label]="t('session.valueLabel', { owner: label(), field: t('session.time') })"
       [value]="values().timeSeconds"

@@ -514,7 +514,7 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
       Design: `docs/design/screens/ExercisesScreen.jsx`, `RoutinesScreen.jsx` (ladder editor).
       Done when: unit tests cover the time ladder editor and saving a WEIGHT + TIME extra into the routine, and you can
       build a routine with a farmer's walk on the iPad.
-- [ ] **W5. Session, history and progress.** The session card's steppers show weight and time; the target, set
+- [x] **W5. Session, history and progress.** The session card's steppers show weight and time; the target, set
       lines and previous numbers read as in the scope (`3 × 45 s @ 32 kg`, `32 kg × 45 s`, `45 s · 45 s · 40 s @ 32 kg`,
       in the user's language and number format); history shows and edits the sets; the progress chart's tooltip shows
       the time and the records card the heaviest weight with its time.

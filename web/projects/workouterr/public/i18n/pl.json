@@ -499,7 +499,8 @@
       "best": {
         "WEIGHT_REPS": "Najcięższy ciężar",
         "REPS": "Najwięcej powtórzeń",
-        "TIME": "Najdłuższa seria"
+        "TIME": "Najdłuższa seria",
+        "WEIGHT_TIME": "Najcięższy ciężar"
       },
       "repMaxes": "Najlepszy ciężar dla każdej liczby powtórzeń",
       "columns": {

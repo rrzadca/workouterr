@@ -1,4 +1,5 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
+import { tracksWeight } from '@workouterr/domain';
 import { formatDecimal } from '../../core/utils/format';
 import { sessionDate } from '../history/history-format';
 import { formatSet, type ValueFormat } from '../session/services/session-format';
@@ -9,11 +10,19 @@ import { formatSet, type ValueFormat } from '../session/services/session-format'
 
 // The toggle WEIGHT_REPS offers: the top set's weight or the volume.
 export type ChartMode = 'top' | 'volume';
-// What the chart shows: the mode picked for WEIGHT_REPS; REPS and TIME have only their best set.
+// What the chart shows: the mode picked for WEIGHT_REPS; WEIGHT_TIME has only its top set, REPS and TIME their best.
 export type ChartView = ChartMode | 'best';
 
+// Whether the exercise's chart offers the toggle: only WEIGHT_REPS has a volume.
+export function offersVolume(metrics: TrackedMetrics) {
+  return metrics === 'WEIGHT_REPS';
+}
+
 export function chartView(metrics: TrackedMetrics, mode: ChartMode): ChartView {
-  return metrics === 'WEIGHT_REPS' ? mode : 'best';
+  if (offersVolume(metrics)) {
+    return mode;
+  }
+  return tracksWeight(metrics) ? 'top' : 'best';
 }
 
 export interface ChartBar {
@@ -22,7 +31,8 @@ export interface ChartBar {
   readonly value: number;
   // Under the bar: `28 Nov`.
   readonly label: string;
-  // The session's date in full, and the value as the page writes it: `70 kg × 5`, `1470 kg`, `12 reps`, `1:00`.
+  // The session's date in full, and the value as the page writes it: `70 kg × 5`, `1470 kg`, `12 reps`, `1:00`,
+  // `32 kg × 45 s`.
   readonly date: string;
   readonly valueText: string;
 }
