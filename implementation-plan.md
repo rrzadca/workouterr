@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 60). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 61). Later milestones
 are coarser and get split further when they're reached.
 
 Each task names the **Scope** sections to read first (`Section → part` points to a bullet or heading inside it) and,
@@ -43,13 +43,23 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–58 (Milestones 0 to 2 and the start of Milestone 3) are in `docs/history/completed-tasks.md`. When every
-task of a milestone is ticked, move the milestone there.
+Tasks 1–59 (Milestones 0 to 3) are in `docs/history/completed-tasks.md`. When every task of a milestone is ticked,
+move the milestone there.
 
-## Milestone 3 — Public launch (continued)
+New tasks go below, under the milestone they build.
 
-- [ ] **59. Open registration.** Turn off the invite check. The app's half of task 41's API: the registration form
-      without an invite (email editable), the "check your inbox" screen, the `/verify-email` page the link opens, and the
-      login form's "resend verification email" link.
-      Scope: Accounts → Invites; Timeline → Public launch.
-      Done when: a stranger can register, verify and log in.
+## Removing registration
+
+- [ ] **60. Remove registration.** Accounts come from the CLI only (decided 2026-12-21). Remove invites
+      (`invite create`, the table, the `INVITE` email, the `expired-invites` job), the registration endpoint and form
+      (`/register`), open registration and email verification (`OpenRegistrationService`, verify and resend
+      endpoints, `/verify-email`, the `unverified-accounts` job, the `VERIFY_EMAIL` and `REGISTRATION_ATTEMPT` emails,
+      `Registration:RequireInvite`), their tests, translations and feature notes.
+      Decide first, and record in the scope: how the removed endpoints go away under the backward compatibility rule
+      (an open tab or old client may still call them); where an account created with the CLI accepts the terms and
+      gives the explicit consent to processing workout data (it was the registration form's checkbox); where the app
+      links the legal pages.
+      Scope: Target users; Accounts; Non-functional requirements → Old clients, Privacy; Tech stack and hosting →
+      Auth, Scheduled jobs, Transactional email.
+      Done when: nothing of invites, registration or email verification is left (the invites table dropped by a
+      migration), `user create` still makes a working account, and every check passes.

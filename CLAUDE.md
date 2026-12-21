@@ -11,6 +11,11 @@ project is also the owner's learning path for ASP.NET Core, Angular and running 
 `api/` (.NET) and `web/` (Angular workspace) are self-contained siblings; run each side's tooling from its own
 folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
 
+**Feature notes**: `api/CLAUDE.md` and `web/CLAUDE.md` hold what every feature on that side shares, and the notes of
+the smaller features. A large feature keeps its notes in a `CLAUDE.md` in its folder, loaded when its files are read.
+Record a decision about a feature where its notes are; one that every feature must follow goes in the side's file.
+Move a feature's notes into its own file once they outgrow about 15 lines.
+
 `docs/design/`: the visual reference (tokens, components, a JSX source per screen). Read its `README.md` and the
 screen's file before building any UI.
 

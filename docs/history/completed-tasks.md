@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–58 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–59 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -553,3 +553,6 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
       Design: `docs/design/screens/LoginScreen.jsx` (button added in the login card's style).
       Done when: two visitors get separate demo accounts with recent history, and the job deletes an expired one with
       all its data.
+- [x] ~~**59. Open registration.**~~ Cancelled (2026-12-21): no open registration; accounts come from invites only.
+      Ticked so it is not picked up; the number stays so later tasks keep theirs.
+      Scope: Accounts → Invites; Timeline → Public launch.

@@ -3,6 +3,10 @@
 Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command from `web/`, on the Node version in
 `.nvmrc`.
 
+**Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `features/` (`session`,
+`settings`, `routines`, `exercises`); it loads when you read the folder's files. The other pages' notes are in the
+Pages section below.
+
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
   `projects/domain`: the domain rules the browser runs itself (pre-select, as the session screen marks each exercise
   while it is logged), plain TypeScript mirroring `api/src/Workouterr.Domain` (same folders, same rule: `preSelectMark`
@@ -20,18 +24,14 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
   `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and three folders, by what the
-  code is for, never by its kind (no `components/`; `services/` only inside a large feature, below). `features/<feature>/`: one folder per page or
-  area, with its components, dialogs, API calls and the service it owns (`exercises`, `routines`, `plans`, `settings`, `login`,
-  `register`, `password-reset`, `confirm-email-change`, `legal`, `home`, `session`, `history`, `progress`, `unreachable`). `core/`: app-wide services set up once in `app.config.ts`: `api` (client version, request errors),
-  `auth`, `diagnostics`, `i18n`, `retired-storage`, `theme`; and the plain helpers any folder may use (`icons.ts`,
-  `utils/`). `layout/`: what frames every page (`shell`, `auth-layout`
-  (the brand panel beside the login and registration forms), `sidebar-toggle`, `new-version-dialog`,
-  `discard-changes-dialog`, `blocking-records-dialog`).
-  A new page gets its own folder under `features/`. The feature's page stays at the top of
-  it, with the services, API calls and helpers its components share; a feature with many of those keeps them, with
-  their specs, in its `services/` subfolder (`session/services/`, plain helpers like `session-changes.ts` included).
-  Every other component (card, dialog, editor) gets
-  its own subfolder named after it, holding its `.ts`, `.html` and spec
+  code is for, never by its kind (no `components/`; `services/` only inside a large feature, below).
+  `features/<feature>/`: one folder per page or area, with its components, dialogs, API calls and the service it owns.
+  `core/`: app-wide services set up once in `app.config.ts`, and the plain helpers any folder may use (`icons.ts`,
+  `utils/`). `layout/`: what frames every page (shell, sidebar, app-level dialogs).
+  A new page gets its own folder under `features/`. The feature's page stays at the top of it, with the services, API
+  calls and helpers its components share; a feature with many of those keeps them, with their specs, in its
+  `services/` subfolder (`session/services/`, plain helpers like `session-changes.ts` included). Every other component
+  (card, dialog, editor) gets its own subfolder named after it, holding its `.ts`, `.html` and spec
   (`settings/export-card/export-card.ts`). A feature with several pages gives each its own subfolder (`password-reset`).
 - API client: orval (`orval.config.ts`) turns `../contracts/openapi/workouterr.json` into zod schemas with their
   TypeScript types in `projects/api-client/src/index.ts`, never edited by hand. The app imports it as
@@ -59,23 +59,11 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`userSwitchDetector`). Pages after login are children of
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
-  in over the page; both through `SidebarState`. The orientation is Tailwind's `landscape:` / `portrait:` variants,
-  so every narrow-only class carries `landscape:`); every page is lazy-loaded (`loadComponent`).
-- Demo accounts: `CurrentUserResponse.isDemo` (optional) marks one; Settings hides the email and the password and
-  delete cards for it (the API refuses those requests with 403 too). Its address is a placeholder never shown: the
-  template gives it a display name, which the sidebar shows instead.
-- Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
-  (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
-  email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
-  registration says the invite can't be used. A required checkbox accepts the terms and the privacy policy (its
-  links open them in a new tab, so the form keeps what was typed); the registration sends `acceptedTermsVersion`.
-- Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
-  route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
-  first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
-  list items), read whole with `translateObjectSignal`.
-  The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
-  `legalVersion`: the date the texts took effect, shown on both pages and sent with a registration. A change to
-  either text gets a new date.
+  in over the page; both through `SidebarState`); every page is lazy-loaded (`loadComponent`).
+- Layout variants: the orientation is Tailwind's `landscape:` / `portrait:` variants, so every narrow-only class
+  carries `landscape:`; `phone:` (either way up) and `beside:` / `stacked:` are defined in `styles/global.css`. Hide a
+  radinf-ui component with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility
+  on the component.
 - Password reset and email change pages (no login needed): the login page's "Forgot password?" opens
   `/forgot-password` (`requireLoggedOut`), which asks for the link and always says to check the inbox. The emails'
   links open `/reset-password?user=&token=` (new password) and `/confirm-email-change?user=&token=` (confirms on
@@ -113,7 +101,6 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   (`Intl`, `formatDecimal`, `formatDaysAgo`) reads `language()`, never Transloco's `getActiveLang()`, so a `computed`
   follows a switch. Settings' language choice switches the page at once and saves it on the account (turning both
   back when either fails); a registration sends the language on screen (the API uses it only without an invite).
-  Specs that reach `AccountSettingsService` also import `TranslocoTestingModule`, for `LanguageService`.
 - UI components: generic ones (buttons, inputs, dialogs, …) come from radinf-ui, one entry point per family
   (`@rrzadca/radinf-ui/button`); a missing feature becomes an issue in `rrzadca/radinf-ui`, not a local copy.
   Workout-specific components (rest timer, set steppers) live in the app, beside the screens that use them, built
@@ -138,70 +125,55 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   `--rad-*` tokens: `styles/rad-theme.css` points them at ours (colours on every themed element, sizes and type on
   `:root`), loaded after radinf-ui's stylesheet so it wins. Never style its components' inner markup. A feature it
   lacks becomes an issue in `rrzadca/radinf-ui`.
-- Account settings (`src/app/features/settings/account-settings.ts`): `AccountSettingsService` loads `/api/settings`
-  (an `httpResource`) whenever someone is logged in, and `update()` PATCHes only the fields it is given, keeping the
-  settings the API answers with. The sidebar's name and the settings page read it. The page (`settings.ts`) loads the
-  settings and lists the cards, each a component of its own: `PreferencesCard` (display name, language, rest-timer
-  sound) saves through `update()`. The service also changes the email (`changeEmail`, `resendEmailChange`,
-  `cancelEmailChange`, each keeping the settings with their `pendingEmail`) and the password (`changePassword`).
-  `EmailPreference` (a row of the preferences card, not a card of its own) and `PasswordCard` (under that card) are
-  their forms; an error only the API can find (a wrong password, an address it refuses) is returned from the
-  submission's action with the field's `fieldTree`, so it shows on that field (`isFieldRejected` in
-  `core/api/request-error.ts` reads the 400's field names).
-- Data export (`src/app/features/settings/export-card/export-card.ts`): `ExportCard` (in Settings, under Strava)
-  downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
-  `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.
-- Account deletion (`src/app/features/settings/delete-account-card/delete-account-card.ts`): `DeleteAccountCard` (last in
-  Settings) opens `DeleteAccountDialog`, which asks for the password and calls `AuthService.deleteAccount`: after the
-  API's 204 it shows the login page, where a toast says the account is gone. A wrong password shows on the
-  field (`isFieldRejected`), a 429 as too many attempts.
-- Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
-  whenever someone is logged in; `StravaCard` (under the password card, hidden when the server has no Strava)
-  connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
-  disconnects. It shows the last upload's status (with a "View on Strava" link once uploaded), reloads the status
-  every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
-  `needsReconnect`. Strava sends the browser back to `/settings/strava` (`StravaCallback`), which posts the query string
-  to the API (that request carries the `SameSite=Strict` login cookie; the redirect from strava.com doesn't), sets the
-  service's `notice` and replaces itself with `/settings`, where the card shows it. The callback URL is the page's own
-  origin, so it works under `npm start`, on the local stack and in production alike (Strava accepts `localhost` and
-  the production domain; `docs/server-setup.md`, Strava).
-- Exercises (`src/app/features/exercises/`): the page loads every exercise of the view (active or archived) once and
-  filters by name and muscle group in the browser; `ExerciseEditorDialog` is the form, opened from a row or "New
-  exercise", and `ExerciseApi` the calls that change something. A form field typed as text but sent as a number (a
-  step) is checked with the request field's zod schema through a string schema (`sentAs` in
-  `core/utils/sent-as.ts`), because Signal Forms needs a schema of the field's own type.
-  `core/utils/format.ts` writes and reads decimals and durations (written in the language's format without a
-  thousands separator, read with a point or a comma); `core/api/request-error.ts` turns a failed
-  request into the `unreachable` / `serverError` message every page shows. The editor disables the tracked metrics
-  of an exercise the API marks `isUsed`, with a hint saying why. Its Strava exercise field opens
-  `StravaExercisePickerDialog` (search over the labels and family names, grouped by family); the list comes from
-  `StravaExerciseTypes` (root service, `/api/strava/exercise-types` once per page load). On a new exercise, a pick
-  fills the name, metrics and muscle groups the user hasn't changed (Signal Forms' `dirty()`) or left empty.
-  Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `core/utils/search.ts`).
-  Both pickers (`ExercisePickerDialog`, `StravaExercisePickerDialog`) are framed by `PickerDialogLayout` (title,
-  search, a `[pickerFilters]` slot, the scrolling list, no-matches text, Cancel), with `button[appPickerRow]` rows.
-  Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
+- Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, durations, `parseWeight`,
+  `formatDaysAgo`), `sent-as.ts` (a number field typed as text, checked with the request's zod schema),
+  `search.ts` (`matchesSearch`, case and accents ignored), `plural.ts` (a count's translation key),
+  `zoned-time.ts` (a time on the session's own clock); `core/api/request-error.ts` (`unreachable` / `serverError`
+  messages, `isFieldRejected` for a 400's fields, `conflictProblem` for a 409's list).
+- Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
   time input (#43), searchable select with groups (#44).
-- Routines (`src/app/features/routines/`): the page loads the routines of the view and every exercise (active and
-  archived, so an entry's exercise always has a name), and opens `RoutineEditorDialog` from a row or "New routine".
-  The editor holds the entries in a signal, each with its stored ID (null for a new one), and a save PUTs the whole
-  routine in its order: that is how reordering keeps an entry's history. Exercises come from `ExercisePickerDialog`
-  (`features/exercises/`, active exercises only, reused for swaps later). `Stepper` (sets, rest: typed values are read
-  on blur or Enter and kept within the limits) and `LadderEditor` (sorted rungs, checked with the request's ladder
-  schema; its `unit` is `reps` for a rep ladder or `seconds` for a time ladder, typed as `45` or `1:30` and shown as
-  `45 s` or `1:30`) are app components. `ladder.ts` holds everything that differs between the two ladders in one
-  table (`ladderUnits`: the request field, a new entry's rungs, the empty-ladder message, the editor's parse, format,
-  texts and limits) and says which ladder an exercise's metrics need (`ladderUnitOf`: WEIGHT + REPS reps, WEIGHT +
-  TIME seconds), a new entry's (`newLadderFor`), a stored entry's (`storedLadder`) and the request's `repLadder` /
-  `timeLadder` pair (`ladderFields`); the routine editor and the finish dialog's save into the routine both use it. A
-  stored entry whose exercise now needs the other ladder opens with an empty one (`isEmptyLadder`), which Save asks
-  to fill. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by `Intl.PluralRules`, since
-  Transloco has no plural syntax. Each active routine's row has a Start button: any routine
-  starts here, the start page offering only the plan's suggestion. Both pages start through `SessionStarter`
-  (`features/session/services/`, provided by each page), which asks for the session in progress and the active plan
-  (`ActivePlanService.fetch()`: the rotation as it is now, whichever device moved it) and then `LiveSession.begin`,
-  which asks for the routine's start data (`GET /api/sessions/start/{routineId}`); any failure shows under the page's
-  title and starts nothing.
+- No device storage for sessions (project scope, Non-functional requirements → Online only): the offline support's
+  IndexedDB database (`workouterr`) is deleted on every start (`deleteRetiredDatabase` in `core/retired-storage/`, an
+  app initializer that doesn't wait for it); keep it until no device can still hold the database, like
+  `public/ngsw-worker.js`. Sessions start online only (`GET /api/sessions/preload` is deprecated, kept for old
+  clients). The router preloads every lazy page (`PreloadAllModules`).
+- Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
+  app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
+  replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice
+  on the account. `dark:` utilities follow the attribute; nothing outside Angular touches the theme. Critical-CSS
+  inlining is off in production: it leaves the `[data-theme='dark']` rules out of the inlined CSS.
+- Unit tests run on Vitest through Angular's runner (`ng test`), with `jsdom`; HTTP is faked with
+  `provideHttpClientTesting`. Specs drive radinf-ui's components through its component harnesses, from each
+  family's `testing` entry point (`@rrzadca/radinf-ui/button/testing`) on `TestbedHarnessEnvironment`; dialogs
+  render outside the component, so find them with `documentRootLoader(fixture)`.
+  Specs that reach `AccountSettingsService` also import `TranslocoTestingModule` (for `LanguageService`) and stub
+  `matchMedia` (for `ThemeService`).
+- End-to-end tests (`e2e/`, Playwright on WebKit, every test on an iPad viewport in landscape and in portrait: the
+  `ipad-landscape` and `ipad-portrait` projects): `scripts/e2e.sh` starts an empty
+  PostgreSQL and a Mailpit of their own (`../deploy/compose.e2e.yaml`, PostgreSQL on port 5433 in memory, removed
+  afterwards), builds the API
+  and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
+  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
+  (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
+  Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
+  with the page's login, and the steps under test go through the UI, found by role and English label as a user
+  reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
+  `typeInto`) live in `e2e/fixtures.ts`.
+
+## Pages
+
+- Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
+  (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
+  email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
+  registration says the invite can't be used. A required checkbox accepts the terms and the privacy policy (its
+  links open them in a new tab, so the form keeps what was typed); the registration sends `acceptedTermsVersion`.
+- Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
+  route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
+  first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
+  list items), read whole with `translateObjectSignal`.
+  The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
+  `legalVersion`: the date the texts took effect, shown on both pages and sent with a registration. A change to
+  either text gets a new date.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
@@ -214,64 +186,6 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- Live session (`src/app/features/session/`, its services and helpers in `services/`): `LiveSession` (root service) holds the session in progress as the API
-  answers it (`SessionResponse`) plus its routine's start data (previous numbers), shared by the start page (`home`)
-  and the session page (`/session`). Every change goes through `change()`, with a pure function from
-  `session-changes.ts` (start, change target or set, log, unlog, `toSessionRequest`); it saves the whole session with
-  the idempotent PUT once changes stop for `saveDelayMs`, one save at a time (a change made meanwhile is saved next,
-  on the version the answer carried), and at once when the page is hidden. The session lives in memory only: `load()`
-  asks `GET /api/sessions/in-progress` once per page load, one request shared by every caller (a failure shows the
-  page's "Try again" and asks again; an answer that comes after another user logged in is dropped). A failed save sets
-  `saveState` to `failed` and `saveError` to the request's error, shown under the page's header with "Try again"
-  (`saveNow`); nothing retries by itself, and the next change sends the whole session. A 409 or a 404
-  (`isChangedOnAnotherDevice`) loads the session again from the API (`reload`, dropping the change it refused;
-  `saveError` is then `reloaded`), and the page goes home when none is left in progress. `finish()` waits for a save on
-  its way, sends no other save while its PUT is on its way, and resolves only once that PUT gets through; otherwise it
-  rejects with the session still in progress. After a conflict (to the finish or to the save it waited for) it
-  rejects with `SessionReloadedError`, which the finish dialog says, so a version changed on another device is never
-  finished unseen. Starting a session saves it at once; starting one while another is in progress asks
-  (`SessionInProgressDialog`, opened by `SessionStarter`): back to it, or `discard()` it (DELETE on its version, after
-  any save on its way; false, deleting nothing, when that save met a conflict) and start. An entry without history starts with no target and empty sets, which can't be logged (`hasValues`)
-  until the first set is filled in: while what the exercise started from has no target (`prefill`: the entry's start
-  data, or a swap's or an extra's prefill) and no set is logged, the first set is the target's (`targetSetId`), and
-  `changeSetOrTarget` makes its change the target's, so every set not logged copies it.
-  `MetricSteppers` reuses the routine editor's `Stepper` (empty for no value: − is off, + starts from 0), which steps
-  exactly with the domain library's `addDecimals` (weights in whole hundredths).
-  `core/utils/format.ts` also has `parseWeight` (at most 2 places) and `formatDaysAgo` (calendar days in the
-  session's own time zone).
-  The start data comes from `GET /api/sessions/start/{routineId}`, asked for when the session starts and again when
-  a session in progress is loaded. The session page loads every exercise (active and archived) with the session.
-  Mid-session changes are pure functions in `session-changes.ts` too (add / remove set, skip / restore, swap / undo,
-  extra / remove, note, mark), each with a `can…` the card uses to offer it; a skipped exercise is one with no sets.
-  `change()` runs `preSelectMarks` (the domain library's `preSelectMark`) on every routine exercise whose mark isn't
-  in `chosenMarks`. Swaps and extras start from `GET /api/sessions/prefill/{exerciseId}`, kept in `prefills` (also
-  loaded with the session) for their previous numbers; the picker is the routine editor's `ExercisePickerDialog`.
-  `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
-  swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
-  session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
-  there), and the summary (reason `completed`: each exercise's logged sets, "Add exercise" beside "Finish session") the
-  page opens after the note and mark that follows the session's last logged set, which starts no rest. `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
-  `phone:` variant in `styles/global.css`, either way up) only the menu, discard and finish. Hide a radinf-ui component
-  with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility on the component.
-  The page shows one exercise's card: the opened one, kept by position (`openedIndex`, since a swap gives the
-  exercise a new ID in the same place), set on load to the exercise of the next set and then by the exercise list
-  (sidebar rows in landscape, a `rad-form-input-select` in portrait and on a phone held sideways: the `beside:` /
-  `stacked:` variants in `styles/global.css`), previous / next (above the card when stacked, under the sidebar's list beside it, with
-  "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
-  both: scope a harness with `ancestor: 'aside'` for the sidebar's), closing the rest's end dialog, closing the note and
-  mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
-  (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
-  its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),
-  and the page then opens the exercise of the next set; with none left after a log, the summary.
-  `RestTimer` (root service) keeps the rest as its end time (plus the session it belongs to, also in
-  `localStorage['workouterr.restTimer']`, so a reload finds it), never as counted ticks: a 250 ms interval and every
-  return to a visible page bring the countdown up to date. Logging a set starts it with the entry's rest time;
-  `RestTimerCard` shows it (−15 s / +15 s, skip), `RestEndDialog` opens at zero (the page's effect follows the
-  timer's `cueShown`), and `RestSound` beeps (Web
-  Audio, unlocked by the logging tap, as Safari requires) when the account's `restTimerSound` is on. `LiveSession`
-  drops a rest of another session and keeps the screen on through `ScreenWakeLock` while a session is loaded (asked
-  again when the page shows or on the next tap). Specs that reach `AccountSettingsService` stub `matchMedia` for
-  `ThemeService`.
 - History (`src/app/features/history/`, `/history`): the finished sessions (`GET /api/sessions`) by month beside the
   chosen one (`GET /api/sessions/{id}`, keyed on its ID alone, as the list loads again after every change); the page
   loads every exercise, archived ones too, for metrics and steps. `history-format.ts` holds what the page writes
@@ -295,31 +209,6 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- No device storage for sessions (project scope, Non-functional requirements → Online only): the offline support's
-  IndexedDB database (`workouterr`) is deleted on every start (`deleteRetiredDatabase` in `core/retired-storage/`, an
-  app initializer that doesn't wait for it); keep it until no device can still hold the database, like
-  `public/ngsw-worker.js`. Sessions start online only (`GET /api/sessions/preload` is deprecated, kept for old
-  clients). The router preloads every lazy page (`PreloadAllModules`).
-- Theme: `data-theme="light" | "dark"` on `<html>`, set by `ThemeService` (`src/app/core/theme/theme.ts`) when the
-  app starts, from `localStorage['workouterr.theme']`, else the system theme. Once the account's settings arrive, their theme
-  replaces that copy (`null`, never chosen, clears it); the sun / moon button switches at once and saves the choice
-  on the account. `dark:` utilities follow the attribute; nothing outside Angular touches the theme. Critical-CSS
-  inlining is off in production: it leaves the `[data-theme='dark']` rules out of the inlined CSS.
-- Unit tests run on Vitest through Angular's runner (`ng test`), with `jsdom`; HTTP is faked with
-  `provideHttpClientTesting`. Specs drive radinf-ui's components through its component harnesses, from each
-  family's `testing` entry point (`@rrzadca/radinf-ui/button/testing`) on `TestbedHarnessEnvironment`; dialogs
-  render outside the component, so find them with `documentRootLoader(fixture)`.
-- End-to-end tests (`e2e/`, Playwright on WebKit, every test on an iPad viewport in landscape and in portrait: the
-  `ipad-landscape` and `ipad-portrait` projects): `scripts/e2e.sh` starts an empty
-  PostgreSQL and a Mailpit of their own (`../deploy/compose.e2e.yaml`, PostgreSQL on port 5433 in memory, removed
-  afterwards), builds the API
-  and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
-  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
-  (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
-  Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
-  with the page's login, and the steps under test go through the UI, found by role and English label as a user
-  reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
-  `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Commands
 

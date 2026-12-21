@@ -1,0 +1,20 @@
+# Demo accounts
+
+Loaded when you work on this folder. The conventions every feature shares are in `api/CLAUDE.md`.
+
+- Demo accounts (`Features/Demo/`): `POST /api/auth/demo` (`CreateDemo`: the browser's `language` and IANA
+  `timeZone`) creates a new demo user every time and logs it in (`ReplacesCurrentLogin`), rate limited per network
+  (`AuthAction.CreateDemo`, every request counted, `AuthRateLimiter.StartForNetworkAsync`). `DemoAccountService` runs it
+  in one transaction: `UserCreationService.CreateDemoAsync` (no password, so nobody can log in to it; a placeholder
+  address `demo-<guid>@demo.invalid`, counted as verified; the template's display name; `User.DemoExpiresAt` 24 hours
+  on, `User.IsDemo` its flag, not a column), then `DemoAccountBuilder.Build`, a pure function: the template's routines
+  (made of starter exercises, by English name) and its plan (active), and one finished session per template day
+  (`daysAgo`, `startTime` on the visitor's clock), done for the plan's routines in turn, every set logged at the
+  target, marked as `PreSelectRules.Mark` would and moved on by `ProgressionRules.Apply`, so prefill and progression
+  work from the visitor's first session. The template is `demo-template.json` (embedded; texts in every language,
+  `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds in every language and its routines and plan pass the
+  requests' limits. A demo user can't change its email or password or delete itself: the `/api/account` group's
+  `DemoUsersRejected` filter answers 403 (theme, language, display name, export and the rest work).
+  `LoginCookieEvents` rejects an expired demo's login, so it ends on time though `ExpiredDemoUsersJob`
+  (`expired-demo-users`) deletes it only at its next run. `SmtpEmailSender` skips any `.invalid` recipient (logged as
+  skipped), so no path that emails an account by its address can send to a demo's.
