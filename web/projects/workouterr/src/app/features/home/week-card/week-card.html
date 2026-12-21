@@ -10,10 +10,11 @@
       {{ title() ?? t('home.week.title') }}
     </h2>
     @if (!navigation.isCurrent()) {
-      <rad-button (click)="navigation.thisWeek()">{{ t('home.week.title') }}</rad-button>
+      <rad-button size="lg" (click)="navigation.thisWeek()">{{ t('home.week.title') }}</rad-button>
     }
-    <rad-button icon="chevron-left" [ariaLabel]="t('home.week.previous')" (click)="navigation.previous()" />
+    <rad-button size="lg" icon="chevron-left" [ariaLabel]="t('home.week.previous')" (click)="navigation.previous()" />
     <rad-button
+      size="lg"
       icon="chevron-right"
       [ariaLabel]="t('home.week.next')"
       [disabled]="navigation.isCurrent()"

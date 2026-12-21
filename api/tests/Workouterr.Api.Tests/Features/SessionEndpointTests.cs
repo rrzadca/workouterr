@@ -1282,12 +1282,11 @@ public class SessionEndpointTests(ApiFactory factory)
             NextMidnight: await FinishAtAsync(gym, "2026-12-20T23:30:00Z", "Europe/Warsaw"));
         await FinishAtAsync(other, "2026-12-16T10:00:00Z", "Europe/Warsaw");
         // In progress: not history yet.
-        using (await SaveAsync(gym, NothingLogged(gym.NewSession()) with
+        using var inProgress = await SaveAsync(gym, NothingLogged(gym.NewSession()) with
         {
             StartedAt = new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero),
-        }))
-        {
-        }
+        });
+        Assert.Equal(HttpStatusCode.OK, inProgress.StatusCode);
         return edges;
     }
 
