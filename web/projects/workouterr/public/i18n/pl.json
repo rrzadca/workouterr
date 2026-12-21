@@ -31,6 +31,20 @@
       "start": "Uruchom demo"
     }
   },
+  "consent": {
+    "title": "Zanim zaczniesz",
+    "intro": "Aby korzystać z Workouterr, zaakceptuj regulamin i politykę prywatności oraz wyraź zgodę na przechowywanie danych o Twoich treningach.",
+    "acceptTermsBefore": "Akceptuję",
+    "termsLink": "regulamin",
+    "acceptTermsBetween": "i",
+    "privacyLink": "politykę prywatności",
+    "acceptTermsAfter": ".",
+    "workoutData": "Wyrażam zgodę na przetwarzanie przez Workouterr danych o moich treningach, które mogą mówić coś o moim zdrowiu, w celu pokazywania mi ich w aplikacji. Mogę ją w każdej chwili wycofać, usuwając konto.",
+    "continue": "Dalej",
+    "logOut": "Wyloguj się",
+    "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
+    "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
+  },
   "passwordReset": {
     "forgotTitle": "Zresetuj hasło",
     "forgotSubtitle": "Wyślemy Ci e-mailem link do ustawienia nowego.",

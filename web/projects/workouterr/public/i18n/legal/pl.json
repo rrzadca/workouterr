@@ -17,22 +17,22 @@
           "Twoje treningi: ćwiczenia, rutyny, plany treningowe i sesje z zapisanymi seriami (ciężar, powtórzenia, czas), celami, ocenami, notatkami, godzinami rozpoczęcia i zakończenia oraz strefą czasową.",
           "Połączenie ze Stravą, jeśli je utworzysz: identyfikator i imię i nazwisko sportowca w Stravie, tokeny dostępu wydane przez Stravę oraz stan każdego przesłania.",
           "Logowania: identyfikator każdego zalogowanego urządzenia i termin wygaśnięcia logowania.",
-          "Zapisy bezpieczeństwa: nieudane próby logowania, rejestracji i podobne, przechowywane wyłącznie jako skróty adresu e-mail i adresu sieciowego, abyśmy mogli ograniczać powtarzane próby.",
+          "Zapisy bezpieczeństwa: nieudane próby logowania, resetu hasła i podobne, przechowywane wyłącznie jako skróty adresu e-mail i adresu sieciowego, abyśmy mogli ograniczać powtarzane próby.",
           "Logi serwera: co robił serwer i jakie napotkał błędy, oznaczone Twoim identyfikatorem użytkownika. Nigdy nie zawierają adresu e-mail, notatek ani wartości z treningów."
         ]
       },
       {
         "heading": "Dane treningowe a zdrowie",
         "paragraphs": [
-          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej przy zakładaniu konta (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji.",
+          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej w aplikacji po pierwszym zalogowaniu, zanim zaczniesz z niej korzystać (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji. Aplikacja prosi o nią ponownie po każdej zmianie tych dokumentów.",
           "Zgodę możesz w każdej chwili wycofać, usuwając konto w Ustawieniach; wszystkie dane są wtedy usuwane od razu. Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania sprzed jej wycofania."
         ]
       },
       {
         "heading": "W jakim celu",
         "items": [
-          "Aby świadczyć usługę, na którą się zapisałeś: konto, zapis sesji, historia, postępy i rekordy (art. 6 ust. 1 lit. b RODO, wykonanie umowy).",
-          "Aby wysyłać e-maile, których aplikacja potrzebuje: zaproszenia, potwierdzenie adresu, reset hasła, powiadomienia o zmianach konta. Nie wysyłamy reklam ani newsletterów (art. 6 ust. 1 lit. b RODO).",
+          "Aby świadczyć usługę, z której korzystasz: konto, zapis sesji, historia, postępy i rekordy (art. 6 ust. 1 lit. b RODO, wykonanie umowy).",
+          "Aby wysyłać e-maile, których aplikacja potrzebuje: reset hasła, potwierdzenie nowego adresu e-mail, powiadomienia o zmianach konta. Nie wysyłamy reklam ani newsletterów (art. 6 ust. 1 lit. b RODO).",
           "Aby usługa była bezpieczna i działała: ograniczanie powtarzanych prób logowania, logi i zgłoszenia błędów (art. 6 ust. 1 lit. f RODO, nasz prawnie uzasadniony interes w bezpiecznej, działającej usłudze)."
         ]
       },
@@ -57,7 +57,6 @@
         "heading": "Jak długo przechowujemy dane",
         "items": [
           "Konto i dane treningowe: do usunięcia konta, a wtedy od razu. Nie robimy kopii zapasowych, więc po usunięciu nic nie zostaje.",
-          "Konto, którego adres e-mail nie został potwierdzony: 7 dni.",
           "Logowania: do wygaśnięcia, najwyżej 90 dni.",
           "Zapisy nieudanych prób: około doby.",
           "Logi serwera: 14 dni.",
@@ -80,7 +79,7 @@
       {
         "heading": "Pliki cookie i dane na Twoim urządzeniu",
         "paragraphs": [
-          "Aplikacja ustawia jeden plik cookie, który utrzymuje Cię zalogowanym. Jest niezbędny, więc nie wymaga zgody. Pamięć przeglądarki przechowuje język i motyw, szerokość paska bocznego, licznik przerwy oraz kopię danych treningowych, abyś mógł zapisać sesję bez połączenia. Nie ma żadnej analityki, śledzenia ani reklam."
+          "Aplikacja ustawia jeden plik cookie, który utrzymuje Cię zalogowanym. Jest niezbędny, więc nie wymaga zgody. Pamięć przeglądarki przechowuje język i motyw, szerokość paska bocznego oraz licznik przerwy. Dane treningowe pozostają na serwerze; przeglądarka nie przechowuje ich kopii. Nie ma żadnej analityki, śledzenia ani reklam."
         ]
       },
       {
@@ -102,7 +101,7 @@
       {
         "heading": "Zmiany tej polityki",
         "paragraphs": [
-          "Gdy ta polityka się zmienia, zmienia się data na górze. O istotnych zmianach informujemy e-mailem, zanim wejdą w życie."
+          "Gdy ta polityka się zmienia, zmienia się data na górze, a aplikacja przy następnym otwarciu prosi o akceptację nowej wersji. O istotnych zmianach informujemy e-mailem, zanim wejdą w życie."
         ]
       }
     ]
@@ -136,7 +135,7 @@
         "items": [
           "Musisz mieć ukończone 16 lat.",
           "Konto jest dla jednej osoby. Nie udostępniaj hasła; odpowiadasz za to, co dzieje się na Twoim koncie.",
-          "Umowa między nami zostaje zawarta, gdy zakładasz konto i akceptujesz regulamin, na czas nieokreślony, do jej rozwiązania przez którąkolwiek ze stron.",
+          "Umowa między nami zostaje zawarta, gdy akceptujesz regulamin w aplikacji po pierwszym zalogowaniu, na czas nieokreślony, do jej rozwiązania przez którąkolwiek ze stron.",
           "Możesz ją rozwiązać w każdej chwili, bez podania przyczyny, usuwając konto w Ustawieniach.",
           "Możemy ją rozwiązać e-mailem z 30-dniowym wyprzedzeniem, na przykład gdy zamykamy usługę, a ze skutkiem natychmiastowym, jeśli poważnie lub uporczywie naruszasz regulamin."
         ]
@@ -169,7 +168,7 @@
       {
         "heading": "Odstąpienie od umowy",
         "paragraphs": [
-          "Jeśli jesteś konsumentem, możesz odstąpić od umowy w ciągu 14 dni od założenia konta, bez podania przyczyny, usuwając konto lub pisząc na {{contactEmail}}. Usługa jest bezpłatna, więc odstąpienie nic nie kosztuje."
+          "Jeśli jesteś konsumentem, możesz odstąpić od umowy w ciągu 14 dni od akceptacji regulaminu, bez podania przyczyny, usuwając konto lub pisząc na {{contactEmail}}. Usługa jest bezpłatna, więc odstąpienie nic nie kosztuje."
         ]
       },
       {
@@ -181,7 +180,7 @@
       {
         "heading": "Zmiany regulaminu",
         "paragraphs": [
-          "Możemy zmienić regulamin z ważnej przyczyny, takiej jak zmiana przepisów lub usługi. Informujemy o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie; jeśli jej nie akceptujesz, możesz do tego czasu usunąć konto."
+          "Możemy zmienić regulamin z ważnej przyczyny, takiej jak zmiana przepisów lub usługi. Informujemy o tym e-mailem co najmniej 14 dni przed wejściem zmiany w życie, a gdy wejdzie, aplikacja prosi o akceptację nowej wersji; jeśli jej nie akceptujesz, możesz usunąć konto."
         ]
       },
       {

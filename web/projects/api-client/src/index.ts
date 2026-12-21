@@ -6,6 +6,13 @@
  */
 import * as zod from 'zod';
 
+export const AcceptTermsRequest = zod.object({
+  version: zod.iso.date(),
+});
+
+export type AcceptTermsRequest = zod.input<typeof AcceptTermsRequest>;
+export type AcceptTermsRequestOutput = zod.output<typeof AcceptTermsRequest>;
+
 export const ActivePlanRequest = zod.object({
   planId: zod.uuid().nullable(),
 });
@@ -144,6 +151,7 @@ export const CurrentUserResponse = zod.object({
   id: zod.uuid(),
   email: zod.string(),
   isDemo: zod.boolean().nullish(),
+  acceptedTermsVersion: zod.iso.date().nullish(),
 });
 
 export type CurrentUserResponse = zod.input<typeof CurrentUserResponse>;
@@ -1138,6 +1146,17 @@ export const ResendEmailChangeHeader = zod.object({
 });
 
 export const ResendEmailChangeResponse = zod.void();
+
+export const AcceptTermsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const AcceptTermsBody = AcceptTermsRequest;
+
+export const AcceptTermsResponse = CurrentUserResponse;
 
 export const DeleteAccountHeader = zod.object({
   'X-Client-Version': zod

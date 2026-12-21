@@ -53,13 +53,24 @@ export function runApiCommand(args: string[], input = '') {
   );
 }
 
-/** Logs in through the login page and waits for the start page. */
+/**
+ * Logs in through the login page and waits for the start page. A new account first accepts the terms on the consent
+ * page (e2e/consent.spec.ts tests it); a later login goes straight to the start page.
+ */
 export async function logIn(page: Page, user: TestUser) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  const home = page.getByRole('heading', { name: 'Home' });
+  const consent = page.getByRole('heading', { name: 'Before you start' });
+  await expect(home.or(consent)).toBeVisible();
+  if (await consent.isVisible()) {
+    await page.getByRole('checkbox', { name: /^I accept the terms/ }).check();
+    await page.getByRole('checkbox', { name: /^I consent/ }).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
+  await expect(home).toBeVisible();
 }
 
 /** The logged-in user's active exercise of that name (the starter exercises are in English). */

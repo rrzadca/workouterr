@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: approved
+status: done
 ---
 
 # Plan: 61. Consent in the app
@@ -73,8 +73,10 @@ Alternatives considered:
     version of the terms and privacy policy the account accepted: the date they took effect; left out when it has
     none"). `From(user)` fills it.
   - `Features/Account/AccountEndpoints.cs`: map `POST /terms` (`AcceptTerms`, `ProducesValidationProblem`) in the
-    account group, with its handler and `AcceptTermsRequest([property: Required] DateOnly? Version)`. A nullable type
-    with `Required` makes a missing field a 400 and not the default date.
+    account group, with its handler and `AcceptTermsRequest(DateOnly Version)`. A constructor parameter without a
+    default must be in the body (`RespectRequiredConstructorParameters`, `Program.cs`), so a missing field is a 400
+    Problem Details from the binding, not the default date (changed in the build: the plan had `DateOnly?` with
+    `[Required]`, which the convention makes unnecessary).
   - `Features/Users/User.cs`: the `AcceptedTermsVersion` comment now says the app asks after login (task 61), and
     drops "null for the others".
 - **Contract**: `contracts/openapi/workouterr.json` gains `AcceptTerms`, `AcceptTermsRequest` and the optional

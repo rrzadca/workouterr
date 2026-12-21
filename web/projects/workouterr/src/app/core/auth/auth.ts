@@ -2,6 +2,8 @@ import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpStatu
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  type AcceptTermsRequest,
+  AcceptTermsResponse,
   type CreateDemoRequest,
   CreateDemoResponse,
   type CurrentUserResponseOutput,
@@ -82,6 +84,15 @@ export class AuthService {
   async createDemo(request: CreateDemoRequest) {
     const response = await firstValueFrom(this.http.post('/api/auth/demo', request, { context: this.authContext }));
     this.user.set(CreateDemoResponse.parse(response));
+  }
+
+  // Records that the user accepted the given version of the terms and privacy policy (the consent page, after login),
+  // and keeps the user the API answers with, which now holds it: `isConsentDue` lets the app's pages in. Rejects with
+  // the HttpErrorResponse, leaving the user as it was.
+  async acceptTerms(version: string) {
+    const body: AcceptTermsRequest = { version };
+    const response = await firstValueFrom(this.http.post('/api/account/terms', body));
+    this.user.set(AcceptTermsResponse.parse(response));
   }
 
   // Leaves `currentUser` in place when the request fails: the cookie is still there, so the device is still logged in.

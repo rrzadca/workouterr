@@ -1,6 +1,6 @@
 ---
 task: 61
-status: approved
+status: done
 ---
 
 # 61. Consent in the app

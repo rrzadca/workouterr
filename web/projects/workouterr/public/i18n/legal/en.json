@@ -17,22 +17,22 @@
           "Your training: exercises, routines, training plans and sessions, with the logged sets (weights, repetitions, times), targets, marks, notes, start and finish times and the time zone.",
           "Your Strava connection, if you connect one: the Strava athlete's ID and name, the access tokens Strava gives us, and the status of each upload.",
           "Logins: an identifier for each signed-in device and when the login expires.",
-          "Security records: failed login, registration and similar attempts, stored only as hashes of the email address and network address, so we can limit repeated attempts.",
+          "Security records: failed login, password reset and similar attempts, stored only as hashes of the email address and network address, so we can limit repeated attempts.",
           "Server logs: what the server did and the errors it met, tagged with your user ID. They never contain your email address, notes or workout values."
         ]
       },
       {
         "heading": "Your workout data and health",
         "paragraphs": [
-          "Workout records (what you lift, how often, how you feel about a set) can say something about your health, which the GDPR treats as a special category of data. We process it only because you gave your explicit consent when you created your account (Article 9(2)(a) GDPR), and only to show it back to you in the app.",
+          "Workout records (what you lift, how often, how you feel about a set) can say something about your health, which the GDPR treats as a special category of data. We process it only because you gave your explicit consent, in the app after your first login, before using it (Article 9(2)(a) GDPR), and only to show it back to you in the app. The app asks again whenever these documents change.",
           "You can withdraw that consent at any time by deleting your account in Settings; everything is deleted at once. Withdrawing doesn't make the processing before it unlawful."
         ]
       },
       {
         "heading": "Why we use it",
         "items": [
-          "To provide the app you signed up for: your account, the session tracker, history, progress and records (Article 6(1)(b) GDPR, performance of our contract with you).",
-          "To send the emails the app needs: invitations, address confirmation, password reset, notices about changes to your account. We send no marketing or newsletters (Article 6(1)(b) GDPR).",
+          "To provide the app you use: your account, the session tracker, history, progress and records (Article 6(1)(b) GDPR, performance of our contract with you).",
+          "To send the emails the app needs: password reset, confirmation of a new email address, notices about changes to your account. We send no marketing or newsletters (Article 6(1)(b) GDPR).",
           "To keep the service secure and working: limiting repeated login attempts, logs and error reports (Article 6(1)(f) GDPR, our legitimate interest in a secure, working service)."
         ]
       },
@@ -57,7 +57,6 @@
         "heading": "How long we keep it",
         "items": [
           "Your account and training data: until you delete your account, then at once. We keep no backups, so nothing survives deletion.",
-          "An account whose email address was never confirmed: 7 days.",
           "Logins: until they expire, at most 90 days.",
           "Security records of failed attempts: about a day.",
           "Server logs: 14 days.",
@@ -80,7 +79,7 @@
       {
         "heading": "Cookies and storage on your device",
         "paragraphs": [
-          "The app sets one cookie, which keeps you logged in. It is strictly necessary, so it needs no consent. The browser's storage keeps your language and theme, the sidebar's width, the rest timer, and a copy of your training data so you can record a session without a connection. There is no analytics, tracking or advertising of any kind."
+          "The app sets one cookie, which keeps you logged in. It is strictly necessary, so it needs no consent. The browser's storage keeps your language and theme, the sidebar's width, and the rest timer. Your training data stays on the server; the browser keeps no copy of it. There is no analytics, tracking or advertising of any kind."
         ]
       },
       {
@@ -102,7 +101,7 @@
       {
         "heading": "Changes to this policy",
         "paragraphs": [
-          "When this policy changes, the date at the top changes. We tell you about significant changes by email before they take effect."
+          "When this policy changes, the date at the top changes, and the app asks you to accept the new version the next time you open it. We tell you about significant changes by email before they take effect."
         ]
       }
     ]
@@ -136,7 +135,7 @@
         "items": [
           "You must be at least 16 years old.",
           "An account is for one person. Keep your password to yourself; you are responsible for what is done with your account.",
-          "The agreement between us starts when you create your account and accept these terms, and lasts until either of us ends it.",
+          "The agreement between us starts when you accept these terms, in the app after your first login, and lasts until either of us ends it.",
           "You can end it at any time, without giving a reason, by deleting your account in Settings.",
           "We can end it by email with 30 days' notice, for example if we close the service, and at once if you break these terms seriously or repeatedly."
         ]
@@ -169,7 +168,7 @@
       {
         "heading": "Withdrawal",
         "paragraphs": [
-          "If you are a consumer, you can withdraw from the agreement within 14 days of creating your account, without giving a reason, by deleting your account or writing to {{contactEmail}}. The service is free, so withdrawing costs nothing."
+          "If you are a consumer, you can withdraw from the agreement within 14 days of accepting these terms, without giving a reason, by deleting your account or writing to {{contactEmail}}. The service is free, so withdrawing costs nothing."
         ]
       },
       {
@@ -181,7 +180,7 @@
       {
         "heading": "Changes to these terms",
         "paragraphs": [
-          "We may change these terms for an important reason, such as a change in the law or in the service. We tell you by email at least 14 days before a change takes effect; if you don't accept it, you can delete your account before then."
+          "We may change these terms for an important reason, such as a change in the law or in the service. We tell you by email at least 14 days before a change takes effect, and the app asks you to accept the new version once it does; if you don't accept it, you can delete your account."
         ]
       },
       {

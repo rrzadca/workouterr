@@ -8,6 +8,7 @@ export const legalDetails = {
 } as const;
 
 // The version of the terms and the privacy policy: the date the current texts took effect, shown at the top of both
-// pages; the API stores the version an account accepted (`acceptedTermsVersion`). A change to either text gets a new
-// date.
-export const legalVersion = '2026-12-16';
+// pages. The one copy of the current version (spec 061, decision Q1): an account whose accepted version
+// (`acceptedTermsVersion`, stored by the API) is older is asked again after login (`isConsentDue`). A change to either
+// text gets a new date, the day it is deployed; git history keeps every earlier version.
+export const legalVersion = '2026-12-21';
