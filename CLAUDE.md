@@ -28,7 +28,8 @@ each run in its table.
 ## How we work
 
 - Work as a **lesson**: one plan task per turn. Do the task, then explain each command, file and concept and why,
-  then stop for the owner's review. Tick the task in the plan once the owner approves it.
+  then stop for the owner's review. Tick the task in the plan once the owner approves it. `/next-task` runs the
+  whole loop; `/ipad-check` records a run of the iPad checklist.
 - Commit with exactly the message the owner gives, with no trailer.
 
 ## Conventions
@@ -44,10 +45,10 @@ each run in its table.
   (plain numbers only where weights are compared, never computed: see `web/CLAUDE.md`).
 - **Limits** and validation rules live once, in the API's request types; zod schemas reach the browser through the
   OpenAPI document.
-- API changes are **backward compatible**: add optional fields, keep existing ones. After any API change,
-  regenerate `contracts/openapi/workouterr.json` and `web/projects/api-client`.
+- API changes are **backward compatible**: add optional fields, keep existing ones. Every API change goes through
+  the `api-change` skill (contract, client, checks).
 - Domain rules (pre-select in C# and TypeScript; progression, prefill, rotation, chart values and personal records in
-  C# only): change the cases in `contracts/domain-cases/` first, then make the implementations pass them.
+  C# only) change test-first, cases before code: the `domain-rule` skill.
 - Logs carry the user ID only: emails, notes and workout values stay out of them.
 - Schema changes are EF Core migrations, applied by the migration bundle during deploy.
 
