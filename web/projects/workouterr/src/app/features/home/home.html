@@ -16,43 +16,44 @@
       <app-week-card [sessions]="recentSessions()" />
 
       @if (inProgress(); as session) {
-        <section class="rounded-xl bg-brand-navy p-6" [attr.aria-label]="t('home.inProgress')">
-          <span class="text-caption font-semibold tracking-caps text-text-on-accent/55 uppercase">
+        <section
+          class="rounded-xl border border-border-hairline bg-surface-hero p-6 shadow-card"
+          [attr.aria-label]="t('home.inProgress')"
+        >
+          <span class="text-caption font-semibold tracking-caps text-text-muted uppercase">
             {{ t('home.inProgress') }}
           </span>
-          <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-on-accent">
+          <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-strong">
             {{ session.routineName }}
           </h2>
-          <p class="text-text-on-accent/65">
+          <p class="text-text-muted">
             {{ t('home.progress', { startedAt: session.startedAt, logged: session.logged, total: session.total }) }}
           </p>
           @if (starter.inProgressNotice(); as notice) {
-            <p role="alert" class="mt-2 text-text-on-accent/80">{{ t('sessionStart.' + notice) }}</p>
+            <p role="alert" class="mt-2 text-text-default">{{ t('sessionStart.' + notice) }}</p>
           }
           <rad-button class="mt-4" variant="highlight" size="xl" icon="play" (click)="starter.resume()">
             {{ t('sessionStart.resume') }}
           </rad-button>
         </section>
       } @else if (suggestion(); as next) {
-        <section class="rounded-xl bg-brand-navy p-6" [attr.aria-label]="t('home.nextInPlan', { plan: next.planName })">
-          <span class="text-caption font-semibold tracking-caps text-text-on-accent/55 uppercase">
+        <section
+          class="rounded-xl border border-border-hairline bg-surface-hero p-6 shadow-card"
+          [attr.aria-label]="t('home.nextInPlan', { plan: next.planName })"
+        >
+          <span class="text-caption font-semibold tracking-caps text-text-muted uppercase">
             {{ t('home.nextInPlan', { plan: next.planName }) }}
           </span>
-          <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-on-accent">
+          <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-strong">
             {{ next.routine.name }}
           </h2>
-          <p class="mb-3.5 text-text-on-accent/65">
+          <p class="mb-3.5 text-text-muted">
             {{ entryCount(next.routine) }}
             @if (next.routine.description) {
               · {{ next.routine.description }}
             }
           </p>
-          <app-rotation-chips
-            [steps]="next.steps"
-            [nextEntryId]="next.entryId"
-            [onDark]="true"
-            [label]="t('home.rotation')"
-          />
+          <app-rotation-chips [steps]="next.steps" [nextEntryId]="next.entryId" [label]="t('home.rotation')" />
           <div class="mt-4.5 flex flex-wrap gap-2">
             <rad-button
               variant="highlight"

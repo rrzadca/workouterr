@@ -18,8 +18,7 @@ export function rotationSteps(
 }
 
 // A plan's rotation as a row of chips (docs/design/screens/StartScreen.jsx, RotationChips): each routine with its
-// place, the next one highlighted, and a repeat sign at the end, since the last is followed by the first. `onDark` for
-// the start page's navy card.
+// place, the next one highlighted, and a repeat sign at the end, since the last is followed by the first.
 @Component({
   imports: [RadIcon],
   selector: 'app-rotation-chips',
@@ -28,6 +27,5 @@ export function rotationSteps(
 export class RotationChips {
   readonly steps = input.required<readonly RotationStep[]>();
   readonly nextEntryId = input.required<string>();
-  readonly onDark = input(false);
   readonly label = input.required<string>();
 }
