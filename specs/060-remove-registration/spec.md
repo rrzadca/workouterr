@@ -66,8 +66,9 @@ Removing them leaves less to maintain, test and secure, and makes the code say w
 - **AC-11** No code, test, translation, email template, configuration key, doc or feature note mentions invites,
   registration or email verification, except the history (`docs/history/`, `specs/`, migrations) and the scope's
   dated decision. _(manual check: a search, listed in the plan)_
-- **AC-12** Every check passes: `dotnet build`, `dotnet test`, `npm run lint`, `npm run build`,
-  `npm test -- --watch=false`, `npm run e2e`. _(the checks)_
+- **AC-12** Every check `deploy.sh` runs passes. In `api/`: `dotnet format --verify-no-changes`, `dotnet build`,
+  `scripts/check-vulnerable-packages.sh`, `dotnet test`. In `web/`: `scripts/check-vulnerable-packages.sh`,
+  `npm run lint`, `npm run format:check`, `npm run build`, `npm test -- --watch=false`, `npm run e2e`. _(the checks)_
 
 ## Out of scope
 
