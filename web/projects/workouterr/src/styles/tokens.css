@@ -9,6 +9,8 @@
  *   are `--spacing-*` (`h-control-md`, `w-sidebar`).
  * - `--space-*` is dropped: Tailwind's 4 px spacing scale covers it (`--space-5` 12px is `p-3`).
  * - Font sizes and control heights are larger: body text 15 px, controls at least 44 px, set values 36 px.
+ * - `--surface-hero` is new: the start page's main card (next in plan, session in progress). The mockup paints it
+ *   brand navy in both themes; here it is a plain card in light mode and navy only in dark mode.
  */
 
 /* ---- Brand palette ---- */
@@ -60,6 +62,7 @@
 [data-theme='light'] {
   --surface-app: #eceff2;
   --surface-card: var(--gray-0);
+  --surface-hero: var(--gray-0);
   --surface-raised: var(--gray-0);
   --surface-sunken: var(--gray-50);
   --surface-chrome: rgba(240, 243, 246, 0.72);
@@ -114,6 +117,7 @@
 
   --surface-app: #08161e;
   --surface-card: #102530;
+  --surface-hero: var(--brand-navy);
   --surface-raised: #16303d;
   --surface-sunken: #0b1d26;
   --surface-chrome: rgba(13, 36, 48, 0.72);
@@ -234,6 +238,7 @@
   --color-*: initial;
   --color-surface-app: var(--surface-app);
   --color-surface-card: var(--surface-card);
+  --color-surface-hero: var(--surface-hero);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-chrome: var(--surface-chrome);

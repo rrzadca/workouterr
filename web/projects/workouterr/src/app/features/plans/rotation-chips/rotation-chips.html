@@ -7,28 +7,18 @@
         [class]="
           isNext
             ? 'border-transparent bg-highlight font-semibold text-text-on-amber'
-            : onDark()
-              ? 'border-transparent bg-text-on-accent/10 font-medium text-text-on-accent/75'
-              : 'border-border-hairline bg-surface-sunken font-medium text-text-default'
+            : 'border-border-hairline bg-surface-sunken font-medium text-text-default'
         "
       >
         <span class="font-mono opacity-70">{{ index + 1 }}</span>
         {{ step.routineName }}
       </span>
       @if (!last) {
-        <rad-icon
-          name="chevron-right"
-          class="[--rad-icon-size:13px]"
-          [class]="onDark() ? 'text-text-on-accent/40' : 'text-text-faint'"
-        />
+        <rad-icon name="chevron-right" class="text-text-faint [--rad-icon-size:13px]" />
       }
     </li>
   }
   <li class="ms-0.5 flex" aria-hidden="true">
-    <rad-icon
-      name="repeat"
-      class="[--rad-icon-size:13px]"
-      [class]="onDark() ? 'text-text-on-accent/40' : 'text-text-faint'"
-    />
+    <rad-icon name="repeat" class="text-text-faint [--rad-icon-size:13px]" />
   </li>
 </ol>
