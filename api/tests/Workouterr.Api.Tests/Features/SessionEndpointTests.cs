@@ -609,6 +609,50 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task StartPrefillAndPreload_AWeightAndTimeEntryMarkedIncrease_ClimbItsTimeLadder()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-time-ladder@example.com");
+        var farmersWalk = await CreateExerciseAsync(gym.Client, new("Farmer's walk", TrackedMetrics.WeightTime,
+            [MuscleGroup.Forearms, MuscleGroup.Core], WeightStep: 2m, TimeStepSeconds: 5));
+        var routine = await CreateRoutineAsync(gym.Client, new RoutineRequest("Carry",
+            [new(farmersWalk, 2, TimeLadder: [30, 45, 60])]));
+        var carry = gym with { Routine = routine };
+        async Task FinishCarryAsync(int daysLater, int targetTimeSeconds)
+        {
+            var started = StartedAt.AddDays(daysLater);
+            using var saved = await SaveAsync(carry, new SessionRequest(0, started, "Europe/Warsaw", routine.Id,
+            [
+                new(Guid.NewGuid(), farmersWalk, SessionExerciseKind.Routine,
+                    [
+                        new(Guid.NewGuid(), 32m, TimeSeconds: targetTimeSeconds, LoggedAt: started.AddMinutes(2)),
+                        new(Guid.NewGuid(), 32m, TimeSeconds: targetTimeSeconds, LoggedAt: started.AddMinutes(4)),
+                    ],
+                    RoutineEntryId: routine.Entries[0].Id, TargetWeight: 32m, TargetTimeSeconds: targetTimeSeconds,
+                    Mark: ProgressionMark.Increase),
+            ])
+            { FinishedAt = started.AddHours(1) }, Guid.NewGuid());
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        }
+
+        // 30 s @ 32 kg marked to increase: the time moves up one rung (not by the 5 s time step).
+        await FinishCarryAsync(daysLater: 0, targetTimeSeconds: 30);
+        Assert.Equal([(32m, null, 45)], Targets(await GetStartAsync(carry)));
+        // The same as a swap or an extra (no entry): the mark still moves it on its entry's time ladder.
+        var prefill = await GetPrefillAsync(carry, farmersWalk);
+        Assert.Equal((32m, null, 45), (prefill.TargetWeight, prefill.TargetReps, prefill.TargetTimeSeconds));
+        // Old clients get the entry's time ladder with the history, so their prefill climbs it too.
+        var preloaded = (await GetPreloadAsync(carry)).History
+            .SelectMany(session => session.Exercises)
+            .Single(exercise => exercise.ExerciseId == farmersWalk);
+        Assert.Equal(new ProgressionStrategyResponse(TrackedMetrics.WeightTime, null, 2m, 5, [30, 45, 60]),
+            preloaded.Strategy, new ProgressionStrategyComparer());
+
+        // 60 s (the top rung) marked to increase: one 2 kg weight step up, back to the bottom rung.
+        await FinishCarryAsync(daysLater: 2, targetTimeSeconds: 60);
+        Assert.Equal([(34m, null, 30)], Targets(await GetStartAsync(carry)));
+    }
+
+    [Fact]
     public async Task Start_AfterASkippedEntry_FollowsTheLastTimeItWasDone()
     {
         var gym = await LoggedInWithRoutineAsync("session-start-skipped@example.com");
@@ -842,7 +886,7 @@ public class SessionEndpointTests(ApiFactory factory)
                 exercise.RoutineEntryId,
                 exercise.Strategy is { } strategy
                     ? new ProgressionStrategy(strategy.Metrics, strategy.RepLadder, strategy.WeightStep,
-                        strategy.TimeStepSeconds)
+                        strategy.TimeStepSeconds, strategy.TimeLadder)
                     : null,
                 exercise.Mark))
             .ToList())).ToList();
@@ -1110,14 +1154,18 @@ public class SessionEndpointTests(ApiFactory factory)
         return await ReadAsync<SessionPreloadResponse>(response);
     }
 
-    /// <summary>Records compare lists by reference: the ladder by its rungs.</summary>
+    /// <summary>Records compare lists by reference: the ladders by their rungs.</summary>
     private sealed class ProgressionStrategyComparer : IEqualityComparer<ProgressionStrategyResponse?>
     {
         public bool Equals(ProgressionStrategyResponse? first, ProgressionStrategyResponse? second) =>
             first is null || second is null
                 ? first == second
-                : (first with { RepLadder = null }) == (second with { RepLadder = null })
-                    && (first.RepLadder ?? []).SequenceEqual(second.RepLadder ?? []);
+                : (first with { RepLadder = null, TimeLadder = null })
+                    == (second with { RepLadder = null, TimeLadder = null })
+                    && first.RepLadder is null == second.RepLadder is null
+                    && (first.RepLadder ?? []).SequenceEqual(second.RepLadder ?? [])
+                    && first.TimeLadder is null == second.TimeLadder is null
+                    && (first.TimeLadder ?? []).SequenceEqual(second.TimeLadder ?? []);
 
         public int GetHashCode(ProgressionStrategyResponse? strategy) => strategy?.Metrics.GetHashCode() ?? 0;
     }

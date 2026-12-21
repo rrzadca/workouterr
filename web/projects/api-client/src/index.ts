@@ -562,6 +562,7 @@ export const ProgressionStrategyResponse = zod.object({
   repLadder: zod.array(zod.int()).nullable(),
   weightStep: zod.number().nullable(),
   timeStepSeconds: zod.int().nullable(),
+  timeLadder: zod.array(zod.int()).nullish(),
 });
 
 export type ProgressionStrategyResponse = zod.input<typeof ProgressionStrategyResponse>;

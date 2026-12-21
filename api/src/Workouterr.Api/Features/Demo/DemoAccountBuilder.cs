@@ -219,8 +219,7 @@ public static class DemoAccountBuilder
                     .ToList();
                 var mark = PreSelectRules.Mark(exercise.Metrics, target, entry.Sets, loggedSets);
                 sessionExercise.Mark = mark;
-                targets[entry.Id] = ProgressionRules.Apply(target, mark, new ProgressionStrategy(
-                    exercise.Metrics, entry.RepLadder, exercise.WeightStep, exercise.TimeStepSeconds));
+                targets[entry.Id] = ProgressionRules.Apply(target, mark, entry.ProgressionStrategyFor(exercise));
                 session.Exercises.Add(sessionExercise);
             }
 

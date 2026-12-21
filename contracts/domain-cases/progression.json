@@ -662,6 +662,326 @@
       "expected": {
         "timeSeconds": 1
       }
+    },
+    {
+      "description": "Time ladder: keep leaves the target unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 45
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: increase moves the time up one rung, not by the time step",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 30
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: increase at the top rung adds one weight step and goes back to the bottom rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 60
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 26,
+        "timeSeconds": 30
+      }
+    },
+    {
+      "description": "Time ladder: decrease moves the time down one rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 26,
+          "timeSeconds": 60
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 26,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: decrease at the bottom rung takes off one weight step and goes to the top rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 26,
+          "timeSeconds": 30
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 60
+      }
+    },
+    {
+      "description": "Time ladder: decrease at the bottom rung clamps the weight at 0 kg",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 1.5,
+          "timeSeconds": 30
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 0,
+        "timeSeconds": 60
+      }
+    },
+    {
+      "description": "Time ladder: decrease at the bottom rung and 0 kg does nothing",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 0,
+          "timeSeconds": 30
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 0,
+        "timeSeconds": 30
+      }
+    },
+    {
+      "description": "Time ladder: keep leaves a time that is not on the ladder unchanged",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 40
+        },
+        "mark": "KEEP"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 40
+      }
+    },
+    {
+      "description": "Time ladder: increase from a time between rungs moves to the next rung up",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 40
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: decrease from a time between rungs moves to the next rung down",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 40
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 30
+      }
+    },
+    {
+      "description": "Time ladder: a time above the top rung counts as the top rung on increase",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 75
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 26,
+        "timeSeconds": 30
+      }
+    },
+    {
+      "description": "Time ladder: a time above the top rung counts as the top rung on decrease",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 75
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: a time below the bottom rung counts as the bottom rung on increase",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 20
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 24,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Time ladder: a time below the bottom rung counts as the bottom rung on decrease",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [30, 45, 60],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 20
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 22,
+        "timeSeconds": 60
+      }
+    },
+    {
+      "description": "Single time rung: increase adds one weight step and keeps the time at the rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [45],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 45
+        },
+        "mark": "INCREASE"
+      },
+      "expected": {
+        "weight": 26,
+        "timeSeconds": 45
+      }
+    },
+    {
+      "description": "Single time rung: decrease takes off one weight step and keeps the time at the rung",
+      "input": {
+        "strategy": {
+          "metrics": "WEIGHT_TIME",
+          "timeLadder": [45],
+          "weightStep": 2,
+          "timeStepSeconds": 5
+        },
+        "target": {
+          "weight": 24,
+          "timeSeconds": 45
+        },
+        "mark": "DECREASE"
+      },
+      "expected": {
+        "weight": 22,
+        "timeSeconds": 45
+      }
     }
   ]
 }

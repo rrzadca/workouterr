@@ -459,6 +459,117 @@
         ]
       },
       "expected": "KEEP"
+    },
+    {
+      "description": "WEIGHT_TIME: every set on or above target in weight and time: increase",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 32,
+          "timeSeconds": 45
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 50
+          },
+          {
+            "logged": true,
+            "weight": 34,
+            "timeSeconds": 45
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "WEIGHT_TIME: one set short on time: keep",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 32,
+          "timeSeconds": 45
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 40
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "WEIGHT_TIME: a longer time doesn't make up for less weight: keep",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 32,
+          "timeSeconds": 45
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "timeSeconds": 60
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "WEIGHT_TIME: a failed attempt (0 s) misses the target: keep",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 32,
+          "timeSeconds": 45
+        },
+        "routineSetCount": 2,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 32,
+            "timeSeconds": 0
+          }
+        ]
+      },
+      "expected": "KEEP"
     }
   ]
 }

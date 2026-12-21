@@ -21,7 +21,10 @@ public static class ProgressionRules
         var increase = mark == ProgressionMark.Increase;
         return strategy.Metrics switch
         {
-            TrackedMetrics.WeightReps => ApplyRepLadder(target, increase, strategy),
+            TrackedMetrics.WeightReps => ApplyLadder(target, increase, Required(strategy.WeightStep),
+                Rungs(strategy.RepLadder, "WEIGHT_REPS needs a rep ladder."), RepsOnLadder),
+            TrackedMetrics.WeightTime => ApplyLadder(target, increase, Required(strategy.WeightStep),
+                Rungs(strategy.TimeLadder, "WEIGHT_TIME needs a time ladder."), TimeOnLadder),
             TrackedMetrics.Reps => target with { Reps = Step(Required(target.Reps), 1, increase) },
             TrackedMetrics.Time => target with
             {
@@ -31,34 +34,43 @@ public static class ProgressionRules
         };
     }
 
-    // Double progression: reps move one rung; past either end of the ladder, the weight moves one step and the reps
-    // wrap to the other end. Reps off the ladder move to the next rung in that direction; beyond the top or below the
-    // bottom they count as that rung.
-    private static Target ApplyRepLadder(Target target, bool increase, ProgressionStrategy strategy)
+    /// <summary>The target value a ladder moves: how it is read from a target and how a target gets a new one.</summary>
+    private sealed record LadderValue(Func<Target, int> Read, Func<Target, int, Target> Write);
+
+    private static readonly LadderValue RepsOnLadder =
+        new(target => Required(target.Reps), (target, reps) => target with { Reps = reps });
+
+    private static readonly LadderValue TimeOnLadder =
+        new(target => Required(target.TimeSeconds), (target, time) => target with { TimeSeconds = time });
+
+    private static IReadOnlyList<int> Rungs(IReadOnlyList<int>? ladder, string missing) =>
+        ladder is { Count: > 0 } ? ladder : throw new ArgumentException(missing, "strategy");
+
+    // Double progression, on the rep ladder (WEIGHT_REPS) or the time ladder (WEIGHT_TIME): the value moves one rung;
+    // past either end of the ladder, the weight moves one step and the value wraps to the other end. A value off the
+    // ladder moves to the next rung in that direction; beyond the top or below the bottom it counts as that rung.
+    private static Target ApplyLadder(
+        Target target, bool increase, decimal weightStep, IReadOnlyList<int> ladder, LadderValue value)
     {
-        var ladder = strategy.RepLadder is { Count: > 0 } rungs
-            ? rungs
-            : throw new ArgumentException("WEIGHT_REPS needs a rep ladder.", nameof(strategy));
-        var weightStep = Required(strategy.WeightStep);
         var weight = Required(target.Weight);
-        var reps = Math.Clamp(Required(target.Reps), ladder[0], ladder[^1]);
+        var onLadder = Math.Clamp(value.Read(target), ladder[0], ladder[^1]);
 
         if (increase)
         {
-            return reps < ladder[^1]
-                ? target with { Reps = ladder.First(rung => rung > reps) }
-                : target with { Weight = weight + weightStep, Reps = ladder[0] };
+            return onLadder < ladder[^1]
+                ? value.Write(target, ladder.First(rung => rung > onLadder))
+                : value.Write(target with { Weight = weight + weightStep }, ladder[0]);
         }
 
-        if (reps > ladder[0])
+        if (onLadder > ladder[0])
         {
-            return target with { Reps = ladder.Last(rung => rung < reps) };
+            return value.Write(target, ladder.Last(rung => rung < onLadder));
         }
 
         // At the bottom rung: the weight goes down one step, clamped at 0 kg; already at 0 kg, nothing changes.
         return weight == 0
             ? target
-            : target with { Weight = Math.Max(0, weight - weightStep), Reps = ladder[^1] };
+            : value.Write(target with { Weight = Math.Max(0, weight - weightStep) }, ladder[^1]);
     }
 
     // REPS only and TIME only: one step up, or one step down unless that would end below one step.

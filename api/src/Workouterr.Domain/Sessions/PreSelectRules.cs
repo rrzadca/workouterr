@@ -25,12 +25,11 @@ public static class PreSelectRules
         return routineSetsMetTarget ? ProgressionMark.Increase : ProgressionMark.Keep;
     }
 
-    private static bool MeetsTarget(SessionSet set, Target target, TrackedMetrics metrics) => metrics switch
-    {
-        TrackedMetrics.WeightReps => Required(set.Weight) >= Required(target.Weight)
-            && Required(set.Reps) >= Required(target.Reps),
-        TrackedMetrics.Reps => Required(set.Reps) >= Required(target.Reps),
-        TrackedMetrics.Time => Required(set.TimeSeconds) >= Required(target.TimeSeconds),
-        _ => throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "Unknown tracked metrics."),
-    };
+    // Every value the metrics track met or beat its target.
+    private static bool MeetsTarget(SessionSet set, Target target, TrackedMetrics metrics) =>
+        Enum.IsDefined(metrics)
+            ? (!metrics.TracksWeight() || Required(set.Weight) >= Required(target.Weight))
+                && (!metrics.TracksReps() || Required(set.Reps) >= Required(target.Reps))
+                && (!metrics.TracksTime() || Required(set.TimeSeconds) >= Required(target.TimeSeconds))
+            : throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "Unknown tracked metrics.");
 }

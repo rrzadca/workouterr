@@ -1,5 +1,5 @@
 {
-  "description": "Chart values: one point per finished session where the exercise was done, from the logged values, across all routines (project-scope.md, Progress). input.sessions holds each session's sets of the exercise, in order (when the exercise is in a session more than once, the sets of both). A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME): a failed attempt (0) is never the best set, and a session without a set that counts has no point. WEIGHT_REPS: the top set (the heaviest weight, the most reps among sets equally heavy) and the volume (Σ weight × reps of the logged sets, in kg). REPS: the most reps in a set. TIME: the longest set. Points oldest first. Values are as logged: per side, and the added weight of a weighted bodyweight exercise. C# only (charts are online, from the API). Weights in kg, times in whole seconds. Session IDs end in 51…53.",
+  "description": "Chart values: one point per finished session where the exercise was done, from the logged values, across all routines (project-scope.md, Progress). input.sessions holds each session's sets of the exercise, in order (when the exercise is in a session more than once, the sets of both). A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME, WEIGHT_TIME): a failed attempt (0) is never the best set, and a session without a set that counts has no point. WEIGHT_REPS: the top set (the heaviest weight, the most reps among sets equally heavy) and the volume (Σ weight × reps of the logged sets, in kg). REPS: the most reps in a set. TIME: the longest set. WEIGHT_TIME: the top set (the heaviest weight, the longest time among sets equally heavy), no volume. Points oldest first. Values are as logged: per side, and the added weight of a weighted bodyweight exercise. C# only (charts are online, from the API). Weights in kg, times in whole seconds. Session IDs end in 51…53.",
   "cases": [
     {
       "description": "Never done: no points",
@@ -588,6 +588,128 @@
           "sessionId": "00000000-0000-0000-0000-000000000053",
           "startedAt": "2026-11-09T17:00:00Z",
           "timeSeconds": 40
+        }
+      ]
+    },
+    {
+      "description": "Weight and time: the heaviest set with its time, no volume; sets not logged ignored",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000051",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 24,
+                "timeSeconds": 60
+              },
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 45
+              },
+              {
+                "logged": true,
+                "weight": 28,
+                "timeSeconds": 60
+              },
+              {
+                "logged": false,
+                "weight": 40,
+                "timeSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sessionId": "00000000-0000-0000-0000-000000000051",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 32,
+          "timeSeconds": 45
+        }
+      ]
+    },
+    {
+      "description": "Weight and time: among sets equally heavy, the one with the longest time",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000051",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 40
+              },
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 50
+              },
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sessionId": "00000000-0000-0000-0000-000000000051",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 32,
+          "timeSeconds": 50
+        }
+      ]
+    },
+    {
+      "description": "Weight and time: a failed attempt (0 s) is not the top set, and a session of them has no point",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000051",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 45
+              },
+              {
+                "logged": true,
+                "weight": 36,
+                "timeSeconds": 0
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000052",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 36,
+                "timeSeconds": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sessionId": "00000000-0000-0000-0000-000000000051",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 32,
+          "timeSeconds": 45
         }
       ]
     }

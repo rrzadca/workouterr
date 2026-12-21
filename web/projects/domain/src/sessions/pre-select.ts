@@ -1,4 +1,4 @@
-import { TrackedMetrics } from '../exercises/tracked-metrics';
+import { TrackedMetrics, tracksReps, tracksTime, tracksWeight } from '../exercises/tracked-metrics';
 import { required } from '../metric-values';
 import { ProgressionMark } from '../progression/progression-mark';
 import { Target } from '../progression/target';
@@ -25,13 +25,11 @@ export function preSelectMark(
 
 // Weights are compared, never computed, so plain numbers stay exact here: two decimals parsed to their nearest
 // doubles keep their order (41.24 < 41.25) and equal decimals parse to the same double.
+// Every value the metrics track met or beat its target.
 function meetsTarget(set: SessionSet, target: Target, metrics: TrackedMetrics) {
-  switch (metrics) {
-    case 'WEIGHT_REPS':
-      return required(set.weight) >= required(target.weight) && required(set.reps) >= required(target.reps);
-    case 'REPS':
-      return required(set.reps) >= required(target.reps);
-    case 'TIME':
-      return required(set.timeSeconds) >= required(target.timeSeconds);
-  }
+  return (
+    (!tracksWeight(metrics) || required(set.weight) >= required(target.weight)) &&
+    (!tracksReps(metrics) || required(set.reps) >= required(target.reps)) &&
+    (!tracksTime(metrics) || required(set.timeSeconds) >= required(target.timeSeconds))
+  );
 }

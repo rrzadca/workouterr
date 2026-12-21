@@ -493,7 +493,7 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
       Scope: Exercises; Routines (including Limits); Strava → Exercise link.
       Done when: API tests cover creating the exercise, a routine entry with and without a time ladder, an unsorted
       ladder, a session saving weight + time sets, and the Carry family's default.
-- [ ] **W2. Domain rules.** Cases first in `contracts/domain-cases/`: progression (time ladder up and down a rung,
+- [x] **W2. Domain rules.** Cases first in `contracts/domain-cases/`: progression (time ladder up and down a rung,
       top and bottom rung, times off the ladder, clamping at 0 kg), prefill, pre-select (weight and time both met),
       chart values (top set weight, the longest time among equally heavy sets) and records (heaviest weight); then the
       C# rules pass them, the session start and prefill endpoints apply marks with the entry's time ladder, and the

@@ -1,4 +1,6 @@
+using Workouterr.Api.Features.Exercises;
 using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Progression;
 
 namespace Workouterr.Api.Features.Routines;
 
@@ -41,4 +43,9 @@ public class RoutineEntry
     public List<int>? TimeLadder { get; set; }
 
     public bool IsRemoved { get; set; }
+
+    /// <summary>How this entry's target moves: the exercise's metrics and steps with the entry's ladder.</summary>
+    /// <param name="exercise">The entry's exercise.</param>
+    public ProgressionStrategy ProgressionStrategyFor(Exercise exercise) =>
+        new(exercise.Metrics, RepLadder, exercise.WeightStep, exercise.TimeStepSeconds, TimeLadder);
 }
