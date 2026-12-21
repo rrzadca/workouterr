@@ -27,9 +27,10 @@ each run in its table.
 
 ## How we work
 
-- Work as a **lesson**: one plan task per turn. Do the task, then explain each command, file and concept and why,
-  then stop for the owner's review. Tick the task in the plan once the owner approves it. `/next-task` runs the
-  whole loop; `/ipad-check` records a run of the iPad checklist.
+- Work **spec-first** (`specs/README.md`): each plan task goes through three stops, spec, plan and build, and each
+  stop is a **lesson**: do it, explain each decision, command, file and concept and why, then stop for the owner's
+  review. Tick the task once the owner approves the build. `/next-task` runs the next stop; `/ipad-check` records a
+  run of the iPad checklist.
 - Commit with exactly the message the owner gives, with no trailer.
 
 ## Conventions

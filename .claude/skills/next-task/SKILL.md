@@ -1,60 +1,79 @@
 ---
 name: next-task
-description: Do the next open task of the implementation plan as a lesson, then stop for the owner's review.
+description: Take the next open plan task one stop further (spec, plan or build), then stop for the owner's review.
 disable-model-invocation: true
 ---
 
 # Next task
 
-One plan task, taught as a **lesson**: the owner learns ASP.NET Core, Angular and running .NET on a server from it.
+Each plan task is built **spec-first**, in three stops: spec, plan, build (`specs/README.md`). Every stop ends on the
+owner's review, and each is also a **lesson**: the owner learns ASP.NET Core, Angular and running .NET on a server
+from it. Take exactly one stop per run.
 
-## 1. Pick the task
+## 1. Find the stop
 
-Read `implementation-plan.md` and take the first unticked task (`- [ ]`). With none open, say so and stop.
+Take the first unticked task (`- [ ]`) in `implementation-plan.md`; with none open, say so and stop. Its folder is
+`specs/<number>-<name>/` (the task's **Spec** line names it). The files decide the stop:
 
-Done when: you can name the task's number and its **Done when**.
+| Folder holds                                     | Stop                                      |
+| ------------------------------------------------ | ----------------------------------------- |
+| no `spec.md`                                     | Spec: write it                            |
+| `spec.md` in `draft`                             | Spec: settle the owner's answers          |
+| approved `spec.md`, no `plan.md`, task not small | Plan: write it                            |
+| `plan.md` in `draft`                             | Plan: settle the owner's answers          |
+| approved plan (or a small task's approved spec)  | Build                                     |
 
-## 2. Read what it names
+A file moves to `approved` only when the owner approves it in the conversation. A **small** task touches one side,
+with no API or schema change: its plan is a Plan section in `spec.md`.
 
-- Every **Scope** section it lists, in `project-scope.md` (`Section → part` points to a bullet or heading).
+Done when: you can name the task, its folder and the stop.
+
+## 2. Read what the task needs
+
+- Every **Scope** section it lists, in `project-scope.md`.
 - For UI: `docs/design/README.md` and every **Design** file it lists.
-- The notes of each feature it touches: the feature's `CLAUDE.md` if it has one, else its entry in `api/CLAUDE.md` or
+- The notes of each feature it touches: the feature's `CLAUDE.md`, else its entry in `api/CLAUDE.md` or
   `web/CLAUDE.md`.
+- The code it changes, far enough to describe it as it is today.
 - A task it refers to by number: `docs/history/completed-tasks.md`.
 
-Done when: every Scope section, Design file and feature note the task needs has been read.
+Done when: every source above that the stop depends on has been read.
 
-## 3. Settle the open decisions
+## 3a. Spec stop
 
-A task that says **Decide first**, or a gap the scope leaves open, goes to the owner before any code: ask with the
-options and your recommendation. Record each answer in `project-scope.md`, dated.
+Write `spec.md` from `spec-template.md` (beside this file). Every acceptance criterion is checkable and names its test;
+every question the code depends on and the scope doesn't answer is an open question with options and a
+recommendation. On a draft the owner has answered: move each answer into Decisions, dated, and update the criteria
+it changes; set `approved` only when the owner approves.
 
-Done when: no decision the code depends on is still open.
+Done when: the spec describes today, the behaviour after, and criteria covering every behaviour line, and every
+unresolved choice is an open question.
 
-## 4. Build it
+## 3b. Plan stop
 
-Follow the conventions in the `CLAUDE.md` files. An API change goes through the `api-change` skill, a domain rule
-change through `domain-rule`. A task that adds a command adds it to the matching Commands section.
+Write `plan.md` from `plan-template.md`: the approach and why, the changes by area, a test for every acceptance
+criterion, an order of work whose every step ends green, and the deploy risks. Settle answers as in the spec stop.
 
-Done when: the task's **Done when** holds, and the checks of each side you touched pass: `dotnet build`,
+Done when: every criterion has its test, and every change the spec implies has its step.
+
+## 3c. Build stop
+
+Follow the plan; an API change goes through the `api-change` skill, a domain rule change through `domain-rule`.
+For each criterion, write its test first and watch it fail for the right reason, then make it pass. Apply the
+spec's Scope changes to `project-scope.md`; update the feature notes, `docs/server-setup.md` for a server change,
+and a new command in its Commands section. A change to the session screen means `/ipad-check` is due after the deploy.
+
+Done when: every acceptance criterion's test passes, and so do the checks of each side touched: `dotnet build`,
 `dotnet test` (api); `npm run lint`, `npm run build`, `npm test -- --watch=false` (web); `npm run e2e` when a user
 flow changed.
 
-## 5. Update the records
+## 4. Teach it, then stop
 
-- A decision made or changed: `project-scope.md`.
-- A feature's rules: its notes (where step 2 found them).
-- A change on the server: `docs/server-setup.md`.
-- A change to the session screen: say that the iPad checklist (`/ipad-check`) is due after the deploy.
+Explain what the stop produced and why: in the spec, the decisions and their trade-offs; in the plan, the technical
+concepts; in the build, each command, file and concept used. Name what you checked and what you did not. List the
+open questions, if any, with your recommendations. Then stop for the owner's review, nothing committed.
 
-Done when: each record the task changed says what the code now does.
+## On approval of the build
 
-## 6. Teach it, then stop
-
-Explain each command, file and concept the task used, and why it was done that way; name what you checked and what
-you did not. Then stop for the owner's review: leave the task unticked and nothing committed.
-
-## On approval
-
-When the owner approves: tick the task (`[x]`); when that completes its milestone, move the milestone to
-`docs/history/completed-tasks.md`. Commit with exactly the message the owner gives, with no trailer.
+Tick the task (`[x]`) and set its spec (and plan) to `done`; when that completes its milestone, move the milestone
+to `docs/history/completed-tasks.md`. Commit with exactly the message the owner gives, with no trailer.
