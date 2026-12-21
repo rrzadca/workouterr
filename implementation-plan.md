@@ -506,7 +506,7 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
       Scope: Strava → What is sent.
       Done when: activity builder tests cover the set and the total, and a real farmer's walk reaches Strava with its
       weight and duration.
-- [ ] **W4. Editors.** The exercise editor offers weight + time (both steps shown); the routine editor's ladder
+- [x] **W4. Editors.** The exercise editor offers weight + time (both steps shown); the routine editor's ladder
       editor works in seconds for these entries (`45 s`, `1:30`), and switching an exercise's metrics asks for the right
       ladder. Saving a swapped or extra WEIGHT + TIME exercise into the routine at finish asks for a time ladder. Labels
       in English and Polish; `web/CLAUDE.md` (the ladder editor) updated.
