@@ -28,9 +28,9 @@ const targetTimeSecondsMin =
   targetFields.targetTimeSeconds.unwrap().unwrap().minValue ?? exerciseSetRequestTimeSecondsMin;
 
 // A set's or a target's values, one stepper per tracked metric (docs/design/screens/kit.jsx: MetricSteppers): weight
-// and reps, reps, time, or weight and time. + and − move by the exercise's step (1 for reps); the limits are the API's, for a set (0 reps
-// or 0 s is a failed attempt) or for a target (at least 1: the first set, while it sets the target). No units, so a
-// set's steppers and its log button fit on one line.
+// and reps, reps, time, or weight and time. + and − move by the exercise's step (1 for reps); the limits are the API's,
+// for a set (0 reps or 0 s is a failed attempt) or for a target (at least 1: the first set, while it sets the target).
+// No units, so a set's steppers and its log button fit on one line.
 @Component({
   imports: [Stepper, TranslocoDirective],
   selector: 'app-metric-steppers',

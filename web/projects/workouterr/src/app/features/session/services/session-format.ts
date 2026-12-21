@@ -1,6 +1,6 @@
 import type { TranslocoService } from '@jsverse/transloco';
 import type { TrackedMetrics } from '@workouterr/api-client';
-import { tracksWeight } from '@workouterr/domain';
+import { tracksReps, tracksWeight } from '@workouterr/domain';
 import { formatDecimal, formatSeconds } from '../../../core/utils/format';
 import type { SetValues } from './session-changes';
 
@@ -58,37 +58,29 @@ export function formatTarget(setCount: number, target: SetValues, format: ValueF
 }
 
 // Every set logged last time: `10 · 10 · 9 @ 40 kg` when the weight stayed the same, else each set's own
-// (`40 × 10 · 42.5 × 8 kg`). A weighted set alone reads as a set: `40 kg × 10`, `32 kg × 45 s`.
+// (`40 × 10 · 42.5 × 8 kg`); `45 s · 45 s · 40 s @ 32 kg` likewise. A weighted set alone reads as a set: `40 kg × 10`,
+// `32 kg × 45 s`.
 export function formatLoggedSets(sets: readonly SetValues[], format: ValueFormat) {
   if (sets.length === 0) {
     return '—';
   }
-  if (sets.length === 1 && tracksWeight(format.metrics)) {
+  const amounts = withSide(sets.map((set) => amount(set, format)).join(' · '), format);
+  if (!tracksWeight(format.metrics)) {
+    return amounts;
+  }
+  if (sets.length === 1) {
     return formatSet(sets[0], format);
   }
-  switch (format.metrics) {
-    case 'WEIGHT_REPS': {
-      const sameWeight = sets.every((set) => set.weight === sets[0].weight);
-      if (sameWeight) {
-        return `${withSide(sets.map((set) => set.reps ?? 0).join(' · '), format)} @ ${weight(sets[0], format)}`;
-      }
-      const each = sets.map((set) => `${formatDecimal(set.weight ?? 0, format.language)} × ${set.reps ?? 0}`);
-      return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
-    }
-    case 'REPS':
-      return withSide(sets.map((set) => set.reps ?? 0).join(' · '), format);
-    case 'TIME':
-      return withSide(sets.map((set) => formatSeconds(set.timeSeconds ?? 0)).join(' · '), format);
-    case 'WEIGHT_TIME': {
-      const sameWeight = sets.every((set) => set.weight === sets[0].weight);
-      const times = sets.map((set) => formatSeconds(set.timeSeconds ?? 0));
-      if (sameWeight) {
-        return `${withSide(times.join(' · '), format)} @ ${weight(sets[0], format)}`;
-      }
-      const each = sets.map((set, index) => `${formatDecimal(set.weight ?? 0, format.language)} × ${times[index]}`);
-      return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
-    }
+  if (sets.every((set) => set.weight === sets[0].weight)) {
+    return `${amounts} @ ${weight(sets[0], format)}`;
   }
+  const each = sets.map((set) => `${formatDecimal(set.weight ?? 0, format.language)} × ${amount(set, format)}`);
+  return withSide(format.translate('session.values.weight', { value: each.join(' · ') }), format);
+}
+
+// What a set did besides its weight: its reps or its time (`10`, `45 s`, `1:30`).
+function amount(values: SetValues, format: ValueFormat) {
+  return tracksReps(format.metrics) ? String(values.reps ?? 0) : formatSeconds(values.timeSeconds ?? 0);
 }
 
 // A set's weight alone: `80 kg`, `20 kg/side`.

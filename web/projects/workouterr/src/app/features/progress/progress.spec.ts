@@ -33,6 +33,15 @@ const plank: ExerciseResponse = {
   timeStepSeconds: 5,
   muscleGroups: ['CORE'],
 };
+const farmersWalk: ExerciseResponse = {
+  ...squat,
+  id: '0c1d2e3f-0000-4000-8000-000000000005',
+  name: "Farmer's walk",
+  metrics: 'WEIGHT_TIME',
+  weightStep: 2,
+  timeStepSeconds: 5,
+  muscleGroups: ['FOREARMS', 'CORE'],
+};
 const neverDone: ExerciseResponse = {
   ...squat,
   id: '0c1d2e3f-0000-4000-8000-000000000003',
@@ -106,6 +115,15 @@ const squatProgress: ExerciseProgressResponse = {
       },
     ],
   },
+};
+const farmersWalkProgress: ExerciseProgressResponse = {
+  exerciseId: farmersWalk.id,
+  metrics: 'WEIGHT_TIME',
+  points: [
+    { ...plankProgress.points[0], timeSeconds: 45, weight: 32 },
+    { ...plankProgress.points[1], timeSeconds: 90, weight: 34.5 },
+  ],
+  records: { best: { ...plankProgress.records.best!, timeSeconds: 90, weight: 34.5 }, repMaxes: [] },
 };
 // The best record of each exercise done: the squat's and the plank's.
 const personalRecords: PersonalRecordResponse[] = [
@@ -296,6 +314,18 @@ describe('Progress', () => {
 
     const records = card('Exercise records');
     expect(records?.textContent?.replace(/\s+/g, ' ')).toContain('Longest set 1:15 Nov 9, 2026');
+    expect(records?.querySelector('table')).toBeNull();
+  });
+
+  it('charts a weight and time exercise’s top set with its time, and shows its heaviest set', async () => {
+    const { element, settle, bars, card } = await render([farmersWalk], []);
+    httpTesting.expectOne(`/api/progress/exercises/${farmersWalk.id}`).flush(farmersWalkProgress);
+    await settle();
+
+    expect(bars()).toEqual(['Nov 2 32 kg × 45 s', 'Nov 9 34.5 kg × 1:30']);
+    expect(element.querySelector('rad-form-input-radio-group')).toBeNull();
+    const records = card('Exercise records');
+    expect(records?.textContent?.replace(/\s+/g, ' ')).toContain('Heaviest weight 34.5 kg × 1:30 Nov 9, 2026');
     expect(records?.querySelector('table')).toBeNull();
   });
 

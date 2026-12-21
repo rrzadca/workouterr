@@ -87,19 +87,21 @@ test('a weight and time set is logged and edited in history', async ({ page, use
   await summary.getByRole('button', { name: 'Finish session' }).click();
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 
-  // History shows the set and its editor changes the time.
+  // History shows the set; its editor changes the set's time and the target's.
   await openFromSidebar(page, 'History');
   await expect(page.getByText('32 kg × 45 s')).toBeVisible();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit session' });
   await typeInto(editor.getByRole('textbox', { name: "Set 1 of Farmer's walk, time", exact: true }), '1:00');
+  await typeInto(editor.getByRole('textbox', { name: "Target of Farmer's walk, time", exact: true }), '1:00');
   await editor.getByRole('button', { name: 'Save' }).click();
   await expect(editor).toBeHidden();
   await expect(page.getByText('32 kg × 1:00')).toBeVisible();
 
-  // The increase moves the time one rung up: 45 → 60 s at the same weight.
+  // The edited target is the ladder's top rung, so the increase adds a weight step and goes back to the bottom rung:
+  // without the edit it would have moved 45 → 60 s at 32 kg.
   await startRoutine(page, 'Carry day');
   await expect(
-    page.getByRole('article', { name: "Farmer's walk" }).getByText('Target: 1 × 1:00 @ 32 kg'),
+    page.getByRole('article', { name: "Farmer's walk" }).getByText('Target: 1 × 30 s @ 34 kg'),
   ).toBeVisible();
 });

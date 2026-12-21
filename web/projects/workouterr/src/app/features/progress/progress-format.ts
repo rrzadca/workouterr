@@ -1,4 +1,5 @@
 import type { ExerciseProgressResponse, ProgressPointResponse, TrackedMetrics } from '@workouterr/api-client';
+import { tracksWeight } from '@workouterr/domain';
 import { formatDecimal } from '../../core/utils/format';
 import { sessionDate } from '../history/history-format';
 import { formatSet, type ValueFormat } from '../session/services/session-format';
@@ -21,7 +22,7 @@ export function chartView(metrics: TrackedMetrics, mode: ChartMode): ChartView {
   if (offersVolume(metrics)) {
     return mode;
   }
-  return metrics === 'WEIGHT_TIME' ? 'top' : 'best';
+  return tracksWeight(metrics) ? 'top' : 'best';
 }
 
 export interface ChartBar {

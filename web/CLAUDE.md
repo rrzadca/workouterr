@@ -280,14 +280,17 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   and the start and finish times, which `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
   its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
   version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
-  After every change the page calls `ActivePlanService.reload()` (the rotation). Online only. `e2e/history.spec.ts` checks the plan's "done when": a mark edited here changes the next
-  session's target, and a weight and time set logged in a session is edited here.
+  After every change the page calls `ActivePlanService.reload()` (the rotation). Online only. `e2e/history.spec.ts`
+  checks the plan's "done when": a mark edited here changes the next session's target, and a weight and time set
+  logged in a session is edited here (with its target, so the next session's target shows the edit was saved).
 - Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
   marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
-  the top set and the volume (the radio group stand-in, `offersVolume`); WEIGHT_TIME charts its top set alone. `progress-format.ts` picks each bar's value and writes its
-  date (the session's own clock) and value with the session screen's `formatSet`. `ProgressChart` draws the bars
-  (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session shows under the
-  chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
+  the top set and the volume (the radio group stand-in, `offersVolume`); WEIGHT_TIME charts its top set alone.
+  `progress-format.ts` picks each bar's value and writes its date (the session's own clock) and value with the session
+  screen's `formatSet`; specs build that format with `valueFormatFor` (`session/services/session-format.testing.ts`,
+  the real translation files in either language; `*.testing.ts` files stay out of the app's build). `ProgressChart`
+  draws the bars (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session
+  shows under the chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
   so it opens on the newest. Below it, two records cards: the exercise's (best record tile, and for WEIGHT_REPS the
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
@@ -316,8 +319,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
-  `typeInto`) live in
-  `e2e/fixtures.ts`.
+  `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Commands
 

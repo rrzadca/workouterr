@@ -10,7 +10,7 @@ import {
   type SessionStartResponse,
   type TrackedMetrics,
 } from '@workouterr/api-client';
-import { preSelectMark } from '@workouterr/domain';
+import { preSelectMark, tracksReps, tracksTime, tracksWeight } from '@workouterr/domain';
 
 // The live session is held as the API answers it (`SessionResponse`): what the screen shows and what each save sends
 // are the same data, and a session loaded after a reload needs no conversion. These are the changes logging makes, as
@@ -18,14 +18,6 @@ import { preSelectMark } from '@workouterr/domain';
 
 // The values of a set or of a target, in the exercise's tracked metrics; the others stay null.
 export type SetValues = Pick<ExerciseSetResponse, 'weight' | 'reps' | 'timeSeconds'>;
-
-// The values each tracked metric needs.
-const metricFields: Record<TrackedMetrics, readonly (keyof SetValues)[]> = {
-  WEIGHT_REPS: ['weight', 'reps'],
-  REPS: ['reps'],
-  TIME: ['timeSeconds'],
-  WEIGHT_TIME: ['weight', 'timeSeconds'],
-};
 
 export interface StartSessionOptions {
   readonly newId?: () => string;
@@ -82,7 +74,11 @@ function setsOf(target: SetValues, count: number, newId: () => string): Exercise
 
 // Whether every tracked metric has a value: a set can be logged, a target summed up, only then.
 export function hasValues(values: SetValues, metrics: TrackedMetrics) {
-  return metricFields[metrics].every((field) => values[field] !== null);
+  return (
+    (!tracksWeight(metrics) || values.weight !== null) &&
+    (!tracksReps(metrics) || values.reps !== null) &&
+    (!tracksTime(metrics) || values.timeSeconds !== null)
+  );
 }
 
 // What holds a target: a session exercise, or what one starts from (a routine entry's start data, the prefill of a
