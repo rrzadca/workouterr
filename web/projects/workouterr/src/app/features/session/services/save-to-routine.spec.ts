@@ -9,6 +9,7 @@ const routine: RoutineResponse = {
   entries: [
     { id: 'bench-entry', exerciseId: 'bench', sets: 3, restSeconds: 120, repLadder: [8, 10, 12] },
     { id: 'plank-entry', exerciseId: 'plank', sets: 2, restSeconds: 60, repLadder: null },
+    { id: 'carry-entry', exerciseId: 'carry', sets: 3, restSeconds: 90, repLadder: null, timeLadder: [30, 45, 60] },
   ],
 };
 
@@ -45,26 +46,58 @@ describe('routineWithSaved', () => {
     const extra = exercise({ exerciseId: 'dips' });
 
     const request = routineWithSaved(routine, [
-      { exercise: extra, sets: 2, restSeconds: 90, repLadder: null },
-      { exercise: swap, sets: 4, restSeconds: 150, repLadder: [6, 8] },
+      { exercise: extra, sets: 2, restSeconds: 90, ladder: null },
+      { exercise: swap, sets: 4, restSeconds: 150, ladder: { unit: 'reps', rungs: [6, 8] } },
     ]);
 
     expect(request).toEqual({
       name: 'Push day',
       description: 'Chest first.',
       entries: [
-        { exerciseId: 'press', sets: 4, restSeconds: 150, repLadder: [6, 8] },
-        { id: 'plank-entry', exerciseId: 'plank', sets: 2, restSeconds: 60, repLadder: null },
-        { exerciseId: 'dips', sets: 2, restSeconds: 90, repLadder: null },
+        { exerciseId: 'press', sets: 4, restSeconds: 150, repLadder: [6, 8], timeLadder: null },
+        { id: 'plank-entry', exerciseId: 'plank', sets: 2, restSeconds: 60, repLadder: null, timeLadder: null },
+        {
+          id: 'carry-entry',
+          exerciseId: 'carry',
+          sets: 3,
+          restSeconds: 90,
+          repLadder: null,
+          timeLadder: [30, 45, 60],
+        },
+        { exerciseId: 'dips', sets: 2, restSeconds: 90, repLadder: null, timeLadder: null },
       ],
+    });
+  });
+
+  it('saves a weight + time extra with its time ladder', () => {
+    const farmersWalk = exercise({
+      exerciseId: 'farmers-walk',
+      targetWeight: 24,
+      targetReps: null,
+      targetTimeSeconds: 45,
+      sets: [{ id: 'set', weight: 24, reps: null, timeSeconds: 45, loggedAt: '2026-11-28T17:05:00.000Z' }],
+    });
+
+    const request = routineWithSaved(routine, [
+      { exercise: farmersWalk, sets: 3, restSeconds: 120, ladder: { unit: 'seconds', rungs: [30, 45, 60] } },
+    ]);
+
+    expect(request.entries.at(-1)).toEqual({
+      exerciseId: 'farmers-walk',
+      sets: 3,
+      restSeconds: 120,
+      repLadder: null,
+      timeLadder: [30, 45, 60],
     });
   });
 
   it('adds a swap at the end when its entry is gone from the routine since', () => {
     const swap = exercise({ exerciseId: 'press', kind: 'SWAPPED', routineEntryId: 'removed-entry' });
 
-    const request = routineWithSaved(routine, [{ exercise: swap, sets: 3, restSeconds: 90, repLadder: [8] }]);
+    const request = routineWithSaved(routine, [
+      { exercise: swap, sets: 3, restSeconds: 90, ladder: { unit: 'reps', rungs: [8] } },
+    ]);
 
-    expect(request.entries.map((entry) => entry.exerciseId)).toEqual(['bench', 'plank', 'press']);
+    expect(request.entries.map((entry) => entry.exerciseId)).toEqual(['bench', 'plank', 'carry', 'press']);
   });
 });

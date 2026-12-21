@@ -110,14 +110,15 @@
                   <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
                     {{ t('routines.progression') }}
                   </span>
-                  @if (row.repLadder !== null) {
-                    <app-rep-ladder-editor
+                  @if (row.ladder; as ladder) {
+                    <app-ladder-editor
                       [inputId]="'finish-rung-' + row.exercise.id"
-                      [rungs]="row.repLadder"
-                      (rungsChange)="change(index, { repLadder: $event })"
+                      [unit]="ladder.unit"
+                      [rungs]="ladder.rungs"
+                      (rungsChange)="change(index, { ladder: { unit: ladder.unit, rungs: $event } })"
                     />
-                    @if (row.repLadder.length === 0) {
-                      <span class="text-caption text-status-danger">{{ t('routines.ladderRequired') }}</span>
+                    @if (ladder.rungs.length === 0) {
+                      <span class="text-caption text-status-danger">{{ t(ladderRequiredKey[ladder.unit]) }}</span>
                     }
                   } @else {
                     <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">

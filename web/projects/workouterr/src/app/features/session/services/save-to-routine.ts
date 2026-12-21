@@ -4,6 +4,7 @@ import type {
   RoutineResponse,
   SessionExerciseResponse,
 } from '@workouterr/api-client';
+import { type Ladder, ladderFields } from '../../routines/ladder';
 
 // What finishing a session can save into its routine (project scope, Session tracking → finishing): a swapped or extra
 // exercise that was done, with the sets, rest time and progression the user set for it.
@@ -11,8 +12,9 @@ export interface ExerciseToSave {
   exercise: SessionExerciseResponse;
   sets: number;
   restSeconds: number;
-  // The rep ladder of a WEIGHT + REPS exercise; null for the others (± one step).
-  repLadder: readonly number[] | null;
+  // The rep ladder of a WEIGHT + REPS exercise or the time ladder of a WEIGHT + TIME one; null for the others (± one
+  // step).
+  ladder: Ladder | null;
 }
 
 // The swapped and extra exercises the finish dialog offers to save: those with a logged set, in the session's order.
@@ -30,7 +32,7 @@ export function routineWithSaved(routine: RoutineResponse, saves: readonly Exerc
     exerciseId: save.exercise.exerciseId,
     sets: save.sets,
     restSeconds: save.restSeconds,
-    repLadder: save.repLadder ? [...save.repLadder] : null,
+    ...ladderFields(save.ladder),
   });
   const swaps = new Map(
     saves
@@ -47,6 +49,7 @@ export function routineWithSaved(routine: RoutineResponse, saves: readonly Exerc
           sets: entry.sets,
           restSeconds: entry.restSeconds,
           repLadder: entry.repLadder,
+          timeLadder: entry.timeLadder ?? null,
         };
   });
   const replaced = new Set(routine.entries.map((entry) => entry.id));

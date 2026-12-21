@@ -189,12 +189,14 @@
     "metricsLabels": {
       "WEIGHT_REPS": "Ciężar + powtórzenia",
       "REPS": "Powtórzenia",
-      "TIME": "Czas"
+      "TIME": "Czas",
+      "WEIGHT_TIME": "Ciężar + czas"
     },
     "metricsShort": {
       "WEIGHT_REPS": "Ciężar + powt.",
       "REPS": "Powtórzenia",
-      "TIME": "Czas"
+      "TIME": "Czas",
+      "WEIGHT_TIME": "Ciężar + czas"
     },
     "newTitle": "Nowe ćwiczenie",
     "newSubtitle": "Trafi do Twojej biblioteki.",
@@ -210,6 +212,7 @@
     "timeStep": "Krok czasu (sekundy)",
     "timeStepInvalid": "Wpisz pełne sekundy, od 1 do {{max}}.",
     "stepHint": "Dla przycisków +/− i progresji.",
+    "timeStepLadderHint": "Dla przycisków +/−; progresja idzie po drabince czasu w planie treningu.",
     "repsStep": "Krok powtórzeń jest zawsze 1.",
     "perSide": "Na stronę",
     "perSideDescription": "Powtórzenia lub czas liczone dla każdej strony, np. 10/stronę.",
@@ -291,13 +294,18 @@
     "decrease": "Mniej: {{field}}",
     "increase": "Więcej: {{field}}",
     "ladder": "Drabinka powtórzeń",
-    "removeRung": "Usuń {{reps}} powt.",
+    "removeRung": "Usuń {{rung}} powt.",
     "addRung": "Dodaj szczebel (powtórzenia)",
     "rungInvalid": "Wpisz pełne powtórzenia, od 1 do {{maxReps}}.",
+    "timeLadder": "Drabinka czasu",
+    "addTimeRung": "Dodaj szczebel (czas)",
+    "removeTimeRung": "Usuń {{rung}}",
+    "timeRungInvalid": "Wpisz czas od 1 s do {{maxMinutes}} min, np. 45 albo 1:30.",
     "rungDuplicate": "Ten szczebel już jest na drabince.",
     "ladderFull": "Drabinka ma najwyżej {{maxRungs}} szczebli.",
     "ladderRequired": "To ćwiczenie mierzy teraz ciężar + powtórzenia: dodaj co najmniej jeden szczebel.",
-    "ladderMissing": "Każde ćwiczenie z ciężarem i powtórzeniami potrzebuje co najmniej jednego szczebla drabinki.",
+    "timeLadderRequired": "To ćwiczenie mierzy teraz ciężar + czas: dodaj co najmniej jeden szczebel.",
+    "ladderMissing": "Każde ćwiczenie z ciężarem i powtórzeniami albo ciężarem i czasem potrzebuje co najmniej jednego szczebla drabinki.",
     "addExercise": "Dodaj ćwiczenie",
     "entriesFull": "Rutyna mieści najwyżej {{max}} ćwiczeń.",
     "pickerTitle": "Dodaj ćwiczenie do rutyny",

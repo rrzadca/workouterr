@@ -15,9 +15,10 @@ import {
 import { LanguageService } from '../../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { formatSeconds, parseSeconds } from '../../../core/utils/format';
-import { RepLadderEditor } from '../../routines/rep-ladder-editor/rep-ladder-editor';
+import { ladderRequiredKey, newLadderFor } from '../../routines/ladder';
+import { LadderEditor } from '../../routines/ladder-editor/ladder-editor';
 import { RoutineApi } from '../../routines/routine-api';
-import { newEntryLadder, restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
+import { restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
 import { Stepper } from '../../routines/stepper/stepper';
 import { LiveSession, SessionReloadedError } from '../services/live-session';
 import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../services/save-to-routine';
@@ -64,7 +65,7 @@ export const finishSessionDescriptionId = 'finish-session-description';
     RadDialogFooter,
     RadDialogTitle,
     RadFormInputCheckbox,
-    RepLadderEditor,
+    LadderEditor,
     Stepper,
     TranslocoDirective,
   ],
@@ -90,6 +91,7 @@ export class FinishSessionDialog {
   };
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
+  protected readonly ladderRequiredKey = ladderRequiredKey;
   private readonly session = this.liveSession.session();
   protected readonly routineName = this.session?.routineName ?? '';
   protected readonly logged = loggedSetCount(this.session?.exercises ?? []);
@@ -136,7 +138,7 @@ export class FinishSessionDialog {
   protected readonly state = signal<'ready' | 'saving' | 'finished'>('ready');
   protected readonly errorKind = signal<RequestErrorKind | 'conflict' | 'invalidRoutine' | null>(null);
   protected readonly invalidRow = computed(() =>
-    this.rows().some((row) => row.chosen && row.repLadder !== null && row.repLadder.length === 0),
+    this.rows().some((row) => row.chosen && row.ladder !== null && row.ladder.rungs.length === 0),
   );
 
   protected change(index: number, change: Partial<SaveRow>) {
@@ -204,7 +206,7 @@ export class FinishSessionDialog {
     }
   }
 
-  // `± 1 rep`, `± 5 s`: the progression of an exercise without a rep ladder.
+  // `± 1 rep`, `± 5 s`: the progression of an exercise without a ladder.
   protected stepProgression(details: ExerciseResponse | undefined) {
     return details?.metrics === 'TIME'
       ? this.transloco.translate('routines.stepProgression', { step: formatSeconds(details.timeStepSeconds ?? 0) })
@@ -221,7 +223,7 @@ export class FinishSessionDialog {
       chosen: true,
       sets: Math.min(routineEntryRequestSetsMax, Math.max(1, exercise.sets.length)),
       restSeconds: entry?.restSeconds ?? routineEntryRequestRestSecondsDefault,
-      repLadder: details?.metrics === 'WEIGHT_REPS' ? newEntryLadder : null,
+      ladder: details ? newLadderFor(details.metrics) : null,
     };
   }
 }

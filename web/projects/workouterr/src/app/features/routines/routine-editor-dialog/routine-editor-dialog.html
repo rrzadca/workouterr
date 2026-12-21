@@ -120,14 +120,15 @@
               <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">
                 {{ t('routines.progression') }}
               </span>
-              @if (entry.needsLadder) {
-                <app-rep-ladder-editor
+              @if (entry.ladder; as ladder) {
+                <app-ladder-editor
                   [inputId]="'rung-' + entry.key"
-                  [rungs]="entry.repLadder"
-                  (rungsChange)="change(entry.key, { repLadder: $event })"
+                  [unit]="ladder.unit"
+                  [rungs]="ladder.rungs"
+                  (rungsChange)="changeRungs(entry.key, $event)"
                 />
-                @if (entry.repLadder.length === 0) {
-                  <span class="text-caption text-status-danger">{{ t('routines.ladderRequired') }}</span>
+                @if (ladder.rungs.length === 0) {
+                  <span class="text-caption text-status-danger">{{ t(ladderRequiredKey[ladder.unit]) }}</span>
                 }
               } @else {
                 <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">

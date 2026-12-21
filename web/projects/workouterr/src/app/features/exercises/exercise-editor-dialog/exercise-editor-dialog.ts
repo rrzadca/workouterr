@@ -24,6 +24,7 @@ import {
   MuscleGroup,
   TrackedMetrics,
 } from '@workouterr/api-client';
+import { tracksTime, tracksWeight } from '@workouterr/domain';
 import { LanguageService } from '../../../core/i18n/language';
 import { conflictProblem, isStatus, requestErrorKind } from '../../../core/api/request-error';
 import { openBlockingRecordsDialog } from '../../../layout/blocking-records-dialog/blocking-records-dialog';
@@ -38,8 +39,8 @@ import {
 import { type StravaExerciseChoice, StravaExerciseTypes } from '../strava-exercise-types';
 
 // What the form edits: the request's fields, with the steps as the text typed into them, so "1,25" or a half-typed
-// value stays as it is until it is sent. Both steps are kept while the metrics change, and only the one the metrics
-// use is checked and sent.
+// value stays as it is until it is sent. Both steps are kept while the metrics change, and only the ones the metrics
+// use (WEIGHT + TIME uses both) are checked and sent.
 interface ExerciseDraft {
   name: string;
   description: string;
@@ -120,6 +121,8 @@ export class ExerciseEditorDialog {
 
   // Whether a session holds the exercise, so its tracked metrics can't change.
   protected readonly metricsLocked = this.exercise?.isUsed === true;
+  protected readonly tracksWeight = tracksWeight;
+  protected readonly tracksTime = tracksTime;
 
   protected readonly draft = signal<ExerciseDraft>(draftFrom(this.exercise));
   protected readonly exerciseForm = form(
@@ -132,14 +135,14 @@ export class ExerciseEditorDialog {
       disabled(draft.metrics, () => this.metricsLocked);
       applyWhen(
         draft,
-        ({ value }) => value().metrics === 'WEIGHT_REPS',
+        ({ value }) => tracksWeight(value().metrics),
         (path) => {
           validateStandardSchema(path.weightStep, WeightStepText);
         },
       );
       applyWhen(
         draft,
-        ({ value }) => value().metrics === 'TIME',
+        ({ value }) => tracksTime(value().metrics),
         (path) => {
           validateStandardSchema(path.timeStepSeconds, TimeStepText);
         },
@@ -338,7 +341,7 @@ function draftFrom(exercise: ExerciseResponse | null): ExerciseDraft {
   };
 }
 
-// What is sent: trimmed texts (an empty description is none), only the step the metrics use, and the Strava link
+// What is sent: trimmed texts (an empty description is none), only the steps the metrics use, and the Strava link
 // (null clears it).
 function requestFrom(draft: ExerciseDraft): ExerciseRequest {
   const description = draft.description.trim();
@@ -346,8 +349,8 @@ function requestFrom(draft: ExerciseDraft): ExerciseRequest {
     name: draft.name.trim(),
     description: description === '' ? null : description,
     metrics: draft.metrics,
-    weightStep: draft.metrics === 'WEIGHT_REPS' ? parseDecimal(draft.weightStep) : null,
-    timeStepSeconds: draft.metrics === 'TIME' ? parseWholeNumber(draft.timeStepSeconds) : null,
+    weightStep: tracksWeight(draft.metrics) ? parseDecimal(draft.weightStep) : null,
+    timeStepSeconds: tracksTime(draft.metrics) ? parseWholeNumber(draft.timeStepSeconds) : null,
     perSide: draft.perSide,
     muscleGroups: draft.muscleGroups,
     stravaExerciseType: draft.stravaExerciseType,

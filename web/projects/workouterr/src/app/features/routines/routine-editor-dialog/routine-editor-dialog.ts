@@ -12,6 +12,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadToast } from '@rrzadca/radinf-ui/toast';
 import {
   type ExerciseResponse,
+  type RoutineEntryResponse,
   RoutineEntryRequest,
   routineEntryRequestRestSecondsDefault,
   routineEntryRequestRestSecondsMax,
@@ -37,7 +38,8 @@ import {
   type ExercisePickerDialogData,
 } from '../../exercises/exercise-picker-dialog/exercise-picker-dialog';
 import { RoutineApi } from '../routine-api';
-import { RepLadderEditor } from '../rep-ladder-editor/rep-ladder-editor';
+import { type Ladder, ladderFields, ladderRequiredKey, ladderUnitOf, newLadderFor } from '../ladder';
+import { LadderEditor } from '../ladder-editor/ladder-editor';
 import { Stepper } from '../stepper/stepper';
 
 // What the form edits: the name and description as typed.
@@ -52,12 +54,12 @@ interface EntryDraft {
   readonly key: string;
   readonly id: string | null;
   readonly exerciseId: string;
-  // A WEIGHT + REPS exercise needs a ladder, any other must have none. Read once from the exercise; for an exercise
-  // the page doesn't know, from what was stored.
-  readonly needsLadder: boolean;
   sets: number;
   restSeconds: number;
-  repLadder: readonly number[];
+  // A WEIGHT + REPS exercise needs a rep ladder, a WEIGHT + TIME one a time ladder, any other none. Its unit is read
+  // once from the exercise (for an exercise the page doesn't know, from what was stored); an entry whose exercise
+  // changed to another ladder since its save starts with no rung.
+  ladder: Ladder | null;
 }
 
 const requestFields = RoutineRequest.shape;
@@ -65,9 +67,8 @@ const NameText = sentAs(trim, requestFields.name);
 const DescriptionText = sentAs(trim, requestFields.description);
 const setsMin = RoutineEntryRequest.shape.sets.minValue ?? 1;
 
-// A new entry: the mockup's 3 sets and 8 / 10 / 12, and the API's default rest.
+// A new entry: the mockup's 3 sets, the API's default rest and the ladder `newLadderFor` gives its exercise.
 export const newEntrySets = 3;
-export const newEntryLadder: readonly number[] = [8, 10, 12];
 export const restStepSeconds = 15;
 
 export interface RoutineEditorDialogData {
@@ -92,7 +93,7 @@ export interface RoutineEditorDialogData {
     RadFormInputText,
     RadFormInputTextarea,
     RadIcon,
-    RepLadderEditor,
+    LadderEditor,
     Stepper,
     TranslocoDirective,
   ],
@@ -122,6 +123,7 @@ export class RoutineEditorDialog {
   };
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
+  protected readonly ladderRequiredKey = ladderRequiredKey;
 
   protected readonly draft = signal<RoutineDraft>({
     name: this.routine?.name ?? '',
@@ -140,16 +142,16 @@ export class RoutineEditorDialog {
       key: entry.id,
       id: entry.id,
       exerciseId: entry.exerciseId,
-      needsLadder: this.needsLadder(entry.exerciseId, entry.repLadder !== null),
       sets: entry.sets,
       restSeconds: entry.restSeconds,
-      repLadder: entry.repLadder ?? [],
+      ladder: this.storedLadder(entry),
     })),
   );
   protected readonly full = computed(() => this.entries().length >= routineRequestEntriesMax);
-  // An entry that needs a ladder and has none: one whose exercise changed to WEIGHT + REPS since it was saved.
+  // An entry that needs a ladder and has none: one whose exercise changed to WEIGHT + REPS or WEIGHT + TIME since it
+  // was saved.
   protected readonly hasEntryWithoutLadder = computed(() =>
-    this.entries().some((entry) => entry.needsLadder && entry.repLadder.length === 0),
+    this.entries().some((entry) => entry.ladder !== null && entry.ladder.rungs.length === 0),
   );
 
   protected readonly nameErrorKey = computed(() => {
@@ -211,7 +213,6 @@ export class RoutineEditorDialog {
         if (!exercise) {
           return;
         }
-        const needsLadder = exercise.metrics === 'WEIGHT_REPS';
         this.newEntryCount++;
         this.entries.update((entries) => [
           ...entries,
@@ -219,10 +220,9 @@ export class RoutineEditorDialog {
             key: `new-${this.newEntryCount}`,
             id: null,
             exerciseId: exercise.id,
-            needsLadder,
             sets: newEntrySets,
             restSeconds: routineEntryRequestRestSecondsDefault,
-            repLadder: needsLadder ? newEntryLadder : [],
+            ladder: newLadderFor(exercise.metrics),
           },
         ]);
       });
@@ -240,8 +240,16 @@ export class RoutineEditorDialog {
     this.entries.update((entries) => entries.filter((entry) => entry.key !== key));
   }
 
-  protected change(key: string, changes: Partial<Pick<EntryDraft, 'sets' | 'restSeconds' | 'repLadder'>>) {
+  protected change(key: string, changes: Partial<Pick<EntryDraft, 'sets' | 'restSeconds'>>) {
     this.entries.update((entries) => entries.map((entry) => (entry.key === key ? { ...entry, ...changes } : entry)));
+  }
+
+  protected changeRungs(key: string, rungs: readonly number[]) {
+    this.entries.update((entries) =>
+      entries.map((entry) =>
+        entry.key === key && entry.ladder ? { ...entry, ladder: { unit: entry.ladder.unit, rungs } } : entry,
+      ),
+    );
   }
 
   protected cancel() {
@@ -322,7 +330,7 @@ export class RoutineEditorDialog {
   }
 
   // What is sent: trimmed texts (an empty description is none), the entries in their order, each with its ID when it
-  // is a stored one, and a ladder only when its exercise needs one (sorted already).
+  // is a stored one, and only the ladder its exercise needs (sorted already).
   private request(): RoutineRequest {
     const { name, description } = this.draft();
     return {
@@ -333,14 +341,22 @@ export class RoutineEditorDialog {
         exerciseId: entry.exerciseId,
         sets: entry.sets,
         restSeconds: entry.restSeconds,
-        repLadder: entry.needsLadder ? [...entry.repLadder] : null,
+        ...ladderFields(entry.ladder),
       })),
     };
   }
 
-  private needsLadder(exerciseId: string, hadLadder: boolean) {
-    const exercise = this.data.exercises.get(exerciseId);
-    return exercise ? exercise.metrics === 'WEIGHT_REPS' : hadLadder;
+  // A stored entry's ladder, of the unit its exercise needs now: the stored rungs when they are of that unit, none when
+  // the exercise's metrics changed since. For an exercise the page doesn't know, the ladder that was stored.
+  private storedLadder(entry: RoutineEntryResponse): Ladder | null {
+    const exercise = this.data.exercises.get(entry.exerciseId);
+    const storedUnit = entry.repLadder ? 'reps' : entry.timeLadder ? 'seconds' : null;
+    const unit = exercise ? ladderUnitOf(exercise.metrics) : storedUnit;
+    if (!unit) {
+      return null;
+    }
+    const stored = unit === 'reps' ? entry.repLadder : entry.timeLadder;
+    return { unit, rungs: stored ?? [] };
   }
 
   // Archive and restore: one at a time, with the failure shown under the buttons.

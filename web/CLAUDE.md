@@ -187,8 +187,12 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
   The editor holds the entries in a signal, each with its stored ID (null for a new one), and a save PUTs the whole
   routine in its order: that is how reordering keeps an entry's history. Exercises come from `ExercisePickerDialog`
   (`features/exercises/`, active exercises only, reused for swaps later). `Stepper` (sets, rest: typed values are read
-  on blur or Enter and kept within the limits) and `RepLadderEditor` (sorted rungs, checked with the request's rung
-  schema) are app components. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
+  on blur or Enter and kept within the limits) and `LadderEditor` (sorted rungs, checked with the request's ladder
+  schema; its `unit` is `reps` for a rep ladder or `seconds` for a time ladder, typed as `45` or `1:30` and shown as
+  `45 s` or `1:30`) are app components. `ladder.ts` says which ladder an exercise's metrics need (`ladderUnitOf`:
+  WEIGHT + REPS reps, WEIGHT + TIME seconds), a new entry's (`newLadderFor`) and the request's `repLadder` /
+  `timeLadder` pair (`ladderFields`); the routine editor and the finish dialog's save into the routine both use it. A
+  stored entry whose exercise now needs the other ladder opens with an empty one, which Save asks to fill. `core/utils/plural.ts` picks a count's translation key (`.one`, `.few`, …) by
   `Intl.PluralRules`, since Transloco has no plural syntax. Each active routine's row has a Start button: any routine
   starts here, the start page offering only the plan's suggestion. Both pages start through `SessionStarter`
   (`features/session/services/`, provided by each page), which asks for the session in progress and the active plan
