@@ -73,7 +73,8 @@ public static class StravaActivityBuilder
             return null;
         }
 
-        // Linked or not, as logged: per side and the added weight of a bodyweight exercise count once.
+        // Linked or not, as logged: per side and the added weight of a bodyweight exercise count once. Weight × reps
+        // only: a WEIGHT + TIME set (a farmer's walk) has no reps, so it adds nothing.
         var totalWeightLifted = loggedSets
             .Where(logged => logged.Exercise.Metrics == TrackedMetrics.WeightReps)
             .Sum(logged => Required(logged.Set.Weight) * Required(logged.Set.Reps));
@@ -108,6 +109,7 @@ public static class StravaActivityBuilder
             TrackedMetrics.WeightReps => new(exerciseType, Required(set.Reps), WithoutTrailingZeros(Required(set.Weight)), null),
             TrackedMetrics.Reps => new(exerciseType, Required(set.Reps), null, null),
             TrackedMetrics.Time => new(exerciseType, null, null, Required(set.TimeSeconds)),
+            TrackedMetrics.WeightTime => new(exerciseType, null, WithoutTrailingZeros(Required(set.Weight)), Required(set.TimeSeconds)),
             _ => throw new ArgumentOutOfRangeException(nameof(exercise), exercise.Metrics, "Unknown tracked metrics."),
         };
     }
@@ -150,6 +152,6 @@ public static class StravaActivityBuilder
 
     private sealed record StrengthTrainingCreator(string Name);
 
-    /// <summary>One set: reps and weight in kg, reps, or duration in seconds.</summary>
+    /// <summary>One set: reps and weight in kg, reps, duration in seconds, or weight in kg and duration.</summary>
     private sealed record StrengthTrainingSet(string ExerciseType, int? Repetitions, decimal? Weight, int? Duration);
 }

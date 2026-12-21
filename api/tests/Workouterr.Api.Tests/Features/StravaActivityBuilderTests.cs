@@ -17,6 +17,7 @@ public class StravaActivityBuilderTests
     private static readonly Exercise BenchPress = NewExercise(TrackedMetrics.WeightReps, "BARBELL_BENCH_PRESS");
     private static readonly Exercise PullUp = NewExercise(TrackedMetrics.Reps, "PULL_UP_GENERIC");
     private static readonly Exercise Plank = NewExercise(TrackedMetrics.Time, "PLANK_GENERIC");
+    private static readonly Exercise FarmersWalk = NewExercise(TrackedMetrics.WeightTime, "FARMERS_WALK");
 
     [Fact]
     public void Build_FillsTheFormFieldsAndTheFileHeader()
@@ -45,15 +46,17 @@ public class StravaActivityBuilderTests
             NewSessionExercise(BenchPress, LoggedWeightReps(62.5m, 8)),
             NewSessionExercise(PullUp, LoggedReps(7)),
             NewSessionExercise(Plank, LoggedTime(45)),
+            NewSessionExercise(FarmersWalk, LoggedWeightTime(32.50m, 40)),
         ]);
 
-        var sets = Sets(Build(session, BenchPress, PullUp, Plank));
+        var sets = Sets(Build(session, BenchPress, PullUp, Plank, FarmersWalk));
 
         Assert.Equal(
             [
                 """{"exercise_type":"BARBELL_BENCH_PRESS","repetitions":8,"weight":62.5}""",
                 """{"exercise_type":"PULL_UP_GENERIC","repetitions":7}""",
                 """{"exercise_type":"PLANK_GENERIC","duration":45}""",
+                """{"exercise_type":"FARMERS_WALK","weight":32.5,"duration":40}""",
             ],
             sets);
     }
@@ -173,7 +176,7 @@ public class StravaActivityBuilderTests
     public void Build_DescribesTheTotalWeightLifted(Language language, string description)
     {
         // 3 × 8 × 61.25 = 1470 and 2 × 10 × 55.5 = 1110 (unlinked, still counted); 1 × 3 × 1.25 = 3.75 once
-        // per side; reps, time and the set not logged add nothing. Exact decimals: 2583.75, not 2583.7499….
+        // per side; reps, time, weight + time and the set not logged add nothing. Exact decimals: 2583.75, not 2583.7499….
         var unlinkedRow = NewExercise(TrackedMetrics.WeightReps, stravaExerciseType: null);
         var lunge = NewExercise(TrackedMetrics.WeightReps, "DUMBBELL_REVERSE_LUNGE", perSide: true);
         var session = NewSession([
@@ -183,9 +186,11 @@ public class StravaActivityBuilderTests
             NewSessionExercise(lunge, LoggedWeightReps(1.25m, 3)),
             NewSessionExercise(PullUp, LoggedReps(12)),
             NewSessionExercise(Plank, LoggedTime(60)),
+            NewSessionExercise(FarmersWalk, LoggedWeightTime(32m, 45)),
         ]);
 
-        var activity = StravaActivityBuilder.Build(session, [BenchPress, unlinkedRow, lunge, PullUp, Plank], language);
+        var activity = StravaActivityBuilder.Build(
+            session, [BenchPress, unlinkedRow, lunge, PullUp, Plank, FarmersWalk], language);
 
         Assert.Equal(description, activity?.Description);
     }
@@ -195,14 +200,15 @@ public class StravaActivityBuilderTests
     [InlineData(Language.Polish)]
     public void Build_WithATotalOf0_HasNoDescription(Language language)
     {
-        // Reps and time sets don't count, and neither do failed attempts or an empty bar.
+        // Reps, time and weight + time sets don't count, and neither do failed attempts or an empty bar.
         var session = NewSession([
             NewSessionExercise(PullUp, LoggedReps(8)),
             NewSessionExercise(Plank, LoggedTime(60)),
+            NewSessionExercise(FarmersWalk, LoggedWeightTime(32m, 45)),
             NewSessionExercise(BenchPress, LoggedWeightReps(60m, 0), LoggedWeightReps(0m, 10)),
         ]);
 
-        var activity = StravaActivityBuilder.Build(session, [PullUp, Plank, BenchPress], language);
+        var activity = StravaActivityBuilder.Build(session, [PullUp, Plank, FarmersWalk, BenchPress], language);
 
         Assert.NotNull(activity);
         Assert.Null(activity.Description);
@@ -292,6 +298,9 @@ public class StravaActivityBuilderTests
 
     private static ExerciseSet LoggedTime(int seconds) =>
         new() { Id = Guid.NewGuid(), TimeSeconds = seconds, LoggedAt = StartedAt.AddMinutes(5) };
+
+    private static ExerciseSet LoggedWeightTime(decimal weight, int seconds) =>
+        new() { Id = Guid.NewGuid(), Weight = weight, TimeSeconds = seconds, LoggedAt = StartedAt.AddMinutes(5) };
 
     private static ExerciseSet NotLogged(decimal weight, int reps) => new() { Id = Guid.NewGuid(), Weight = weight, Reps = reps };
 }
