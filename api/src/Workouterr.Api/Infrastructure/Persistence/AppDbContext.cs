@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
@@ -37,6 +38,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StravaConnection> StravaConnections => Set<StravaConnection>();
 
     public DbSet<StravaUpload> StravaUploads => Set<StravaUpload>();
+
+    public DbSet<Activity> Activities => Set<Activity>();
+
+    public DbSet<StravaArchiveImport> StravaArchiveImports => Set<StravaArchiveImport>();
 
     // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
@@ -275,6 +280,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             uploadEntity.HasIndex(upload => upload.NextAttemptAt);
             // The card's: the user's latest upload.
             uploadEntity.HasIndex(upload => new { upload.UserId, upload.CreatedAt });
+        });
+
+        builder.Entity<Activity>(activityEntity =>
+        {
+            // The API makes the ID, like the client does for sessions.
+            activityEntity.Property(activity => activity.Id).ValueGeneratedNever();
+            activityEntity.Property(activity => activity.Source).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
+            activityEntity.Property(activity => activity.SourceId).HasMaxLength(Activity.SourceIdMaxLength);
+            activityEntity.Property(activity => activity.Sport).HasMaxLength(Activity.SportMaxLength);
+            activityEntity.Property(activity => activity.SportType).HasMaxLength(Activity.SportTypeMaxLength);
+            activityEntity.Property(activity => activity.TimeZone).HasMaxLength(Session.TimeZoneMaxLength);
+            // A wall-clock time with no zone (Npgsql would make a DateTime a timestamptz).
+            activityEntity.Property(activity => activity.LocalStartedAt).HasColumnType("timestamp without time zone");
+            // One row per activity of a source: a re-import finds it, and two imports never add it twice. It also
+            // serves the foreign key.
+            activityEntity.HasIndex(activity => new { activity.UserId, activity.Source, activity.SourceId }).IsUnique();
+            // The week's query (task 64): a user's activities by local date.
+            activityEntity.HasIndex(activity => new { activity.UserId, activity.LocalStartedAt });
+            activityEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(activity => activity.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StravaArchiveImport>(importEntity =>
+        {
+            // One per user: the user's ID is the key, and deleting the user deletes it.
+            importEntity.HasKey(import => import.UserId);
+            importEntity.HasOne<User>()
+                .WithOne()
+                .HasForeignKey<StravaArchiveImport>(import => import.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

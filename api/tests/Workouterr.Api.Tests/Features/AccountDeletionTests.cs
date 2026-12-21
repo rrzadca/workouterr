@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Account;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
@@ -17,6 +18,7 @@ using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Api.Tests.Features.Activities;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Sessions;
 
@@ -44,10 +46,12 @@ public class AccountDeletionTests(ApiFactory factory)
         await AddGymAsync(laptop);
         var code = await ConnectStravaAsync(laptop, 3001);
         await AddUploadAsync(user.Id);
+        await StravaArchiveRequests.ImportAsync(laptop, ArchiveSamples.Polish);
         // Someone else's data stays.
         var bystander = await factory.CreateUserAsync("delete-account-bystander@example.com");
         using var bystanderClient = await factory.LogInAsync("delete-account-bystander@example.com");
         await AddGymAsync(bystanderClient);
+        await StravaArchiveRequests.ImportAsync(bystanderClient, ArchiveSamples.Polish);
         var rows = await FindRowsAsync(user.Id);
         var bystanderRows = await FindRowsAsync(bystander.Id);
         var before = await CountAsync(rows);
@@ -243,6 +247,10 @@ public class AccountDeletionTests(ApiFactory factory)
                 connection => connection.UserId == userId, CancellationToken),
             [Table<StravaUpload>()] =
                 await database.StravaUploads.CountAsync(upload => upload.UserId == userId, CancellationToken),
+            [Table<Activity>()] =
+                await database.Activities.CountAsync(activity => activity.UserId == userId, CancellationToken),
+            [Table<StravaArchiveImport>()] = await database.StravaArchiveImports.CountAsync(
+                import => import.UserId == userId, CancellationToken),
         };
     }
 

@@ -30,6 +30,9 @@ public class OpenApiDocumentTests(ApiFactory factory)
         });
     }
 
+    // Reads that answer 403 for a reason of their own, not the guard's: the archive refuses demo users.
+    private static readonly string[] ReadsWithTheirOwn403 = ["GetStravaArchive"];
+
     [Fact]
     public async Task OnlyStateChangingOperations_DeclareTheCsrfGuardsResponses()
     {
@@ -39,7 +42,9 @@ public class OpenApiDocumentTests(ApiFactory factory)
         {
             var responses = operation.Operation.GetProperty("responses");
             var isStateChanging = operation.Method is not ("get" or "head" or "options" or "trace");
-            Assert.Equal(isStateChanging, responses.TryGetProperty("403", out _));
+            var operationId = operation.Operation.GetProperty("operationId").GetString()!;
+            Assert.Equal(isStateChanging || ReadsWithTheirOwn403.Contains(operationId),
+                responses.TryGetProperty("403", out _));
             Assert.Equal(isStateChanging, responses.TryGetProperty("415", out _));
         });
     }

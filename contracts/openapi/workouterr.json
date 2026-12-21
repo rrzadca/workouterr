@@ -4057,6 +4057,210 @@
           }
         }
       }
+    },
+    "/api/activities/strava-archive": {
+      "post": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "ImportStravaArchive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStravaArchiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaArchiveImportProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "GetStravaArchive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaArchiveResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "DeleteStravaArchive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4274,6 +4478,123 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SessionResponse"
+            }
+          },
+          "activities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "id",
+                "source",
+                "sourceId",
+                "name",
+                "sport",
+                "sportType",
+                "startedAt",
+                "timeZone",
+                "localStartedAt",
+                "distanceMeters",
+                "movingTimeSeconds",
+                "elapsedTimeSeconds",
+                "elevationGainMeters",
+                "averageHeartRate",
+                "maxHeartRate",
+                "calories",
+                "commute"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "source": {
+                  "enum": [
+                    "STRAVA_ARCHIVE"
+                  ]
+                },
+                "sourceId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "sport": {
+                  "type": "string"
+                },
+                "sportType": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "timeZone": {
+                  "type": "string"
+                },
+                "localStartedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "distanceMeters": {
+                  "type": [
+                    "null",
+                    "number"
+                  ],
+                  "format": "double"
+                },
+                "movingTimeSeconds": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "elapsedTimeSeconds": {
+                  "type": [
+                    "null",
+                    "integer"
+                  ],
+                  "format": "int32"
+                },
+                "elevationGainMeters": {
+                  "type": [
+                    "null",
+                    "number"
+                  ],
+                  "format": "double"
+                },
+                "averageHeartRate": {
+                  "type": [
+                    "null",
+                    "number"
+                  ],
+                  "format": "double"
+                },
+                "maxHeartRate": {
+                  "type": [
+                    "null",
+                    "number"
+                  ],
+                  "format": "double"
+                },
+                "calories": {
+                  "type": [
+                    "null",
+                    "number"
+                  ],
+                  "format": "double"
+                },
+                "commute": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -4734,6 +5055,27 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "ImportStravaArchiveRequest": {
+        "required": [
+          "file",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "timeZone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
           }
         }
       },
@@ -6358,6 +6700,113 @@
           }
         }
       },
+      "StravaArchiveImportFailure": {
+        "enum": [
+          "TOO_LARGE",
+          "UNKNOWN_LANGUAGE",
+          "EMPTY",
+          "BAD_ROW"
+        ]
+      },
+      "StravaArchiveImportProblem": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/StravaArchiveImportFailure"
+          },
+          "row": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StravaArchiveImportResponse": {
+        "required": [
+          "importedAt",
+          "added",
+          "updated",
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "importedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StravaArchiveResponse": {
+        "required": [
+          "lastImport",
+          "activityCount"
+        ],
+        "type": "object",
+        "properties": {
+          "lastImport": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StravaArchiveImportResponse"
+              }
+            ]
+          },
+          "activityCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "StravaAuthorizationResponse": {
         "required": [
           "url"
@@ -6673,6 +7122,9 @@
     },
     {
       "name": "Strava"
+    },
+    {
+      "name": "Activities"
     }
   ]
 }

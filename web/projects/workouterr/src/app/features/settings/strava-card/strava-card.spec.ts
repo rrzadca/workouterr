@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -12,9 +13,13 @@ import type { StravaStatusResponse } from '@workouterr/api-client';
 import english from '../../../../../public/i18n/en.json';
 import { AuthService } from '../../../core/auth/auth';
 import { appIcons } from '../../../core/icons';
+import { StravaArchiveSection } from '../strava-archive-section/strava-archive-section';
 import { StravaCallback } from '../strava-callback/strava-callback';
 import { StravaCard, uploadStatusRefreshMs } from './strava-card';
 import { navigateAway } from '../strava-connection';
+
+@Component({ selector: 'app-strava-archive-section', template: '' })
+class ArchiveSectionStandIn {}
 
 describe('Strava connection', () => {
   let httpTesting: HttpTestingController;
@@ -62,16 +67,21 @@ describe('Strava connection', () => {
         { provide: navigateAway, useValue: (url: string) => navigatedTo.push(url) },
       ],
     });
+    // The archive section has its own spec: a stand-in here, so the card's tests see only the card's requests.
+    TestBed.overrideComponent(StravaCard, {
+      remove: { imports: [StravaArchiveSection] },
+      add: { imports: [ArchiveSectionStandIn] },
+    });
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => httpTesting.verify());
 
-  async function logIn() {
+  async function logIn(isDemo = false) {
     const loading = TestBed.inject(AuthService).loadCurrentUser();
     httpTesting
       .expectOne('/api/auth/me')
-      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com' });
+      .flush({ id: '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01', email: 'me@example.com', isDemo });
     await loading;
   }
 
@@ -81,8 +91,8 @@ describe('Strava connection', () => {
     await fixture.whenStable();
   }
 
-  async function renderCard(status: StravaStatusResponse) {
-    await logIn();
+  async function renderCard(status: StravaStatusResponse, isDemo = false) {
+    await logIn(isDemo);
     const fixture = TestBed.createComponent(StravaCard);
     fixture.detectChanges();
     httpTesting.expectOne('/api/strava/connection').flush(status);
@@ -99,6 +109,22 @@ describe('Strava connection', () => {
       const { element } = await renderCard({ available: false, connection: null });
 
       expect(element.textContent?.trim()).toBe('');
+    });
+
+    it.each([
+      { state: 'not connected', status: notConnected },
+      { state: 'connected', status: connected },
+    ])('holds the activity archive section when $state', async ({ status }) => {
+      const { element } = await renderCard(status);
+
+      expect(element.querySelector('app-strava-archive-section')).not.toBeNull();
+    });
+
+    // A demo has no archive of its own, and the API refuses it (403).
+    it('leaves the activity archive section out for a demo user', async () => {
+      const { element } = await renderCard(notConnected, true);
+
+      expect(element.querySelector('app-strava-archive-section')).toBeNull();
     });
 
     it.each([

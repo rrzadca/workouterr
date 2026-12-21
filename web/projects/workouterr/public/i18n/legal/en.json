@@ -16,6 +16,7 @@
           "Your account: email address, password (stored only as a one-way hash), optional display name, language, theme and rest-timer sound settings, when the account was created, and the version of these documents you accepted with the time you accepted it.",
           "Your training: exercises, routines, training plans and sessions, with the logged sets (weights, repetitions, times), targets, marks, notes, start and finish times and the time zone.",
           "Your Strava connection, if you connect one: the Strava athlete's ID and name, the access tokens Strava gives us, and the status of each upload.",
+          "The activities of a Strava archive you import (see Strava).",
           "Logins: an identifier for each signed-in device and when the login expires.",
           "Security records: failed login, password reset and similar attempts, stored only as hashes of the email address and network address, so we can limit repeated attempts.",
           "Server logs: what the server did and the errors it met, tagged with your user ID. They never contain your email address, notes or workout values."
@@ -47,10 +48,11 @@
         ]
       },
       {
-        "heading": "Strava, only if you connect it",
+        "heading": "Strava",
         "paragraphs": [
           "If you connect a Strava account in Settings, the app sends each finished session to it (unless you switch automatic uploads off): its start time and duration, the routine's name, the logged sets of exercises linked to Strava and the total weight lifted. Notes are never sent.",
-          "Strava, Inc. is based in the United States, so this data leaves the European Union, at your request. From then on Strava handles it as a separate controller, under its own privacy policy. Disconnecting stops further uploads; activities already on Strava stay there until you delete them on Strava."
+          "Strava, Inc. is based in the United States, so this data leaves the European Union, at your request. From then on Strava handles it as a separate controller, under its own privacy policy. Disconnecting stops further uploads; activities already on Strava stay there until you delete them on Strava.",
+          "If you import the archive Strava sends you (its activities.csv file), the app stores each of its activities: its Strava ID, name, sport, start time and time zone, distance, moving and elapsed time, elevation gain, average and maximum heart rate, calories and whether it was a commute. Descriptions and private notes are not stored, and Workouterr's own uploads are left out. They are kept until you delete them in Settings or delete your account, and they are part of your data export. The file is read once and not kept."
         ]
       },
       {

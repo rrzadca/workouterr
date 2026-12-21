@@ -115,4 +115,38 @@ public class CsrfGuardTests(ApiFactory factory)
     {
         public bool CanHaveBody => true;
     }
+
+    // Multipart passes only where an endpoint says it takes a form (the Strava archive import): elsewhere it is still
+    // the form another site could submit.
+    [Fact]
+    public async Task Login_IsRejected_AsMultipart()
+    {
+        using var client = factory.CreateClient();
+        using var form = new MultipartFormDataContent { { new StringContent("csrf@example.com"), "email" } };
+
+        using var response = await client.PostAsync("/api/auth/login", form, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+        Assert.Equal(CsrfGuard.JsonRequiredTitle, problem?.Title);
+    }
+
+    // The endpoint that takes a form still checks the Origin, before the login is even looked at.
+    [Fact]
+    public async Task ArchiveImport_IsRejected_FromAnotherOrigin()
+    {
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/activities/strava-archive")
+        {
+            Content = new MultipartFormDataContent { { new StringContent("Europe/Warsaw"), "timeZone" } },
+        };
+        request.Headers.Remove(HeaderNames.Origin);
+        request.Headers.Add(HeaderNames.Origin, "https://evil.example");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+        Assert.Equal(CsrfGuard.CrossOriginTitle, problem?.Title);
+    }
 }

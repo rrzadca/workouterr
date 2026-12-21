@@ -1,3 +1,4 @@
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -18,6 +19,8 @@ namespace Workouterr.Api.Features.Export;
 /// removed since (the session keeps the names it was done with).</param>
 /// <param name="Plans">Each plan with its current entries; a session's <c>planEntryId</c> may name a removed one.</param>
 /// <param name="Sessions">Every session, the one in progress included, oldest first.</param>
+/// <param name="Activities">Every stored activity from outside the app (the imported Strava archive), each with its
+/// source, oldest first. Optional, as it was added to format 1 later: an older export has none.</param>
 public record DataExport(
     int FormatVersion,
     DateTimeOffset ExportedAt,
@@ -26,7 +29,8 @@ public record DataExport(
     List<ExerciseResponse> Exercises,
     List<RoutineResponse> Routines,
     List<PlanResponse> Plans,
-    List<SessionResponse> Sessions)
+    List<SessionResponse> Sessions,
+    List<ActivityResponse>? Activities = null)
 {
     public const int CurrentFormatVersion = 1;
 }

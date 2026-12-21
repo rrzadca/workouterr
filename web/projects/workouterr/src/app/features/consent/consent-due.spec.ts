@@ -13,6 +13,8 @@ describe('isConsentDue', () => {
     expect(isConsentDue({ ...user, acceptedTermsVersion: '2026-12-15' })).toBe(true);
     // Text order is date order for ISO dates, across months and years too.
     expect(isConsentDue({ ...user, acceptedTermsVersion: '2025-12-31' })).toBe(true);
+    // Spec 063: the texts that name imported Strava activities ask again those who accepted spec 061's.
+    expect(isConsentDue({ ...user, acceptedTermsVersion: '2026-12-21' })).toBe(true);
   });
 
   it("doesn't ask an account that accepted the version the app shows, or a newer one", () => {

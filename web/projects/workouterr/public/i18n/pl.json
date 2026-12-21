@@ -556,6 +556,56 @@
         "stravaUnreachable": "Nie udało się połączyć ze Stravą. Spróbuj ponownie za chwilę.",
         "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
         "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
+      },
+      "archive": {
+        "title": "Archiwum aktywności",
+        "help": "Dodaj swoje dawne aktywności: poproś Stravę o archiwum (Ustawienia → Moje konto → Pobierz lub usuń konto), rozpakuj je i wybierz plik activities.csv.",
+        "import": "Importuj activities.csv",
+        "lastImport": "Ostatni import {{date}}: {{added}}, {{updated}}, {{removed}}.",
+        "added": {
+          "zero": "{{count}} nowych",
+          "one": "{{count}} nowa",
+          "two": "{{count}} nowe",
+          "few": "{{count}} nowe",
+          "many": "{{count}} nowych",
+          "other": "{{count}} nowej"
+        },
+        "updated": {
+          "zero": "{{count}} zaktualizowanych",
+          "one": "{{count}} zaktualizowana",
+          "two": "{{count}} zaktualizowane",
+          "few": "{{count}} zaktualizowane",
+          "many": "{{count}} zaktualizowanych",
+          "other": "{{count}} zaktualizowanej"
+        },
+        "removed": {
+          "zero": "{{count}} usuniętych",
+          "one": "{{count}} usunięta",
+          "two": "{{count}} usunięte",
+          "few": "{{count}} usunięte",
+          "many": "{{count}} usuniętych",
+          "other": "{{count}} usuniętej"
+        },
+        "delete": "Usuń zaimportowane aktywności",
+        "deleteDialog": {
+          "title": "Usunąć zaimportowane aktywności?",
+          "description": {
+            "zero": "{{count}} aktywności zaimportowanych z archiwum Stravy zostanie usuniętych. Twoje treningi i połączenie ze Stravą pozostaną bez zmian.",
+            "one": "{{count}} aktywność zaimportowana z archiwum Stravy zostanie usunięta. Twoje treningi i połączenie ze Stravą pozostaną bez zmian.",
+            "two": "{{count}} aktywności zaimportowane z archiwum Stravy zostaną usunięte. Twoje treningi i połączenie ze Stravą pozostaną bez zmian.",
+            "few": "{{count}} aktywności zaimportowane z archiwum Stravy zostaną usunięte. Twoje treningi i połączenie ze Stravą pozostaną bez zmian.",
+            "many": "{{count}} aktywności zaimportowanych z archiwum Stravy zostanie usuniętych. Twoje treningi i połączenie ze Stravą pozostaną bez zmian.",
+            "other": "{{count}} aktywności z archiwum Stravy zostanie usuniętych. Twoje treningi i połączenie ze Stravą pozostaną bez zmian."
+          },
+          "cancel": "Anuluj",
+          "confirm": "Usuń"
+        },
+        "failures": {
+          "TOO_LARGE": "Plik jest większy niż {{limit}} MB. Wybierz activities.csv z rozpakowanego archiwum, a nie plik ZIP.",
+          "UNKNOWN_LANGUAGE": "To nie jest plik activities.csv ze Stravy po angielsku ani po polsku. Ustaw w Stravie język angielski lub polski i poproś o archiwum ponownie.",
+          "EMPTY": "Plik nie zawiera żadnych aktywności.",
+          "BAD_ROW": "Nie udało się odczytać wiersza {{row}} pliku, więc nic nie zostało zaimportowane."
+        }
       }
     },
     "email": {

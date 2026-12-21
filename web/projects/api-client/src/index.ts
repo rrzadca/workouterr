@@ -286,6 +286,29 @@ export const DataExport = zod.object({
   routines: zod.array(RoutineResponse),
   plans: zod.array(PlanResponse),
   sessions: zod.array(SessionResponse),
+  activities: zod
+    .array(
+      zod.object({
+        id: zod.uuid(),
+        source: zod.enum(['STRAVA_ARCHIVE']),
+        sourceId: zod.string(),
+        name: zod.string(),
+        sport: zod.string(),
+        sportType: zod.string().nullable(),
+        startedAt: zod.iso.datetime({ offset: true }),
+        timeZone: zod.string(),
+        localStartedAt: zod.iso.datetime({ offset: true }),
+        distanceMeters: zod.number().nullable(),
+        movingTimeSeconds: zod.int().nullable(),
+        elapsedTimeSeconds: zod.int().nullable(),
+        elevationGainMeters: zod.number().nullable(),
+        averageHeartRate: zod.number().nullable(),
+        maxHeartRate: zod.number().nullable(),
+        calories: zod.number().nullable(),
+        commute: zod.boolean(),
+      }),
+    )
+    .nullish(),
 });
 
 export type DataExport = zod.input<typeof DataExport>;
@@ -490,6 +513,22 @@ export const HttpValidationProblemDetails = zod.object({
 
 export type HttpValidationProblemDetails = zod.input<typeof HttpValidationProblemDetails>;
 export type HttpValidationProblemDetailsOutput = zod.output<typeof HttpValidationProblemDetails>;
+
+export const IFormFile = zod.instanceof(Blob);
+
+export type IFormFile = zod.input<typeof IFormFile>;
+export type IFormFileOutput = zod.output<typeof IFormFile>;
+
+export const importStravaArchiveRequestTimeZoneMin = 1;
+export const importStravaArchiveRequestTimeZoneMax = 64;
+
+export const ImportStravaArchiveRequest = zod.object({
+  file: IFormFile,
+  timeZone: zod.string().min(importStravaArchiveRequestTimeZoneMin).max(importStravaArchiveRequestTimeZoneMax),
+});
+
+export type ImportStravaArchiveRequest = zod.input<typeof ImportStravaArchiveRequest>;
+export type ImportStravaArchiveRequestOutput = zod.output<typeof ImportStravaArchiveRequest>;
 
 export const loginRequestEmailMin = 1;
 export const loginRequestEmailMax = 256;
@@ -878,6 +917,42 @@ export const SessionSummaryResponse = zod.object({
 
 export type SessionSummaryResponse = zod.input<typeof SessionSummaryResponse>;
 export type SessionSummaryResponseOutput = zod.output<typeof SessionSummaryResponse>;
+
+export const StravaArchiveImportFailure = zod.enum(['TOO_LARGE', 'UNKNOWN_LANGUAGE', 'EMPTY', 'BAD_ROW']);
+
+export type StravaArchiveImportFailure = zod.input<typeof StravaArchiveImportFailure>;
+export type StravaArchiveImportFailureOutput = zod.output<typeof StravaArchiveImportFailure>;
+
+export const StravaArchiveImportProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  reason: StravaArchiveImportFailure,
+  row: zod.int().nullish(),
+});
+
+export type StravaArchiveImportProblem = zod.input<typeof StravaArchiveImportProblem>;
+export type StravaArchiveImportProblemOutput = zod.output<typeof StravaArchiveImportProblem>;
+
+export const StravaArchiveImportResponse = zod.object({
+  importedAt: zod.iso.datetime({ offset: true }),
+  added: zod.int(),
+  updated: zod.int(),
+  removed: zod.int(),
+});
+
+export type StravaArchiveImportResponse = zod.input<typeof StravaArchiveImportResponse>;
+export type StravaArchiveImportResponseOutput = zod.output<typeof StravaArchiveImportResponse>;
+
+export const StravaArchiveResponse = zod.object({
+  lastImport: zod.union([zod.null(), StravaArchiveImportResponse]),
+  activityCount: zod.int(),
+});
+
+export type StravaArchiveResponse = zod.input<typeof StravaArchiveResponse>;
+export type StravaArchiveResponseOutput = zod.output<typeof StravaArchiveResponse>;
 
 export const StravaAuthorizationResponse = zod.object({
   url: zod.string(),
@@ -1614,3 +1689,32 @@ export const AuthorizeStravaHeader = zod.object({
 });
 
 export const AuthorizeStravaResponse = StravaAuthorizationResponse;
+
+export const ImportStravaArchiveHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ImportStravaArchiveBody = ImportStravaArchiveRequest;
+
+export const ImportStravaArchiveResponse = StravaArchiveResponse;
+
+export const GetStravaArchiveHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetStravaArchiveResponse = StravaArchiveResponse;
+
+export const DeleteStravaArchiveHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteStravaArchiveResponse = zod.void();

@@ -1,0 +1,27 @@
+<section *transloco="let t; prefix: 'settings.strava'" class="flex flex-col gap-3 border-t border-border-hairline pt-4">
+  <div class="flex flex-col gap-1">
+    <h3 class="font-semibold text-text-strong">{{ t('archive.title') }}</h3>
+    <p class="text-label text-text-muted">{{ t('archive.help') }}</p>
+  </div>
+
+  <input #fileInput type="file" class="hidden" [accept]="accept" (change)="picked(fileInput)" />
+  <rad-button class="self-start" [loading]="importing()" (click)="fileInput.click()">
+    {{ t('archive.import') }}
+  </rad-button>
+
+  @if (failureKey(); as key) {
+    <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+      <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+      {{ t(key, { row: failure()?.row, limit: limitMegabytes }) }}
+    </p>
+  }
+
+  @if (lastImportText(); as lastImport) {
+    <div class="flex min-h-10 flex-wrap items-center gap-3">
+      <p class="flex-1 text-text-default" data-testid="strava-archive-last-import">{{ lastImport }}</p>
+      <rad-button size="sm" [loading]="deleting()" (click)="confirmDelete()">
+        {{ t('archive.delete') }}
+      </rad-button>
+    </div>
+  }
+</section>

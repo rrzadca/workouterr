@@ -33,7 +33,7 @@ public record SessionRequest(
     // SessionEndpoints.ValidateAndApplyAsync.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(TimeZone, out var zone) || !zone.HasIanaId)
+        if (!IanaTimeZones.IsKnown(TimeZone))
         {
             yield return new ValidationResult("Not an IANA time zone.", [nameof(TimeZone)]);
         }

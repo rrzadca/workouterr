@@ -1,0 +1,34 @@
+# Activities
+
+Loaded when you work on this folder. The conventions every feature shares are in `api/CLAUDE.md`.
+
+- `Activity` (`activities`): an activity from outside the app, source-neutral (`ActivitySource`: `STRAVA_ARCHIVE`
+  now, `GARMIN` from task 65) with the source's own ID as text (`source_id`; unique per user and source). It stores
+  the UTC start, the IANA zone it is dated in and the local start (`timestamp without time zone`, indexed with the
+  user for the week's range query, task 64). Numbers are `numeric` as the file wrote them, times whole seconds.
+  Cascades from the user; never tied to the Strava connection.
+- Strava archive import (`/api/activities/strava-archive`, tag `Activities`; every endpoint 403 for a demo through
+  `DemoUsersRejected`, and none needs Strava configured or connected):
+  - Reading is pure (`StravaArchiveReader`: text, zone, `StravaSportTypes` → rows or a refusal; unit tests, no
+    database). `CsvRecords` is a small RFC 4180 reader numbering records as a spreadsheet does (header row 1, a
+    multi-line field one row). `StravaArchiveLanguage` holds English and Polish: the header of each kept field and
+    which occurrence (Strava repeats headers: the second block is written with a dot whatever the language, so
+    distance and max heart rate read the second copy), and month tables in code (not `CultureInfo`, which follows the
+    host's ICU). The first header cell picks the language; a missing kept header is `UNKNOWN_LANGUAGE`, extra columns
+    are ignored. Dates in the file are UTC.
+  - `strava-sport-types.json` (embedded, read strictly): every `sport_type` of Strava's API reference with the name
+    each language's archive writes. A Polish name is filled only once seen in a real archive; an English name not
+    yet checked against one is Strava's English UI name. `StravaSportTypesTests` holds the reference's list.
+  - Writing (`StravaArchiveImporter`): one transaction behind a per-user `pg_advisory_xact_lock`; own uploads left
+    out (an upload's recorded activity ID, or a `WeightTraining` row within 60 s of a finished session's start);
+    add / update (counted only when EF finds a change) / remove (imported activities missing from the file, up to its
+    newest start); the user's `StravaArchiveImport` row (counts and time) is replaced. Logs carry the language and
+    counts only.
+  - `POST` takes `multipart/form-data` (`file`, `timeZone`): `AcceptsMultipartForm` lets it past the CSRF guard,
+    `DisableAntiforgery` drops the check form binding adds, and `RequestSizeLimit` caps the body at 6 MB (Kestrel
+    answers 413; the in-memory test server enforces no size, so that test runs the API on Kestrel). A file over 5 MB
+    is `TOO_LARGE` from the handler; a refused file is 400 `StravaArchiveImportProblem` (`reason`, `row`).
+- Tests: `tests/…/Features/Activities/`. `samples/activities-{pl,en}.csv` are 14 anonymised rows of the owner's
+  archive (IDs from 1000000001, names replaced, private columns blanked; the English one hand-built until an English
+  archive arrives, then replaced, its tests unchanged), copied to the test output; `ArchiveSamples` builds files from
+  them. The real archive is never committed.
