@@ -30,6 +30,8 @@ class Host {
 
 describe('MetricSteppers', () => {
   beforeEach(() => {
+    // English, whatever language another spec file left on this device (LanguageService reads it).
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
