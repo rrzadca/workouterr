@@ -434,50 +434,6 @@ clients); the browser drops the service worker, IndexedDB, the retries and the c
       Done when: no `offline`, `IndexedDB`, `ngsw` or conflict-dialog code or note remains (apart from R1's retiring
       `public/ngsw-worker.js`, the Caddyfile's `/ngsw.json` 404 and their notes), and `./deploy.sh` passes every check.
 
-### Strava activities in the week
-
-Added 2026-12-19: the start page's week also lists the connected account's other Strava activities (walks, hikes,
-rides, any sport), read live from Strava, and its previous / next buttons move between weeks.
-
-- [ ] **S9. Read scope.** The authorize request asks for `activity:read_all` beside `activity:write`; connecting
-      stores the granted scopes on `StravaConnection` (migration; existing rows have none); the status response gains an
-      optional `canReadActivities`; the Settings card, connected without it, offers to reconnect so the week can show
-      activities. Contracts regenerated.
-      Scope: Strava → Connection.
-      Design: `docs/design/screens/SettingsScreen.jsx` (the Strava card's existing hint style).
-      Done when: API tests cover a connect with and without the read scope, and the card offers to reconnect on a
-      connection without it.
-- [ ] **S10. Recent activities endpoint.** `StravaClient` lists the athlete's activities (`GET
-/api/v3/athlete/activities` with `after` and `before`, paged, refreshing the token like uploads); `GET
-/api/strava/activities` with optional `startedFrom` / `startedBefore` (UTC; by default the last 9 days) returns
-      those activities (ID, name, sport type, start in UTC, IANA time zone parsed from Strava's, distance in metres, moving
-      time), leaving out Workouterr's own uploads; kept in `IMemoryCache` for 5 minutes per user and range and dropped on
-      connect and disconnect; an empty list without a connection or the read scope; a problem when Strava can't be
-      reached or the token is revoked (which marks the connection for reconnect, as uploads do). Contracts regenerated.
-      Scope: Strava → Activities in the week.
-      Done when: API tests with the fake Strava cover the list, paging, a given range, own uploads left out, the cache (a
-      second call doesn't reach Strava, another range does, a disconnect drops it), no read scope, a 5xx and a revoked
-      token, and the logs hold no activity name or value.
-- [ ] **S11. Activities in the week card.** The start page asks for the activities beside its other requests (any
-      failure leaves the week with the sessions alone); `currentWeek` places them by local start date; each
-      shows a sport icon, its name, distance (km, the language's number format) and moving time, under its day and in the
-      phone list; the privacy policy mentions the reading in both languages; `docs/design/README.md` updated.
-      Scope: Strava → Activities in the week; Session tracking (the week card); Non-functional requirements → Privacy.
-      Design: not in the mockups (see `docs/design/README.md`); entries in the week card's session entries' style.
-      Done when: unit tests cover placing activities across a time-zone boundary and a failed request, and your real
-      walks and rides of this week show on the iPad.
-- [ ] **S12. Week navigation.** `GET /api/sessions` gains optional `startedFrom` / `startedBefore` (UTC; none still
-      returns every session); the week card gets previous / next icon buttons (radinf-ui, translated labels), a title with
-      the week's range or "This week", and a "This week" button away from it; next disabled on the current week.
-      `currentWeek` becomes `weekOf(sessions, activities, weekStart, now, language)`; the home page holds the shown week
-      and loads an earlier one's sessions and activities from the API (the week padded by a day each side, placed by local
-      date), keeping the last few weeks in memory; the days keep their layout while loading; a failed load shows the week
-      without entries. Contracts regenerated.
-      Scope: Session tracking (the week card); Strava → Activities in the week.
-      Design: not in the mockups (see `docs/design/README.md`); buttons in the app's existing icon-button style.
-      Done when: an API test covers the session range, unit tests cover week bounds across a DST change, next disabled on
-      the current week and moving back and forth, and you can browse earlier weeks with their walks and rides on the iPad.
-
 ### Weight and time exercises
 
 Added 2026-12-19: a fourth metric combination, WEIGHT + TIME (farmer's walk, weighted plank), with a time ladder for
