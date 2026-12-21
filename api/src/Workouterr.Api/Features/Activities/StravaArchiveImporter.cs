@@ -95,7 +95,7 @@ public partial class StravaArchiveImporter(
             import = new StravaArchiveImport { UserId = userId };
             database.StravaArchiveImports.Add(import);
         }
-        import.ImportedAt = timeProvider.GetUtcNow();
+        import.ImportedAt = timeProvider.GetUtcNow().ToStored();
         import.Added = added;
         import.Updated = updated;
         import.Removed = removed;
