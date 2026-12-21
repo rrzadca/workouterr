@@ -11,39 +11,6 @@
     }
   },
   {
-    "template": "INVITE",
-    "subject": {
-      "en": "You're invited to Workouterr",
-      "pl": "Zaproszenie do Workouterr"
-    },
-    "body": {
-      "en": "Hello,\n\nyou're invited to Workouterr, an app for logging your gym sessions. Create your account here:\n\n{link}\n\nThe link works once, for 7 days. If you weren't expecting this invite, you can ignore this email.\n\nWorkouterr",
-      "pl": "Cześć,\n\nzapraszamy Cię do Workouterr, aplikacji do zapisywania treningów na siłowni. Załóż konto tutaj:\n\n{link}\n\nLink działa jeden raz, przez 7 dni. Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość.\n\nWorkouterr"
-    }
-  },
-  {
-    "template": "VERIFY_EMAIL",
-    "subject": {
-      "en": "Confirm your email for Workouterr",
-      "pl": "Potwierdź swój e-mail w Workouterr"
-    },
-    "body": {
-      "en": "Hello,\n\nconfirm your email address to start using Workouterr:\n\n{link}\n\nThe link works for 24 hours; you can ask for a new one from the login page. If you didn't create a Workouterr account, you can ignore this email: the account is deleted after 7 days.\n\nWorkouterr",
-      "pl": "Cześć,\n\npotwierdź swój adres e-mail, żeby zacząć korzystać z Workouterr:\n\n{link}\n\nLink działa przez 24 godziny; nowy możesz zamówić na stronie logowania. Jeśli nie zakładasz konta w Workouterr, zignoruj tę wiadomość: konto zostanie usunięte po 7 dniach.\n\nWorkouterr"
-    }
-  },
-  {
-    "template": "REGISTRATION_ATTEMPT",
-    "subject": {
-      "en": "Someone tried to register with your email",
-      "pl": "Ktoś próbował założyć konto na Twój e-mail"
-    },
-    "body": {
-      "en": "Hello,\n\nsomeone tried to create a Workouterr account with your email address, which already has one. If it was you, log in here, or reset your password from the login page if you've forgotten it:\n\n{link}\n\nIf it wasn't you, you can ignore this email: nothing has changed in your account.\n\nWorkouterr",
-      "pl": "Cześć,\n\nktoś próbował założyć konto w Workouterr na Twój adres e-mail, który ma już konto. Jeśli to Ty, zaloguj się tutaj, a jeśli nie pamiętasz hasła, zresetuj je na stronie logowania:\n\n{link}\n\nJeśli to nie Ty, zignoruj tę wiadomość: w Twoim koncie nic się nie zmieniło.\n\nWorkouterr"
-    }
-  },
-  {
     "template": "PASSWORD_RESET",
     "subject": {
       "en": "Reset your Workouterr password",

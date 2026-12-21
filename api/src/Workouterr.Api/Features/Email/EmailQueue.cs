@@ -8,8 +8,8 @@ namespace Workouterr.Api.Features.Email;
 /// tell them apart by how long it takes.
 /// </summary>
 /// <remarks>
-/// In memory: an email still queued when the API stops is lost. Every email sent this way can be asked for again (the
-/// verification email is resent from the login form), so a database outbox isn't worth it. The rate limits on the
+/// In memory: an email still queued when the API stops is lost. Every email sent this way can be asked for again (a
+/// reset link from the login page, an email change's link from Settings), so a database outbox isn't worth it. The rate limits on the
 /// endpoints that queue emails keep the queue short.
 /// </remarks>
 public class EmailQueue

@@ -6,8 +6,8 @@ using Workouterr.Api.Features.Users;
 namespace Workouterr.Api.Features.Account;
 
 /// <summary>
-/// The token in a password reset link: Identity's Data Protection token, like the verification link's
-/// (<c>EmailVerificationTokenProvider</c>), under its own name and lifespan. It holds the security stamp, which the
+/// The token in a password reset link: Identity's Data Protection token, like the email change link's
+/// (<see cref="EmailChangeTokenProvider"/>), under its own name and lifespan. It holds the security stamp, which the
 /// reset changes, so a link works once.
 /// </summary>
 public class PasswordResetTokenProvider(
@@ -26,7 +26,7 @@ public class PasswordResetTokenProviderOptions : DataProtectionTokenProviderOpti
 
     public PasswordResetTokenProviderOptions()
     {
-        // Also the Data Protection purpose: a verification token doesn't decrypt as a reset token.
+        // Also the Data Protection purpose: an email change token doesn't decrypt as a reset token.
         Name = PasswordResetTokenProvider.ProviderName;
         TokenLifespan = Lifetime;
     }
@@ -47,7 +47,7 @@ public class EmailChangeTokenProvider(
 
 public class EmailChangeTokenProviderOptions : DataProtectionTokenProviderOptions
 {
-    /// <summary>As long as the verification link; Settings can send a new one while the change is pending.</summary>
+    /// <summary>A day; Settings can send a new one while the change is pending.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
 
     public EmailChangeTokenProviderOptions()

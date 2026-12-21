@@ -2,7 +2,7 @@ using Workouterr.Domain.Exercises;
 
 namespace Workouterr.Api.Features.Exercises;
 
-/// <summary>One of a user's exercises: a starter one copied at registration or one they made. Never deleted while the
+/// <summary>One of a user's exercises: a starter one copied when the account was created, or one they made. Never deleted while the
 /// user exists: archiving hides it from pickers, and past sessions, charts and records keep pointing at it.</summary>
 public class Exercise
 {

@@ -41,17 +41,17 @@ public class DiagnosticsTests(ApiFactory factory)
         Assert.All(records, record => Assert.DoesNotContain(email, Describe(record), StringComparison.OrdinalIgnoreCase));
     }
 
-    // A path can carry a secret (the invite lookup's token): the line names the route's pattern instead.
+    // A path can carry an ID (a session's): the line names the route's pattern instead.
     [Fact]
     public async Task UnhandledException_IsLoggedWithTheRoutePattern_NotThePath()
     {
-        const string token = "secret-invite-token";
+        var sessionId = Guid.NewGuid().ToString();
         var logger = new FakeLogger<UnhandledExceptionLogger>();
         var exceptionLogger = new UnhandledExceptionLogger(
             logger, factory.Services.GetRequiredService<IProblemDetailsService>());
         var context = new DefaultHttpContext { RequestServices = factory.Services };
         context.Request.Method = HttpMethods.Get;
-        context.Request.Path = $"/api/auth/invites/{token}";
+        context.Request.Path = $"/api/sessions/{sessionId}";
         context.Response.Body = new MemoryStream();
         var exception = new TestException();
         // What UseExceptionHandler hands over: the endpoint that failed, on its feature (the context's is cleared).
@@ -59,15 +59,15 @@ public class DiagnosticsTests(ApiFactory factory)
         {
             Error = exception,
             Path = context.Request.Path,
-            Endpoint = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/auth/invites/{token}"),
-                0, EndpointMetadataCollection.Empty, "GetInvite"),
+            Endpoint = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/sessions/{id:guid}"),
+                0, EndpointMetadataCollection.Empty, "GetSession"),
         });
 
         await exceptionLogger.TryHandleAsync(context, exception, TestContext.Current.CancellationToken);
 
         var error = Assert.Single(logger.Collector.GetSnapshot());
-        Assert.Equal("Unhandled exception on GET /api/auth/invites/{token}", error.Message);
-        Assert.DoesNotContain(token, Describe(error));
+        Assert.Equal("Unhandled exception on GET /api/sessions/{id:guid}", error.Message);
+        Assert.DoesNotContain(sessionId, Describe(error));
     }
 
     // The task's "done when", app side: an error the app reports lands in the same log, with the user's ID.

@@ -8,18 +8,16 @@ namespace Workouterr.Api.Infrastructure.Cli;
 /// </summary>
 public static class CommandLineInterface
 {
-    // Only these first arguments switch to command mode; anything else (`--urls …`, the arguments test hosts and the
-    // build-time OpenAPI generation pass) still starts the API.
-    private static readonly string[] CommandNames = ["user", "invite", "email", "job"];
-
-    public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
+    // A first argument that is a word switches to command mode, known or not: an unknown or removed command then fails
+    // with System.CommandLine's "unrecognized command" instead of starting the API. Options (`--urls …`, the arguments
+    // test hosts and the build-time OpenAPI generation pass) still start the API.
+    public static bool IsCommand(string[] args) => args.Length > 0 && !args[0].StartsWith('-');
 
     public static Task<int> InvokeAsync(IServiceProvider services, string[] args)
     {
         var rootCommand = new RootCommand("Workouterr API commands.")
         {
             UserCommands.Create(services),
-            InviteCommands.Create(services),
             EmailCommands.Create(services),
             JobCommands.Create(services),
         };

@@ -9,7 +9,6 @@ using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Progress;
-using Workouterr.Api.Features.Registration;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
@@ -66,7 +65,6 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database");
 
 builder.Services.AddAuth();
-builder.Services.AddRegistration();
 builder.Services.AddAccount();
 builder.Services.AddDemo();
 builder.Services.AddScoped<UserCreationService>();
@@ -107,7 +105,6 @@ if (application.Environment.IsDevelopment())
 
 application.MapHealthEndpoints();
 application.MapAuthEndpoints();
-application.MapRegistrationEndpoints();
 application.MapAccountEndpoints();
 application.MapDemoEndpoints();
 application.MapSettingsEndpoints();

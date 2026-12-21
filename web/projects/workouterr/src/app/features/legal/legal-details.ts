@@ -8,6 +8,6 @@ export const legalDetails = {
 } as const;
 
 // The version of the terms and the privacy policy: the date the current texts took effect, shown at the top of both
-// pages and sent with a registration (`acceptedTermsVersion`), which the API stores with the account. A change to
-// either text gets a new date.
+// pages; the API stores the version an account accepted (`acceptedTermsVersion`). A change to either text gets a new
+// date.
 export const legalVersion = '2026-12-16';

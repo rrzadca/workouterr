@@ -12,7 +12,7 @@ export const appLanguages = Language.options;
 const languageStorageKey = 'workouterr.language';
 
 // The language on screen: the account's, once its settings arrive (AccountSettingsService); before that (on load, on
-// the login and registration pages) this device's copy of it in `localStorage`, else the browser's first language the
+// the login page) this device's copy of it in `localStorage`, else the browser's first language the
 // app has, else English. It drives Transloco's text, `<html lang>` and every number and date the app formats, so
 // whatever reads `language()` (a `computed`, a template) follows a switch without a reload.
 @Injectable({ providedIn: 'root' })

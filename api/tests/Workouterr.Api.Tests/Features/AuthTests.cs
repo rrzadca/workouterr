@@ -58,7 +58,7 @@ public class AuthTests(ApiFactory factory)
     [Fact]
     public async Task Login_AnswersAnUnverifiedEmailExactlyLikeAWrongPassword()
     {
-        // Not through UserCreationService: it marks the email verified, as the CLI and invites do.
+        // Not through UserCreationService: it marks every address proven.
         using (var scope = factory.Services.CreateScope())
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();

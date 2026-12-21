@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-// The frame of the pages before login (log in, register): the navy brand panel beside a centred column for the page's
+// The frame of the login page: the navy brand panel beside a centred column for the page's
 // own content.
 @Component({
   imports: [TranslocoDirective],

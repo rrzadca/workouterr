@@ -5,10 +5,16 @@ project is also the owner's learning path for ASP.NET Core, Angular and running 
 
 - `project-scope.md`: every product rule and decision. Read the relevant section before building or changing a
   feature; when a decision changes, update it there.
-- `implementation-plan.md`: the ordered tasks and the repository layout. Start from the first unticked task.
+- `implementation-plan.md`: the open tasks and the repository layout. Start from the first unticked task.
+  `docs/history/completed-tasks.md` holds the finished ones: read a task there only when another refers to it.
 
 `api/` (.NET) and `web/` (Angular workspace) are self-contained siblings; run each side's tooling from its own
 folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
+
+**Feature notes**: `api/CLAUDE.md` and `web/CLAUDE.md` hold what every feature on that side shares, and the notes of
+the smaller features. A large feature keeps its notes in a `CLAUDE.md` in its folder, loaded when its files are read.
+Record a decision about a feature where its notes are; one that every feature must follow goes in the side's file.
+Move a feature's notes into its own file once they outgrow about 15 lines.
 
 `docs/design/`: the visual reference (tokens, components, a JSX source per screen). Read its `README.md` and the
 screen's file before building any UI.
@@ -21,8 +27,10 @@ each run in its table.
 
 ## How we work
 
-- Work as a **lesson**: one plan task per turn. Do the task, then explain each command, file and concept and why,
-  then stop for the owner's review. Tick the task in the plan once the owner approves it.
+- Work **spec-first** (`specs/README.md`): each plan task goes through three stops, spec, plan and build, and each
+  stop is a **lesson**: do it, explain each decision, command, file and concept and why, then stop for the owner's
+  review. Tick the task once the owner approves the build. `/next-task` runs the next stop; `/ipad-check` records a
+  run of the iPad checklist.
 - Commit with exactly the message the owner gives, with no trailer.
 
 ## Conventions
@@ -32,18 +40,24 @@ each run in its table.
 - Angular components keep their template in a sibling `.html` file (`templateUrl`). Test host components in specs
   may stay inline.
 - UI text goes through Transloco keys. Colours come from the semantic tokens (`--surface-*`, `--text-*`, `--accent`,
-  …) and work in both themes. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
+  …) and work in both themes. `npm run lint` rejects an inline template, literal text in a template (content or
+  attribute) and a `style` attribute (`web/projects/workouterr/eslint.config.js`); never run it with `--fix`, which
+  answers literal text with Angular's `i18n` attribute instead of a Transloco key. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
   tokens (`web/projects/workouterr/src/styles/rad-theme.css`).
 - Weights are exact decimals everywhere: `numeric` in PostgreSQL, `decimal` in C#, exact handling in TypeScript
   (plain numbers only where weights are compared, never computed: see `web/CLAUDE.md`).
 - **Limits** and validation rules live once, in the API's request types; zod schemas reach the browser through the
   OpenAPI document.
-- API changes are **backward compatible**: add optional fields, keep existing ones. After any API change,
-  regenerate `contracts/openapi/workouterr.json` and `web/projects/api-client`.
+- API changes are **backward compatible**: add optional fields, keep existing ones. Every API change goes through
+  the `api-change` skill (contract, client, checks).
 - Domain rules (pre-select in C# and TypeScript; progression, prefill, rotation, chart values and personal records in
-  C# only): change the cases in `contracts/domain-cases/` first, then make the implementations pass them.
+  C# only) change test-first, cases before code: the `domain-rule` skill.
 - Logs carry the user ID only: emails, notes and workout values stay out of them.
 - Schema changes are EF Core migrations, applied by the migration bundle during deploy.
+
+`.claude/settings.json` (shared): the commands Claude may run without asking, and a hook that formats every file
+Claude writes (Prettier under `web/`, `dotnet format whitespace` for `.cs` under `api/`); the full `dotnet format`
+still runs in `deploy.sh` and CI.
 
 ## Commands
 
@@ -63,8 +77,8 @@ volumes are `workouterr_*`.
   `postgres` if needed). Run it before starting a new API.
 - `docker compose up -d --wait`: start the stack and wait until it is running; `down` stops it and keeps the
   volumes.
-- `docker compose run --rm api user create <email> [--language pl]` (or `invite create <email> [--language pl]`,
-  `email test <address> [--language pl]`, `job run <name>`): the API's CLI commands, inside the stack.
+- `docker compose run --rm api user create <email> [--language pl]` (or `email test <address> [--language pl]`,
+  `job run <name>`): the API's CLI commands, inside the stack.
 - `./deploy.sh [--skip-e2e]`: deploy the current commit to the server (clean working tree, `GITHUB_PACKAGES_TOKEN`
   set, Docker running). Runs every check and test first and stops on the first failure, before anything is built or
   sent; then builds the images for `linux/amd64`, loads them on the server over SSH, runs the migrations, starts the

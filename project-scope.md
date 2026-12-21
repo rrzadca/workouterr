@@ -10,46 +10,19 @@ A web application to manage and track gym sessions. Later versions will add AI i
 
 ## Target users
 
-Public product, free to use. Anyone can register.
+Free to use, without registration: the owner creates each account with the CLI (decided 2026-12-21). Anyone can try
+the app with a demo account.
 
 ## V1 features
 
 ### Accounts
 
-- Register with email / password (with email verification)
-- Optional display name (1–50 characters, trimmed), asked at registration and editable in settings; saving it empty
-  removes it. Used for the avatar initials and the greeting in emails; without one the app shows the email address
-  and its first letter
-  - No login until the email is verified: the login form gives the same generic error, with a "resend
-    verification email" link that always answers "if the account exists, we've sent an email"
-  - The verification link is valid for 24 hours and can be resent (rate limited like the other auth endpoints)
-  - Unverified accounts are deleted after 7 days (daily cleanup job)
-  - Registering an email that already exists shows the same "check your inbox" screen; the existing owner gets
-    an email ("someone tried to register with your address; if it was you, log in or reset your password")
-  - Registering an email whose account is still unverified replaces that account (new password, display name and
-    link), so someone who registers another person's address first can't take the account over once its owner
-    verifies it
-  - Registration and resending the link answer before their email is sent (the API sends it in the background), so
-    not even the time an answer takes shows whether an email is registered; every attempt counts towards the rate
-    limit, as each can send an email
-    - Known trade-off: the rest of the answer isn't timed to match. Registering an address with a verified account
-      only hashes the password, while a new or unverified one also stores the account and its starter exercises, so
-      it answers a few database round trips later. Kept at the production hardening review (2026-12-16): the gap is
-      small next to the internet's own jitter, and the rate limit caps how often anyone can measure it
-- **Invites** (private beta, until public launch):
-  - Only the owner creates invites, with the CLI script (`invite create <email>`); no admin UI in V1
-  - An invite is a single-use token tied to one email address, sent in a translated email (the invitee's
-    language is chosen when the invite is created), valid for 7 days; expired invites are removed by a cleanup job
-  - Inviting an address that already has an account is refused; a new invite for an address replaces the earlier
-    one, so only the latest link works
-  - Redeeming it opens registration with the email filled in and locked; the account counts as verified straight
-    away, since the invite proved the address, and the new user is logged in at once. The account takes the
-    invite's language (its starter exercises are copied in it)
-  - The registration form requires a checkbox accepting the terms and the privacy policy (with explicit consent to
-    processing the workout data), linking to both pages in a new tab; see Non-functional requirements → Privacy
-  - At public launch the invite check is turned off by configuration (the invite table stays, and an invite still
-    works)
-- **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without registering
+- Accounts are created only by the owner, with the CLI (`user create <email> [--language pl]`), verified from the
+  start. No registration, invites or email verification (decided 2026-12-21; the invite-only registration of the
+  private beta and the open registration built for the launch are removed (task 60, 2026-12-21))
+- Optional display name (1–50 characters, trimmed), set in settings; saving it empty removes it. Used for the avatar
+  initials and the greeting in emails; without one the app shows the email address and its first letter
+- **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
   - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
     The app then shows that language, the account's own like any account's
@@ -60,16 +33,15 @@ Public product, free to use. Anyone can register.
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
     `.invalid` addresses). Decided at task 58 (2026-12-17) over storing no email at all, which would have changed the
-    type of the current user's `email` in the API. Change email, change password, delete account and invites are
+    type of the current user's `email` in the API. Change email, change password and delete account are
     unavailable to them (hidden in the UI, rejected by the API). Theme, language and everything else work normally
   - A demo's login ends when it expires, even before the daily job deletes it
   - Demo creation is rate limited per IP (the auth limiter's network limit: 20 in 15 minutes) and sends no email
 - Passwords: at least 12 characters; letters and digits are enough (no required uppercase, digit or symbol). The
-  same rule applies everywhere a password is set (CLI, registration, reset, change password)
+  same rule applies everywhere a password is set (CLI, reset, change password)
 - Login, logout, password reset (a reset logs out all devices)
   - "Forgot password?" on the login page always answers "if an account uses this address, we've sent a link"; the
     link works once, for 1 hour, and is rate limited like the other auth endpoints
-  - Resetting from the link also verifies an unverified account (the link proved the inbox)
 - Change password: requires the current password and logs out all other devices (this one stays logged in)
 - Change email: requires the password; the new address must be verified before it replaces the old one; the old
   address is notified
@@ -93,9 +65,8 @@ Public product, free to use. Anyone can register.
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
     the CSV, the session's own clock with its offset)
-- Language setting: English or Polish. Defaults to the browser language at registration (English if neither); an
-  invite's language, chosen when it is created, wins over it. Before login (login and registration pages) the app
-  shows the last language used on the device, else the browser's
+- Language setting: English or Polish, chosen when the owner creates the account (English by default). Before login
+  (the login page) the app shows the last language used on the device, else the browser's
 - Theme: a sun / moon button in the sidebar footer switches between Light and Dark (no theme setting on the
   settings page). A new account follows the system theme until the button is first tapped; from then on the choice
   is saved on the account (same on every device, like the language and the rest-timer sound), with a copy in
@@ -106,7 +77,7 @@ Public product, free to use. Anyone can register.
 
 ### Exercises
 
-- On registration, a starter set of common exercises is copied into the user's account in the user's language.
+- When an account is created, a starter set of common exercises is copied into the user's account in the user's language.
   From then on they are the user's own exercises, editable like any other (changing the language later or changes
   to the starter set don't affect existing users)
   - About 25 common barbell, dumbbell, machine and bodyweight exercises, with every field preset (name and
@@ -480,7 +451,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Session history, charts and records are online like everything else
 - API-first backend, so future native iOS/iPadOS apps can reuse it
 - Old clients keep working after a deploy (an open tab, later native apps). No API versioning in V1:
-  - API changes are backward compatible only: add optional fields, never remove or rename
+  - API changes are backward compatible only: add optional fields, never remove or rename. The one exception: an
+    operation may be removed together with the app feature that calls it, once every old build that calls it is
+    checked to handle the route's 404 (first used by task 60, 2026-12-21)
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
     `426 Upgrade Required` and the app shows "new version, reload"
   - No service worker: every load gets the newest build (index.html is never cached), and an open tab keeps its
@@ -500,12 +473,14 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
     mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request,
     and that the start page reads the account's recent activities from Strava (kept in memory for minutes, not stored)
-    - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen
+    - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
+      from the login page and from Settings
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
-    - Workout data is processed on the explicit consent given at registration (GDPR Article 9(2)(a)); deleting the
-      account withdraws it. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
+    - Workout data is processed on the user's explicit consent (GDPR Article 9(2)(a)); deleting the account
+      withdraws it. It was given at registration; where an account created with the CLI gives it is decided in
+      task 61. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
       app makes no automated decisions with legal or similar effects and no profiling (its target and routine
       suggestions are only suggestions)
     - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
@@ -513,9 +488,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       with 30 days' notice (e.g. closing the service), or at once for serious or repeated breaches; a consumer may
       withdraw within 14 days of creating the account; complaints go to the contact address and are answered within
       14 days; Polish law applies, without taking away a consumer's mandatory protection where they live
-    - Both texts share one version: the date they took effect, shown at the top. A registration sends the version it
-      showed; the API stores it on the account with the time of acceptance, as proof of consent (optional in the
-      request for older clients; accounts from before have none). A change to either text gets a new date, and users
+    - Both texts share one version: the date they took effect, shown at the top. The version a user accepted is
+      stored on the account with the time of acceptance, as proof of consent (accounts from before the registration
+      checkbox have none). A change to either text gets a new date, and users
       are told of significant changes by email at least 14 days before they take effect
 
 ## Tech stack and hosting
@@ -553,10 +528,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Auth: ASP.NET Core Identity with cookie sign-in, its tables in the same PostgreSQL database
   (`IdentityDbContext` with EF Core, `Guid` user IDs)
   - The app's own auth endpoints are built on `UserManager` / `SignInManager`, not `MapIdentityApi`: its fixed
-    endpoints don't cover invites, translated emails, notifying the old address on an email change, or account
+    endpoints don't cover translated emails, notifying the old address on an email change, or account
     deletion with the password
-  - From Identity: password hashing (its default hasher), email verification, password reset and email change
-    tokens, and the security stamp. Changing the security stamp logs out the user's other devices (password
+  - From Identity: password hashing (its default hasher), password reset and email change tokens, and the security stamp. Changing the security stamp logs out the user's other devices (password
     change and reset, account deletion), so the stamp is checked on every request, not every 30 minutes
   - Logins stored server-side in PostgreSQL (custom ticket store for the Identity cookie), so the cookie carries
     only a session ID and a logout takes effect immediately
@@ -573,7 +547,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     - A state-changing request without an `Origin` is rejected, which also blocks clients that aren't browsers
       (native apps, curl). Native apps will need another way through (e.g. a token instead of the cookie), decided
       when one is built
-  - Login, registration, password reset and invite redemption are rate limited (failed attempts per email and per
+  - Login, password reset and the account changes that take a password are rate limited (failed attempts per email and per
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered
     - Limits: 5 failed attempts per email and 20 per client network (the IPv4 address, or the IPv6 /64) in a
@@ -606,9 +580,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Future mobile app: undecided (backend stays API-first)
 - Scheduled jobs: a `BackgroundService` in the API with a `PeriodicTimer`, once a day and once at every start, so
   frequent deploys never postpone them (one API instance, so no locks). Jobs are idempotent (`DELETE ... WHERE expires_at < now()`), so a missed or doubled run does no harm.
-  Each job is a plain class with its own test and is also available as a CLI command. Jobs: unverified accounts
-  older than 7 days, expired logins in the ticket store, old rate-limit records, expired invites, expired demo
-  users
+  Each job is a plain class with its own test and is also available as a CLI command. Jobs: expired logins in the
+  ticket store, old rate-limit records, expired demo users
 - Hosting: one Hetzner VPS in the EU (Germany or Finland) with Docker Compose
   - The domain stays registered at OVH; its DNS zone there points at the server and holds the email records
   - Compose runs `caddy` (HTTPS, serves the Angular app, proxies `/api`, so app and API share one domain),
@@ -625,8 +598,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     new API container
   - Secrets (database password, email credentials) in an `.env` file on the server, outside the repo, `chmod 600`
   - Server basics: SSH keys only, firewall allowing only 22, 80 and 443, automatic security updates
-- Transactional email (invites, verification, password reset, email change to both addresses, registration
-  attempts on an existing address, account deletion): Brevo (France), over plain SMTP
+- Transactional email (password reset, email change to both addresses, account deletion): Brevo (France), over plain SMTP
   - Behind the app's own `IEmailSender` (MailKit underneath), so switching provider is a config change
   - Templates live in the app, translated like the rest of the UI. Brevo's click and open tracking is off
   - Plain text only, no HTML: short emails whose one job is a link or a notice, nothing to lay out
@@ -659,12 +631,11 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
       Angular 22, TypeScript 6); a new major stays a deliberate upgrade of its own. The deploy script and CI fail on
       a known vulnerability in a NuGet package (direct or transitive) or in an npm package the browser gets; npm's
       dev tooling findings are fixed with the updates instead of blocking a deploy
-    - Rate limits: every endpoint that takes a password or sends an email is limited (login, registration, password
-      reset, change password and email, resend links, account deletion); the token lookups (invite, verification)
-      aren't, as their tokens can't be guessed. Both known trade-offs above are kept
+    - Rate limits: every endpoint that takes a password or sends an email is limited (login, password reset,
+      change password and email, resending the email change link, account deletion). Both known trade-offs above are kept
     - Logs: every line carries IDs, counts or names only; the framework's request lines are off (Warning), the
       browser reports its page path without the query, and an unhandled exception names the route's pattern, not the
-      path (a path can hold an invite token). Npgsql leaves the rows' values out of its errors (no `Include Error
+      path (a path can hold a token). Npgsql leaves the rows' values out of its errors (no `Include Error
       Detail`)
     - Alerts: the uptime check's email stays the only one (no error alerts, as above); it watches the production
       `/api/health`
@@ -705,5 +676,5 @@ No deadline; side project at its own pace. Suggested milestones:
      rotation, Polish, invite-only registration, email verification, password reset, change password and change
      email (needs the email service), rate limiting, scheduled cleanup jobs
 2. **History and progress**: session history (with edits), per-exercise charts, personal records, data export
-3. **Public launch**: open registration (invite check turned off), demo accounts, privacy policy and terms,
-   production hardening
+3. **Public launch**: demo accounts, privacy policy and terms, production hardening. Open registration was dropped
+   (2026-12-21): accounts come from the CLI only
