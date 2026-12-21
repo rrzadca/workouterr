@@ -3,7 +3,7 @@ import { z } from 'zod';
 // The shapes the case files of `contracts/domain-cases/` share, read strictly like the files themselves. Optional
 // fields are the ones a case leaves out (a metric the exercise doesn't track); none is ever null.
 
-export const TrackedMetrics = z.enum(['WEIGHT_REPS', 'REPS', 'TIME']);
+export const TrackedMetrics = z.enum(['WEIGHT_REPS', 'REPS', 'TIME', 'WEIGHT_TIME']);
 
 export const ProgressionMark = z.enum(['KEEP', 'INCREASE', 'DECREASE']);
 

@@ -1,5 +1,5 @@
 {
-  "description": "Personal records: computed from the logged sets of the finished sessions where the exercise was done, across all routines, each time, so an edited or deleted session changes them (project-scope.md, Progress → Personal records). input.sessions holds each session's sets of the exercise (when the exercise is in a session more than once, the sets of both). A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME), as for the charts. expected.best: WEIGHT_REPS the heaviest set (the most reps among sets equally heavy), REPS the most reps in a set, TIME the longest set; null when no set counts. expected.repMaxes, WEIGHT_REPS only: for each rep count logged, fewest reps first, the heaviest set with exactly that many reps (no estimated 1RM, and a heavier set with fewer reps fills no row). Each record names the session that first set it (the earliest start among equal sets). Values are as logged: per side, and the added weight of a weighted bodyweight exercise. C# only (records are online, from the API). Weights in kg, times in whole seconds. Session IDs end in 61…63.",
+  "description": "Personal records: computed from the logged sets of the finished sessions where the exercise was done, across all routines, each time, so an edited or deleted session changes them (project-scope.md, Progress → Personal records). input.sessions holds each session's sets of the exercise (when the exercise is in a session more than once, the sets of both). A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME, WEIGHT_TIME), as for the charts. expected.best: WEIGHT_REPS the heaviest set (the most reps among sets equally heavy), REPS the most reps in a set, TIME the longest set, WEIGHT_TIME the heaviest set (the longest time among sets equally heavy); null when no set counts. expected.repMaxes, WEIGHT_REPS only: for each rep count logged, fewest reps first, the heaviest set with exactly that many reps (no estimated 1RM, and a heavier set with fewer reps fills no row). Each record names the session that first set it (the earliest start among equal sets). Values are as logged: per side, and the added weight of a weighted bodyweight exercise. C# only (records are online, from the API). Weights in kg, times in whole seconds. Session IDs end in 61…63.",
   "cases": [
     {
       "description": "Never done: no records",
@@ -680,6 +680,88 @@
             "sets": [
               {
                 "logged": true,
+                "timeSeconds": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": null,
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Weight and time: the heaviest set, the longest time among sets equally heavy, from the session that first did it; no table by time",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000062",
+            "startedAt": "2026-11-05T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 32,
+                "timeSeconds": 50
+              },
+              {
+                "logged": true,
+                "weight": 34,
+                "timeSeconds": 30
+              },
+              {
+                "logged": false,
+                "weight": 40,
+                "timeSeconds": 45
+              }
+            ]
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 34,
+                "timeSeconds": 30
+              },
+              {
+                "logged": true,
+                "weight": 34,
+                "timeSeconds": 20
+              },
+              {
+                "logged": true,
+                "weight": 24,
+                "timeSeconds": 90
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "best": {
+          "sessionId": "00000000-0000-0000-0000-000000000061",
+          "startedAt": "2026-11-02T17:00:00Z",
+          "weight": 34,
+          "timeSeconds": 30
+        },
+        "repMaxes": []
+      }
+    },
+    {
+      "description": "Weight and time: a 0 s set is no record",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "sessions": [
+          {
+            "id": "00000000-0000-0000-0000-000000000061",
+            "startedAt": "2026-11-02T17:00:00Z",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 32,
                 "timeSeconds": 0
               }
             ]

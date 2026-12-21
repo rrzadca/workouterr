@@ -33,5 +33,9 @@ function meetsTarget(set: SessionSet, target: Target, metrics: TrackedMetrics) {
       return required(set.reps) >= required(target.reps);
     case 'TIME':
       return required(set.timeSeconds) >= required(target.timeSeconds);
+    case 'WEIGHT_TIME':
+      return (
+        required(set.weight) >= required(target.weight) && required(set.timeSeconds) >= required(target.timeSeconds)
+      );
   }
 }

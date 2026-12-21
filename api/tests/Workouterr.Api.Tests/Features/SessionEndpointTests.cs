@@ -609,6 +609,41 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Start_AWeightAndTimeEntryMarkedIncrease_ClimbsItsTimeLadder()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-time-ladder@example.com");
+        var farmersWalk = await CreateExerciseAsync(gym.Client, new("Farmer's walk", TrackedMetrics.WeightTime,
+            [MuscleGroup.Forearms, MuscleGroup.Core], WeightStep: 2m, TimeStepSeconds: 5));
+        var routine = await CreateRoutineAsync(gym.Client, new RoutineRequest("Carry",
+            [new(farmersWalk, 2, TimeLadder: [30, 45, 60])]));
+        var carry = gym with { Routine = routine };
+        async Task FinishCarryAsync(int daysLater, int targetTimeSeconds)
+        {
+            var started = StartedAt.AddDays(daysLater);
+            using var saved = await SaveAsync(carry, new SessionRequest(0, started, "Europe/Warsaw", routine.Id,
+            [
+                new(Guid.NewGuid(), farmersWalk, SessionExerciseKind.Routine,
+                    [
+                        new(Guid.NewGuid(), 32m, TimeSeconds: targetTimeSeconds, LoggedAt: started.AddMinutes(2)),
+                        new(Guid.NewGuid(), 32m, TimeSeconds: targetTimeSeconds, LoggedAt: started.AddMinutes(4)),
+                    ],
+                    RoutineEntryId: routine.Entries[0].Id, TargetWeight: 32m, TargetTimeSeconds: targetTimeSeconds,
+                    Mark: ProgressionMark.Increase),
+            ])
+            { FinishedAt = started.AddHours(1) }, Guid.NewGuid());
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        }
+
+        // 30 s @ 32 kg marked to increase: the time moves up one rung (not by the 5 s time step).
+        await FinishCarryAsync(daysLater: 0, targetTimeSeconds: 30);
+        Assert.Equal([(32m, null, 45)], Targets(await GetStartAsync(carry)));
+
+        // 60 s (the top rung) marked to increase: one 2 kg weight step up, back to the bottom rung.
+        await FinishCarryAsync(daysLater: 2, targetTimeSeconds: 60);
+        Assert.Equal([(34m, null, 30)], Targets(await GetStartAsync(carry)));
+    }
+
+    [Fact]
     public async Task Start_AfterASkippedEntry_FollowsTheLastTimeItWasDone()
     {
         var gym = await LoggedInWithRoutineAsync("session-start-skipped@example.com");

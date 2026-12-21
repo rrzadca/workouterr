@@ -142,17 +142,18 @@ public static class SessionStartEndpoint
         // Removed entries too: a past session keeps its entry, and the mark set then still applies.
         var ladders = await database.RoutineEntries.AsNoTracking()
             .Where(entry => entryIds.Contains(entry.Id))
-            .ToDictionaryAsync(entry => entry.Id, entry => entry.RepLadder);
+            .ToDictionaryAsync(entry => entry.Id, entry => new { entry.RepLadder, entry.TimeLadder });
 
         return rows.GroupBy(row => row.SessionId)
             .Select(session => new PastSession(session.First().StartedAt, session.OrderBy(row => row.Position)
                 .Select(row =>
                 {
                     var exercise = exercises[row.ExerciseId];
-                    var strategy = row.Kind == SessionExerciseKind.Routine
-                        ? new ProgressionStrategy(exercise.Metrics, ladders[row.RoutineEntryId!.Value],
-                            exercise.WeightStep, exercise.TimeStepSeconds)
-                        : null;
+                    var ladder = row.Kind == SessionExerciseKind.Routine ? ladders[row.RoutineEntryId!.Value] : null;
+                    var strategy = ladder is null
+                        ? null
+                        : new ProgressionStrategy(exercise.Metrics, ladder.RepLadder, exercise.WeightStep,
+                            exercise.TimeStepSeconds, ladder.TimeLadder);
                     var target = new Target(row.TargetWeight, row.TargetReps, row.TargetTimeSeconds);
                     return new PastSessionExercise(row.Id, row.ExerciseId, row.Kind, target, row.LoggedSets,
                         row.RoutineEntryId, strategy, row.Mark);

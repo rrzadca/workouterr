@@ -31,6 +31,8 @@ public static class PreSelectRules
             && Required(set.Reps) >= Required(target.Reps),
         TrackedMetrics.Reps => Required(set.Reps) >= Required(target.Reps),
         TrackedMetrics.Time => Required(set.TimeSeconds) >= Required(target.TimeSeconds),
+        TrackedMetrics.WeightTime => Required(set.Weight) >= Required(target.Weight)
+            && Required(set.TimeSeconds) >= Required(target.TimeSeconds),
         _ => throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "Unknown tracked metrics."),
     };
 }

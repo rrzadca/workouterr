@@ -1,5 +1,5 @@
 {
-  "description": "Prefill: the target an exercise starts from in a new session, and the past session exercise it comes from (also the 'previous numbers'), over the user's finished sessions (project-scope.md, Session tracking → Prefill; Swapped and extra exercises). A routine entry follows its own last session where it was done, else the exercise's last session; a swapped or extra exercise (no routineEntryId) uses the exercise's last session. Done means at least one logged set. The source's target is adjusted by its mark with its entry's strategy. IDs: exercises end in e1…e5 (bench, squat, incline, pull-up, plank), routine entries in a1…a7, and a session exercise is 0000-0000-<session>-<position>.",
+  "description": "Prefill: the target an exercise starts from in a new session, and the past session exercise it comes from (also the 'previous numbers'), over the user's finished sessions (project-scope.md, Session tracking → Prefill; Swapped and extra exercises). A routine entry follows its own last session where it was done, else the exercise's last session; a swapped or extra exercise (no routineEntryId) uses the exercise's last session. Done means at least one logged set. The source's target is adjusted by its mark with its entry's strategy. IDs: exercises end in e1…e6 (bench, squat, incline, pull-up, plank, farmer's walk), routine entries in a1…a8, and a session exercise is 0000-0000-<session>-<position>.",
   "cases": [
     {
       "description": "No history: nothing to prefill",
@@ -953,6 +953,84 @@
           "reps": 10
         },
         "sessionExerciseId": "00000000-0000-0000-0001-000000000002"
+      }
+    },
+    {
+      "description": "Same routine entry, WEIGHT_TIME marked increase: the time moves up one rung of the time ladder",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+                "strategy": {
+                  "metrics": "WEIGHT_TIME",
+                  "timeLadder": [30, 45, 60],
+                  "weightStep": 2,
+                  "timeStepSeconds": 5
+                },
+                "target": {
+                  "weight": 24,
+                  "timeSeconds": 30
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 24,
+          "timeSeconds": 45
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Same routine entry, WEIGHT_TIME marked increase at the top rung: one weight step up, bottom rung",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+                "strategy": {
+                  "metrics": "WEIGHT_TIME",
+                  "timeLadder": [30, 45, 60],
+                  "weightStep": 2,
+                  "timeStepSeconds": 5
+                },
+                "target": {
+                  "weight": 24,
+                  "timeSeconds": 60
+                },
+                "mark": "INCREASE",
+                "loggedSets": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 26,
+          "timeSeconds": 30
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
       }
     }
   ]

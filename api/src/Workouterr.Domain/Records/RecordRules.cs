@@ -19,7 +19,7 @@ public sealed record RecordSet(
 /// <summary>An exercise's personal records.</summary>
 /// <param name="Best">
 /// WEIGHT_REPS: the heaviest set (its reps the most among sets equally heavy). REPS: the most reps. TIME: the longest
-/// set. Null until a set counts.
+/// set. WEIGHT_TIME: the heaviest set (its time the longest among sets equally heavy). Null until a set counts.
 /// </param>
 /// <param name="RepMaxes">
 /// WEIGHT_REPS only: for each rep count logged, fewest reps first, the heaviest set with exactly that many reps.
@@ -34,10 +34,10 @@ public sealed record ExerciseRecords(RecordSet? Best, IReadOnlyList<RecordSet> R
 public static class RecordRules
 {
     /// <summary>
-    /// A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME), as on the charts. Each
-    /// record names the earliest session among equal sets: the one that set it. Values are as logged (per side; the
-    /// added weight of a weighted bodyweight exercise). No estimated 1RM: a heavier set with fewer reps fills no
-    /// rep-max row.
+    /// A set counts when it was logged with at least 1 rep (WEIGHT_REPS, REPS) or 1 s (TIME, WEIGHT_TIME), as on the
+    /// charts. Each record names the earliest session among equal sets: the one that set it. Values are as logged (per
+    /// side; the added weight of a weighted bodyweight exercise). No estimated 1RM: a heavier set with fewer reps fills
+    /// no rep-max row, and WEIGHT_TIME has no table by time.
     /// </summary>
     /// <param name="sessions">The user's finished sessions with the exercise, in any order.</param>
     /// <exception cref="ArgumentException">A logged set lacks a value its metrics need.</exception>
@@ -54,6 +54,14 @@ public static class RecordRules
         return metrics switch
         {
             TrackedMetrics.WeightReps => WeightRepsRecords(logged.Where(entry => Required(entry.Set.Reps) > 0)),
+            TrackedMetrics.WeightTime => new ExerciseRecords(
+                logged
+                    .Where(entry => Required(entry.Set.TimeSeconds) > 0)
+                    .OrderByDescending(entry => Required(entry.Set.Weight))
+                    .ThenByDescending(entry => entry.Set.TimeSeconds)
+                    .Select(entry => entry.Record(weight: true, time: true))
+                    .FirstOrDefault(),
+                []),
             TrackedMetrics.Reps => new ExerciseRecords(
                 Largest(logged, entry => Required(entry.Set.Reps), entry => entry.Record(reps: true)), []),
             TrackedMetrics.Time => new ExerciseRecords(
