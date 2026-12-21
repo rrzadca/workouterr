@@ -1,0 +1,42 @@
+<app-auth-layout *transloco="let t">
+  <div>
+    <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('consent.title') }}</h1>
+    <p class="mt-1.5 text-text-muted">{{ t('consent.intro') }}</p>
+    <p class="mt-1.5 text-label text-text-muted">{{ t('legalPage.effective', { date: effectiveDate() }) }}</p>
+  </div>
+
+  <form [formRoot]="consentForm" class="flex flex-col gap-4">
+    <!-- New tabs, so the ticks stay while the texts are read. -->
+    <rad-form-input-checkbox size="lg" [formField]="consentForm.terms">
+      {{ t('consent.acceptTermsBefore') }}
+      <a href="/terms" target="_blank">{{ t('consent.termsLink') }}</a>
+      {{ t('consent.acceptTermsBetween') }}
+      <a href="/privacy" target="_blank">{{ t('consent.privacyLink') }}</a>{{ t('consent.acceptTermsAfter') }}
+    </rad-form-input-checkbox>
+    <rad-form-input-checkbox size="lg" [formField]="consentForm.workoutData">
+      {{ t('consent.workoutData') }}
+    </rad-form-input-checkbox>
+
+    @if (errorKey(); as error) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(error) }}
+      </p>
+    }
+
+    <rad-button
+      type="submit"
+      variant="primary"
+      size="xl"
+      fullWidth
+      [disabled]="consentForm().invalid()"
+      [loading]="consentForm().submitting()"
+    >
+      {{ t('consent.continue') }}
+    </rad-button>
+  </form>
+
+  <rad-button variant="secondary" size="lg" fullWidth [loading]="loggingOut()" (click)="logOut()">
+    {{ t('consent.logOut') }}
+  </rad-button>
+</app-auth-layout>

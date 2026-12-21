@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–59 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–61 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -556,3 +556,32 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
 - [x] ~~**59. Open registration.**~~ Cancelled (2026-12-21): no open registration; accounts come from invites only.
       Ticked so it is not picked up; the number stays so later tasks keep theirs.
       Scope: Accounts → Invites; Timeline → Public launch.
+
+## Removing registration
+
+- [x] **60. Remove registration.** Accounts come from the CLI only (decided 2026-12-21). Remove invites
+      (`invite create`, the table, the `INVITE` email, the `expired-invites` job), the registration endpoint and form
+      (`/register`), open registration and email verification (`OpenRegistrationService`, verify and resend
+      endpoints, `/verify-email`, the `unverified-accounts` job, the `VERIFY_EMAIL` and `REGISTRATION_ATTEMPT` emails,
+      `Registration:RequireInvite`), their tests, translations and feature notes.
+      Decide first, and record in the scope: how the removed endpoints go away under the backward compatibility rule
+      (an open tab or old client may still call them); where an account created with the CLI accepts the terms and
+      gives the explicit consent to processing workout data (it was the registration form's checkbox); where the app
+      links the legal pages.
+      Scope: Target users; Accounts; Non-functional requirements → Old clients, Privacy; Tech stack and hosting →
+      Auth, Scheduled jobs, Transactional email.
+      Spec: `specs/060-remove-registration/`.
+      Done when: nothing of invites, registration or email verification is left (the invites table dropped by a
+      migration), `user create` still makes a working account, and every check passes.
+- [x] **60a. Delete the registration removal tests.** After task 60 is deployed, delete the tests that proved the
+      removal (they name the removed routes, command, jobs and table): step 8 of task 60's plan. No behaviour change.
+      Spec: none of its own; built from `specs/060-remove-registration/plan.md`, step 8 (decided 2026-12-21).
+      Done when: task 60 is deployed, the tests are gone, AC-11's search in that plan finds none of them, and every
+      check passes.
+- [x] **61. Consent in the app.** An account that hasn't accepted the current version of the terms and the privacy
+      policy (accounts the CLI creates, and every account once the texts change) accepts them after login, before
+      anything else, with the explicit consent to processing workout data; the API stores the version and the time.
+      The legal texts say where consent is given and drop the device copy of training data (one new version).
+      Scope: Non-functional requirements → Privacy; Accounts.
+      Spec: `specs/061-consent-in-app/`.
+      Done when: a new CLI account is asked once, and its acceptance is stored with the version shown.

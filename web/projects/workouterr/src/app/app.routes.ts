@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { requireLoggedOut, requireLogin } from './core/auth/auth-guards';
+import { requireConsent, requireConsentDue } from './features/consent/consent-guards';
 
 // Pages load on first visit, each in its own chunk: a logged-in start never downloads the login form, and the other
 // way round.
@@ -37,16 +38,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
     data: { page: 'terms' },
   },
+  // After login, while the account hasn't accepted the texts this build shows: outside the shell, so nothing of the
+  // user's loads before consent. Only while consent is due; it returns to the page in `next`.
+  {
+    path: 'consent',
+    loadComponent: () => import('./features/consent/consent').then((module) => module.Consent),
+    canActivate: [requireConsentDue],
+  },
   // Shown when the API can't say who is logged in; no guard, so it never asks.
   {
     path: 'unreachable',
     loadComponent: () => import('./features/unreachable/unreachable').then((module) => module.Unreachable),
   },
-  // Every page after login sits inside the shell, behind one guard.
+  // Every page after login sits inside the shell, behind the login and then the consent (in this order: the first
+  // redirect in the list wins, so a logged-out visitor goes to the login page).
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((module) => module.Shell),
-    canActivate: [requireLogin],
+    canActivate: [requireLogin, requireConsent],
     children: [
       { path: '', loadComponent: () => import('./features/home/home').then((module) => module.Home) },
       {

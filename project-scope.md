@@ -20,6 +20,10 @@ the app with a demo account.
 - Accounts are created only by the owner, with the CLI (`user create <email> [--language pl]`), verified from the
   start. No registration, invites or email verification (decided 2026-12-21; the invite-only registration of the
   private beta and the open registration built for the launch are removed (task 60, 2026-12-21))
+- After login, an account that hasn't accepted the current version of the terms and privacy policy (a new CLI account,
+  and every account once the texts change) sees a consent page before anything else: the acceptance and the explicit
+  consent to processing workout data (two checkboxes, both required), or Log out. The API stores the version shown
+  and the time. Demo accounts are never asked (task 61, 2026-12-21)
 - Optional display name (1–50 characters, trimmed), set in settings; saving it empty removes it. Used for the avatar
   initials and the greeting in emails; without one the app shows the email address and its first letter
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
@@ -479,18 +483,19 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
     - Workout data is processed on the user's explicit consent (GDPR Article 9(2)(a)); deleting the account
-      withdraws it. It was given at registration; where an account created with the CLI gives it is decided in
-      task 61. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
-      app makes no automated decisions with legal or similar effects and no profiling (its target and routine
-      suggestions are only suggestions)
+      withdraws it. It is given in the app after the first login, and again when the texts change (task 61). The
+      processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no automated
+      decisions with legal or similar effects and no profiling (its target and routine suggestions are only
+      suggestions)
     - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
       and promise: the user may end the agreement at any time by deleting the account; the owner ends it by email
       with 30 days' notice (e.g. closing the service), or at once for serious or repeated breaches; a consumer may
       withdraw within 14 days of creating the account; complaints go to the contact address and are answered within
       14 days; Polish law applies, without taking away a consumer's mandatory protection where they live
     - Both texts share one version: the date they took effect, shown at the top. The version a user accepted is
-      stored on the account with the time of acceptance, as proof of consent (accounts from before the registration
-      checkbox have none). A change to either text gets a new date, and users
+      stored on the account with the time of acceptance, as proof of consent (an account that hasn't accepted the
+      current version is asked after login; the app holds the current version, the API stores what was accepted).
+      Git history keeps every version that took effect (decided 2026-12-21). A change to either text gets a new date, and users
       are told of significant changes by email at least 14 days before they take effect
 
 ## Tech stack and hosting

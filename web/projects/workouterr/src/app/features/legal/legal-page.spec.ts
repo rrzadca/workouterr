@@ -44,7 +44,7 @@ describe('LegalPage', () => {
     const page = await open('/privacy');
 
     expect(page.querySelector('h1')?.textContent).toBe('Privacy policy');
-    expect(page.textContent).toContain('In effect from December 16, 2026');
+    expect(page.textContent).toContain('In effect from December 21, 2026');
     expect(page.textContent).toContain(`run by ${legalDetails.companyName}, ${legalDetails.companyAddress}`);
     expect(page.textContent).toContain(`Write to ${legalDetails.contactEmail}`);
     expect(page.textContent).not.toContain('{{');
@@ -59,13 +59,61 @@ describe('LegalPage', () => {
     expect([link.textContent?.trim(), link.getAttribute('href')]).toEqual(['Terms of service', '/terms']);
   });
 
+  // Spec 061: the texts say consent is given in the app after login, and drop what the service no longer does
+  // (registration and its emails, unconfirmed accounts, a copy of training data on the device).
+  it.each([
+    {
+      language: 'en',
+      texts: englishLegal,
+      stale: [
+        'registration',
+        'invitation',
+        'address confirmation',
+        'never confirmed',
+        'copy of your training data',
+        'when you created your account',
+        'when you create your account',
+        'of creating your account',
+        'signed up',
+      ],
+      current: ['in the app after your first login'],
+    },
+    {
+      language: 'pl',
+      texts: polishLegal,
+      stale: [
+        'rejestracji',
+        'zaproszenia',
+        'potwierdzenie adresu',
+        'nie został potwierdzony',
+        'kopię danych treningowych',
+        'przy zakładaniu konta',
+        'gdy zakładasz konto',
+        'od założenia konta',
+        'zapisałeś',
+      ],
+      current: ['w aplikacji po pierwszym zalogowaniu'],
+    },
+  ])(
+    'the $language texts say where consent is given, and nothing the service no longer does',
+    ({ texts, stale, current }) => {
+      // Without the placeholders: `{{companyRegistration}}` is the company's tax number, not a registration form.
+      const text = JSON.stringify(texts)
+        .replace(/\{\{\s*\w+\s*\}\}/g, '')
+        .toLowerCase();
+
+      expect(stale.filter((phrase) => text.includes(phrase))).toEqual([]);
+      expect(current.filter((phrase) => !text.includes(phrase))).toEqual([]);
+    },
+  );
+
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');
 
     const page = await open('/terms');
 
     expect(page.querySelector('h1')?.textContent).toBe('Regulamin');
-    expect(page.textContent).toContain('Obowiązuje od 16 grudnia 2026');
+    expect(page.textContent).toContain('Obowiązuje od 21 grudnia 2026');
     expect(page.textContent).toContain(`Kontakt: ${legalDetails.contactEmail}.`);
   });
 });

@@ -31,6 +31,20 @@
       "start": "Start the demo"
     }
   },
+  "consent": {
+    "title": "Before you start",
+    "intro": "To use Workouterr, accept the terms of service and the privacy policy, and give your consent to keeping your workout data.",
+    "acceptTermsBefore": "I accept the",
+    "termsLink": "terms of service",
+    "acceptTermsBetween": "and the",
+    "privacyLink": "privacy policy",
+    "acceptTermsAfter": ".",
+    "workoutData": "I consent to Workouterr processing my workout data, which can say something about my health, to show it back to me in the app. I can withdraw this consent at any time by deleting my account.",
+    "continue": "Continue",
+    "logOut": "Log out",
+    "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+    "serverError": "Something went wrong on our side. Try again in a moment."
+  },
   "passwordReset": {
     "forgotTitle": "Reset your password",
     "forgotSubtitle": "We'll email you a link to set a new one.",

@@ -61,8 +61,9 @@ the Features section below.
   pattern.
 - Every account is created by `UserCreationService` (the CLI and demo accounts), verified: the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
-  transaction, or in the caller's when one is open. There is no registration (removed in task 60); accounts that
-  registered before it keep their `AcceptedTermsVersion` and `TermsAcceptedAt`. The password rule is
+  transaction, or in the caller's when one is open. There is no registration (removed in task 60); an account
+  accepts the terms in the app after login (`AcceptTerms`, `Features/Account/CLAUDE.md`), which stores
+  `AcceptedTermsVersion` and `TermsAcceptedAt`. The password rule is
   `User.PasswordMinLength`, shared by Identity's options and every request that sets a password.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language; every entry has a
   known `stravaExerciseType`, so new accounts start linked.

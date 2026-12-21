@@ -51,7 +51,8 @@ Pages section below.
   it answers) and logs in and out, and creates a demo account (`createDemo`:
   the login page's "Try the demo" button first asks for the language in `DemoLanguageDialog` (`features/login/`, the
   language on screen chosen), sends it and the device's time zone, then switches the screen to it; a 429 counts the
-  network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
+  network's demos); `requireLogin` / `requireLoggedOut` guard the routes (the shell's pages also `requireConsent`,
+  after `requireLogin`: see Consent under Pages). Only a 401 means logged
   out: when the API can't be reached (or answers with a server error) the guards show `/unreachable`, whose "Try
   again" asks again; a 401 from any call not marked `handlesUnauthorized` ends the login and shows the login page
   (`loginEnded`; the session is on the server, so logging in again goes on with it). Nothing of the user is kept on
@@ -162,14 +163,26 @@ Pages section below.
 
 ## Pages
 
+- Consent (`src/app/features/consent/`, `/consent`): after login, an account that hasn't accepted the texts this build
+  shows (`isConsentDue`: no `acceptedTermsVersion` on the current user, or one before `legalVersion`, compared as ISO
+  date strings; never a demo) is sent there by `requireConsent`, the shell's second guard (after `requireLogin`, whose
+  redirect wins), with the page asked for in `next`. `requireConsentDue` keeps the page for those accounts (logged out
+  → `/login`, nothing due → `/`). `Consent` sits in `AuthLayout`, outside the shell, so no user data loads first; it
+  loads no settings either, so it shows the device's language. Two required checkboxes (the terms and privacy policy,
+  linked in new tabs so the ticks stay; the explicit consent to processing workout data), Continue
+  (`AuthService.acceptTerms(legalVersion)`, `POST /api/account/terms`, which answers the current user, so the guard
+  lets the next navigation in), then `navigateByUrl(next)`; Log out. `logIn` in `e2e/fixtures.ts` accepts when the
+  page shows; `e2e/consent.spec.ts` tests it.
 - Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
   route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
   first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
   list items), read whole with `translateObjectSignal`.
   The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
-  `legalVersion`: the date the texts took effect, shown on both pages. A change to either text gets a new date.
+  `legalVersion`: the date the texts took effect, shown on both pages, and the one copy of the current version. A
+  change to either text gets a new date (the day it is deployed), which asks every account to accept again (Consent).
+  `legal-page.spec` checks the texts mention nothing the service no longer does.
   `LegalLinks` (`legal-links/`, the two titles as links, same tab) sits under the login page's demo button and under
-  the last card in Settings, for every account: the only places that link them.
+  the last card in Settings, for every account; the consent page links them too, in its first checkbox (new tabs).
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

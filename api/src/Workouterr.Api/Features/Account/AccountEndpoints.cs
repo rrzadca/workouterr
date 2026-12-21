@@ -64,6 +64,13 @@ public static class AccountEndpoints
         account.MapDelete("/email", CancelEmailChange)
             .WithName("CancelEmailChange");
 
+        // The consent page after login: records the version of the terms and privacy policy the user accepted, with the
+        // explicit consent to processing workout data. Answers the current user, now holding that version. A demo is
+        // never asked (the filter above answers it 403).
+        account.MapPost("/terms", AcceptTerms)
+            .WithName("AcceptTerms")
+            .ProducesValidationProblem();
+
         // Settings' delete card. A POST rather than DELETE /api/account: it carries the password in a body, which a DELETE
         // shouldn't. Deletes everything at once and logs every device out, this one included.
         account.MapPost("/delete", DeleteAccount)
@@ -261,6 +268,49 @@ public static class AccountEndpoints
     private static ValidationProblem IncorrectPassword(string field) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = ["Incorrect password."] });
 
+    // The version is the date the texts took effect, sent by the app that showed them; the app decides when to ask
+    // (project scope, Privacy). The first acceptance time of a version is kept: it is the proof of consent.
+    private static async Task<Results<Ok<CurrentUserResponse>, ValidationProblem, ProblemHttpResult>> AcceptTerms(
+        AcceptTermsRequest request, ClaimsPrincipal principal, UserManager<User> userManager, TimeProvider timeProvider)
+    {
+        if (await userManager.GetUserAsync(principal) is not { } user)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var version = request.Version;
+        var now = timeProvider.GetUtcNow();
+        // A day's leeway: the texts' date is a Polish one, which is a day ahead of UTC for an hour or two after midnight.
+        if (version > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
+        {
+            return VersionRefused("This version hasn't taken effect yet.");
+        }
+        // An old tab must not move the account back to texts it has since replaced.
+        if (version < user.AcceptedTermsVersion)
+        {
+            return VersionRefused("A newer version has already been accepted.");
+        }
+
+        if (version != user.AcceptedTermsVersion)
+        {
+            user.AcceptedTermsVersion = version;
+            user.TermsAcceptedAt = now;
+            var result = await userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Recording the terms failed: {string.Join(", ", result.Errors.Select(error => error.Code))}");
+            }
+        }
+        return TypedResults.Ok(CurrentUserResponse.From(user));
+    }
+
+    private static ValidationProblem VersionRefused(string message) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            [nameof(AcceptTermsRequest.Version)] = [message],
+        });
+
     // Identity's refusals of a new password, all on the one field.
     private static ValidationProblem ValidationProblemOn(string field, IdentityResult result) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]>
@@ -289,6 +339,10 @@ public record ChangeEmailRequest(
     [property: Required, MinLength(1), MaxLength(User.EmailMaxLength), EmailAddress] string NewEmail,
     // The current password: an unlocked device alone can't move the account to another address.
     [property: Required, MinLength(1)] string Password);
+
+/// <param name="Version">The version of the terms and privacy policy the consent page showed: the date they took effect.
+/// </param>
+public record AcceptTermsRequest(DateOnly Version);
 
 public record DeleteAccountRequest(
     // The current password: an unlocked device alone can't delete the account.

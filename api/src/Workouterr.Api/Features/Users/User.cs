@@ -24,8 +24,8 @@ public class User : IdentityUser<Guid>
     public string? PendingEmail { get; set; }
 
     /// <summary>The version of the terms and privacy policy the user accepted: the date they took effect, which the
-    /// legal pages show. Set for the accounts that accepted them on the sign-up form removed in task 60; null for the
-    /// others (task 61 asks them in the app).</summary>
+    /// legal pages show. Set by the consent page after login (<c>AcceptTerms</c>; accounts that registered before task
+    /// 60 got it from the sign-up form); null until then, and always for a demo.</summary>
     public DateOnly? AcceptedTermsVersion { get; set; }
 
     /// <summary>When the user accepted <see cref="AcceptedTermsVersion"/>; null when they have no version.</summary>

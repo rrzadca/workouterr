@@ -20,6 +20,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
   and `UserName`, which changes the security stamp (every device logs in again), and queues `EMAIL_CHANGED` (`{email}`)
   to the old address; one 404 otherwise. Every reset, change and confirmation changes the stamp, so a pending email
   link sent before a password change stops working. `SettingsResponse.pendingEmail` is optional.
+- Terms acceptance: `POST /api/account/terms` (`AcceptTerms`, `{ version }`: the date the texts the consent page showed
+  took effect) stores `User.AcceptedTermsVersion` and `TermsAcceptedAt` (`TimeProvider`'s now) and answers the current
+  user, whose `CurrentUserResponse.acceptedTermsVersion` (optional) the app compares with its own `legalVersion`, the
+  one copy of the current version (spec 061, decision Q1). 400 on `version` for a date after tomorrow in UTC (a day's
+  leeway, as the texts' date is a Polish one) or one older than the stored version; the same version again keeps the
+  first time (the proof). The API refuses nothing else to an account without consent: the gate is the app's. A demo
+  gets the group's 403 (never asked). `TermsAcceptanceTests`.
 - Account deletion (`Features/Account/AccountDeletionService`): `POST /api/account/delete` (`DeleteAccount`: the
   password, 400 on `Password` when wrong; `AuthAction.DeleteAccount`, failures counted; a POST, as a DELETE shouldn't
   carry a body) deletes the user's row with one `ExecuteDelete`, and the database cascades to everything linked to it
