@@ -66,7 +66,7 @@ New tasks go below, under the milestone they build.
       Spec: `specs/060-remove-registration/`.
       Done when: nothing of invites, registration or email verification is left (the invites table dropped by a
       migration), `user create` still makes a working account, and every check passes.
-- [ ] **60a. Delete the registration removal tests.** After task 60 is deployed, delete the tests that proved the
+- [x] **60a. Delete the registration removal tests.** After task 60 is deployed, delete the tests that proved the
       removal (they name the removed routes, command, jobs and table): step 8 of task 60's plan. No behaviour change.
       Spec: none of its own; built from `specs/060-remove-registration/plan.md`, step 8 (decided 2026-12-21).
       Done when: task 60 is deployed, the tests are gone, AC-11's search in that plan finds none of them, and every
