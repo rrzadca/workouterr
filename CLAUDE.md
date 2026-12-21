@@ -51,6 +51,10 @@ each run in its table.
 - Logs carry the user ID only: emails, notes and workout values stay out of them.
 - Schema changes are EF Core migrations, applied by the migration bundle during deploy.
 
+`.claude/settings.json` (shared): the commands Claude may run without asking, and a hook that formats every file
+Claude writes (Prettier under `web/`, `dotnet format whitespace` for `.cs` under `api/`); the full `dotnet format`
+still runs in `deploy.sh` and CI.
+
 ## Commands
 
 Run from the side's own folder. Each plan task that adds a command adds it here (or in `api/CLAUDE.md` /

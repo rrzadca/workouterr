@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet format *)",
+      "Bash(dotnet tool restore)",
+      "Bash(scripts/check-openapi.sh)",
+      "Bash(scripts/check-api-client.sh)",
+      "Bash(scripts/check-vulnerable-packages.sh)",
+      "Bash(npm run lint *)",
+      "Bash(npm run build *)",
+      "Bash(npm run format *)",
+      "Bash(npm run format:check *)",
+      "Bash(npm run generate:api-client)",
+      "Bash(npm test *)",
+      "Bash(npm run e2e *)",
+      "Bash(npx ng test *)",
+      "Bash(npx prettier *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-edited-file.sh",
+            "timeout": 30,
+            "statusMessage": "Formatting the edited file"
+          }
+        ]
+      }
+    ]
+  }
+}
