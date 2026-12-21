@@ -19,15 +19,16 @@ internal static class HeaviestSets
     internal static IEnumerable<T> HeaviestFirst<T>(
         TrackedMetrics metrics, IEnumerable<T> items, Func<T, SessionSet> setOf)
     {
-        Func<SessionSet, int> valueWithWeight = metrics switch
+        // Checked here, not when the sets are read: the metrics are refused even when there is no set.
+        if (!metrics.TracksWeight())
         {
-            TrackedMetrics.WeightReps => set => Required(set.Reps),
-            TrackedMetrics.WeightTime => set => Required(set.TimeSeconds),
-            _ => throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "The metrics don't track weight."),
-        };
+            throw new ArgumentOutOfRangeException(nameof(metrics), metrics, "The metrics don't track weight.");
+        }
+
+        int PairedValue(T item) => metrics.WeightPairedValue(setOf(item).Reps, setOf(item).TimeSeconds);
         return items
-            .Where(item => valueWithWeight(setOf(item)) > 0)
+            .Where(item => PairedValue(item) > 0)
             .OrderByDescending(item => Required(setOf(item).Weight))
-            .ThenByDescending(item => valueWithWeight(setOf(item)));
+            .ThenByDescending(PairedValue);
     }
 }

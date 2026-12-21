@@ -501,7 +501,7 @@ progression. After the R tasks, so the TypeScript progression and prefill they r
       Scope: Routines → Progression rules; Session tracking → Prefill, Per exercise in a session; Progress.
       Done when: every new rule has a case, both sides' tests pass, and an API test starts a session whose WEIGHT + TIME
       entry was marked increase.
-- [ ] **W3. Strava.** Linked WEIGHT + TIME sets are sent with weight in kg and duration; they stay out of the total
+- [x] **W3. Strava.** Linked WEIGHT + TIME sets are sent with weight in kg and duration; they stay out of the total
       weight lifted.
       Scope: Strava → What is sent.
       Done when: activity builder tests cover the set and the total, and a real farmer's walk reaches Strava with its

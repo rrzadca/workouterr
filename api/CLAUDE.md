@@ -118,7 +118,7 @@ ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
   WEIGHT_REPS and a time ladder (`TimeLadder`, whole seconds, 1 s – 1 h a rung) exactly when it tracks WEIGHT_TIME)
   are checked in `RoutineEndpoints.ValidateAndApplyAsync`, keyed like request validation (`Entries[2].RepLadder`).
   Both ladders have the same request limits (1–10 rungs, strictly ascending). Which values a set and a target hold
-  per metric combination is `TrackedMetricsExtensions` (`TracksWeight`, `TracksReps`, `TracksTime`, in the domain). The rule that an active routine never holds an archived exercise (`project-scope.md`,
+  per metric combination is `TrackedMetricsExtensions` (`TracksWeight`, `TracksReps`, `TracksTime`, in the domain; `WeightPairedValue`: the reps or time a weight goes with). The rule that an active routine never holds an archived exercise (`project-scope.md`,
   Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
   `RoutineWithArchivedExercisesProblem` to restoring a routine.
 - Training plans (`Features/Plans/`): `Plan` → `PlanEntry`, like a routine: create and update send the whole plan (at
