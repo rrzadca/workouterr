@@ -39,7 +39,9 @@ each run in its table.
 - Angular components keep their template in a sibling `.html` file (`templateUrl`). Test host components in specs
   may stay inline.
 - UI text goes through Transloco keys. Colours come from the semantic tokens (`--surface-*`, `--text-*`, `--accent`,
-  …) and work in both themes. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
+  …) and work in both themes. `npm run lint` rejects an inline template, literal text in a template (content or
+  attribute) and a `style` attribute (`web/projects/workouterr/eslint.config.js`); never run it with `--fix`, which
+  answers literal text with Angular's `i18n` attribute instead of a Transloco key. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
   tokens (`web/projects/workouterr/src/styles/rad-theme.css`).
 - Weights are exact decimals everywhere: `numeric` in PostgreSQL, `decimal` in C#, exact handling in TypeScript
   (plain numbers only where weights are compared, never computed: see `web/CLAUDE.md`).
