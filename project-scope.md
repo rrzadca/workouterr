@@ -423,6 +423,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     (none when Strava has no distance) and its moving time, under its day like a session (in the list under the week
     on a phone). It counts on the local date it started, in the time zone Strava reports for it
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
+- **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
+  request, whose `activities.csv` the user picks in the Strava card, shown only while an account is connected. The
+  activities are shown in the week card and kept for later analysis, so unlike the live list above they are stored;
+  task 63 decides what is kept and what goes with them
 
 ## Non-functional requirements
 
