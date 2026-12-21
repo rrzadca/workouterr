@@ -26,7 +26,11 @@ Take the first unticked task (`- [ ]`) in `implementation-plan.md`; with none op
 A file moves to `approved` only when the owner approves it in the conversation. A **small** task touches one side,
 with no API or schema change: its plan is a Plan section in `spec.md`.
 
-Done when: you can name the task, its folder and the stop.
+**Branch**: every task is built on its own branch, `feature/<number>-<name>` (as its folder). Starting a task (the
+spec stop, no `spec.md` yet), pull `main` and create the branch from it; at a later stop, switch to the task's branch
+if you are not on it. Never take a stop on `main`.
+
+Done when: you can name the task, its folder and the stop, and you are on the task's branch.
 
 ## 2. Read what the task needs
 

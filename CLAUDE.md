@@ -31,6 +31,8 @@ each run in its table.
   stop is a **lesson**: do it, explain each decision, command, file and concept and why, then stop for the owner's
   review. Tick the task once the owner approves the build. `/next-task` runs the next stop; `/ipad-check` records a
   run of the iPad checklist.
+- Every new task gets its own branch, created from an up-to-date `main` (`feature/<number>-<name>`, as its spec
+  folder) before its first stop; all its stops are committed there.
 - Commit with exactly the message the owner gives, with no trailer.
 
 ## Conventions
