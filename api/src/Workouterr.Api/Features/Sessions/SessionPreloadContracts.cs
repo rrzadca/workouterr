@@ -69,12 +69,15 @@ public record PreloadSessionExerciseResponse(
 
 /// <summary>A routine entry's <see cref="ProgressionStrategy"/>: the exercise's metrics and steps, the entry's
 /// ladder.</summary>
+/// <param name="TimeLadder">WEIGHT_TIME's ladder, in whole seconds; added later, so optional.</param>
 public record ProgressionStrategyResponse(
     TrackedMetrics Metrics,
     List<int>? RepLadder,
     decimal? WeightStep,
-    int? TimeStepSeconds)
+    int? TimeStepSeconds,
+    List<int>? TimeLadder = null)
 {
     public static ProgressionStrategyResponse From(ProgressionStrategy strategy) => new(
-        strategy.Metrics, strategy.RepLadder?.ToList(), strategy.WeightStep, strategy.TimeStepSeconds);
+        strategy.Metrics, strategy.RepLadder?.ToList(), strategy.WeightStep, strategy.TimeStepSeconds,
+        strategy.TimeLadder?.ToList());
 }

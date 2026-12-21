@@ -53,15 +53,8 @@ public static class RecordRules
             .ToList();
         return metrics switch
         {
-            TrackedMetrics.WeightReps => WeightRepsRecords(logged.Where(entry => Required(entry.Set.Reps) > 0)),
-            TrackedMetrics.WeightTime => new ExerciseRecords(
-                logged
-                    .Where(entry => Required(entry.Set.TimeSeconds) > 0)
-                    .OrderByDescending(entry => Required(entry.Set.Weight))
-                    .ThenByDescending(entry => entry.Set.TimeSeconds)
-                    .Select(entry => entry.Record(weight: true, time: true))
-                    .FirstOrDefault(),
-                []),
+            TrackedMetrics.WeightReps => new ExerciseRecords(Heaviest(metrics, logged), RepMaxes(logged)),
+            TrackedMetrics.WeightTime => new ExerciseRecords(Heaviest(metrics, logged), []),
             TrackedMetrics.Reps => new ExerciseRecords(
                 Largest(logged, entry => Required(entry.Set.Reps), entry => entry.Record(reps: true)), []),
             TrackedMetrics.Time => new ExerciseRecords(
@@ -70,23 +63,21 @@ public static class RecordRules
         };
     }
 
-    private static ExerciseRecords WeightRepsRecords(IEnumerable<LoggedSet> counting)
-    {
-        var sets = counting.ToList();
-        var repMaxes = sets
+    /// <summary>WEIGHT_REPS: for each rep count logged (at least 1), fewest first, the heaviest set with it.</summary>
+    private static List<RecordSet> RepMaxes(IEnumerable<LoggedSet> sets) =>
+        sets
+            .Where(entry => Required(entry.Set.Reps) > 0)
             .GroupBy(entry => entry.Set.Reps)
             .OrderBy(group => group.Key)
-            .Select(group => Heaviest(group)!)
+            .Select(group => Heaviest(TrackedMetrics.WeightReps, group)!)
             .ToList();
-        return new ExerciseRecords(Heaviest(sets), repMaxes);
-    }
 
-    /// <summary>The heaviest set, the most reps among sets equally heavy; null when there is none.</summary>
-    private static RecordSet? Heaviest(IEnumerable<LoggedSet> sets) =>
-        sets
-            .OrderByDescending(entry => Required(entry.Set.Weight))
-            .ThenByDescending(entry => entry.Set.Reps)
-            .Select(entry => entry.Record(weight: true, reps: true))
+    /// <summary>
+    /// The top set (<see cref="HeaviestSets"/>) with the weight and the reps or time; null when no set counts.
+    /// </summary>
+    private static RecordSet? Heaviest(TrackedMetrics metrics, IEnumerable<LoggedSet> sets) =>
+        HeaviestSets.HeaviestFirst(metrics, sets, entry => entry.Set)
+            .Select(entry => entry.Record(weight: true, reps: metrics.TracksReps(), time: metrics.TracksTime()))
             .FirstOrDefault();
 
     /// <summary>The set with the largest value; null when none is above 0 (failed attempts only, or no set).</summary>

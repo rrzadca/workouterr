@@ -48,23 +48,17 @@ public static class ChartRules
         var logged = session.Sets.Where(set => set.Logged).ToList();
         return metrics switch
         {
-            TrackedMetrics.WeightReps => logged
-                .Where(set => Required(set.Reps) > 0)
-                .OrderByDescending(set => Required(set.Weight))
-                .ThenByDescending(set => set.Reps)
+            TrackedMetrics.WeightReps or TrackedMetrics.WeightTime => HeaviestSets
+                .HeaviestFirst(metrics, logged, set => set)
                 .Select(top => new ChartPoint(
                     session.Id,
                     session.StartedAt,
                     Weight: top.Weight,
-                    Reps: top.Reps,
-                    Volume: logged.Sum(set => Required(set.Weight) * Required(set.Reps))))
-                .FirstOrDefault(),
-            TrackedMetrics.WeightTime => logged
-                .Where(set => Required(set.TimeSeconds) > 0)
-                .OrderByDescending(set => Required(set.Weight))
-                .ThenByDescending(set => set.TimeSeconds)
-                .Select(top => new ChartPoint(
-                    session.Id, session.StartedAt, Weight: top.Weight, TimeSeconds: top.TimeSeconds))
+                    Reps: metrics.TracksReps() ? top.Reps : null,
+                    TimeSeconds: metrics.TracksTime() ? top.TimeSeconds : null,
+                    Volume: metrics == TrackedMetrics.WeightReps
+                        ? logged.Sum(set => Required(set.Weight) * Required(set.Reps))
+                        : null))
                 .FirstOrDefault(),
             TrackedMetrics.Reps => Largest(logged.Select(set => Required(set.Reps))) is var reps and > 0
                 ? new ChartPoint(session.Id, session.StartedAt, Reps: reps)

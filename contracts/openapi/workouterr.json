@@ -5435,6 +5435,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "timeLadder": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
