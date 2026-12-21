@@ -36,30 +36,33 @@
       </rad-form-input-radio-group>
     </rad-form-field>
 
-    @switch (draft().metrics) {
-      @case ('WEIGHT_REPS') {
-        @let weightStepError = weightStepErrorKey();
-        <rad-form-field
-          [label]="t('exercises.weightStep')"
-          [hint]="t('exercises.stepHint')"
-          [error]="weightStepError ? t(weightStepError, weightStepLimits()) : undefined"
-        >
-          <rad-form-input-text size="lg" inputmode="decimal" [formField]="exerciseForm.weightStep" />
-        </rad-form-field>
-      }
-      @case ('TIME') {
-        @let timeStepError = timeStepErrorKey();
-        <rad-form-field
-          [label]="t('exercises.timeStep')"
-          [hint]="t('exercises.stepHint')"
-          [error]="timeStepError ? t(timeStepError, { max: limits.timeStepMax }) : undefined"
-        >
-          <rad-form-input-text size="lg" inputmode="numeric" [formField]="exerciseForm.timeStepSeconds" />
-        </rad-form-field>
-      }
-      @default {
-        <p class="text-label text-text-muted">{{ t('exercises.repsStep') }}</p>
-      }
+    @let metrics = draft().metrics;
+    @if (metrics === 'REPS') {
+      <p class="text-label text-text-muted">{{ t('exercises.repsStep') }}</p>
+    } @else {
+      <!-- One step, or both side by side for weight + time, whose time step only moves the +/- buttons. -->
+      <div class="grid auto-cols-fr grid-flow-col items-start gap-3">
+        @if (tracksWeight(metrics)) {
+          @let weightStepError = weightStepErrorKey();
+          <rad-form-field
+            [label]="t('exercises.weightStep')"
+            [hint]="t('exercises.stepHint')"
+            [error]="weightStepError ? t(weightStepError, weightStepLimits()) : undefined"
+          >
+            <rad-form-input-text size="lg" inputmode="decimal" [formField]="exerciseForm.weightStep" />
+          </rad-form-field>
+        }
+        @if (tracksTime(metrics)) {
+          @let timeStepError = timeStepErrorKey();
+          <rad-form-field
+            [label]="t('exercises.timeStep')"
+            [hint]="t(tracksWeight(metrics) ? 'exercises.timeStepLadderHint' : 'exercises.stepHint')"
+            [error]="timeStepError ? t(timeStepError, { max: limits.timeStepMax }) : undefined"
+          >
+            <rad-form-input-text size="lg" inputmode="numeric" [formField]="exerciseForm.timeStepSeconds" />
+          </rad-form-field>
+        }
+      </div>
     }
 
     <div class="flex flex-col gap-0.5">

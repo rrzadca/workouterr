@@ -57,6 +57,17 @@ const squat: ExerciseResponse = {
   muscleGroups: ['LEGS'],
   isArchived: false,
 };
+const farmersWalk: ExerciseResponse = {
+  id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a05',
+  name: 'Farmer’s walk',
+  description: null,
+  metrics: 'WEIGHT_TIME',
+  weightStep: 2,
+  timeStepSeconds: 5,
+  perSide: false,
+  muscleGroups: ['FOREARMS', 'CORE'],
+  isArchived: false,
+};
 const dip: ExerciseResponse = {
   id: '1d0c7a52-0b8e-4a55-9b3e-5b1f8f0a1a04',
   name: 'Dip',
@@ -133,7 +144,7 @@ describe('Routines', () => {
     const fixture = TestBed.createComponent(Routines);
     fixture.detectChanges();
     expectList('/api/routines', false).flush(routines);
-    expectList('/api/exercises', false).flush([squat, benchPress, plank]);
+    expectList('/api/exercises', false).flush([squat, benchPress, plank, farmersWalk]);
     expectList('/api/exercises', true).flush([dip]);
     await answerOthers();
     await fixture.whenStable();
@@ -193,7 +204,7 @@ describe('Routines', () => {
         RadFormInputTextHarness.with({ ancestor: `${entry} app-stepper` }),
       );
       const rung = await documentLoader.getHarnessOrNull(
-        RadFormInputTextHarness.with({ ancestor: `${entry} app-rep-ladder-editor` }),
+        RadFormInputTextHarness.with({ ancestor: `${entry} app-ladder-editor` }),
       );
       return { sets, rest, rung };
     }
@@ -259,8 +270,8 @@ describe('Routines', () => {
       name: 'Upper body',
       description: null,
       entries: [
-        { id: null, exerciseId: benchPress.id, sets: 4, restSeconds: 150, repLadder: [6, 8, 10] },
-        { id: null, exerciseId: plank.id, sets: 3, restSeconds: 45, repLadder: null },
+        { id: null, exerciseId: benchPress.id, sets: 4, restSeconds: 150, repLadder: [6, 8, 10], timeLadder: null },
+        { id: null, exerciseId: plank.id, sets: 3, restSeconds: 45, repLadder: null, timeLadder: null },
       ],
     });
     create.flush({
@@ -286,7 +297,7 @@ describe('Routines', () => {
       [...document.querySelectorAll('app-exercise-picker-dialog li button')].map((row) =>
         row.querySelector('span span')?.textContent?.trim(),
       );
-    expect(names()).toEqual(['Back squat', 'Bench press', 'Plank']);
+    expect(names()).toEqual(['Back squat', 'Bench press', 'Farmer’s walk', 'Plank']);
 
     await (await picker.getHarness(RadFormInputCheckboxHarness.with({ label: 'Chest' }))).check();
     expect(names()).toEqual(['Bench press']);
@@ -303,8 +314,15 @@ describe('Routines', () => {
 
     const update = httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${pushDay.id}` });
     expect(update.request.body.entries).toEqual([
-      { id: pushDay.entries[1].id, exerciseId: plank.id, sets: 2, restSeconds: 60, repLadder: null },
-      { id: pushDay.entries[0].id, exerciseId: benchPress.id, sets: 3, restSeconds: 120, repLadder: [8, 10, 12] },
+      { id: pushDay.entries[1].id, exerciseId: plank.id, sets: 2, restSeconds: 60, repLadder: null, timeLadder: null },
+      {
+        id: pushDay.entries[0].id,
+        exerciseId: benchPress.id,
+        sets: 3,
+        restSeconds: 120,
+        repLadder: [8, 10, 12],
+        timeLadder: null,
+      },
     ]);
   });
 
@@ -334,6 +352,93 @@ describe('Routines', () => {
 
     const lastRung = await documentLoader.getHarness(RadButtonHarness.with({ ariaLabel: 'Remove 5 reps' }));
     expect(await lastRung.isDisabled()).toBe(true);
+  });
+
+  it('gives a weight + time entry a time ladder, typed and shown in seconds', async () => {
+    const { clickButton, clickLabelled, nameInput, entryInputs, addExercise, editorElement, documentLoader } =
+      await render();
+
+    await clickButton('New routine');
+    await (await nameInput()).setValue('Carries');
+    await addExercise('Farmer’s walk');
+    const rungLabels = async () =>
+      Promise.all(
+        (
+          await documentLoader.getAllHarnesses(
+            RadButtonHarness.with({ ancestor: 'app-ladder-editor', ariaLabel: /^Remove / }),
+          )
+        ).map((rung) => rung.getText()),
+      );
+    expect(await rungLabels()).toEqual(['30 s', '45 s', '1:00']);
+    expect(editorElement()?.querySelector('app-ladder-editor ul')?.getAttribute('aria-label')).toBe('Time ladder');
+
+    const { rung } = await entryInputs('Farmer’s walk');
+    await rung!.setValue('1:30');
+    await rung!.blur();
+    await rung!.setValue('40');
+    await rung!.blur();
+    await rung!.setValue('90');
+    await rung!.blur();
+    expect(editorElement()?.textContent).toContain('That rung is already on the ladder.');
+    await rung!.setValue('61:00');
+    await rung!.blur();
+    expect(editorElement()?.textContent).toContain('Enter a time from 1 s to 60 min, as 45 or 1:30.');
+    await clickLabelled('Remove 30 s');
+    expect(await rungLabels()).toEqual(['40 s', '45 s', '1:00', '1:30']);
+    await clickButton('Save');
+
+    const create = httpTesting.expectOne({ method: 'POST', url: '/api/routines' });
+    expect(create.request.body.entries).toEqual([
+      { id: null, exerciseId: farmersWalk.id, sets: 3, restSeconds: 60, repLadder: null, timeLadder: [40, 45, 60, 90] },
+    ]);
+    create.flush({ ...pushDay, id: '7a1c2b3d-0000-4000-8000-000000000003', name: 'Carries', entries: [] });
+  });
+
+  it('keeps a stored time ladder, and asks for one when an entry’s exercise now tracks weight + time', async () => {
+    const plankWithWeight = { ...plank, metrics: 'WEIGHT_TIME' as const, weightStep: 2 };
+    const carries: RoutineResponse = {
+      ...legDay,
+      entries: [
+        {
+          id: '7a1c2b3d-0000-4000-8000-0000000000e5',
+          exerciseId: farmersWalk.id,
+          sets: 3,
+          restSeconds: 90,
+          repLadder: null,
+          timeLadder: [30, 45],
+        },
+        { id: '7a1c2b3d-0000-4000-8000-0000000000e6', exerciseId: plank.id, sets: 2, restSeconds: 60, repLadder: null },
+      ],
+    };
+    const fixture = TestBed.createComponent(Routines);
+    fixture.detectChanges();
+    expectList('/api/routines', false).flush([carries]);
+    expectList('/api/exercises', false).flush([farmersWalk, plankWithWeight]);
+    expectList('/api/exercises', true).flush([]);
+    await fixture.whenStable();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('li button')!.click();
+    await fixture.whenStable();
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const save = await documentLoader.getHarness(RadButtonHarness.with({ text: 'Save' }));
+
+    await save.click();
+    httpTesting.expectNone({ method: 'PUT' });
+    const editor = document.querySelector('app-routine-editor-dialog');
+    expect(editor?.textContent).toContain('This exercise now tracks weight + time: add at least one rung.');
+
+    const plankRung = await documentLoader.getHarness(
+      RadFormInputTextHarness.with({ ancestor: 'app-routine-editor-dialog li[aria-label="Plank"] app-ladder-editor' }),
+    );
+    await plankRung.setValue('45 s');
+    await plankRung.blur();
+    await save.click();
+
+    const update = httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${carries.id}` });
+    expect(update.request.body.entries).toEqual([
+      { ...carries.entries[0], repLadder: null, timeLadder: [30, 45] },
+      { ...carries.entries[1], repLadder: null, timeLadder: [45] },
+    ]);
+    update.flush(carries);
   });
 
   it('keeps sets and rest within the limits, putting back a value it can’t read', async () => {

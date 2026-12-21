@@ -284,6 +284,43 @@ describe('Exercises', () => {
     expect(create.request.body).toMatchObject({ metrics: 'TIME', weightStep: null, timeStepSeconds: 10 });
   });
 
+  it('asks weight + time for both steps, the time step for the +/- buttons only, and sends both', async () => {
+    const { editor, field, clickButton } = await render();
+
+    await clickButton('New exercise');
+    await (await field('Name')).input.setValue('Farmer’s walk');
+    await (await (await editor()).getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label: 'Weight + time' });
+    await (await field('Weight step (kg)')).input.setValue('2');
+    const timeStep = await field('Time step (seconds)');
+    expect(await timeStep.formField.getHint()).toBe(
+      'Used by the +/− buttons; progression follows the routine’s time ladder.',
+    );
+    await timeStep.input.setValue('5');
+    await (await (await editor()).getHarness(RadFormInputCheckboxHarness.with({ label: 'Forearms' }))).check();
+    await clickButton('Save');
+
+    const create = httpTesting.expectOne({ method: 'POST', url: '/api/exercises' });
+    expect(create.request.body).toMatchObject({ metrics: 'WEIGHT_TIME', weightStep: 2, timeStepSeconds: 5 });
+  });
+
+  it('checks both steps of a weight + time exercise', async () => {
+    const { editor, field, clickButton } = await render();
+
+    await clickButton('New exercise');
+    await (await (await editor()).getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label: 'Weight + time' });
+    await (await field('Weight step (kg)')).input.setValue('0');
+    await (await field('Time step (seconds)')).input.setValue('1:30');
+    await clickButton('Save');
+
+    httpTesting.expectNone({ method: 'POST', url: '/api/exercises' });
+    expect(await (await field('Weight step (kg)')).formField.getErrors()).toEqual([
+      'Enter a step from 0.01 to 100 kg, with at most 2 decimals.',
+    ]);
+    expect(await (await field('Time step (seconds)')).formField.getErrors()).toEqual([
+      'Enter whole seconds, from 1 to 600.',
+    ]);
+  });
+
   it('refuses what the API would refuse, without sending it', async () => {
     const { editorElement, field, clickButton } = await render();
 

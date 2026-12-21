@@ -189,12 +189,14 @@
     "metricsLabels": {
       "WEIGHT_REPS": "Weight + reps",
       "REPS": "Reps",
-      "TIME": "Time"
+      "TIME": "Time",
+      "WEIGHT_TIME": "Weight + time"
     },
     "metricsShort": {
       "WEIGHT_REPS": "Weight + reps",
       "REPS": "Reps",
-      "TIME": "Time"
+      "TIME": "Time",
+      "WEIGHT_TIME": "Weight + time"
     },
     "newTitle": "New exercise",
     "newSubtitle": "Goes into your library.",
@@ -210,6 +212,7 @@
     "timeStep": "Time step (seconds)",
     "timeStepInvalid": "Enter whole seconds, from 1 to {{max}}.",
     "stepHint": "Used by the +/− buttons and by progression.",
+    "timeStepLadderHint": "Used by the +/− buttons; progression follows the routine’s time ladder.",
     "repsStep": "The reps step is always 1.",
     "perSide": "Per side",
     "perSideDescription": "Reps or time count for each side, e.g. 10/side.",
@@ -291,13 +294,18 @@
     "decrease": "Less: {{field}}",
     "increase": "More: {{field}}",
     "ladder": "Rep ladder",
-    "removeRung": "Remove {{reps}} reps",
+    "removeRung": "Remove {{rung}} reps",
     "addRung": "Add a rung (reps)",
     "rungInvalid": "Enter whole reps, from 1 to {{maxReps}}.",
+    "timeLadder": "Time ladder",
+    "addTimeRung": "Add a rung (time)",
+    "removeTimeRung": "Remove {{rung}}",
+    "timeRungInvalid": "Enter a time from 1 s to {{maxMinutes}} min, as 45 or 1:30.",
     "rungDuplicate": "That rung is already on the ladder.",
     "ladderFull": "A ladder has at most {{maxRungs}} rungs.",
     "ladderRequired": "This exercise now tracks weight + reps: add at least one rung.",
-    "ladderMissing": "Every weight + reps exercise needs at least one rung on its ladder.",
+    "timeLadderRequired": "This exercise now tracks weight + time: add at least one rung.",
+    "ladderMissing": "Every weight + reps or weight + time exercise needs at least one rung on its ladder.",
     "addExercise": "Add exercise",
     "entriesFull": "A routine holds at most {{max}} exercises.",
     "pickerTitle": "Add an exercise to the routine",
