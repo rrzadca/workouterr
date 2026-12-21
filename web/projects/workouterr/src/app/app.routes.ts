@@ -9,12 +9,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((module) => module.Login),
     canActivate: [requireLoggedOut],
   },
-  // The invite email's link: /register?invite=<token>.
-  {
-    path: 'register',
-    loadComponent: () => import('./features/register/register').then((module) => module.Register),
-    canActivate: [requireLoggedOut],
-  },
   {
     path: 'forgot-password',
     loadComponent: () =>
@@ -32,7 +26,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/confirm-email-change/confirm-email-change').then((module) => module.ConfirmEmailChange),
   },
-  // The privacy policy and the terms: no guard, open to everyone (the registration form links to them).
+  // The privacy policy and the terms: no guard, open to everyone (the login page and Settings link to them).
   {
     path: 'privacy',
     loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),

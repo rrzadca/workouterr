@@ -3,9 +3,8 @@
 Loaded when you work on this folder. The conventions every feature shares are in `api/CLAUDE.md`.
 
 - Password and email changes (`Features/Account/`): `PasswordService` and `EmailChangeService`, with their own token
-  providers like the verification link's (`PasswordResetTokenProvider`, 1 hour; `EmailChangeTokenProvider`, 24
-  hours; `AccountServices`). An email's link carries Identity's token base64url-encoded again (`Email/LinkToken`, also
-  used by the verification link). `POST /api/auth/forgot-password` (`RequestPasswordReset`) always answers 202 and
+  providers (`PasswordResetTokenProvider`, 1 hour; `EmailChangeTokenProvider`, 24
+  hours; `AccountServices`). An email's link carries Identity's token base64url-encoded again (`Email/LinkToken`). `POST /api/auth/forgot-password` (`RequestPasswordReset`) always answers 202 and
   queues `PASSWORD_RESET` (`{Email:AppUrl}/reset-password?user=<id>&token=<token>`) for any account, verified or not
   (`AuthAction.PasswordReset`, every request counted); `POST /api/auth/reset-password` (`ResetPassword`) sets the new
   password (400 on `NewPassword` for Identity's rules), marks the address verified (the link came by email) and logs

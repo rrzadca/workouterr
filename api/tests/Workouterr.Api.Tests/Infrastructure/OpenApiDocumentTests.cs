@@ -82,12 +82,12 @@ public class OpenApiDocumentTests(ApiFactory factory)
 
     // The browser's zod schema gets the email rule from here.
     [Fact]
-    public async Task RegisterEmail_PublishesTheEmailAddressRule()
+    public async Task ChangeEmail_PublishesTheEmailAddressRule()
     {
         using var document = await GetDocumentAsync();
 
         var email = document.RootElement.GetProperty("components").GetProperty("schemas")
-            .GetProperty("RegisterRequest").GetProperty("properties").GetProperty("email");
+            .GetProperty("ChangeEmailRequest").GetProperty("properties").GetProperty("newEmail");
         Assert.Equal(EmailAddressTransformer.Pattern, email.GetProperty("pattern").GetString());
     }
 

@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Removing registration
 
-- [ ] **60. Remove registration.** Accounts come from the CLI only (decided 2026-12-21). Remove invites
+- [x] **60. Remove registration.** Accounts come from the CLI only (decided 2026-12-21). Remove invites
       (`invite create`, the table, the `INVITE` email, the `expired-invites` job), the registration endpoint and form
       (`/register`), open registration and email verification (`OpenRegistrationService`, verify and resend
       endpoints, `/verify-email`, the `unverified-accounts` job, the `VERIFY_EMAIL` and `REGISTRATION_ATTEMPT` emails,
@@ -66,6 +66,11 @@ New tasks go below, under the milestone they build.
       Spec: `specs/060-remove-registration/`.
       Done when: nothing of invites, registration or email verification is left (the invites table dropped by a
       migration), `user create` still makes a working account, and every check passes.
+- [ ] **60a. Delete the registration removal tests.** After task 60 is deployed, delete the tests that proved the
+      removal (they name the removed routes, command, jobs and table): step 8 of task 60's plan. No behaviour change.
+      Spec: none of its own; built from `specs/060-remove-registration/plan.md`, step 8 (decided 2026-12-21).
+      Done when: task 60 is deployed, the tests are gone, AC-11's search in that plan finds none of them, and every
+      check passes.
 - [ ] **61. Consent in the app.** An account that hasn't accepted the current version of the terms and the privacy
       policy (accounts the CLI creates, and every account once the texts change) accepts them after login, before
       anything else, with the explicit consent to processing workout data; the API stores the version and the time.

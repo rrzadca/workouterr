@@ -48,7 +48,7 @@ Pages section below.
   old worker's URL: the browser finds it on its next update check, and it deletes the old worker's caches and
   unregisters itself. Nothing registers it; keep it until no device can still hold the old worker.
 - Auth (`src/app/core/auth/`): `AuthService` knows the current user from `/api/auth/me` (asked once per load, until
-  it answers) and logs in and out, registers (the API logs the new user in) and creates a demo account (`createDemo`:
+  it answers) and logs in and out, and creates a demo account (`createDemo`:
   the login page's "Try the demo" button first asks for the language in `DemoLanguageDialog` (`features/login/`, the
   language on screen chosen), sends it and the device's time zone, then switches the screen to it; a 429 counts the
   network's demos); `requireLogin` / `requireLoggedOut` guard the routes. Only a 401 means logged
@@ -100,7 +100,7 @@ Pages section below.
   Transloco and `<html lang>` and keeps the copy (the latest call wins). Code that formats numbers and dates
   (`Intl`, `formatDecimal`, `formatDaysAgo`) reads `language()`, never Transloco's `getActiveLang()`, so a `computed`
   follows a switch. Settings' language choice switches the page at once and saves it on the account (turning both
-  back when either fails); a registration sends the language on screen (the API uses it only without an invite).
+  back when either fails).
 - UI components: generic ones (buttons, inputs, dialogs, …) come from radinf-ui, one entry point per family
   (`@rrzadca/radinf-ui/button`); a missing feature becomes an issue in `rrzadca/radinf-ui`, not a local copy.
   Workout-specific components (rest timer, set steppers) live in the app, beside the screens that use them, built
@@ -155,25 +155,21 @@ Pages section below.
   and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
   certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
-  Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings and `latestEmailTo`); data the test doesn't exercise (a routine) is created through the API
+  Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `openFromSidebar`, `startRoutine`,
   `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Pages
 
-- Registration (`src/app/features/register/`): the invite email's link opens `/register?invite=<token>`
-  (`requireLoggedOut`). The page looks the invite up (`GET /api/auth/invites/{token}`) and shows the form with its
-  email locked (`readonly` in the form's schema), an optional name and the password; a 404 there or from the
-  registration says the invite can't be used. A required checkbox accepts the terms and the privacy policy (its
-  links open them in a new tab, so the form keeps what was typed); the registration sends `acceptedTermsVersion`.
 - Legal pages (`src/app/features/legal/`): `/privacy` and `/terms` (no guard) are one `LegalPage`, picked by the
   route's `data.page`. Their texts are a Transloco scope of their own, `public/i18n/legal/<lang>.json` (fetched on the
   first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
   list items), read whole with `translateObjectSignal`.
   The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
-  `legalVersion`: the date the texts took effect, shown on both pages and sent with a registration. A change to
-  either text gets a new date.
+  `legalVersion`: the date the texts took effect, shown on both pages. A change to either text gets a new date.
+  `LegalLinks` (`legal-links/`, the two titles as links, same tab) sits under the login page's demo button and under
+  the last card in Settings, for every account: the only places that link them.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

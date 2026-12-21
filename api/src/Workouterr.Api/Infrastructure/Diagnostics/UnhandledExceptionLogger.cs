@@ -11,8 +11,8 @@ namespace Workouterr.Api.Infrastructure.Diagnostics;
 /// A handler that returns true counts as handled, and the middleware then logs nothing, so each exception is logged
 /// once.
 ///
-/// The line names the matched route's pattern (<c>/api/auth/invites/{token}</c>), not the request's path: a path can
-/// carry a secret (an invite token) or an ID, and the pattern says which endpoint failed without them.
+/// The line names the matched route's pattern (<c>/api/sessions/{id:guid}</c>), not the request's path: a path can
+/// carry an ID, or one day a secret, and the pattern says which endpoint failed without them.
 /// </remarks>
 public partial class UnhandledExceptionLogger(
     ILogger<UnhandledExceptionLogger> logger, IProblemDetailsService problemDetails) : IExceptionHandler

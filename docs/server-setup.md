@@ -375,7 +375,7 @@ What the first test (14 December 2026) showed:
 
 ## 12. Email
 
-The API sends its emails (invites, password resets, …; `project-scope.md`, Transactional email) through Brevo's SMTP
+The API sends its emails (password resets, email changes, …; `project-scope.md`, Transactional email) through Brevo's SMTP
 relay, as `Workouterr <noreply@workouterr.app>` (`appsettings.json`, `Email`). Brevo's free plan sends 300 emails a
 day. Locally and in the API tests Mailpit catches them instead (`api/CLAUDE.md`).
 
@@ -445,20 +445,11 @@ It prints "Sent the test email." once Brevo has accepted it, or the reason it co
 (Gmail: ⋮ → Show original) the headers must read `SPF: PASS`, `DKIM: PASS` with domain `workouterr.app` and
 `DMARC: PASS`, and the email must not be in spam.
 
-### Invites
+### Links in emails
 
-Registration is invite-only during the private beta (`Registration:RequireInvite`, on by default; the API refuses to
-start with it off until open registration is built). The links in emails start with `Email__AppUrl`, which
-`compose.yaml` sets to `https://${WORKOUTERR_DOMAIN}`. Invite someone (`--language pl` for a Polish email and
-account):
-
-```sh
-ssh workouterr 'cd ~/workouterr && docker compose run --rm api invite create <email> [--language pl]'
-```
-
-It prints the invite's ID and expiry, never the link: the email is the only copy. A new invite for the same address
-replaces the earlier one; an address that already has an account is refused. The `expired-invites` job deletes invites
-past their 7 days.
+The links in emails (a password reset, an email change) start with `Email__AppUrl`, which `compose.yaml` sets to
+`https://${WORKOUTERR_DOMAIN}`. There are no invites: accounts come from `user create` (section 8) since
+task 60 (2026-12-21), whose migration dropped the `invites` table.
 
 ### Contact address
 

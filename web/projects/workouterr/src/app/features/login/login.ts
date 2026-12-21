@@ -12,6 +12,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../core/auth/auth';
 import { LanguageService } from '../../core/i18n/language';
 import { AuthLayout } from '../../layout/auth-layout/auth-layout';
+import { LegalLinks } from '../legal/legal-links/legal-links';
 import { askDemoLanguage } from './demo-language-dialog/demo-language-dialog';
 
 @Component({
@@ -19,6 +20,7 @@ import { askDemoLanguage } from './demo-language-dialog/demo-language-dialog';
     AuthLayout,
     FormField,
     FormRoot,
+    LegalLinks,
     RadButton,
     RadFormField,
     RadFormInputText,

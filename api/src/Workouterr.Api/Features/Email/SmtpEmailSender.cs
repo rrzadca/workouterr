@@ -16,7 +16,7 @@ public partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smt
     {
         // A demo account's placeholder address (UserCreationService.DemoAddressDomain): `.invalid` never resolves, so
         // the send would only fail. Skipping it here covers every path that emails an account by its address
-        // (password reset, the registration attempt notice), however the address was learned.
+        // (a password reset), however the address was learned.
         if (message.To.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase))
         {
             LogSkipped(logger, message.Template);

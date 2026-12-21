@@ -55,7 +55,7 @@ public class Mailpit : IAsyncDisposable
         {
             var message = (await Api.GetFromJsonAsync<MailpitMessage>(
                 $"api/v1/message/{summary.Id}", TestContext.Current.CancellationToken))!;
-            // Mailpit's to: search matches part of an address (invited@ finds open-invited@ too), so only an exact
+            // Mailpit's to: search matches part of an address (reset@ finds password-reset@ too), so only an exact
             // recipient counts.
             if (message.To.Any(recipient =>
                     string.Equals(recipient.Address, address, StringComparison.OrdinalIgnoreCase)))

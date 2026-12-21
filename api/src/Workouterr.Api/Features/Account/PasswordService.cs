@@ -34,8 +34,8 @@ public partial class PasswordService(
     }
 
     /// <summary>Sets the new password when the link is the user's, unused and at most an hour old
-    /// (<see cref="PasswordResetTokenProvider"/>). The link came by email, so an unverified address counts as verified
-    /// from then on.</summary>
+    /// (<see cref="PasswordResetTokenProvider"/>). The link came by email, so it also proves the address of an account
+    /// that wasn't (one from before task 60).</summary>
     /// <returns>Null for an unknown user, or a token that isn't theirs, was used, altered or expired: the callers never
     /// tell them apart. Otherwise Identity's result: a failure is a password its rules refuse.</returns>
     public async Task<IdentityResult?> ResetAsync(Guid userId, string linkToken, string newPassword)

@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `Features/` (`Sessions`,
-`Strava`, `Registration`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
+`Strava`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
 before writing tests for the feature (tests live in `tests/`, outside the folder). The other features' notes are in
 the Features section below.
 
@@ -59,16 +59,17 @@ the Features section below.
   body has the field, and `HasStravaExerciseType` tells a field left out (update keeps the stored link, so an older
   client never clears it) from `null` (unlinks). A later optional field that update must keep follows the same
   pattern.
-- Every account is created by `UserCreationService` (the CLI, registration and demo accounts): the user and a copy of the
+- Every account is created by `UserCreationService` (the CLI and demo accounts), verified: the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
-  transaction, or in the caller's when one is open (registration deletes the invite in it). The password rule is
+  transaction, or in the caller's when one is open. There is no registration (removed in task 60); accounts that
+  registered before it keep their `AcceptedTermsVersion` and `TermsAcceptedAt`. The password rule is
   `User.PasswordMinLength`, shared by Identity's options and every request that sets a password.
   `StarterExercisesTests` checks the file against `ExerciseRequest`'s limits in every language; every entry has a
   known `stravaExerciseType`, so new accounts start linked.
 - Language (`Features/Users/Language`, `en` / `pl` on the wire): the account's, set at creation (the CLI's
-  `--language`, the invite's, or for open registration `RegisterRequest.language`, the browser's, English when left
-  out) and changed through `PATCH /api/settings` (`SettingsResponse.language`). Every email and the Strava description
-  use it; the starter exercises stay in the language they were copied in.
+  `--language`, English when left out; a demo's, from its dialog) and changed through `PATCH /api/settings`
+  (`SettingsResponse.language`). Every email and the Strava description use it; the starter exercises stay in the
+  language they were copied in.
 - Any table holding a user's data must cascade from the user: account deletion is one `ExecuteDelete` of the user's
   row, and `AccountDeletionTests` fails until the new table's rows are counted there.
 - An endpoint whose answer must not show whether it sent an email queues it (`EmailQueue`) instead of sending it.
@@ -77,8 +78,7 @@ the Features section below.
   `AddScheduledJob<TJob>(name)`, the kebab-case name the CLI and the log use. `ScheduledJobsWorker` (hosted service)
   runs every job when the API starts and then daily (`PeriodicTimer`), each in its own scope; a failing job is logged
   and the others still run. Jobs: `ExpiredLoginsJob` (`expired-logins`), `OldAuthAttemptsJob` (`old-auth-attempts`),
-  `ExpiredInvitesJob` (`expired-invites`), `UnverifiedAccountsJob` (`unverified-accounts`), `ExpiredDemoUsersJob`
-  (`expired-demo-users`).
+  `ExpiredDemoUsersJob` (`expired-demo-users`).
   Each has an API test that runs it through the CLI on a `FakeTimeProvider` set to the real time (a job deletes other
   tests' rows too, so its clock never moves ahead); `ScheduledJobsWorkerTests` checks the schedule with fake jobs.
 - OpenAPI enums: `NonNullEnumsTransformer` takes `null` out of the enums in the document's components, which the
@@ -157,15 +157,12 @@ the Features section below.
   default) with the starter exercises in their language, in the database the API's configuration points at; asks for
   the password twice with hidden input, or reads one line from a pipe. Exit code 1 with Identity's messages when the
   email is taken or the password breaks the rules.
-- `dotnet run --project src/Workouterr.Api -- invite create <email> [--language pl]`: invite someone to register (the
-  link goes by email, to Mailpit in Development; `en` by default, also the new account's language). Exit code 1 when
-  the address isn't one, already has an account, is being invited by another run at the same moment, or the email
-  can't be sent.
 - `dotnet run --project src/Workouterr.Api -- email test <address> [--language pl]`: send the test email through the
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
-  `old-auth-attempts`, `expired-invites`, `unverified-accounts`, `expired-demo-users`); prints how many rows it
-  deleted.
+  `old-auth-attempts`, `expired-demo-users`); prints how many rows it deleted.
+- Command mode (`CommandLineInterface.IsCommand`): any first argument that is a word, not an option, runs the CLI
+  instead of the API, so an unknown or removed command exits 1 ("unrecognized command") rather than starting a server.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the
   Strava app's credentials for local runs, kept outside the repository (Development reads user secrets). Without them
   the Settings card stays hidden. In the compose stack they come from `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` in

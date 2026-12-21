@@ -24,8 +24,8 @@ public static class AccountEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        // The page the reset link opens sends its user, token and the new password here. Not rate limited, like
-        // VerifyEmail: the token can't be guessed. Logs every device out and nobody in.
+        // The page the reset link opens sends its user, token and the new password here. Not rate limited: the token
+        // can't be guessed. Logs every device out and nobody in.
         auth.MapPost("/reset-password", ResetPassword)
             .WithName("ResetPassword")
             .ProducesValidationProblem()
@@ -76,7 +76,7 @@ public static class AccountEndpoints
         RequestPasswordResetRequest request, HttpContext httpContext, PasswordService passwords,
         UserManager<User> userManager, AuthRateLimiter rateLimiter, CancellationToken cancellationToken)
     {
-        // Every request counts, like resending the verification: each can send an email.
+        // Every request counts, like resending the email change's link: each can send an email.
         var email = request.Email.Trim();
         var start = await rateLimiter.StartAsync(AuthAction.PasswordReset, userManager.NormalizeEmail(email),
             httpContext.Connection.RemoteIpAddress, cancellationToken);

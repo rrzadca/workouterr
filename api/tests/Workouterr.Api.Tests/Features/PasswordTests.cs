@@ -114,11 +114,12 @@ public partial class PasswordTests(ApiFactory factory)
     public async Task Reset_VerifiesAnUnverifiedAccount()
     {
         const string email = "reset-unverified@example.com";
+        // Not through UserCreationService, which marks every address proven: accounts from before task 60 may not be.
         using (var scope = factory.Services.CreateScope())
         {
-            var (result, _) = await scope.ServiceProvider.GetRequiredService<UserCreationService>()
-                .CreateAsync(email, TestUsers.Password, emailConfirmed: false);
-            Assert.True(result.Succeeded);
+            var unverified = new User { UserName = email, Email = email };
+            Assert.True((await scope.ServiceProvider.GetRequiredService<UserManager<User>>()
+                .CreateAsync(unverified, TestUsers.Password)).Succeeded);
         }
 
         using var browser = factory.CreateClient();
@@ -191,24 +192,6 @@ public partial class PasswordTests(ApiFactory factory)
         using var browser = application.CreateClient();
 
         using var response = await ResetAsync(browser, userId, token, NewPassword);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Reset_RefusesAVerificationLinksToken()
-    {
-        const string email = "reset-wrong-purpose@example.com";
-        var user = await factory.CreateUserAsync(email);
-        string verificationToken;
-        using (var scope = factory.Services.CreateScope())
-        {
-            verificationToken = LinkToken.Encode(await scope.ServiceProvider.GetRequiredService<UserManager<User>>()
-                .GenerateEmailConfirmationTokenAsync(user));
-        }
-
-        using var browser = factory.CreateClient();
-        using var response = await ResetAsync(browser, user.Id, verificationToken, NewPassword);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

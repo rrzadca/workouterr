@@ -1,6 +1,6 @@
 ---
 task: 60
-status: approved
+status: done
 ---
 
 # 60. Remove registration

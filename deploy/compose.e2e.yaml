@@ -21,9 +21,9 @@ services:
       timeout: 3s
       retries: 30
 
-  # Catches the emails the API sends (the invite's link), which the tests read through Mailpit's API.
+  # Catches the emails the API sends, so none leaves the machine; its API is there for a test that reads one.
   mailpit:
     image: axllent/mailpit:v1.35
     ports:
-      - "127.0.0.1:1026:1025" # SMTP (playwright.config.ts, e2e/fixtures.ts)
-      - "127.0.0.1:8026:8025" # API (e2e/fixtures.ts)
+      - "127.0.0.1:1026:1025" # SMTP (e2e/email.ts)
+      - "127.0.0.1:8026:8025" # API

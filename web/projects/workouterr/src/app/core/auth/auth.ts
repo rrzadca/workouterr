@@ -9,8 +9,6 @@ import {
   GetCurrentUserResponse,
   type LoginRequest,
   LoginResponse,
-  type RegisterRequest,
-  RegisterResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 
@@ -77,15 +75,6 @@ export class AuthService {
       this.http.post('/api/auth/login', credentials, { context: this.authContext }),
     );
     this.user.set(LoginResponse.parse(response));
-  }
-
-  // Redeems an invite; the API logs the new user in. Rejects with the HttpErrorResponse: 404 when the invite is gone
-  // (used, expired, replaced), 429 after too many failed attempts.
-  async register(registration: RegisterRequest) {
-    const response = await firstValueFrom(
-      this.http.post('/api/auth/register', registration, { context: this.authContext }),
-    );
-    this.user.set(RegisterResponse.parse(response));
   }
 
   // Creates a demo account (the login page's "Demo" button) and logs the visitor in to it: a new one on every call, so

@@ -10,8 +10,8 @@ public static class AccountServices
         services.AddScoped<EmailChangeService>();
         services.AddScoped<AccountDeletionService>();
 
-        // As for the verification link (AddRegistration): UserManager's reset and email change tokens come from these
-        // providers, each with its own options (lifespan).
+        // What IdentityBuilder.AddTokenProvider does, kept with the feature: UserManager's reset and email change tokens
+        // come from these providers, each with its own options (lifespan).
         services.AddTransient<PasswordResetTokenProvider>();
         services.AddOptions<PasswordResetTokenProviderOptions>();
         services.AddTransient<EmailChangeTokenProvider>();

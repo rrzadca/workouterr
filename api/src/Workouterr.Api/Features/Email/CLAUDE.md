@@ -13,8 +13,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   value; `EmailTemplatesTests` checks every template is there once with the same placeholders in every language. The
   log line names the template only. A failure leaves `SendAsync` as `EmailNotSentException`: the original's type and
   redacted message, without the original (an SMTP refusal can quote the address, and a logged exception writes out
-  its inner ones). An endpoint whose answer must not show whether it sent an email (open registration, resending the
-  verification) queues it instead (`EmailQueue`, in memory): `EmailQueueWorker` (hosted service) sends after the
+  its inner ones). An endpoint whose answer must not show whether it sent an email (a password reset, an email change)
+  queues it instead (`EmailQueue`, in memory): `EmailQueueWorker` (hosted service) sends after the
   response, in order, and logs a failure without retrying. API tests send to the `Mailpit` container
   (`factory.Mailpit`), each to its own address, and read the emails back with `MessagesToAsync`, or
   `WaitForMessagesToAsync` for queued ones (`ApiFactory` keeps the worker running); Mailpit refuses

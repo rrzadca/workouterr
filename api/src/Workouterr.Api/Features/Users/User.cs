@@ -15,8 +15,7 @@ public class User : IdentityUser<Guid>
     /// <summary>Identity's own limit on an email address (its user name and email columns).</summary>
     public const int EmailMaxLength = 256;
 
-    /// <summary>When the account was created; an unverified one is deleted 7 days after it
-    /// (<c>UnverifiedAccountsJob</c>). Accounts older than the column carry the time it was added.</summary>
+    /// <summary>When the account was created. Accounts older than the column carry the time it was added.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>The address the user asked to change their email to, until its link confirms it (then it becomes
@@ -24,9 +23,9 @@ public class User : IdentityUser<Guid>
     /// pending one.</summary>
     public string? PendingEmail { get; set; }
 
-    /// <summary>The version of the terms and privacy policy the user accepted at registration: the date they took
-    /// effect, which the legal pages show. Null for accounts created before the legal pages, by the CLI, or by a
-    /// client that sent none.</summary>
+    /// <summary>The version of the terms and privacy policy the user accepted: the date they took effect, which the
+    /// legal pages show. Set for the accounts that accepted them on the sign-up form removed in task 60; null for the
+    /// others (task 61 asks them in the app).</summary>
     public DateOnly? AcceptedTermsVersion { get; set; }
 
     /// <summary>When the user accepted <see cref="AcceptedTermsVersion"/>; null when they have no version.</summary>

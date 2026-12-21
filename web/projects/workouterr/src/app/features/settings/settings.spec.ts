@@ -63,7 +63,7 @@ describe('Settings', () => {
     return [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
   }
 
-  it('shows every card to a registered user, the preferences first', async () => {
+  it('shows every card to a regular user, the preferences first', async () => {
     const { element } = await render();
 
     expect(cardTitles(element)).toEqual(['Preferences', 'Password', english.settings.export.title, 'Delete account']);
@@ -75,6 +75,17 @@ describe('Settings', () => {
     expect(element.querySelector('app-preferences-card [data-testid="current-email"]')?.textContent).toContain(
       'me@example.com',
     );
+  });
+
+  // For everyone, a demo too: with the login page, the one place a logged-in user reaches them.
+  it.each([
+    ['a regular user', {}],
+    ['a demo user', { email: 'demo-1@demo.invalid', isDemo: true }],
+  ])('links the privacy policy and the terms for %s', async (_, currentUser) => {
+    const { element } = await render(currentUser);
+
+    const links = [...element.querySelectorAll('app-legal-links a')].map((link) => link.getAttribute('href'));
+    expect(links).toEqual(['/privacy', '/terms']);
   });
 
   it('hides the email and the password and delete cards from a demo user', async () => {

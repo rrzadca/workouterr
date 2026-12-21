@@ -19,7 +19,7 @@ the app with a demo account.
 
 - Accounts are created only by the owner, with the CLI (`user create <email> [--language pl]`), verified from the
   start. No registration, invites or email verification (decided 2026-12-21; the invite-only registration of the
-  private beta and the open registration built for the launch are removed in task 60)
+  private beta and the open registration built for the launch are removed (task 60, 2026-12-21))
 - Optional display name (1–50 characters, trimmed), set in settings; saving it empty removes it. Used for the avatar
   initials and the greeting in emails; without one the app shows the email address and its first letter
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
@@ -451,7 +451,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Session history, charts and records are online like everything else
 - API-first backend, so future native iOS/iPadOS apps can reuse it
 - Old clients keep working after a deploy (an open tab, later native apps). No API versioning in V1:
-  - API changes are backward compatible only: add optional fields, never remove or rename
+  - API changes are backward compatible only: add optional fields, never remove or rename. The one exception: an
+    operation may be removed together with the app feature that calls it, once every old build that calls it is
+    checked to handle the route's 404 (first used by task 60, 2026-12-21)
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
     `426 Upgrade Required` and the app shows "new version, reload"
   - No service worker: every load gets the newest build (index.html is never cached), and an open tab keeps its
@@ -471,13 +473,14 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
     mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request,
     and that the start page reads the account's recent activities from Strava (kept in memory for minutes, not stored)
-    - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen
+    - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
+      from the login page and from Settings
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
     - Workout data is processed on the user's explicit consent (GDPR Article 9(2)(a)); deleting the account
       withdraws it. It was given at registration; where an account created with the CLI gives it is decided in
-      task 60. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
+      task 61. The processors named are Hetzner (hosting) and Brevo (email). The policy states that the
       app makes no automated decisions with legal or similar effects and no profiling (its target and routine
       suggestions are only suggestions)
     - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
