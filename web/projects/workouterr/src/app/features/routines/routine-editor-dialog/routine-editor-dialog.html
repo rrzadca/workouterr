@@ -128,7 +128,7 @@
                   (rungsChange)="changeRungs(entry.key, $event)"
                 />
                 @if (ladder.rungs.length === 0) {
-                  <span class="text-caption text-status-danger">{{ t(ladderRequiredKey[ladder.unit]) }}</span>
+                  <span class="text-caption text-status-danger">{{ t(ladderUnits[ladder.unit].requiredKey) }}</span>
                 }
               } @else {
                 <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">

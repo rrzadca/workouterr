@@ -38,7 +38,16 @@ import {
   type ExercisePickerDialogData,
 } from '../../exercises/exercise-picker-dialog/exercise-picker-dialog';
 import { RoutineApi } from '../routine-api';
-import { type Ladder, ladderFields, ladderRequiredKey, ladderUnitOf, newLadderFor } from '../ladder';
+import {
+  type Ladder,
+  isEmptyLadder,
+  ladderFields,
+  ladderUnitOf,
+  ladderUnits,
+  newLadderFor,
+  storedLadder,
+  withRungs,
+} from '../ladder';
 import { LadderEditor } from '../ladder-editor/ladder-editor';
 import { Stepper } from '../stepper/stepper';
 
@@ -123,7 +132,7 @@ export class RoutineEditorDialog {
   };
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
-  protected readonly ladderRequiredKey = ladderRequiredKey;
+  protected readonly ladderUnits = ladderUnits;
 
   protected readonly draft = signal<RoutineDraft>({
     name: this.routine?.name ?? '',
@@ -144,14 +153,14 @@ export class RoutineEditorDialog {
       exerciseId: entry.exerciseId,
       sets: entry.sets,
       restSeconds: entry.restSeconds,
-      ladder: this.storedLadder(entry),
+      ladder: this.ladderOf(entry),
     })),
   );
   protected readonly full = computed(() => this.entries().length >= routineRequestEntriesMax);
   // An entry that needs a ladder and has none: one whose exercise changed to WEIGHT + REPS or WEIGHT + TIME since it
   // was saved.
   protected readonly hasEntryWithoutLadder = computed(() =>
-    this.entries().some((entry) => entry.ladder !== null && entry.ladder.rungs.length === 0),
+    this.entries().some((entry) => isEmptyLadder(entry.ladder)),
   );
 
   protected readonly nameErrorKey = computed(() => {
@@ -247,7 +256,7 @@ export class RoutineEditorDialog {
   protected changeRungs(key: string, rungs: readonly number[]) {
     this.entries.update((entries) =>
       entries.map((entry) =>
-        entry.key === key && entry.ladder ? { ...entry, ladder: { unit: entry.ladder.unit, rungs } } : entry,
+        entry.key === key && entry.ladder ? { ...entry, ladder: withRungs(entry.ladder, rungs) } : entry,
       ),
     );
   }
@@ -346,17 +355,11 @@ export class RoutineEditorDialog {
     };
   }
 
-  // A stored entry's ladder, of the unit its exercise needs now: the stored rungs when they are of that unit, none when
-  // the exercise's metrics changed since. For an exercise the page doesn't know, the ladder that was stored.
-  private storedLadder(entry: RoutineEntryResponse): Ladder | null {
+  // A stored entry's ladder, of the unit its exercise needs now (none of it yet when the exercise's metrics changed
+  // since); for an exercise the page doesn't know, the ladder that was stored.
+  private ladderOf(entry: RoutineEntryResponse): Ladder | null {
     const exercise = this.data.exercises.get(entry.exerciseId);
-    const storedUnit = entry.repLadder ? 'reps' : entry.timeLadder ? 'seconds' : null;
-    const unit = exercise ? ladderUnitOf(exercise.metrics) : storedUnit;
-    if (!unit) {
-      return null;
-    }
-    const stored = unit === 'reps' ? entry.repLadder : entry.timeLadder;
-    return { unit, rungs: stored ?? [] };
+    return exercise ? storedLadder(entry, ladderUnitOf(exercise.metrics)) : storedLadder(entry);
   }
 
   // Archive and restore: one at a time, with the failure shown under the buttons.

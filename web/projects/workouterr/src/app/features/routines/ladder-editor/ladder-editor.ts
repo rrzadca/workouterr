@@ -2,40 +2,7 @@ import { Component, computed, input, model, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
-import {
-  RoutineEntryRequest,
-  routineEntryRequestRepLadderItemMax,
-  routineEntryRequestRepLadderMax,
-  routineEntryRequestTimeLadderItemMax,
-  routineEntryRequestTimeLadderMax,
-} from '@workouterr/api-client';
-import { formatSeconds, parseSeconds, parseWholeNumber } from '../../../core/utils/format';
-import type { LadderUnit } from '../ladder';
-
-// Per unit: the request's own schema for the ladder (so the editor refuses what the API would), how a typed rung is
-// read and how a rung is written, and the texts (keys under `routines.`, with their values).
-const units = {
-  reps: {
-    ladderSchema: RoutineEntryRequest.shape.repLadder.unwrap().unwrap(),
-    parse: parseWholeNumber,
-    format: (reps: number) => String(reps),
-    listKey: 'routines.ladder',
-    addKey: 'routines.addRung',
-    removeKey: 'routines.removeRung',
-    invalidKey: 'routines.rungInvalid',
-    limits: { maxReps: routineEntryRequestRepLadderItemMax, maxRungs: routineEntryRequestRepLadderMax },
-  },
-  seconds: {
-    ladderSchema: RoutineEntryRequest.shape.timeLadder.unwrap().unwrap(),
-    parse: parseSeconds,
-    format: formatSeconds,
-    listKey: 'routines.timeLadder',
-    addKey: 'routines.addTimeRung',
-    removeKey: 'routines.removeTimeRung',
-    invalidKey: 'routines.timeRungInvalid',
-    limits: { maxMinutes: routineEntryRequestTimeLadderItemMax / 60, maxRungs: routineEntryRequestTimeLadderMax },
-  },
-} satisfies Record<LadderUnit, unknown>;
+import { type LadderUnit, ladderUnits } from '../ladder';
 
 // A routine entry's ladder (project scope, Routines → Limits): 1 to 10 rungs, strictly ascending. A rep ladder's rungs
 // are whole reps (1–100); a time ladder's are seconds (1 s – 1 h), typed as `45` or `1:30` and shown as `45 s` or
@@ -57,12 +24,13 @@ export class LadderEditor {
   protected readonly newRung = signal('');
   // The last refused rung's message (a key under `routines.`), cleared by the next try.
   protected readonly errorKey = signal<string | null>(null);
-  protected readonly texts = computed(() => units[this.unit()]);
-  protected readonly full = computed(() => this.rungs().length >= this.texts().limits.maxRungs);
+  // How the unit's rungs are checked, read and written, and its texts (`ladderUnits`).
+  protected readonly unitRules = computed(() => ladderUnits[this.unit()]);
+  protected readonly full = computed(() => this.rungs().length >= this.unitRules().limits.maxRungs);
   protected readonly errorId = computed(() => `${this.inputId()}-error`);
 
   protected add() {
-    const { parse, ladderSchema, invalidKey } = this.texts();
+    const { parse, ladderSchema, invalidKey } = this.unitRules();
     const text = this.newRung().trim();
     if (text === '') {
       this.errorKey.set(null);

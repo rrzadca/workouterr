@@ -4,7 +4,7 @@ import type {
   RoutineResponse,
   SessionExerciseResponse,
 } from '@workouterr/api-client';
-import { type Ladder, ladderFields } from '../../routines/ladder';
+import { type Ladder, ladderFields, storedLadder } from '../../routines/ladder';
 
 // What finishing a session can save into its routine (project scope, Session tracking → finishing): a swapped or extra
 // exercise that was done, with the sets, rest time and progression the user set for it.
@@ -48,8 +48,7 @@ export function routineWithSaved(routine: RoutineResponse, saves: readonly Exerc
           exerciseId: entry.exerciseId,
           sets: entry.sets,
           restSeconds: entry.restSeconds,
-          repLadder: entry.repLadder,
-          timeLadder: entry.timeLadder ?? null,
+          ...ladderFields(storedLadder(entry)),
         };
   });
   const replaced = new Set(routine.entries.map((entry) => entry.id));

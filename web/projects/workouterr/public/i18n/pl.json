@@ -212,7 +212,7 @@
     "timeStep": "Krok czasu (sekundy)",
     "timeStepInvalid": "Wpisz pełne sekundy, od 1 do {{max}}.",
     "stepHint": "Dla przycisków +/− i progresji.",
-    "timeStepLadderHint": "Dla przycisków +/−; progresja idzie po drabince czasu w planie treningu.",
+    "timeStepLadderHint": "Dla przycisków +/−; progresja idzie po drabince czasu w rutynie.",
     "repsStep": "Krok powtórzeń jest zawsze 1.",
     "perSide": "Na stronę",
     "perSideDescription": "Powtórzenia lub czas liczone dla każdej strony, np. 10/stronę.",

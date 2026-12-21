@@ -15,7 +15,7 @@ import {
 import { LanguageService } from '../../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { formatSeconds, parseSeconds } from '../../../core/utils/format';
-import { ladderRequiredKey, newLadderFor } from '../../routines/ladder';
+import { isEmptyLadder, ladderUnits, newLadderFor, withRungs } from '../../routines/ladder';
 import { LadderEditor } from '../../routines/ladder-editor/ladder-editor';
 import { RoutineApi } from '../../routines/routine-api';
 import { restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
@@ -91,7 +91,8 @@ export class FinishSessionDialog {
   };
   protected readonly formatSeconds = formatSeconds;
   protected readonly parseSeconds = parseSeconds;
-  protected readonly ladderRequiredKey = ladderRequiredKey;
+  protected readonly ladderUnits = ladderUnits;
+  protected readonly withRungs = withRungs;
   private readonly session = this.liveSession.session();
   protected readonly routineName = this.session?.routineName ?? '';
   protected readonly logged = loggedSetCount(this.session?.exercises ?? []);
@@ -137,9 +138,7 @@ export class FinishSessionDialog {
   // `finished` once the session is saved finished: only the routine is left to save.
   protected readonly state = signal<'ready' | 'saving' | 'finished'>('ready');
   protected readonly errorKind = signal<RequestErrorKind | 'conflict' | 'invalidRoutine' | null>(null);
-  protected readonly invalidRow = computed(() =>
-    this.rows().some((row) => row.chosen && row.ladder !== null && row.ladder.rungs.length === 0),
-  );
+  protected readonly invalidRow = computed(() => this.rows().some((row) => row.chosen && isEmptyLadder(row.ladder)));
 
   protected change(index: number, change: Partial<SaveRow>) {
     this.rows.update((rows) => rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
