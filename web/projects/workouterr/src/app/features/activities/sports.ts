@@ -1,5 +1,5 @@
 import type { ActivitySummaryResponse } from '@workouterr/api-client';
-import type { AppIconName } from '../../../core/icons';
+import type { AppIconName } from '../../core/icons';
 
 // The icon of each of Strava's sport types, one per family of sports: the name beside it tells a run from a walk
 // (project scope, Strava → Activities in the week). Every type the API knows is here, with its name in each language

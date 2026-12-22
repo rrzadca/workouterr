@@ -1,10 +1,10 @@
 // The one test that reads a file of the API's (contracts/README.md): every sport type the API can store must have a
 // name and an icon here.
-import sportTypes from '../../../../../../../../api/src/Workouterr.Api/Features/Activities/strava-sport-types.json';
-import english from '../../../../../public/i18n/en.json';
-import polish from '../../../../../public/i18n/pl.json';
-import { appIcons } from '../../../core/icons';
-import { valueFormatFor } from '../../session/services/session-format.testing';
+import sportTypes from '../../../../../../../api/src/Workouterr.Api/Features/Activities/strava-sport-types.json';
+import english from '../../../../public/i18n/en.json';
+import polish from '../../../../public/i18n/pl.json';
+import { appIcons } from '../../core/icons';
+import { valueFormatFor } from '../session/services/session-format.testing';
 import { sportIcons, sportOf } from './sports';
 
 const types = sportTypes.map(({ type }) => type).sort();

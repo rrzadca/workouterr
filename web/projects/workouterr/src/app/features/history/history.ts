@@ -1,30 +1,41 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, type Resource } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
+import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { RadToast } from '@rrzadca/radinf-ui/toast';
 import {
   GetSessionResponse,
+  ListActivitiesResponse,
   ListExercisesResponse,
   ListSessionsResponse,
   type ExerciseResponse,
   type SessionResponse,
-  type SessionSummaryResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { activityView } from '../activities/activity-format';
 import { ActivePlanService } from '../plans/active-plan';
+import { ActivityCard } from './activity-card/activity-card';
 import {
   DeleteSessionDialog,
   deleteSessionDescriptionId,
   type DeleteSessionDialogData,
   type DeleteSessionResult,
 } from './delete-session-dialog/delete-session-dialog';
-import { byMonth, dayTile, exerciseView, markBadges, sessionDate, sessionStats } from './history-format';
+import {
+  byMonth,
+  entryFilters,
+  filterEntries,
+  historyEntries,
+  type EntryFilter,
+  type HistoryEntry,
+} from './history-entries';
+import { exerciseView, markBadges, sessionDate, sessionStats, type ExerciseViewFormat } from './history-format';
 import {
   SessionEditorDialog,
   sessionEditorDescriptionId,
@@ -32,13 +43,36 @@ import {
   type SessionEditorResult,
 } from './session-editor-dialog/session-editor-dialog';
 
-// Past sessions (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx): the
-// finished sessions by month beside the chosen one's exercises, targets, logged sets, marks and notes. "Edit" and
-// "Delete" open dialogs that save through the live session's PUT and DELETE with the shown version. Online only; every
-// change reloads the active plan (its rotation). The page loads
-// every exercise, archived ones too, for each one's metrics and steps.
+type LoadState = 'loading' | 'loaded' | 'failed';
+
+// One failed request fails them all. A request keeps its error while it is sent again, so what the page shows for a
+// failure stays until the answer.
+function loadState(...requests: Resource<unknown>[]): LoadState {
+  if (requests.some((request) => request.error())) {
+    return 'failed';
+  }
+  return requests.every((request) => request.hasValue()) ? 'loaded' : 'loading';
+}
+
+// What was done, by month (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx):
+// the finished sessions and the stored activities in one list, beside the chosen one. A session's card has its
+// exercises, targets, logged sets, marks and notes; "Edit" and "Delete" open dialogs that save through the live
+// session's PUT and DELETE with the shown version, and every change reloads the active plan (its rotation). An
+// activity's (`ActivityCard`) is read only. The page loads every exercise, archived ones too, for each one's metrics
+// and steps: the sessions count as loaded only with them. When only the sessions or only the activities load, the page
+// lists those, with a notice. Online only.
 @Component({
-  imports: [RadBadge, RadButton, RadIcon, RadSpinner, SidebarToggle, TranslocoDirective],
+  imports: [
+    ActivityCard,
+    RadBadge,
+    RadButton,
+    RadFormInputRadio,
+    RadFormInputRadioGroup,
+    RadIcon,
+    RadSpinner,
+    SidebarToggle,
+    TranslocoDirective,
+  ],
   selector: 'app-history',
   templateUrl: './history.html',
 })
@@ -50,13 +84,14 @@ export class History {
   private readonly activePlans = inject(ActivePlanService);
 
   protected readonly markBadges = markBadges;
+  protected readonly filters = entryFilters;
 
-  // The session picked in the list; until then (or once it leaves the list) the latest.
+  // The entry picked in the list; until then (or once it leaves the list) the latest.
   private readonly pickedId = signal<string | null>(null);
+  private readonly chosenFilter = signal<EntryFilter>('all');
 
-  protected readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
-  // The list once loaded, else empty.
-  private readonly sessionList = computed(() => (this.sessions.hasValue() ? this.sessions.value() : []));
+  private readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
+  private readonly activities = httpResource(() => '/api/activities', { parse: ListActivitiesResponse.parse });
   private readonly activeExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: false } }), {
     parse: ListExercisesResponse.parse,
   });
@@ -71,34 +106,67 @@ export class History {
       [...this.activeExercises.value(), ...this.archivedExercises.value()].map((exercise) => [exercise.id, exercise]),
     );
   });
-  protected readonly selected = computed(() => {
-    const sessions = this.sessionList();
-    return sessions.find((session) => session.id === this.pickedId()) ?? sessions.at(0) ?? null;
+
+  private readonly sessionsState = computed(() =>
+    loadState(this.sessions, this.activeExercises, this.archivedExercises),
+  );
+  private readonly activitiesState = computed(() => loadState(this.activities));
+  // Each list once loaded, else empty.
+  private readonly sessionList = computed(() =>
+    this.sessionsState() === 'loaded' && this.sessions.hasValue() ? this.sessions.value() : [],
+  );
+  private readonly activityList = computed(() => (this.activities.hasValue() ? this.activities.value() : []));
+  // Until both have answered or failed, so the list never jumps.
+  protected readonly loading = computed(
+    () => this.sessionsState() === 'loading' || this.activitiesState() === 'loading',
+  );
+  // With no activities to list instead, failed sessions are the page's error.
+  protected readonly failed = computed(
+    () => !this.loading() && this.sessionsState() === 'failed' && this.activityList().length === 0,
+  );
+  // The kind missing from the list, which the notice names.
+  protected readonly missing = computed(() => {
+    if (this.sessionsState() === 'failed') {
+      return 'sessions';
+    }
+    return this.activitiesState() === 'failed' ? 'activities' : null;
   });
-  // Only the ID: the list is loaded again after every change, which mustn't ask for the session again.
-  private readonly selectedId = computed(() => this.selected()?.id ?? null);
+
+  // Only a user with activities has something to filter, and only a whole list.
+  protected readonly hasFilter = computed(() => this.missing() === null && this.activityList().length > 0);
+  protected readonly filter = computed(() => (this.hasFilter() ? this.chosenFilter() : 'all'));
+  private readonly entries = computed(() =>
+    filterEntries(historyEntries(this.sessionList(), this.activityList()), this.filter()),
+  );
+  protected readonly selected = computed(() => {
+    const entries = this.entries();
+    return entries.find((entry) => entry.record.id === this.pickedId()) ?? entries.at(0) ?? null;
+  });
+  protected readonly months = computed(() => {
+    const format = this.formatIn(this.languages.language());
+    return byMonth(this.entries(), format.language).map((month) => ({
+      label: month.label,
+      rows: month.rows.map(({ entry, tile }) => ({ id: entry.record.id, tile, ...rowView(entry, format) })),
+    }));
+  });
+
+  // Only the ID: the list is loaded again after every change, which mustn't ask for the session again. Null while an
+  // activity is shown, whose card loads it itself.
+  private readonly selectedSessionId = computed(() => {
+    const selected = this.selected();
+    return selected?.kind === 'session' ? selected.record.id : null;
+  });
   protected readonly detail = httpResource(
     () => {
-      const id = this.selectedId();
+      const id = this.selectedSessionId();
       return id ? `/api/sessions/${id}` : undefined;
     },
     { parse: GetSessionResponse.parse },
   );
-
-  protected readonly loaded = computed(() => this.sessions.hasValue() && this.exercises() !== null);
-  protected readonly failed = computed(
-    () => !!(this.sessions.error() || this.activeExercises.error() || this.archivedExercises.error()),
-  );
-  protected readonly months = computed(() =>
-    byMonth(this.sessionList(), this.languages.language()).map((month) => ({
-      label: month.label,
-      sessions: month.sessions.map((session) => ({ session, ...this.rowOf(session) })),
-    })),
-  );
   // The chosen session as the card shows it, once it has loaded (and not the one chosen before).
   protected readonly detailView = computed(() => {
     const exercises = this.exercises();
-    if (!exercises || !this.detail.hasValue() || this.detail.value().id !== this.selectedId()) {
+    if (!exercises || !this.detail.hasValue() || this.detail.value().id !== this.selectedSessionId()) {
       return null;
     }
     const session = this.detail.value();
@@ -117,12 +185,21 @@ export class History {
     };
   });
 
-  protected pick(session: SessionSummaryResponse) {
-    this.pickedId.set(session.id);
+  protected pick(id: string) {
+    this.pickedId.set(id);
+  }
+
+  protected showOnly(filter: EntryFilter | null) {
+    if (!filter) {
+      return;
+    }
+    this.keepShown();
+    this.chosenFilter.set(filter);
   }
 
   protected retry() {
-    for (const resource of [this.sessions, this.activeExercises, this.archivedExercises]) {
+    this.keepShown();
+    for (const resource of [this.sessions, this.activeExercises, this.archivedExercises, this.activities]) {
       if (resource.error()) {
         resource.reload();
       }
@@ -174,19 +251,26 @@ export class History {
 
   // The session as the API now holds it: shown at once, the list (its counts) loaded again.
   private onChanged(session: SessionResponse) {
+    this.keepShown();
     this.detail.set(session);
     this.sessions.reload();
     this.afterHistoryChanged();
   }
 
-  // The next session in the list is shown, else the one before.
+  // The next entry in the list is shown, else the one before.
   private onDeleted(sessionId: string) {
-    const sessions = this.sessionList();
-    const index = sessions.findIndex((session) => session.id === sessionId);
-    const rest = sessions.filter((session) => session.id !== sessionId);
-    this.pickedId.set(rest.at(Math.min(Math.max(index, 0), rest.length - 1))?.id ?? null);
-    this.sessions.set(rest);
+    const entries = this.entries();
+    const index = entries.findIndex((entry) => entry.record.id === sessionId);
+    const rest = entries.filter((entry) => entry.record.id !== sessionId);
+    this.pickedId.set(rest.at(Math.min(Math.max(index, 0), rest.length - 1))?.record.id ?? null);
+    this.sessions.set(this.sessionList().filter((session) => session.id !== sessionId));
     this.afterHistoryChanged();
+  }
+
+  // The entry on screen counts as picked from now on, so the card doesn't jump to another when the list changes around
+  // it: a filter, the part that failed arriving, or an edit that moves the latest session down.
+  private keepShown() {
+    this.pickedId.set(this.selected()?.record.id ?? null);
   }
 
   // The rotation is worked out from the history: the sidebar's plan follows it. Its failing doesn't matter here: the
@@ -195,18 +279,24 @@ export class History {
     this.activePlans.reload();
   }
 
-  private rowOf(session: SessionSummaryResponse) {
-    const language = this.languages.language();
-    return {
-      tile: dayTile(session.startedAt, session.timeZone, language),
-      stats: sessionStats(session, this.formatIn(language)),
-    };
-  }
-
-  private formatIn(language: string) {
+  private formatIn(language: string): ExerciseViewFormat {
     return {
       language,
       translate: (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params),
     };
   }
+}
+
+// What a list row writes of an entry beside its date. Only an activity has an icon, its sport's.
+function rowView({ kind, record }: HistoryEntry, format: ExerciseViewFormat) {
+  if (kind === 'activity') {
+    const { icon, title, details } = activityView(record, format);
+    return { icon, title, details, outsidePlan: false };
+  }
+  return {
+    icon: null,
+    title: record.routineName,
+    details: [sessionStats(record, format)],
+    outsidePlan: !record.planName,
+  };
 }

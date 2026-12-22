@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 68). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 69). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Strava activities
 
-- [ ] **66. Strava activities in the history.** The History page lists the stored activities (imported from the Strava
+- [x] **66. Strava activities in the history.** The History page lists the stored activities (imported from the Strava
       archive, and from Garmin) among the gym sessions, by month and in start order: name, sport with its icon, distance
       in km (none without one) and moving time, as in the week card. Picking one shows its details in the card beside
       the list, where a session's are: read only, with no Edit or Delete.
@@ -86,3 +86,12 @@ New tasks go below, under the milestone they build.
       Spec: `specs/067-simpler-week-entries/`.
       Done when: unit tests cover a session, an activity with a distance and one without, and on an iPad-sized and a
       phone-sized viewport a week with both shows each with its icon, title and only its duration or distance.
+- [ ] **68. Open an entry from the week card.** Tapping a session or an activity in the start page's week opens History
+      with that entry picked, its card shown and the list scrolled to it. Both kinds behave the same, under the day and in
+      the phone's list. Comes after task 67, which redraws the entries (decided 2026-12-22, task 66).
+      Decide first, and record in the scope: how the address names the entry, and what shows when it no longer exists.
+      Scope: Session tracking (the week card; Session history); Strava → Activities in the week.
+      Design: not in the mockups; built from the week card's existing entry.
+      Spec: `specs/068-open-week-entry/`.
+      Done when: unit tests cover a session, an activity and an entry that no longer exists, and on an iPad-sized and a
+      phone-sized viewport tapping each kind in a past week shows its details in History.

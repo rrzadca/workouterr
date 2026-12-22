@@ -143,6 +143,52 @@ export async function openFromSidebar(page: Page, name: string) {
   await page.getByRole('link', { name }).click();
 }
 
+// Strava's activities.csv in English with one ride: the columns the import keeps, the rest left out. Strava writes
+// "Distance" and "Max Heart Rate" twice, first in the account's units (km), then in metres; the import reads the second.
+// Built here rather than kept as a file, as a fixed date would drift into an ever earlier week.
+function activityArchive(name: string, startedAt: Date) {
+  // The file's dates are UTC: "Dec 19, 2026, 9:02:03 AM".
+  const date = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'UTC',
+  }).format(startedAt);
+  const columns: [header: string, value: string][] = [
+    ['Activity ID', '1000000001'],
+    ['Activity Date', date],
+    ['Activity Name', name],
+    ['Activity Type', 'Ride'],
+    ['Elapsed Time', '5797'],
+    ['Distance', '34.71'],
+    ['Max Heart Rate', '166.0'],
+    ['Commute', 'false'],
+    ['Moving Time', '5548.0'],
+    ['Distance', '34709.0'],
+    ['Elevation Gain', '235.0'],
+    ['Max Heart Rate', '166.0'],
+    ['Average Heart Rate', '140.0'],
+    ['Calories', '1073.0'],
+  ];
+  const row = (cells: string[]) => cells.map((cell) => `"${cell}"`).join(',');
+  return `${row(columns.map(([header]) => header))}\n${row(columns.map(([, value]) => value))}\n`;
+}
+
+/** Imports a Strava archive with one ride of that name and start through Settings, and waits for its result. */
+export async function importActivityArchive(page: Page, name: string, startedAt: Date) {
+  await openFromSidebar(page, 'Settings');
+  await page.getByRole('button', { name: 'Strava' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'activities.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(activityArchive(name, startedAt)),
+  });
+  await expect(page.getByTestId('strava-archive-last-import')).toContainText('1 new');
+}
+
 /** Starts the routine from the routines page and waits for the session page. */
 export async function startRoutine(page: Page, name: string) {
   await openFromSidebar(page, 'Routines');

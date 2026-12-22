@@ -5,14 +5,17 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `Activity` (`activities`): an activity from outside the app, source-neutral (`ActivitySource`: `STRAVA_ARCHIVE`, or
   `GARMIN`, written by `Features/Garmin/`) with the source's own ID as text (`source_id`; unique per user and source).
   It stores the UTC start, the IANA zone it is dated in (Garmin: the UTC offset, `+01:00`) and the local start
-  (`timestamp without time zone`, indexed with the user for the week's range query, below). Numbers are `numeric` as the
+  (`timestamp without time zone`, indexed with the user for the list's range query, below). Numbers are `numeric` as the
   file wrote them, times whole seconds. Cascades from the user; never tied to the Strava connection.
-- The week's list (`GET /api/activities?from=&to=`, `ListActivities`, `ActivityEndpoints`): the activities whose stored
-  local start falls on the dates, both included and both required (no client reads everything by accident), earliest
-  first, filtered wholly in SQL. Mapped outside the archive's group, so a demo gets an empty list, not 403. It answers
-  `ActivitySummaryResponse`, not the export's `ActivityResponse`: that one's `localStartedAt` has no offset, which the
-  generated zod schema for `date-time` refuses, so every week with an activity would fail to parse. `localDate` is a
-  `date`.
+- The reads (`ActivityEndpoints`), both mapped outside the archive's group, so a demo gets an empty list and 404, not
+  403:
+  - `GET /api/activities` (`ListActivities`): the activities, earliest first, filtered wholly in SQL. `from` and `to`
+    are optional: the start page's week sends both (the stored local start falls on the dates, both included), the
+    history neither, so it gets every one (`ActivitySummaryResponse`).
+  - `GET /api/activities/{id}` (`GetActivity`): one with everything the history's card shows
+    (`ActivityDetailsResponse`), its local start as a date and a time of its own.
+  - Neither answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
+    for `date-time` refuses, so every answer with an activity would fail to parse.
 - Strava archive import (`/api/activities/strava-archive`, tag `Activities`; every endpoint 403 for a demo through
   `DemoUsersRejected`, and none needs Strava configured or connected):
   - Reading is pure (`StravaArchiveReader`: text, zone, `StravaSportTypes` → rows or a refusal; unit tests, no

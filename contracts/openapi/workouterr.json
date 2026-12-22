@@ -279,7 +279,6 @@
           {
             "name": "from",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "date"
@@ -288,7 +287,6 @@
           {
             "name": "to",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "date"
@@ -324,6 +322,70 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activities/{id}": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "GetActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4502,6 +4564,113 @@
             "$ref": "#/components/schemas/RotationResponse"
           }
         }
+      },
+      "ActivityDetailsResponse": {
+        "required": [
+          "id",
+          "name",
+          "sport",
+          "sportType",
+          "source",
+          "localDate",
+          "localStartTime",
+          "distanceMeters",
+          "movingTimeSeconds",
+          "elapsedTimeSeconds",
+          "elevationGainMeters",
+          "averageHeartRate",
+          "maxHeartRate",
+          "calories",
+          "commute"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "sportType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ActivitySource"
+          },
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "localStartTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "distanceMeters": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "movingTimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "elapsedTimeSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "elevationGainMeters": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "averageHeartRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxHeartRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "calories": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "commute": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ActivitySource": {
+        "enum": [
+          "STRAVA_ARCHIVE",
+          "GARMIN"
+        ]
       },
       "ActivitySummaryResponse": {
         "required": [

@@ -11,32 +11,9 @@ import { pluralKey } from '../../core/utils/plural';
 import { formatSet, formatTarget } from '../session/services/session-format';
 import { targetOf, type SetValues } from '../session/services/session-changes';
 
-// How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx). Every date is the session's own:
+// How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx; the list they share with the stored
+// activities is `history-entries.ts`'s). Every date is the session's own:
 // on the clock of the time zone it was done in, wherever the device is now.
-
-export interface MonthGroup {
-  readonly label: string;
-  readonly sessions: readonly SessionSummaryResponse[];
-}
-
-// The sessions under the month each was done in ("November 2026"), keeping the list's order (latest first).
-export function byMonth(sessions: readonly SessionSummaryResponse[], language: string): MonthGroup[] {
-  const groups: { label: string; sessions: SessionSummaryResponse[] }[] = [];
-  for (const session of sessions) {
-    const label = new Intl.DateTimeFormat(language, {
-      month: 'long',
-      year: 'numeric',
-      timeZone: session.timeZone,
-    }).format(new Date(session.startedAt));
-    const last = groups.at(-1);
-    if (last?.label === label) {
-      last.sessions.push(session);
-    } else {
-      groups.push({ label, sessions: [session] });
-    }
-  }
-  return groups;
-}
 
 // The session's start as the language writes it in the style, on its own clock ("Saturday, 28 November 2026").
 export function sessionDate(
@@ -69,7 +46,7 @@ export function formatDuration(
   return writeDuration(durationOf(session.startedAt, session.finishedAt), format);
 }
 
-// A duration in seconds, written like a session's (an activity's moving time in the start page's week).
+// A duration in seconds, written like a session's (a stored activity's times).
 export function formatDurationSeconds(seconds: number, format: ExerciseViewFormat) {
   return writeDuration(hoursAndMinutes(seconds), format);
 }
@@ -84,15 +61,6 @@ export function formatLoggedSets(
   format: ExerciseViewFormat,
 ) {
   return format.translate(pluralKey('history.setCount', loggedSets, format.language), { count: loggedSets });
-}
-
-// The list's date tile: the day of the month and the short weekday ("28", "Sat").
-export function dayTile(startedAt: string, timeZone: string, language: string) {
-  const date = new Date(startedAt);
-  return {
-    day: new Intl.DateTimeFormat(language, { day: 'numeric', timeZone }).format(date),
-    weekday: new Intl.DateTimeFormat(language, { weekday: 'short', timeZone }).format(date),
-  };
 }
 
 // Finish − start in whole minutes, as hours and minutes (`1 h 12 min`); the caller words it.
