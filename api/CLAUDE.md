@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `Features/` (`Sessions`,
-`Strava`, `Activities`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
+`Strava`, `Activities`, `Garmin`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
 before writing tests for the feature (tests live in `tests/`, outside the folder). The other features' notes are in
 the Features section below.
 
@@ -169,6 +169,11 @@ the Features section below.
   configured SMTP server (Mailpit in Development). Exit code 1 with the reason when it can't be sent.
 - `dotnet run --project src/Workouterr.Api -- job run <name>`: run one scheduled job now (`expired-logins`,
   `old-auth-attempts`, `expired-demo-users`); prints how many rows it deleted.
+- `dotnet run --project src/Workouterr.Api -- garmin connect <email>`: connect the owner's account to Garmin, or replace
+  its API key; asks for the key with hidden input, or reads one line from a pipe. `garmin disconnect <email>
+  [--delete-activities]` deletes the key, and the Garmin activities when asked. Exit code 1 with the reason.
+  On a Mac, set `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` for it and for the API, or Garmin can't be reached:
+  it accepts only TLS 1.3, which .NET on macOS leaves off by default.
 - Command mode (`CommandLineInterface.IsCommand`): any first argument that is a word, not an option, runs the CLI
   instead of the API, so an unknown or removed command exits 1 ("unrecognized command") rather than starting a server.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the

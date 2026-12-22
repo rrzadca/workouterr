@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
@@ -42,6 +43,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Activity> Activities => Set<Activity>();
 
     public DbSet<StravaArchiveImport> StravaArchiveImports => Set<StravaArchiveImport>();
+
+    public DbSet<GarminConnection> GarminConnections => Set<GarminConnection>();
 
     // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
@@ -301,6 +304,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             activityEntity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(activity => activity.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<GarminConnection>(connectionEntity =>
+        {
+            // One per user: the user's ID is the key, and deleting the user deletes it.
+            connectionEntity.HasKey(connection => connection.UserId);
+            connectionEntity.HasOne<User>()
+                .WithOne()
+                .HasForeignKey<GarminConnection>(connection => connection.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

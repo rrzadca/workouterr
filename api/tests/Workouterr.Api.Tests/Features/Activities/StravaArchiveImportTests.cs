@@ -113,6 +113,45 @@ public class StravaArchiveImportTests(ApiFactory factory)
         Assert.Equal(["5004", "5005"], (await StoredAsync(user.Id)).Select(activity => activity.SourceId).Order());
     }
 
+    // Task 65, AC-10: the sample's ride starts at 09:02:03 UTC, the Garmin copy a minute later.
+    [Fact]
+    public async Task Import_LeavesOutWhatGarminGave()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-after-garmin@example.com");
+        var garminRide = new Activity
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Source = ActivitySource.Garmin,
+            SourceId = "20123456789",
+            Name = "Garmin's name",
+            Sport = "gravel_cycling",
+            SportType = "GravelRide",
+            StartedAt = new DateTimeOffset(2026, 12, 19, 9, 3, 3, TimeSpan.Zero),
+            TimeZone = "+01:00",
+            LocalStartedAt = new DateTime(2026, 12, 19, 10, 3, 3),
+        };
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            database.Activities.Add(garminRide);
+            await database.SaveChangesAsync(CancellationToken);
+        }
+
+        var answer = await ImportAsync(client, ArchiveSamples.Polish);
+
+        Assert.Equal(ArchiveSamples.RowCount - 1, answer.LastImport!.Added);
+        Assert.Equal(ArchiveSamples.RowCount - 1, answer.ActivityCount);
+        var stored = await StoredAsync(user.Id);
+        Assert.DoesNotContain(stored, activity => activity.SourceId == "1000000001");
+        Assert.Equivalent(garminRide, stored.Single(activity => activity.Source == ActivitySource.Garmin), strict: true);
+
+        // The same file again removes neither copy and counts nothing.
+        var again = (await ImportAsync(client, ArchiveSamples.Polish)).LastImport!;
+        Assert.Equal((0, 0, 0), (again.Added, again.Updated, again.Removed));
+        Assert.Equal(ArchiveSamples.RowCount, (await StoredAsync(user.Id)).Count);
+    }
+
     // AC-6
     [Fact]
     public async Task Reimport_AddsUpdatesAndRemovesUpToTheNewestRow()

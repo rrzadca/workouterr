@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Export;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
@@ -114,9 +115,35 @@ public class ExportEndpointTests(ApiFactory factory)
     [Fact]
     public async Task ExportData_CarriesTheImportedActivities()
     {
-        await factory.CreateUserWithoutExercisesAsync("export-activities@example.com");
+        var user = await factory.CreateUserWithoutExercisesAsync("export-activities@example.com");
         using var client = await factory.LogInAsync("export-activities@example.com");
         await StravaArchiveRequests.ImportAsync(client, ArchiveSamples.Polish);
+        // Task 65, AC-16: Garmin's too, and nothing of the connection.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            database.Activities.Add(new Activity
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Source = ActivitySource.Garmin,
+                SourceId = "20123456789",
+                Name = "Evening walk",
+                Sport = "walking",
+                SportType = "Walk",
+                StartedAt = new DateTimeOffset(2026, 12, 21, 16, 0, 0, TimeSpan.Zero),
+                TimeZone = "+01:00",
+                LocalStartedAt = new DateTime(2026, 12, 21, 17, 0, 0),
+            });
+            database.GarminConnections.Add(new GarminConnection
+            {
+                UserId = user.Id,
+                EncryptedApiKey = "the-encrypted-key",
+                ConnectedAt = StartedAt,
+                NextSyncAt = DateTimeOffset.MaxValue.ToStored(),
+            });
+            await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
 
@@ -133,8 +160,12 @@ public class ExportEndpointTests(ApiFactory factory)
         var export = JsonSerializer.Deserialize<DataExport>(json, JsonSerializerOptions.Web)!;
         Assert.Equal(1, export.FormatVersion);
         var activities = export.Activities!;
-        Assert.Equal(ArchiveSamples.RowCount, activities.Count);
-        Assert.All(activities, activity => Assert.Equal(ActivitySource.StravaArchive, activity.Source));
+        Assert.Equal(ArchiveSamples.RowCount + 1, activities.Count);
+        Assert.Equal(
+            ArchiveSamples.RowCount, activities.Count(activity => activity.Source == ActivitySource.StravaArchive));
+        Assert.Equal("Evening walk", activities.Single(activity => activity.Source == ActivitySource.Garmin).Name);
+        Assert.Contains("\"source\":\"GARMIN\"", json);
+        Assert.DoesNotContain("the-encrypted-key", json);
         Assert.Equal(activities.OrderBy(activity => activity.StartedAt), activities);
         var ride = activities.Single(activity => activity.SourceId == "1000000001");
         Assert.Equal(("Aktywność 1", "Jazda", "Ride", 34709.0m), (ride.Name, ride.Sport, ride.SportType, ride.DistanceMeters));

@@ -450,6 +450,47 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("exercises", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminConnection", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connected_at");
+
+                    b.Property<string>("EncryptedApiKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("encrypted_api_key");
+
+                    b.Property<bool>("LastSyncFailed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("last_sync_failed");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<bool>("NeedsNewKey")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_new_key");
+
+                    b.Property<DateTimeOffset>("NextSyncAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_sync_at");
+
+                    b.Property<DateTimeOffset?>("PausedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paused_until");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_garmin_connections");
+
+                    b.ToTable("garmin_connections", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1126,6 +1167,16 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_exercises_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminConnection", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Garmin.GarminConnection", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_garmin_connections_users_user_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>

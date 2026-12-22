@@ -2,11 +2,11 @@
 
 Loaded when you work on this folder. The conventions every feature shares are in `api/CLAUDE.md`.
 
-- `Activity` (`activities`): an activity from outside the app, source-neutral (`ActivitySource`: `STRAVA_ARCHIVE`
-  now, `GARMIN` from task 65) with the source's own ID as text (`source_id`; unique per user and source). It stores
-  the UTC start, the IANA zone it is dated in and the local start (`timestamp without time zone`, indexed with the
-  user for the week's range query, below). Numbers are `numeric` as the file wrote them, times whole seconds.
-  Cascades from the user; never tied to the Strava connection.
+- `Activity` (`activities`): an activity from outside the app, source-neutral (`ActivitySource`: `STRAVA_ARCHIVE`, or
+  `GARMIN`, written by `Features/Garmin/`) with the source's own ID as text (`source_id`; unique per user and source).
+  It stores the UTC start, the IANA zone it is dated in (Garmin: the UTC offset, `+01:00`) and the local start
+  (`timestamp without time zone`, indexed with the user for the week's range query, below). Numbers are `numeric` as the
+  file wrote them, times whole seconds. Cascades from the user; never tied to the Strava connection.
 - The week's list (`GET /api/activities?from=&to=`, `ListActivities`, `ActivityEndpoints`): the activities whose stored
   local start falls on the dates, both included and both required (no client reads everything by accident), earliest
   first, filtered wholly in SQL. Mapped outside the archive's group, so a demo gets an empty list, not 403. It answers
@@ -25,11 +25,11 @@ Loaded when you work on this folder. The conventions every feature shares are in
   - `strava-sport-types.json` (embedded, read strictly): every `sport_type` of Strava's API reference with the name
     each language's archive writes. A Polish name is filled only once seen in a real archive; an English name not
     yet checked against one is Strava's English UI name. `StravaSportTypesTests` holds the reference's list.
-  - Writing (`StravaArchiveImporter`): one transaction behind a per-user `pg_advisory_xact_lock`; own uploads left
-    out (an upload's recorded activity ID, or a `WeightTraining` row within 60 s of a finished session's start);
-    add / update (counted only when EF finds a change) / remove (imported activities missing from the file, up to its
-    newest start); the user's `StravaArchiveImport` row (counts and time) is replaced. Logs carry the language and
-    counts only.
+  - Writing (`StravaArchiveImporter`): one transaction behind a per-user `pg_advisory_xact_lock` (`ActivityWrites`,
+    shared with Garmin's sync); an activity Garmin already gave is skipped (starts within 60 s); own uploads left out
+    (an upload's recorded activity ID, or a `WeightTraining` row within 60 s of a finished session's start); add /
+    update (counted only when EF finds a change) / remove (imported activities missing from the file, up to its newest
+    start); the user's `StravaArchiveImport` row (counts and time) is replaced. Logs carry the language and counts only.
   - `POST` takes `multipart/form-data` (`file`, `timeZone`): `AcceptsMultipartForm` lets it past the CSRF guard,
     `DisableAntiforgery` drops the check form binding adds, and `RequestSizeLimit` caps the body at 6 MB (Kestrel
     answers 413; the in-memory test server enforces no size, so that test runs the API on Kestrel). A file over 5 MB

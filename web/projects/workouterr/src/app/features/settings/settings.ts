@@ -8,6 +8,7 @@ import { LegalLinks } from '../legal/legal-links/legal-links';
 import { AccountSettingsService } from './account-settings';
 import { DeleteAccountCard } from './delete-account-card/delete-account-card';
 import { ExportCard } from './export-card/export-card';
+import { GarminCard } from './garmin-card/garmin-card';
 import { PasswordCard } from './password-card/password-card';
 import { PreferencesCard } from './preferences-card/preferences-card';
 import { StravaCard } from './strava-card/strava-card';
@@ -19,6 +20,7 @@ import { StravaCard } from './strava-card/strava-card';
   imports: [
     DeleteAccountCard,
     ExportCard,
+    GarminCard,
     LegalLinks,
     PasswordCard,
     PreferencesCard,

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
 
@@ -53,7 +54,8 @@ public static class ActivityEndpoints
             .Select(activity => new ActivitySummaryResponse(
                 activity.Id,
                 activity.Name,
-                activity.Sport,
+                // The last step of the query, so it runs here, not in SQL.
+                activity.Source == ActivitySource.Garmin ? GarminSportTypes.Label(activity.Sport) : activity.Sport,
                 activity.SportType,
                 activity.StartedAt,
                 DateOnly.FromDateTime(activity.LocalStartedAt),

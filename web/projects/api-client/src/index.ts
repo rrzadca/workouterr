@@ -304,7 +304,7 @@ export const DataExport = zod.object({
     .array(
       zod.object({
         id: zod.uuid(),
-        source: zod.enum(['STRAVA_ARCHIVE']),
+        source: zod.enum(['STRAVA_ARCHIVE', 'GARMIN']),
         sourceId: zod.string(),
         name: zod.string(),
         sport: zod.string(),
@@ -503,6 +503,22 @@ export const ExerciseSetRequest = zod.object({
 
 export type ExerciseSetRequest = zod.input<typeof ExerciseSetRequest>;
 export type ExerciseSetRequestOutput = zod.output<typeof ExerciseSetRequest>;
+
+export const GarminConnectionResponse = zod.object({
+  lastSyncedAt: zod.iso.datetime({ offset: true }).nullable(),
+  lastSyncFailed: zod.boolean(),
+  needsNewKey: zod.boolean(),
+});
+
+export type GarminConnectionResponse = zod.input<typeof GarminConnectionResponse>;
+export type GarminConnectionResponseOutput = zod.output<typeof GarminConnectionResponse>;
+
+export const GarminStatusResponse = zod.object({
+  connection: zod.union([zod.null(), GarminConnectionResponse]),
+});
+
+export type GarminStatusResponse = zod.input<typeof GarminStatusResponse>;
+export type GarminStatusResponseOutput = zod.output<typeof GarminStatusResponse>;
 
 export const HealthStatus = zod.enum(['Unhealthy', 'Degraded', 'Healthy']);
 
@@ -1747,3 +1763,21 @@ export const DeleteStravaArchiveHeader = zod.object({
 });
 
 export const DeleteStravaArchiveResponse = zod.void();
+
+export const GetGarminStatusHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetGarminStatusResponse = GarminStatusResponse;
+
+export const SyncGarminHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const SyncGarminResponse = GarminStatusResponse;

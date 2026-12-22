@@ -64,8 +64,8 @@ the app with a demo account.
 - Export all data (exercises, routines, training plans, sessions, activities) as a ZIP download, streamed by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
     format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
-    with their current entries), every session, the one in progress too, and the imported activities in `activities`,
-    each with its source (added 2026-12-21, task 63; the format version stays 1)
+    with their current entries), every session, the one in progress too, and the imported and Garmin activities in
+    `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1)
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -408,16 +408,16 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     description and the duration (its strength view is in the mobile app only), so this is what the website shows
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
 - **Activities in the week** (decided 2026-12-19): the start page's week card lists the user's stored activities of
-  the shown week (imported from the Strava archive; from Garmin once task 65 lands), by their local start date,
+  the shown week (imported from the Strava archive, and from Garmin: see Garmin), by their local start date,
   beside the gym sessions, so walks, hikes and rides count too
   - Nothing is read from Strava's API for them, and nothing read from it is stored: Strava's API Policy (effective
     2026-06-01) allows at most a 7-day cache (6.2), forbids keeping its data in any database (5.5) and forbids
     analytics on it (5.4) (decided 2026-12-21, task 63; this replaces the live read decided 2026-12-19)
-  - Each activity shows its name (as written on Strava, not translated), its sport in the app's language with an icon
-    per family of sports (an unknown sport as the archive wrote it, with a general icon), its distance in km with at
-    most one decimal (none when there is none or it is 0) and its moving time, under its day like a session (in the
-    list under the week on a phone), in start order with the day's sessions (task 64). It counts on its stored local
-    start date
+  - Each activity shows its name (as written on Strava or Garmin, not translated), its sport in the app's language with
+    an icon per family of sports (an unknown sport as the archive wrote it, or a readable form of Garmin's key, with a
+    general icon), its distance in km with at most one decimal (none when there is none or it is 0) and its moving time,
+    under its day like a session (in the list under the week on a phone), in start order with the day's sessions (task
+    64). It counts on its stored local start date
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
   request (Settings → My account → Download or delete your account). It is the user's own file, not data read through
@@ -434,7 +434,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     never stored. An activity recorded abroad may land on a neighbouring day; accepted
   - Workouterr's own uploads are left out and never stored: an activity whose ID one of the user's uploads recorded,
     or a Weight Training activity starting within 60 seconds of one of the user's finished sessions (a disconnect
-    deletes the upload rows)
+    deletes the upload rows). So is an activity already stored from Garmin (task 65; see Garmin)
   - A second import treats the file as the whole truth: it adds and updates by Strava ID and deletes the imported
     activities missing from it that start no later than its newest activity, so an older archive never deletes newer
     ones. Activities of other sources are never touched. No confirmation: the section shows the counts (new,
@@ -443,6 +443,33 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     whole import with the reason (and the row, as a spreadsheet numbers it); nothing stored changes
   - Not tied to the Strava connection: disconnecting or connecting another account keeps them. Kept until the user
     deletes them (Delete imported activities, with a confirmation giving the count) or the account
+
+### Garmin
+
+New activities from the owner's Garmin devices, and indoor rides that apps such as MyWhoosh send to Garmin Connect, show
+in the week by themselves (decided 2026-12-22; task 65). They come from Garmin's Personal API, whose terms allow storing
+and analysing one's own data.
+
+- **The owner's account only**: Garmin's terms let an API key be used only by its owner, in tools they run themselves,
+  and never shared. So the app doesn't ask any user for a key: the owner connects their account on the server with the
+  CLI (`garmin connect <email>`). The key is stored encrypted and lasts at most a year; the same command replaces it.
+  `garmin disconnect <email>` deletes it and keeps the activities (`--delete-activities` deletes them too)
+- **Sync**: every 10 minutes and on "Sync now", as Garmin's Personal API can't notify the app. Each reads the last 14
+  days (or back to the last good sync, when that is longer ago): new activities are added, changed ones updated, and
+  ones deleted in Garmin Connect removed. A change to an older one isn't noticed
+  - Only activities that start after connecting; no history. A newer Strava archive fills the days before
+  - When Garmin fails, nothing stored changes and the next sync tries again; when it throttles, syncs pause for an hour;
+    when it refuses the key, they stop until the key is replaced
+- **Kept per activity**: Garmin's ID, name, type, start (UTC and local, with the UTC offset, as Garmin names no time
+  zone), distance, moving time (the timer's when Garmin gives none), elapsed time, elevation gain, average and max heart
+  rate and calories. Descriptions, places, power and the rest are never stored
+- **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
+  shows as a ride), and one with neither shows as a readable form of Garmin's key, in English
+- **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
+  first stays, and neither source deletes the other's
+- **Strength training** recorded on the watch that overlaps a finished session is left out: the session is in the week
+- **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, and a key that
+  must be replaced
 
 ## Non-functional requirements
 
@@ -503,6 +530,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Privacy policy and terms of service published before launch (workout data is health-related). The policy
     mentions that a connected Strava account receives finished sessions, which leaves the EU at the user's request,
     and that the activities of an imported Strava archive are stored until the user deletes them or the account
+    - It doesn't mention Garmin: only the owner's own account can be connected, and the owner is the controller, so no
+      other user's data is involved (decided 2026-12-22, task 65). Opening Garmin to others needs a new version of the
+      policy, and Garmin's business programme
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
       from the login page and from Settings
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;

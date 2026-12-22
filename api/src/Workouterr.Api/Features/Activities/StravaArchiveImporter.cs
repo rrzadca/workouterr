@@ -10,6 +10,7 @@ namespace Workouterr.Api.Features.Activities;
 /// no later than its newest row, so an older archive never removes newer activities. Activities of other sources are
 /// never touched. Workouterr's own uploads are left out: an ID one of the user's uploads recorded, or a Weight Training
 /// activity within <see cref="OwnUploadWindow"/> of a finished session's start (a disconnect deletes the upload rows).
+/// So is an activity already stored from Garmin (<see cref="ActivityWrites.SameActivityWindow"/>).
 /// </summary>
 public partial class StravaArchiveImporter(
     AppDbContext database, StravaSportTypes sportTypes, TimeProvider timeProvider, ILogger<StravaArchiveImporter> logger)
@@ -29,10 +30,9 @@ public partial class StravaArchiveImporter(
         }
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        // Two imports by the same user run one after the other (the second sees the first's rows), never into the
-        // unique index. Released with the transaction.
-        await database.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockKey(userId)})", cancellationToken);
+        // Two imports by the same user, or an import and a Garmin sync, run one after the other (the second sees the
+        // first's rows), never into the unique index.
+        await ActivityWrites.LockAsync(database, userId, cancellationToken);
 
         var stored = await database.Activities
             .Where(activity => activity.UserId == userId && activity.Source == ActivitySource.StravaArchive)
@@ -46,6 +46,11 @@ public partial class StravaArchiveImporter(
         var sessionStarts = await database.Sessions
             .Where(session => session.UserId == userId && session.FinishedAt != null)
             .Select(session => session.StartedAt)
+            .ToListAsync(cancellationToken);
+
+        var garminStarts = await database.Activities
+            .Where(activity => activity.UserId == userId && activity.Source == ActivitySource.Garmin)
+            .Select(activity => activity.StartedAt)
             .ToListAsync(cancellationToken);
 
         int added = 0, updated = 0, removed = 0;
@@ -62,7 +67,7 @@ public partial class StravaArchiveImporter(
                     updated++;
                 }
             }
-            else
+            else if (!garminStarts.Any(start => ActivityWrites.IsSameActivity(row.StartedAt, start)))
             {
                 activity = new Activity
                 {
@@ -129,10 +134,6 @@ public partial class StravaArchiveImporter(
         activity.Calories = row.Calories;
         activity.Commute = row.Commute;
     }
-
-    // The advisory lock's key: the user ID's first 8 bytes. A collision only makes two users' imports wait for each
-    // other.
-    private static long LockKey(Guid userId) => BitConverter.ToInt64(userId.ToByteArray(), 0);
 
     // Counts and the language only: nothing from a row (names, sports, dates) is logged. The request's scope adds the
     // user's ID.

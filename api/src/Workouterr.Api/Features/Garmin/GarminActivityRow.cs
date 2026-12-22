@@ -1,0 +1,69 @@
+using System.Globalization;
+using System.Text.Json;
+using Workouterr.Api.Features.Activities;
+
+namespace Workouterr.Api.Features.Garmin;
+
+/// <summary>An activity of Garmin's list as the app stores it.</summary>
+public record GarminActivityRow(
+    string SourceId,
+    string Name,
+    string Sport,
+    string? SportType,
+    DateTimeOffset StartedAt,
+    string TimeZone,
+    DateTime LocalStartedAt,
+    decimal? DistanceMeters,
+    int? MovingTimeSeconds,
+    int? ElapsedTimeSeconds,
+    decimal? ElevationGainMeters,
+    decimal? AverageHeartRate,
+    decimal? MaxHeartRate,
+    decimal? Calories)
+{
+    private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+    private const string UnknownType = "other";
+
+    /// <summary>Throws <see cref="JsonException"/> for an activity without an ID or a start the app can read: the whole
+    /// answer then counts as unreadable, so a changed format never deletes or half-stores anything.</summary>
+    public static GarminActivityRow From(GarminActivity activity, GarminSportTypes sportTypes)
+    {
+        var typeKey = activity.ActivityType?.TypeKey is { Length: > 0 } key ? key : UnknownType;
+        if (activity.ActivityId is not { } id
+            || ParseTime(activity.StartTimeGmt) is not { } startedAt
+            || ParseTime(activity.StartTimeLocal) is not { } localStartedAt
+            || typeKey.Length > Activity.SportMaxLength)
+        {
+            throw new JsonException("An activity of Garmin's list can't be read.");
+        }
+
+        return new GarminActivityRow(
+            id.ToString(CultureInfo.InvariantCulture),
+            string.IsNullOrWhiteSpace(activity.ActivityName) ? GarminSportTypes.Label(typeKey) : activity.ActivityName,
+            typeKey,
+            sportTypes.TypeOf(typeKey),
+            new DateTimeOffset(startedAt, TimeSpan.Zero),
+            OffsetText(localStartedAt - startedAt),
+            localStartedAt,
+            activity.Distance,
+            // Garmin gives no moving time for some indoor sports: the timer's time is the closest it has.
+            Seconds(activity.MovingDuration is > 0 ? activity.MovingDuration : activity.Duration),
+            Seconds(activity.ElapsedDuration),
+            activity.ElevationGain,
+            activity.AverageHR,
+            activity.MaxHR,
+            activity.Calories);
+    }
+
+    private static DateTime? ParseTime(string? text) =>
+        DateTime.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? time
+            : null;
+
+    // Garmin names no time zone: the offset at the start (`+01:00`) is what its two times say.
+    private static string OffsetText(TimeSpan offset) =>
+        (offset < TimeSpan.Zero ? "-" : "+") + offset.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+
+    private static int? Seconds(decimal? seconds) =>
+        seconds is >= 0 and <= int.MaxValue ? (int)Math.Round(seconds.Value, MidpointRounding.AwayFromZero) : null;
+}

@@ -609,6 +609,15 @@
         }
       }
     },
+    "garmin": {
+      "title": "Garmin",
+      "description": "Twoje nowe aktywności z Garmina są widoczne w tygodniu na stronie startowej.",
+      "lastSync": "Ostatnia synchronizacja: {{date}}.",
+      "neverSynced": "Jeszcze nie zsynchronizowano.",
+      "syncNow": "Synchronizuj teraz",
+      "syncFailed": "Ostatnia synchronizacja z Garminem się nie udała. Zostanie automatycznie ponowiona.",
+      "needsNewKey": "Garmin nie przyjmuje już klucza API, więc nowe aktywności nie docierają. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”."
+    },
     "email": {
       "title": "Adres e-mail",
       "change": "Zmień",

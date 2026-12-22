@@ -32,6 +32,11 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   service's `notice` and replaces itself with `/settings`, where the card shows it. The callback URL is the page's own
   origin, so it works under `npm start`, on the local stack and in production alike (Strava accepts `localhost` and
   the production domain; `docs/server-setup.md`, Strava).
+- Garmin (`src/app/features/settings/garmin.ts`): `GarminService` (root) loads `/api/garmin/connection` for whoever is
+  logged in; `connection` is null for everyone but the account the owner connected on the server. `GarminCard` (under
+  the Strava card) then shows the last sync and Sync now (`POST /api/garmin/sync`, which answers 200 with
+  `lastSyncFailed` for a sync that failed), or that the key must be replaced, without the button. It is always open, so a
+  key that ended is seen.
 - Activity archive (`src/app/features/settings/strava-archive.ts`): `StravaArchiveService` (root) loads
   `/api/activities/strava-archive` (the last import and the count) for a logged-in account that isn't a demo, once
   read. `StravaArchiveSection` (`strava-archive-section/`) sits in the Strava card under the connection or the connect

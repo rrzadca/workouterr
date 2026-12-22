@@ -12,6 +12,7 @@ using Workouterr.Api.Features.Account;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
@@ -47,6 +48,7 @@ public class AccountDeletionTests(ApiFactory factory)
         var code = await ConnectStravaAsync(laptop, 3001);
         await AddUploadAsync(user.Id);
         await StravaArchiveRequests.ImportAsync(laptop, ArchiveSamples.Polish);
+        await AddGarminConnectionAsync(user.Id);
         // Someone else's data stays.
         var bystander = await factory.CreateUserAsync("delete-account-bystander@example.com");
         using var bystanderClient = await factory.LogInAsync("delete-account-bystander@example.com");
@@ -251,6 +253,8 @@ public class AccountDeletionTests(ApiFactory factory)
                 await database.Activities.CountAsync(activity => activity.UserId == userId, CancellationToken),
             [Table<StravaArchiveImport>()] = await database.StravaArchiveImports.CountAsync(
                 import => import.UserId == userId, CancellationToken),
+            [Table<GarminConnection>()] = await database.GarminConnections.CountAsync(
+                connection => connection.UserId == userId, CancellationToken),
         };
     }
 
@@ -282,6 +286,21 @@ public class AccountDeletionTests(ApiFactory factory)
             "/api/strava/connection", new ConnectStravaRequest(code, state, "read,activity:write"), CancellationToken);
         Assert.Equal(HttpStatusCode.OK, connected.StatusCode);
         return code;
+    }
+
+    // Never due, so no round of GarminSyncWorkerTests takes it.
+    private async Task AddGarminConnectionAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        database.GarminConnections.Add(new GarminConnection
+        {
+            UserId = userId,
+            EncryptedApiKey = "encrypted",
+            ConnectedAt = StartedAt,
+            NextSyncAt = DateTimeOffset.MaxValue.ToStored(),
+        });
+        await database.SaveChangesAsync(CancellationToken);
     }
 
     // A finished upload, never due: only StravaUploadTests makes rows the worker takes.

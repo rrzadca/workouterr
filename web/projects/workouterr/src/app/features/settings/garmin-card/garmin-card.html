@@ -1,0 +1,32 @@
+@if (connection(); as connection) {
+  <rad-card *transloco="let t; prefix: 'settings'" class="shadow-card">
+    <rad-card-header>
+      <div class="flex flex-col gap-1">
+        <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('garmin.title') }}</h2>
+        <p class="text-label text-text-muted">{{ t('garmin.description') }}</p>
+      </div>
+    </rad-card-header>
+    <div class="flex flex-col gap-3">
+      @if (failureKey(); as failure) {
+        <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+          <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+          {{ t(failure) }}
+        </p>
+      }
+
+      <div class="flex min-h-10 flex-wrap items-center gap-3">
+        <p class="flex-1 text-text-default">
+          @if (lastSync(); as date) {
+            {{ t('garmin.lastSync', { date }) }}
+          } @else {
+            {{ t('garmin.neverSynced') }}
+          }
+        </p>
+        <!-- Nothing syncs until the key is replaced on the server. -->
+        @if (!connection.needsNewKey) {
+          <rad-button size="sm" [loading]="syncing()" (click)="sync()">{{ t('garmin.syncNow') }}</rad-button>
+        }
+      </div>
+    </div>
+  </rad-card>
+}

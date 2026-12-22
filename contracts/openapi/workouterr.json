@@ -4337,6 +4337,126 @@
           }
         }
       }
+    },
+    "/api/garmin/connection": {
+      "get": {
+        "tags": [
+          "Garmin"
+        ],
+        "operationId": "GetGarminStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminStatusResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/garmin/sync": {
+      "post": {
+        "tags": [
+          "Garmin"
+        ],
+        "operationId": "SyncGarmin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4642,7 +4762,8 @@
                 },
                 "source": {
                   "enum": [
-                    "STRAVA_ARCHIVE"
+                    "STRAVA_ARCHIVE",
+                    "GARMIN"
                   ]
                 },
                 "sourceId": {
@@ -5121,6 +5242,47 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GarminConnectionResponse": {
+        "required": [
+          "lastSyncedAt",
+          "lastSyncFailed",
+          "needsNewKey"
+        ],
+        "type": "object",
+        "properties": {
+          "lastSyncedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSyncFailed": {
+            "type": "boolean"
+          },
+          "needsNewKey": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GarminStatusResponse": {
+        "required": [
+          "connection"
+        ],
+        "type": "object",
+        "properties": {
+          "connection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GarminConnectionResponse"
+              }
+            ]
           }
         }
       },
@@ -7254,6 +7416,9 @@
     },
     {
       "name": "Strava"
+    },
+    {
+      "name": "Garmin"
     }
   ]
 }

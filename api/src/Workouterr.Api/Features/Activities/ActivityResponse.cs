@@ -2,9 +2,11 @@ namespace Workouterr.Api.Features.Activities;
 
 /// <summary>A stored activity as the data export writes it. The week's list answers
 /// <see cref="ActivitySummaryResponse"/>.</summary>
-/// <param name="SourceId">The source's own ID (Strava's activity ID, as text).</param>
-/// <param name="Sport">The sport's name as the source wrote it.</param>
-/// <param name="SportType">Strava's sport type key, null when the name isn't known.</param>
+/// <param name="SourceId">The source's own ID (Strava's or Garmin's activity ID, as text).</param>
+/// <param name="Sport">The sport's name as the source wrote it (Garmin's is a key, <c>gravel_cycling</c>).</param>
+/// <param name="SportType">Strava's sport type key, null when the sport has none.</param>
+/// <param name="TimeZone">An IANA zone, or for a Garmin activity the UTC offset at its start (<c>+01:00</c>), as Garmin
+/// names no zone.</param>
 /// <param name="LocalStartedAt">The start on <paramref name="TimeZone"/>'s clock, with no offset.</param>
 public record ActivityResponse(
     Guid Id,
