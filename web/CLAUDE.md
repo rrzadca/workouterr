@@ -4,7 +4,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `features/` (`session`,
-`settings`, `routines`, `exercises`); it loads when you read the folder's files. The other pages' notes are in the
+`settings`, `routines`, `exercises`, `history`); it loads when you read the folder's files. The other pages' notes are in the
 Pages section below.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
@@ -159,7 +159,7 @@ Pages section below.
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `saveFinishedSession`,
-  `openFromSidebar`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
+  `importActivityArchive`, `openFromSidebar`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Pages
 
@@ -195,9 +195,10 @@ Pages section below.
   `entries`, sessions and activities by start, a session on its own local date and an activity on its `localDate`;
   `hasSession` is the tick), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
   year outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape (icon, title,
-  details), so the template has no branch per kind: `activity-format.ts` writes an activity's, `sports.ts` holds the
-  icon of each of Strava's sport types (names under `sports` in the translation files; an unknown type gets the general
-  icon and its raw name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
+  details), so the template has no branch per kind. An activity's comes from `features/activities/` (no page of its own:
+  what the week and the history share): `activity-format.ts` writes its values, `sports.ts` holds the icon of each of
+  Strava's sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw
+  name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
   (`saveFinishedSession`) and returns, and shows the activity of an archive imported in Settings.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
@@ -211,17 +212,6 @@ Pages section below.
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- History (`src/app/features/history/`, `/history`): the finished sessions (`GET /api/sessions`) by month beside the
-  chosen one (`GET /api/sessions/{id}`, keyed on its ID alone, as the list loads again after every change); the page
-  loads every exercise, archived ones too, for metrics and steps. `history-format.ts` holds what the page writes
-  (months, day tiles and every date in the session's own time zone, durations, the list rows' stats, the mark badges,
-  each exercise's logged sets against its target). `SessionEditorDialog` edits the logged sets, targets, marks, notes
-  and the start and finish times, which `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps
-  its exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other
-  version or to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version.
-  After every change the page calls `ActivePlanService.reload()` (the rotation). Online only. `e2e/history.spec.ts`
-  checks the plan's "done when": a mark edited here changes the next session's target, and a weight and time set
-  logged in a session is edited here (with its target, so the next session's target shows the edit was saved).
 - Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
   marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
   the top set and the volume (the radio group stand-in, `offersVolume`); WEIGHT_TIME charts its top set alone.

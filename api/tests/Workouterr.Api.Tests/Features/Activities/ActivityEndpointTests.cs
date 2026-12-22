@@ -8,8 +8,9 @@ using Workouterr.Api.Infrastructure.Persistence;
 
 namespace Workouterr.Api.Tests.Features.Activities;
 
-/// <summary>The stored activities of a range of local dates: <c>GET /api/activities</c>. The rows are inserted
-/// directly, so a test chooses the local start and the UTC start separately.</summary>
+/// <summary>The stored activities, all or a range of local dates (<c>GET /api/activities</c>), and one with its details
+/// (<c>GET /api/activities/{id}</c>). The rows are inserted directly, so a test chooses the local start and the UTC
+/// start separately. Criteria without a task are task 64's.</summary>
 public class ActivityEndpointTests(ApiFactory factory)
 {
     private const string Week = "/api/activities?from=2026-12-14&to=2026-12-20";
@@ -94,13 +95,7 @@ public class ActivityEndpointTests(ApiFactory factory)
     [Fact]
     public async Task List_ForADemoUser_IsEmpty()
     {
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.64");
-        using (var demo = await client.PostAsJsonAsync(
-            "/api/auth/demo", new { language = "en", timeZone = StravaArchiveRequests.Warsaw }, CancellationToken))
-        {
-            Assert.Equal(HttpStatusCode.OK, demo.StatusCode);
-        }
+        using var client = await StartDemoAsync("203.0.113.64");
 
         Assert.Empty(await ListAsync(client, Week));
     }
@@ -118,16 +113,31 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.True(problem.GetProperty("errors").TryGetProperty("from", out _));
     }
 
-    // AC-3
+    // Task 66, AC-1
     [Theory]
-    [InlineData("no-from", "?to=2026-12-20")]
-    [InlineData("no-to", "?from=2026-12-14")]
-    [InlineData("not-a-date", "?from=yesterday&to=2026-12-20")]
-    public async Task List_WithoutBothDates_IsRefused(string userName, string query)
+    [InlineData("none", "", "first", "middle", "last")]
+    [InlineData("only-from", "?from=2025-06-15", "middle", "last")]
+    [InlineData("only-to", "?to=2025-06-15", "first", "middle")]
+    public async Task List_WithoutADate_IsOpenOnThatSide(string userName, string query, params string[] expected)
     {
-        var (_, client) = await LogInNewUserAsync($"activities-{userName}@example.com");
+        var (user, client) = await LogInNewUserAsync($"activities-open-{userName}@example.com");
+        await StoreAsync(
+            NewActivity(user, "last", "2026-12-16T10:00:00", hoursFromUtc: 1),
+            NewActivity(user, "first", "2024-01-02T10:00:00", hoursFromUtc: 1),
+            NewActivity(user, "middle", "2025-06-15T10:00:00", hoursFromUtc: 1));
 
-        using var response = await client.GetAsync($"/api/activities{query}", CancellationToken);
+        var activities = await ListAsync(client, $"/api/activities{query}");
+
+        Assert.Equal(expected, activities.Select(activity => activity.Name));
+    }
+
+    // AC-3
+    [Fact]
+    public async Task List_WithAValueThatIsNotADate_IsRefused()
+    {
+        var (_, client) = await LogInNewUserAsync("activities-not-a-date@example.com");
+
+        using var response = await client.GetAsync("/api/activities?from=yesterday&to=2026-12-20", CancellationToken);
 
         AssertBadRequest(response);
     }
@@ -140,6 +150,128 @@ public class ActivityEndpointTests(ApiFactory factory)
         await StoreAsync(NewActivity(user, "any", "2026-12-16T10:00:00", hoursFromUtc: 1));
 
         Assert.Single(await ListAsync(client, "/api/activities?from=0001-01-01&to=9999-12-31"));
+    }
+
+    // Task 66, AC-4
+    [Fact]
+    public async Task List_WithoutDates_LeavesOutAnotherUsersActivities()
+    {
+        var (user, client) = await LogInNewUserAsync("activities-all-own@example.com");
+        var (otherUser, _) = await LogInNewUserAsync("activities-all-other@example.com");
+        await StoreAsync(
+            NewActivity(user, "mine", "2026-12-16T10:00:00", hoursFromUtc: 1),
+            NewActivity(otherUser, "theirs", "2026-12-16T11:00:00", hoursFromUtc: 1));
+
+        Assert.Equal("mine", Assert.Single(await ListAsync(client, "/api/activities")).Name);
+    }
+
+    // Task 66, AC-3
+    [Fact]
+    public async Task Get_AnswersEverythingStoredOfAnArchivesActivity()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-archive@example.com");
+        var ride = NewActivity(user, "Morning loop", "2026-12-19T10:02:03", hoursFromUtc: 1);
+        ride.Sport = "Jazda";
+        ride.SportType = "Ride";
+        ride.DistanceMeters = 34709.5m;
+        ride.MovingTimeSeconds = 5548;
+        ride.ElapsedTimeSeconds = 5797;
+        ride.ElevationGainMeters = 235.4m;
+        ride.AverageHeartRate = 140.2m;
+        ride.MaxHeartRate = 166m;
+        ride.Calories = 1073m;
+        ride.Commute = true;
+        await StoreAsync(ride);
+
+        using var response = await client.GetAsync($"/api/activities/{ride.Id}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("2026-12-19", json.GetProperty("localDate").GetString());
+        Assert.Equal("10:02:03", json.GetProperty("localStartTime").GetString());
+        Assert.Equal("STRAVA_ARCHIVE", json.GetProperty("source").GetString());
+        Assert.Equal(
+            new ActivityDetailsResponse(ride.Id, "Morning loop", "Jazda", "Ride", ActivitySource.StravaArchive,
+                new DateOnly(2026, 12, 19), new TimeOnly(10, 2, 3), 34709.5m, 5548, 5797, 235.4m, 140.2m, 166m, 1073m,
+                Commute: true),
+            await GetAsync(client, ride.Id));
+    }
+
+    // Task 66, AC-3
+    [Fact]
+    public async Task Get_OfAGarminActivity_HasAReadableSport_AndNullForWhatIsMissing()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-garmin@example.com");
+        var trip = NewActivity(user, "Day trip", "2026-12-19T00:00:00", hoursFromUtc: 1);
+        trip.Source = ActivitySource.Garmin;
+        trip.Sport = "motorcycling_v2";
+        trip.TimeZone = "+01:00";
+        await StoreAsync(trip);
+
+        Assert.Equal(
+            new ActivityDetailsResponse(trip.Id, "Day trip", "Motorcycling", null, ActivitySource.Garmin,
+                new DateOnly(2026, 12, 19), TimeOnly.MinValue, null, null, null, null, null, null, null, Commute: false),
+            await GetAsync(client, trip.Id));
+        Assert.Equal("Motorcycling", Assert.Single(await ListAsync(client, Week)).Sport);
+    }
+
+    // Task 66, AC-4
+    [Fact]
+    public async Task Get_OfAnotherUsersOrAnUnknownActivity_IsNotFound()
+    {
+        var (_, client) = await LogInNewUserAsync("activity-own@example.com");
+        var (otherUser, _) = await LogInNewUserAsync("activity-other@example.com");
+        var theirs = NewActivity(otherUser, "theirs", "2026-12-16T11:00:00", hoursFromUtc: 1);
+        await StoreAsync(theirs);
+
+        await AssertNotFoundAsync(client, theirs.Id);
+        await AssertNotFoundAsync(client, Guid.NewGuid());
+    }
+
+    // Task 66, AC-4: unlike the archive's endpoints, which answer a demo 403.
+    [Fact]
+    public async Task Get_ForADemoUser_IsNotFound()
+    {
+        using var client = await StartDemoAsync("203.0.113.66");
+
+        await AssertNotFoundAsync(client, Guid.NewGuid());
+    }
+
+    // Task 66, AC-4
+    [Theory]
+    [InlineData("/api/activities")]
+    [InlineData("/api/activities/5e5e5e5e-0000-4000-8000-000000000001")]
+    public async Task Reads_NeedALogin(string url)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(url, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private async Task<HttpClient> StartDemoAsync(string address)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+        using var demo = await client.PostAsJsonAsync(
+            "/api/auth/demo", new { language = "en", timeZone = StravaArchiveRequests.Warsaw }, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, demo.StatusCode);
+        return client;
+    }
+
+    private static async Task<ActivityDetailsResponse> GetAsync(HttpClient client, Guid id)
+    {
+        using var response = await client.GetAsync($"/api/activities/{id}", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<ActivityDetailsResponse>(CancellationToken))!;
+    }
+
+    private static async Task AssertNotFoundAsync(HttpClient client, Guid id)
+    {
+        using var response = await client.GetAsync($"/api/activities/{id}", CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     private static void AssertBadRequest(HttpResponseMessage response)

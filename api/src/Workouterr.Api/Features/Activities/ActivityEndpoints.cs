@@ -12,28 +12,37 @@ public static class ActivityEndpoints
 {
     public static void MapActivityEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        // Outside the archive's group, whose endpoints refuse demo users: a demo opens the start page too, and simply
-        // has no activities.
+        // Outside the archive's group, whose endpoints refuse demo users: a demo opens the start page and the history
+        // too, and simply has no activities.
         endpoints.MapGet("/api/activities", ListActivities)
             .WithTags("Activities")
             .RequireAuthorization()
             .WithName("ListActivities")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        // The constraint keeps the archive's paths (/api/activities/strava-archive) apart from an ID.
+        endpoints.MapGet("/api/activities/{id:guid}", GetActivity)
+            .WithTags("Activities")
+            .RequireAuthorization()
+            .WithName("GetActivity")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     /// <summary>
-    /// The user's stored activities started on the range's local dates, earliest first (the start page's week).
+    /// The user's stored activities, earliest first: every one, or those started on a range of local dates (the start
+    /// page's week).
     /// </summary>
-    /// <param name="from">The range's first date, included.</param>
-    /// <param name="to">The range's last date, included.</param>
-    /// <remarks>Both dates are required, so no client reads every activity by accident. Unlike a session's, an
-    /// activity's local start is stored (and indexed with the user), so the whole range is worked out in the
-    /// query.</remarks>
+    /// <param name="from">The range's first date, included; without it, the list starts at the first activity.</param>
+    /// <param name="to">The range's last date, included; without it, the list ends at the latest activity.</param>
+    /// <remarks>Unlike a session's, an activity's local start is stored (and indexed with the user), so the whole range
+    /// is worked out in the query.</remarks>
     private static async Task<Results<Ok<List<ActivitySummaryResponse>>, ValidationProblem>> ListActivities(
-        ClaimsPrincipal user, AppDbContext database, [FromQuery] DateOnly from, [FromQuery] DateOnly to,
-        CancellationToken cancellationToken)
+        ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken,
+        [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
     {
+        // False when either is missing.
         if (from > to)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
@@ -43,19 +52,26 @@ public static class ActivityEndpoints
         }
 
         var userId = user.UserId();
-        var earliest = from.ToDateTime(TimeOnly.MinValue);
-        // The last date's last moment, not the next date's first: there is no date after 9999-12-31.
-        var latest = to.ToDateTime(TimeOnly.MaxValue);
-        return TypedResults.Ok(await database.Activities.AsNoTracking()
-            .Where(activity => activity.UserId == userId
-                && activity.LocalStartedAt >= earliest && activity.LocalStartedAt <= latest)
+        var query = database.Activities.AsNoTracking().Where(activity => activity.UserId == userId);
+        if (from is { } first)
+        {
+            var earliest = first.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(activity => activity.LocalStartedAt >= earliest);
+        }
+        if (to is { } last)
+        {
+            // The last date's last moment, not the next date's first: there is no date after 9999-12-31.
+            var latest = last.ToDateTime(TimeOnly.MaxValue);
+            query = query.Where(activity => activity.LocalStartedAt <= latest);
+        }
+        return TypedResults.Ok(await query
             .OrderBy(activity => activity.StartedAt)
             .ThenBy(activity => activity.Id)
             .Select(activity => new ActivitySummaryResponse(
                 activity.Id,
                 activity.Name,
                 // The last step of the query, so it runs here, not in SQL.
-                activity.Source == ActivitySource.Garmin ? GarminSportTypes.Label(activity.Sport) : activity.Sport,
+                SportName(activity.Source, activity.Sport),
                 activity.SportType,
                 activity.StartedAt,
                 DateOnly.FromDateTime(activity.LocalStartedAt),
@@ -63,4 +79,41 @@ public static class ActivityEndpoints
                 activity.MovingTimeSeconds))
             .ToListAsync(cancellationToken));
     }
+
+    /// <summary>
+    /// One of the user's stored activities, with everything the history shows of it.
+    /// </summary>
+    private static async Task<Results<Ok<ActivityDetailsResponse>, ProblemHttpResult>> GetActivity(
+        Guid id, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
+    {
+        var userId = user.UserId();
+        var activity = await database.Activities.AsNoTracking()
+            .SingleOrDefaultAsync(activity => activity.Id == id && activity.UserId == userId, cancellationToken);
+        if (activity is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Activity not found");
+        }
+
+        return TypedResults.Ok(new ActivityDetailsResponse(
+            activity.Id,
+            activity.Name,
+            SportName(activity.Source, activity.Sport),
+            activity.SportType,
+            activity.Source,
+            DateOnly.FromDateTime(activity.LocalStartedAt),
+            TimeOnly.FromDateTime(activity.LocalStartedAt),
+            activity.DistanceMeters,
+            activity.MovingTimeSeconds,
+            activity.ElapsedTimeSeconds,
+            activity.ElevationGainMeters,
+            activity.AverageHeartRate,
+            activity.MaxHeartRate,
+            activity.Calories,
+            activity.Commute));
+    }
+
+    /// <summary>The sport as the app shows it when it has no sport type: Strava's name as written, Garmin's key in a
+    /// readable form.</summary>
+    private static string SportName(ActivitySource source, string sport) =>
+        source == ActivitySource.Garmin ? GarminSportTypes.Label(sport) : sport;
 }

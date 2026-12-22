@@ -124,8 +124,7 @@
       "title": "Ten tydzień",
       "sessionFinished": "{{date}}: trening ukończony",
       "previous": "Poprzedni tydzień",
-      "next": "Następny tydzień",
-      "distance": "{{value}} km"
+      "next": "Następny tydzień"
     }
   },
   "sessionStart": {
@@ -388,11 +387,21 @@
   },
   "history": {
     "title": "Historia",
-    "loading": "Wczytywanie treningów…",
-    "loadFailed": "Nie udało się wczytać treningów.",
+    "loading": "Wczytywanie historii…",
+    "loadFailed": "Nie udało się wczytać historii.",
     "tryAgain": "Spróbuj ponownie",
     "empty": "Nie masz jeszcze zakończonych treningów. Pojawią się tutaj, gdy zakończysz pierwszy.",
-    "list": "Zakończone treningi",
+    "list": "Treningi i aktywności",
+    "filter": {
+      "label": "Pokaż",
+      "all": "Wszystko",
+      "sessions": "Treningi",
+      "activities": "Aktywności"
+    },
+    "notice": {
+      "sessions": "Nie udało się wczytać treningów. Lista pokazuje tylko aktywności.",
+      "activities": "Nie udało się wczytać aktywności. Lista pokazuje tylko treningi."
+    },
     "setCount": {
       "zero": "{{count}} serii",
       "one": "{{count}} seria",
@@ -832,6 +841,30 @@
     "effective": "Obowiązuje od {{date}}",
     "privacy": "Polityka prywatności",
     "terms": "Regulamin"
+  },
+  "activities": {
+    "loading": "Wczytywanie aktywności…",
+    "loadFailed": "Nie udało się wczytać aktywności.",
+    "notStored": "Ta aktywność nie jest już zapisana.",
+    "tryAgain": "Spróbuj ponownie",
+    "commute": "Dojazd",
+    "source": {
+      "STRAVA_ARCHIVE": "Zaimportowano z archiwum Stravy",
+      "GARMIN": "Z Garmin Connect"
+    },
+    "labels": {
+      "distance": "Dystans",
+      "movingTime": "Czas ruchu",
+      "elapsedTime": "Czas całkowity",
+      "elevationGain": "Przewyższenie",
+      "averageHeartRate": "Średnie tętno",
+      "maxHeartRate": "Maksymalne tętno",
+      "calories": "Kalorie"
+    },
+    "distance": "{{value}} km",
+    "elevationGain": "{{value}} m",
+    "heartRate": "{{value}} ud./min",
+    "calories": "{{value}} kcal"
   },
   "sports": {
     "AlpineSki": "Narciarstwo alpejskie",

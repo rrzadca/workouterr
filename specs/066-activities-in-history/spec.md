@@ -1,6 +1,6 @@
 ---
 task: 66
-status: approved
+status: done
 ---
 
 # 66. Strava activities in the history

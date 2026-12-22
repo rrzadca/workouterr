@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Strava activities
 
-- [ ] **66. Strava activities in the history.** The History page lists the stored activities (imported from the Strava
+- [x] **66. Strava activities in the history.** The History page lists the stored activities (imported from the Strava
       archive, and from Garmin) among the gym sessions, by month and in start order: name, sport with its icon, distance
       in km (none without one) and moving time, as in the week card. Picking one shows its details in the card beside
       the list, where a session's are: read only, with no Edit or Delete.

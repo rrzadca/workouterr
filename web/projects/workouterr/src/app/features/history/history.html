@@ -9,150 +9,193 @@
       <p role="alert" class="text-text-muted">{{ t('history.loadFailed') }}</p>
       <rad-button icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
     </div>
-  } @else if (!loaded()) {
+  } @else if (loading()) {
     <div class="flex justify-center p-gutter-section">
       <rad-spinner [label]="t('history.loading')" />
     </div>
-  } @else if (months().length === 0) {
-    <p class="p-12 text-center text-text-muted">{{ t('history.empty') }}</p>
   } @else {
-    <!-- The list and the session scroll on their own, so a long history never pushes the session out of sight. -->
-    <div
-      class="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-gutter-screen landscape:grid-cols-[300px_minmax(0,1fr)]"
-    >
-      <nav
-        class="max-h-full min-h-0 self-start overflow-y-auto rounded-xl border border-border-hairline bg-surface-card shadow-card"
-        [attr.aria-label]="t('history.list')"
+    @if (missing(); as kind) {
+      <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-gutter-screen pt-gutter-screen">
+        <p role="alert" class="text-text-muted">{{ t('history.notice.' + kind) }}</p>
+        <rad-button icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
+      </div>
+    }
+    @if (hasFilter()) {
+      <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+      <rad-form-input-radio-group
+        class="shrink-0 px-gutter-screen pt-gutter-screen"
+        size="lg"
+        orientation="horizontal"
+        [ariaLabel]="t('history.filter.label')"
+        [value]="filter()"
+        (valueChange)="showOnly($event)"
       >
-        @for (month of months(); track month.label) {
-          <h2
-            class="border-b border-border-hairline bg-surface-sunken px-3.5 pt-2.5 pb-1.5 text-caption font-semibold tracking-caps text-text-faint uppercase"
-          >
-            {{ month.label }}
-          </h2>
-          <ul>
-            @for (row of month.sessions; track row.session.id) {
-              @let isSelected = row.session.id === selected()?.id;
-              <li>
-                <button
-                  type="button"
-                  class="flex min-h-control-lg w-full cursor-pointer items-center gap-3 border-b border-border-hairline px-3.5 py-2.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
-                  [class.bg-surface-selected]="isSelected"
-                  [attr.aria-current]="isSelected ? 'true' : null"
-                  (click)="pick(row.session)"
-                >
-                  <span class="w-9 shrink-0 text-center">
-                    <span class="block font-mono text-title-3 leading-none font-semibold text-text-strong">
-                      {{ row.tile.day }}
-                    </span>
-                    <span class="mt-1 block text-caption leading-none font-medium text-text-muted">
-                      {{ row.tile.weekday }}
-                    </span>
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="flex items-center gap-1.5">
-                      <span class="truncate font-semibold text-text-strong">{{ row.session.routineName }}</span>
-                      @if (!row.session.planName) {
-                        <rad-badge size="sm">{{ t('history.outsidePlan') }}</rad-badge>
-                      }
-                    </span>
-                    <span class="mt-1 block truncate font-mono text-label text-text-muted">{{ row.stats }}</span>
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
+        @for (option of filters; track option) {
+          <rad-form-input-radio [value]="option">{{ t('history.filter.' + option) }}</rad-form-input-radio>
         }
-      </nav>
-
-      <div class="min-h-0 overflow-y-auto">
-        @if (detailView(); as view) {
-          <section
-            class="flex min-w-0 flex-col gap-4 rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
-            aria-labelledby="history-session-title"
-          >
-            <div class="flex flex-wrap items-start gap-3">
-              <div class="min-w-0 flex-1">
-                <h2 id="history-session-title" class="truncate text-title-3 font-semibold text-text-strong">
-                  {{ view.session.routineName }}
-                </h2>
-                <p class="text-label text-text-muted">
-                  {{ view.subtitle }} · {{ view.session.planName ?? t('history.outsidePlan') }}
-                </p>
-              </div>
-              <rad-button size="lg" icon="pencil" (click)="openEditor(view.session)">{{
-                t('history.edit')
-              }}</rad-button>
-              <rad-button variant="ghost" size="lg" icon="trash-2" (click)="openDelete(view.session)">
-                {{ t('history.delete') }}
-              </rad-button>
-            </div>
-
-            <ul class="flex flex-col">
-              @for (exercise of view.exercises; track exercise.id; let first = $first) {
-                <li class="flex flex-col gap-2 py-3" [class.border-t]="!first" [class.border-border-hairline]="!first">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3
-                      class="text-body-lg font-semibold"
-                      [class]="exercise.skipped ? 'text-text-muted' : 'text-text-strong'"
-                    >
-                      {{ exercise.name }}
-                    </h3>
-                    @if (exercise.skipped) {
-                      <rad-badge size="sm">{{ t('history.kind.skipped') }}</rad-badge>
-                    } @else if (exercise.kind === 'SWAPPED') {
-                      <rad-badge size="sm" variant="primary">{{ t('history.kind.swapped') }}</rad-badge>
-                    } @else if (exercise.kind === 'EXTRA') {
-                      <rad-badge size="sm" variant="primary">{{ t('history.kind.extra') }}</rad-badge>
-                    }
-                    <span class="flex-1"></span>
-                    @if (exercise.mark; as mark) {
-                      <rad-badge size="sm" [variant]="markBadges[mark].variant">
-                        <rad-icon [name]="markBadges[mark].icon" class="[--rad-icon-size:13px]" />
-                        {{ t('session.marks.' + mark) }}
-                      </rad-badge>
-                    }
-                  </div>
-                  @if (!exercise.skipped) {
-                    @if (exercise.target; as target) {
-                      <span class="text-label text-text-muted">
-                        {{ t('history.target') }} <span class="font-mono">{{ target }}</span>
+      </rad-form-input-radio-group>
+    }
+    @if (selected(); as chosen) {
+      <!-- The list and the card scroll on their own, so a long history never pushes the card out of sight. -->
+      <div
+        class="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-gutter-screen landscape:grid-cols-[300px_minmax(0,1fr)]"
+      >
+        <nav
+          class="max-h-full min-h-0 self-start overflow-y-auto rounded-xl border border-border-hairline bg-surface-card shadow-card"
+          [attr.aria-label]="t('history.list')"
+        >
+          @for (month of months(); track month.label) {
+            <h2
+              class="border-b border-border-hairline bg-surface-sunken px-3.5 pt-2.5 pb-1.5 text-caption font-semibold tracking-caps text-text-faint uppercase"
+            >
+              {{ month.label }}
+            </h2>
+            <ul>
+              @for (row of month.rows; track row.id) {
+                @let isSelected = row.id === chosen.record.id;
+                <li>
+                  <button
+                    type="button"
+                    class="flex min-h-control-lg w-full cursor-pointer items-center gap-3 border-b border-border-hairline px-3.5 py-2.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
+                    [class.bg-surface-selected]="isSelected"
+                    [attr.aria-current]="isSelected ? 'true' : null"
+                    (click)="pick(row.id)"
+                  >
+                    <span class="w-9 shrink-0 text-center">
+                      <span class="block font-mono text-title-3 leading-none font-semibold text-text-strong">
+                        {{ row.tile.day }}
                       </span>
-                    }
-                    <ul class="flex flex-wrap gap-1.5" [attr.aria-label]="t('history.loggedSets')">
-                      @for (set of exercise.sets; track set.id) {
-                        <li
-                          class="inline-flex h-6.5 items-center rounded-sm border border-border-hairline bg-surface-sunken px-2.25 font-mono text-label font-semibold"
-                          [class]="set.metTarget ? 'text-text-strong' : 'text-text-muted'"
-                        >
-                          {{ set.text }}
-                        </li>
+                      <span class="mt-1 block text-caption leading-none font-medium text-text-muted">
+                        {{ row.tile.weekday }}
+                      </span>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-center gap-1.5">
+                        @if (row.icon; as icon) {
+                          <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:16px]" [name]="icon" />
+                        }
+                        <span class="truncate font-semibold text-text-strong">{{ row.title }}</span>
+                        @if (row.outsidePlan) {
+                          <rad-badge size="sm">{{ t('history.outsidePlan') }}</rad-badge>
+                        }
+                      </span>
+                      @if (row.icon) {
+                        <!-- An activity's values wrap whole: a narrow list would cut off the last, the moving time. -->
+                        <span class="mt-1 flex flex-wrap gap-x-[1ch] font-mono text-label text-text-muted">
+                          @for (detail of row.details; track $index; let last = $last) {
+                            <span>{{ last ? detail : detail + ' ·' }}</span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="mt-1 block truncate font-mono text-label text-text-muted">{{
+                          row.details[0]
+                        }}</span>
                       }
-                    </ul>
-                    @if (exercise.note) {
-                      <p class="text-label text-text-muted">{{ t('history.note', { note: exercise.note }) }}</p>
-                    }
-                  }
+                    </span>
+                  </button>
                 </li>
               }
             </ul>
+          }
+        </nav>
 
-            <p class="flex items-start gap-1.5 text-caption text-text-muted">
-              <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
-              {{ t('history.recalculated') }}
-            </p>
-          </section>
-        } @else if (detail.error()) {
-          <div class="flex flex-col items-start gap-3">
-            <p role="alert" class="text-text-muted">{{ t('history.detailLoadFailed') }}</p>
-            <rad-button icon="refresh-cw" (click)="detail.reload()">{{ t('history.tryAgain') }}</rad-button>
-          </div>
-        } @else {
-          <div class="flex justify-center p-gutter-section">
-            <rad-spinner [label]="t('history.loading')" />
-          </div>
-        }
+        <div class="min-h-0 overflow-y-auto">
+          @if (chosen.kind === 'activity') {
+            <app-activity-card [activityId]="chosen.record.id" />
+          } @else if (detailView(); as view) {
+            <section
+              class="flex min-w-0 flex-col gap-4 rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
+              aria-labelledby="history-session-title"
+            >
+              <div class="flex flex-wrap items-start gap-3">
+                <div class="min-w-0 flex-1">
+                  <h2 id="history-session-title" class="truncate text-title-3 font-semibold text-text-strong">
+                    {{ view.session.routineName }}
+                  </h2>
+                  <p class="text-label text-text-muted">
+                    {{ view.subtitle }} · {{ view.session.planName ?? t('history.outsidePlan') }}
+                  </p>
+                </div>
+                <rad-button size="lg" icon="pencil" (click)="openEditor(view.session)">{{
+                  t('history.edit')
+                }}</rad-button>
+                <rad-button variant="ghost" size="lg" icon="trash-2" (click)="openDelete(view.session)">
+                  {{ t('history.delete') }}
+                </rad-button>
+              </div>
+
+              <ul class="flex flex-col">
+                @for (exercise of view.exercises; track exercise.id; let first = $first) {
+                  <li
+                    class="flex flex-col gap-2 py-3"
+                    [class.border-t]="!first"
+                    [class.border-border-hairline]="!first"
+                  >
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3
+                        class="text-body-lg font-semibold"
+                        [class]="exercise.skipped ? 'text-text-muted' : 'text-text-strong'"
+                      >
+                        {{ exercise.name }}
+                      </h3>
+                      @if (exercise.skipped) {
+                        <rad-badge size="sm">{{ t('history.kind.skipped') }}</rad-badge>
+                      } @else if (exercise.kind === 'SWAPPED') {
+                        <rad-badge size="sm" variant="primary">{{ t('history.kind.swapped') }}</rad-badge>
+                      } @else if (exercise.kind === 'EXTRA') {
+                        <rad-badge size="sm" variant="primary">{{ t('history.kind.extra') }}</rad-badge>
+                      }
+                      <span class="flex-1"></span>
+                      @if (exercise.mark; as mark) {
+                        <rad-badge size="sm" [variant]="markBadges[mark].variant">
+                          <rad-icon [name]="markBadges[mark].icon" class="[--rad-icon-size:13px]" />
+                          {{ t('session.marks.' + mark) }}
+                        </rad-badge>
+                      }
+                    </div>
+                    @if (!exercise.skipped) {
+                      @if (exercise.target; as target) {
+                        <span class="text-label text-text-muted">
+                          {{ t('history.target') }} <span class="font-mono">{{ target }}</span>
+                        </span>
+                      }
+                      <ul class="flex flex-wrap gap-1.5" [attr.aria-label]="t('history.loggedSets')">
+                        @for (set of exercise.sets; track set.id) {
+                          <li
+                            class="inline-flex h-6.5 items-center rounded-sm border border-border-hairline bg-surface-sunken px-2.25 font-mono text-label font-semibold"
+                            [class]="set.metTarget ? 'text-text-strong' : 'text-text-muted'"
+                          >
+                            {{ set.text }}
+                          </li>
+                        }
+                      </ul>
+                      @if (exercise.note) {
+                        <p class="text-label text-text-muted">{{ t('history.note', { note: exercise.note }) }}</p>
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+
+              <p class="flex items-start gap-1.5 text-caption text-text-muted">
+                <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+                {{ t('history.recalculated') }}
+              </p>
+            </section>
+          } @else if (detail.error()) {
+            <div class="flex flex-col items-start gap-3">
+              <p role="alert" class="text-text-muted">{{ t('history.detailLoadFailed') }}</p>
+              <rad-button icon="refresh-cw" (click)="detail.reload()">{{ t('history.tryAgain') }}</rad-button>
+            </div>
+          } @else {
+            <div class="flex justify-center p-gutter-section">
+              <rad-spinner [label]="t('history.loading')" />
+            </div>
+          }
+        </div>
       </div>
-    </div>
+    } @else {
+      <p class="p-12 text-center text-text-muted">{{ t('history.empty') }}</p>
+    }
   }
 </div>

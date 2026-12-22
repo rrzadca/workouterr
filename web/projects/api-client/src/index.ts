@@ -75,6 +75,32 @@ export const ActivePlanResponse = zod.object({
 export type ActivePlanResponse = zod.input<typeof ActivePlanResponse>;
 export type ActivePlanResponseOutput = zod.output<typeof ActivePlanResponse>;
 
+export const ActivitySource = zod.enum(['STRAVA_ARCHIVE', 'GARMIN']);
+
+export type ActivitySource = zod.input<typeof ActivitySource>;
+export type ActivitySourceOutput = zod.output<typeof ActivitySource>;
+
+export const ActivityDetailsResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  sport: zod.string(),
+  sportType: zod.string().nullable(),
+  source: ActivitySource,
+  localDate: zod.iso.date(),
+  localStartTime: zod.iso.time({}),
+  distanceMeters: zod.number().nullable(),
+  movingTimeSeconds: zod.int().nullable(),
+  elapsedTimeSeconds: zod.int().nullable(),
+  elevationGainMeters: zod.number().nullable(),
+  averageHeartRate: zod.number().nullable(),
+  maxHeartRate: zod.number().nullable(),
+  calories: zod.number().nullable(),
+  commute: zod.boolean(),
+});
+
+export type ActivityDetailsResponse = zod.input<typeof ActivityDetailsResponse>;
+export type ActivityDetailsResponseOutput = zod.output<typeof ActivityDetailsResponse>;
+
 export const ActivitySummaryResponse = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -1140,8 +1166,8 @@ export const ExportDataHeader = zod.object({
 export const ExportDataResponse = zod.unknown();
 
 export const ListActivitiesQueryParams = zod.object({
-  from: zod.iso.date(),
-  to: zod.iso.date(),
+  from: zod.iso.date().optional(),
+  to: zod.iso.date().optional(),
 });
 
 export const ListActivitiesHeader = zod.object({
@@ -1153,6 +1179,19 @@ export const ListActivitiesHeader = zod.object({
 
 export const ListActivitiesResponseItem = ActivitySummaryResponse;
 export const ListActivitiesResponse = zod.array(ListActivitiesResponseItem);
+
+export const GetActivityParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetActivityHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetActivityResponse = ActivityDetailsResponse;
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod

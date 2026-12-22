@@ -4,7 +4,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDuration, formatLoggedSets, type ExerciseViewFormat } from '../../history/history-format';
-import { activityView } from './activity-format';
+import { activityView } from '../../activities/activity-format';
 import { weekDays, weekTitle, type WeekEntry } from './week';
 import { WeekNavigation } from './week-navigation';
 

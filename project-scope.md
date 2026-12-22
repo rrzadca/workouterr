@@ -330,6 +330,9 @@ the app with a demo account.
   - Not editable: adding or removing sets or exercises (delete the session and log it again)
   - Saved with the same `PUT /api/sessions/:id` and version number as live sessions (a `409` shows an error); a
     finished session stays finished
+  - The stored activities (Strava archive, Garmin) are listed among the sessions, by month on their local start date,
+    latest first (task 66; see Strava → Activities in the history). A filter shows all, sessions or activities, for a
+    user who has activities. If one of the two fails to load, the other shows with a notice
 
 ### Progress
 
@@ -419,6 +422,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     under its day like a session (in the list under the week on a phone), in start order with the day's sessions (task
     64). It counts on its stored local start date
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
+- **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
+  icon, name, sport, distance and moving time, as in the week. Picking one shows its card, read only: start date and
+  local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute
+  badge, and the source. A value that is missing or 0 is left out
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
   request (Settings → My account → Download or delete your account). It is the user's own file, not data read through
   Strava's API, so its activities may be stored and analysed, which the API Policy forbids for API data
@@ -447,7 +454,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
 ### Garmin
 
 New activities from the owner's Garmin devices, and indoor rides that apps such as MyWhoosh send to Garmin Connect, show
-in the week by themselves (decided 2026-12-22; task 65). They come from Garmin's Personal API, whose terms allow storing
+in the week and the history by themselves (decided 2026-12-22; task 65). They come from Garmin's Personal API, whose terms allow storing
 and analysing one's own data.
 
 - **The owner's account only**: Garmin's terms let an API key be used only by its owner, in tools they run themselves,

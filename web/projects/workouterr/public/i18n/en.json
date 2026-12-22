@@ -124,8 +124,7 @@
       "title": "This week",
       "sessionFinished": "{{date}}: session finished",
       "previous": "Previous week",
-      "next": "Next week",
-      "distance": "{{value}} km"
+      "next": "Next week"
     }
   },
   "sessionStart": {
@@ -388,11 +387,21 @@
   },
   "history": {
     "title": "History",
-    "loading": "Loading your sessions…",
-    "loadFailed": "Couldn't load your sessions.",
+    "loading": "Loading your history…",
+    "loadFailed": "Couldn't load your history.",
     "tryAgain": "Try again",
     "empty": "No finished sessions yet. They show up here once you finish one.",
-    "list": "Finished sessions",
+    "list": "Sessions and activities",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "sessions": "Sessions",
+      "activities": "Activities"
+    },
+    "notice": {
+      "sessions": "Couldn't load your sessions. Only activities are listed.",
+      "activities": "Couldn't load your activities. Only sessions are listed."
+    },
     "setCount": {
       "zero": "{{count}} sets",
       "one": "{{count}} set",
@@ -832,6 +841,30 @@
     "effective": "In effect from {{date}}",
     "privacy": "Privacy policy",
     "terms": "Terms of service"
+  },
+  "activities": {
+    "loading": "Loading the activity…",
+    "loadFailed": "Couldn't load the activity.",
+    "notStored": "This activity is no longer stored.",
+    "tryAgain": "Try again",
+    "commute": "Commute",
+    "source": {
+      "STRAVA_ARCHIVE": "Imported from the Strava archive",
+      "GARMIN": "From Garmin Connect"
+    },
+    "labels": {
+      "distance": "Distance",
+      "movingTime": "Moving time",
+      "elapsedTime": "Elapsed time",
+      "elevationGain": "Elevation gain",
+      "averageHeartRate": "Average heart rate",
+      "maxHeartRate": "Max heart rate",
+      "calories": "Calories"
+    },
+    "distance": "{{value}} km",
+    "elevationGain": "{{value}} m",
+    "heartRate": "{{value}} bpm",
+    "calories": "{{value}} kcal"
   },
   "sports": {
     "AlpineSki": "Alpine Ski",

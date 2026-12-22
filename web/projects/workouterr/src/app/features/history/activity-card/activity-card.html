@@ -1,0 +1,51 @@
+<ng-container *transloco="let t">
+  @if (view(); as view) {
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
+      aria-labelledby="history-activity-title"
+    >
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="history-activity-title" class="min-w-0 text-title-3 font-semibold wrap-break-word text-text-strong">
+            {{ view.name }}
+          </h2>
+          @if (view.commute) {
+            <rad-badge size="sm">{{ t('activities.commute') }}</rad-badge>
+          }
+        </div>
+        <p class="mt-1 text-label text-text-muted">{{ view.startedAt }}</p>
+        <p class="mt-2 flex items-center gap-1.5 font-medium text-text-strong">
+          <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:18px]" [name]="view.sport.icon" />
+          {{ view.sport.name }}
+        </p>
+      </div>
+
+      @if (view.values.length > 0) {
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-hairline pt-4">
+          @for (value of view.values; track value.label) {
+            <div class="min-w-0">
+              <dt class="text-label text-text-muted">{{ value.label }}</dt>
+              <dd class="font-mono font-semibold text-text-strong">{{ value.text }}</dd>
+            </div>
+          }
+        </dl>
+      }
+
+      <p class="flex items-start gap-1.5 text-caption text-text-muted">
+        <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+        {{ t('activities.source.' + view.source) }}
+      </p>
+    </section>
+  } @else if (isGone()) {
+    <p role="alert" class="text-text-muted">{{ t('activities.notStored') }}</p>
+  } @else if (activity.error()) {
+    <div class="flex flex-col items-start gap-3">
+      <p role="alert" class="text-text-muted">{{ t('activities.loadFailed') }}</p>
+      <rad-button icon="refresh-cw" (click)="activity.reload()">{{ t('activities.tryAgain') }}</rad-button>
+    </div>
+  } @else {
+    <div class="flex justify-center p-gutter-section">
+      <rad-spinner [label]="t('activities.loading')" />
+    </div>
+  }
+</ng-container>

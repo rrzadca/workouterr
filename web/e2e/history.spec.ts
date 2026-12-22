@@ -3,8 +3,10 @@ import {
   createRoutine,
   expect,
   findExercise,
+  importActivityArchive,
   logIn,
   openFromSidebar,
+  saveFinishedSession,
   startRoutine,
   test,
   typeInto,
@@ -104,4 +106,43 @@ test('a weight and time set is logged and edited in history', async ({ page, use
   await expect(
     page.getByRole('article', { name: "Farmer's walk" }).getByText('Target: 1 × 30 s @ 34 kg'),
   ).toBeVisible();
+});
+
+// Plan task 66's "done when": an imported activity's details are read only, and a session works as before.
+test('an imported activity shows its details, and a session can still be edited', async ({ page, user }) => {
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  const routine = await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+  await saveFinishedSession(page, routine.id, daysAgo(3));
+  await importActivityArchive(page, 'Morning loop', daysAgo(2));
+
+  // The ride is the latest entry, so the page opens on it; picking the session and the ride again shows each.
+  await openFromSidebar(page, 'History');
+  const list = page.getByRole('navigation', { name: 'Sessions and activities' });
+  await expect(list.getByRole('button')).toHaveCount(2);
+  const ride = page.getByRole('region', { name: 'Morning loop' });
+  const session = page.getByRole('region', { name: 'Push day' });
+  const edit = page.getByRole('button', { name: 'Edit', exact: true });
+  await list.getByRole('button', { name: 'Push day' }).click();
+  await expect(session).toBeVisible();
+  await expect(ride).toBeHidden();
+
+  await list.getByRole('button', { name: 'Morning loop' }).click();
+  for (const text of ['Ride', '34.7 km', '1 h 32 min', '235 m', '140 bpm', '166 bpm', '1073 kcal']) {
+    await expect(ride.getByText(text, { exact: true })).toBeVisible();
+  }
+  await expect(ride.getByText('Imported from the Strava archive')).toBeVisible();
+  await expect(edit).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
+
+  // The filter leaves the session, whose editor opens as before.
+  await page.getByRole('radio', { name: 'Sessions' }).check();
+  await expect(list.getByRole('button')).toHaveCount(1);
+  await expect(session).toBeVisible();
+  await edit.click();
+  await expect(page.getByRole('dialog', { name: 'Edit session' })).toBeVisible();
 });

@@ -1,4 +1,13 @@
-import { createRoutine, expect, findExercise, logIn, openFromSidebar, saveFinishedSession, test } from './fixtures';
+import {
+  createRoutine,
+  expect,
+  findExercise,
+  importActivityArchive,
+  logIn,
+  openFromSidebar,
+  saveFinishedSession,
+  test,
+} from './fixtures';
 
 // On this machine's clock: the same weekday, last week.
 function middayAWeekAgo() {
@@ -41,52 +50,11 @@ test('moves back to last week, shows its session, and returns to this week', asy
   await expect(trainedDays(thisWeek)).toHaveCount(0);
 });
 
-// Strava's activities.csv in English with one ride: the columns the import keeps, the rest left out. Strava writes
-// "Distance" and "Max Heart Rate" twice, first in the account's units (km), then in metres; the import reads the second.
-// Built here rather than kept as a file, as a fixed date would drift into an ever earlier week.
-function activityArchive(name: string, startedAt: Date) {
-  // The file's dates are UTC: "Dec 19, 2026, 9:02:03 AM".
-  const date = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZone: 'UTC',
-  }).format(startedAt);
-  const columns: [header: string, value: string][] = [
-    ['Activity ID', '1000000001'],
-    ['Activity Date', date],
-    ['Activity Name', name],
-    ['Activity Type', 'Ride'],
-    ['Elapsed Time', '5797'],
-    ['Distance', '34.71'],
-    ['Max Heart Rate', '166.0'],
-    ['Commute', 'false'],
-    ['Moving Time', '5548.0'],
-    ['Distance', '34709.0'],
-    ['Elevation Gain', '235.0'],
-    ['Max Heart Rate', '166.0'],
-    ['Average Heart Rate', '140.0'],
-    ['Calories', '1073.0'],
-  ];
-  const row = (cells: string[]) => cells.map((cell) => `"${cell}"`).join(',');
-  return `${row(columns.map(([header]) => header))}\n${row(columns.map(([, value]) => value))}\n`;
-}
-
 // Plan task 64's "done when": on the iPad, a past week shows the activities of an imported archive under their days.
 test("shows an imported archive's activity under its day in last week", async ({ page, user }) => {
   await logIn(page, user);
-  await openFromSidebar(page, 'Settings');
-  await page.getByRole('button', { name: 'Strava' }).click();
   const weekAgo = middayAWeekAgo();
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'activities.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(activityArchive('Morning loop', weekAgo)),
-  });
-  await expect(page.getByTestId('strava-archive-last-import')).toContainText('1 new');
+  await importActivityArchive(page, 'Morning loop', weekAgo);
 
   await openFromSidebar(page, 'Home');
   await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();

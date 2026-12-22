@@ -1,19 +1,5 @@
-import type { ExerciseResponse, SessionExerciseResponse, SessionSummaryResponse } from '@workouterr/api-client';
-import { byMonth, dayTile, durationOf, exerciseView, meetsTarget } from './history-format';
-
-function summary(id: string, startedAt: string, timeZone = 'Europe/Warsaw'): SessionSummaryResponse {
-  return {
-    id,
-    version: 1,
-    startedAt,
-    timeZone,
-    finishedAt: startedAt,
-    routineName: 'Legs',
-    planName: null,
-    loggedSets: 0,
-    weightLifted: 0,
-  };
-}
+import type { ExerciseResponse, SessionExerciseResponse } from '@workouterr/api-client';
+import { durationOf, exerciseView, meetsTarget } from './history-format';
 
 const squat: ExerciseResponse = {
   id: '0c1d2e3f-0000-4000-8000-000000000001',
@@ -67,28 +53,6 @@ const format = {
 };
 
 describe('history format', () => {
-  it('groups the sessions by the month they were done in, on their own clock', () => {
-    const sessions = [
-      // 1 December in Warsaw, still 30 November in UTC.
-      summary('a', '2026-11-30T23:30:00Z'),
-      summary('b', '2026-11-28T17:00:00Z'),
-      // 31 October in New York, 1 November in UTC.
-      summary('c', '2026-11-01T02:00:00Z', 'America/New_York'),
-    ];
-
-    expect(byMonth(sessions, 'en').map((month) => [month.label, month.sessions.map((session) => session.id)])).toEqual([
-      ['December 2026', ['a']],
-      ['November 2026', ['b']],
-      ['October 2026', ['c']],
-    ]);
-    expect(byMonth(sessions, 'pl')[0].label).toBe('grudzień 2026');
-  });
-
-  it("writes the day tile in the session's time zone", () => {
-    expect(dayTile('2026-11-30T23:30:00Z', 'Europe/Warsaw', 'en')).toEqual({ day: '1', weekday: 'Tue' });
-    expect(dayTile('2026-11-30T23:30:00Z', 'Europe/Warsaw', 'pl')).toEqual({ day: '1', weekday: 'wt.' });
-  });
-
   it('splits the duration into hours and whole minutes', () => {
     expect(durationOf('2026-11-28T17:00:00Z', '2026-11-28T18:12:20Z')).toEqual({ hours: 1, minutes: 12 });
     expect(durationOf('2026-11-28T17:00:00Z', '2026-11-28T17:45:40Z')).toEqual({ hours: 0, minutes: 46 });
