@@ -3,16 +3,17 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { LanguageService } from '../../../core/i18n/language';
-import { formatDuration, formatLoggedSets, type ExerciseViewFormat } from '../../history/history-format';
-import { activityView } from '../../activities/activity-format';
+import { formatDuration, type ExerciseViewFormat } from '../../history/history-format';
+import { formatDistance, formatMovingTime } from '../../activities/activity-format';
+import { sportOf } from '../../activities/sports';
 import { weekDays, weekTitle, type WeekEntry } from './week';
 import { WeekNavigation } from './week-navigation';
 
 // The start page's card with a week, Monday to Sunday: a tick on each day a session was finished, today outlined, and
-// what was done, sessions and stored activities together: a name and its details, under the day or, where the days are
-// too narrow for text (a phone), in a list under the week. Previous / next move between weeks (never past the current
-// one), and "This week" returns to it; the week and what was done in it come from `WeekNavigation`, which `Home`
-// provides.
+// what was done, sessions and stored activities together: an icon, a name and a duration or distance, under the day or,
+// where the days are too narrow for text (a phone), in a list under the week. Previous / next move between weeks
+// (never past the current one), and "This week" returns to it; the week and what was done in it come from
+// `WeekNavigation`, which `Home` provides.
 @Component({
   host: { '(document:visibilitychange)': 'navigation.updateNow()' },
   imports: [RadButton, RadIcon, TranslocoDirective],
@@ -43,13 +44,23 @@ export class WeekCard {
   protected readonly daysWithEntries = computed(() => this.days().filter((day) => day.entries.length > 0));
 }
 
-// What the card writes of an entry. Only an activity has an icon, its sport's.
+// What the card shows of an entry: its icon, named for screen readers as nothing else tells the sport, its name, and
+// one detail (null when an activity has none).
 function entryView({ kind, record }: WeekEntry, format: ExerciseViewFormat) {
-  return kind === 'activity'
-    ? activityView(record, format)
-    : {
-        icon: null,
-        title: record.routineName,
-        details: [formatDuration(record, format), formatLoggedSets(record, format)],
-      };
+  if (kind === 'session') {
+    return {
+      icon: 'biceps-flexed' as const,
+      iconLabel: format.translate('home.week.session', {}),
+      title: record.routineName,
+      detail: formatDuration(record, format),
+    };
+  }
+  const sport = sportOf(record, format.translate);
+  return {
+    icon: sport.icon,
+    iconLabel: sport.name,
+    title: record.name,
+    // A sport without a distance (yoga, a gym workout from the watch) shows how long it took instead.
+    detail: formatDistance(record.distanceMeters, format) ?? formatMovingTime(record.movingTimeSeconds, format),
+  };
 }

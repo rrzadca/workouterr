@@ -72,7 +72,7 @@ New tasks go below, under the milestone they build.
       with sessions and activities in order, a user without activities and an activity with missing values, and on an
       iPad-sized viewport picking an imported activity shows its details with no Edit or Delete, while picking a session
       works as before.
-- [ ] **67. Simpler entries in the week card.** A Workouterr session gets an icon, like the activities have, and shows
+- [x] **67. Simpler entries in the week card.** A Workouterr session gets an icon, like the activities have, and shows
       only its title (the routine's name) and duration: the number of logged sets goes. Every other activity keeps its
       sport's icon and shows only its title and distance: the sport's name and the moving time go. The same under the
       day and in the phone's list under the week. Web only: the API's answers don't change.

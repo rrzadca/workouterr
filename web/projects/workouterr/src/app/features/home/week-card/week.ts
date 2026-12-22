@@ -6,10 +6,7 @@ import { localDay } from '../../../core/utils/format';
 export const dayMs = 86_400_000;
 
 // What the week shows of a finished session (`GET /api/sessions` answers more).
-export type WeekSession = Pick<
-  SessionSummaryResponse,
-  'id' | 'startedAt' | 'timeZone' | 'finishedAt' | 'routineName' | 'loggedSets'
->;
+export type WeekSession = Pick<SessionSummaryResponse, 'id' | 'startedAt' | 'timeZone' | 'finishedAt' | 'routineName'>;
 
 // What the week shows of a stored activity (`GET /api/activities`).
 export type WeekActivity = ActivitySummaryResponse;

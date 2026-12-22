@@ -124,7 +124,8 @@
       "title": "Ten tydzień",
       "sessionFinished": "{{date}}: trening ukończony",
       "previous": "Poprzedni tydzień",
-      "next": "Następny tydzień"
+      "next": "Następny tydzień",
+      "session": "Trening na siłowni"
     }
   },
   "sessionStart": {

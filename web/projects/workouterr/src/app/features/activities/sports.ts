@@ -1,8 +1,8 @@
 import type { ActivitySummaryResponse } from '@workouterr/api-client';
 import type { AppIconName } from '../../core/icons';
 
-// The icon of each of Strava's sport types, one per family of sports: the name beside it tells a run from a walk
-// (project scope, Strava → Activities in the week). Every type the API knows is here, with its name in each language
+// The icon of each of Strava's sport types, one per family of sports, so it is always named: the sport's name
+// beside it (the history) or as its label for screen readers (the week card). Every type the API knows is here, with its name in each language
 // under `sports` in the translation files; `sports.spec.ts` checks both against the API's list.
 export const sportIcons: Readonly<Record<string, AppIconName>> = {
   AlpineSki: 'mountain-snow',
