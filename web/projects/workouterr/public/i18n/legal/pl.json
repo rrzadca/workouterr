@@ -15,6 +15,7 @@
         "items": [
           "Twoje konto: adres e-mail, hasło (przechowywane wyłącznie jako jednokierunkowy skrót), opcjonalne imię, język, motyw i ustawienie dźwięku licznika przerwy, datę założenia konta oraz zaakceptowaną wersję tych dokumentów wraz z chwilą akceptacji.",
           "Twoje treningi: ćwiczenia, rutyny, plany treningowe i sesje z zapisanymi seriami (ciężar, powtórzenia, czas), celami, ocenami, notatkami, godzinami rozpoczęcia i zakończenia oraz strefą czasową.",
+          "Twoje pomiary ciała, jeśli je dodasz: masa ciała oraz obwody szyi, ramienia, talii i nogi, każdy z datą.",
           "Połączenie ze Stravą, jeśli je utworzysz: identyfikator i imię i nazwisko sportowca w Stravie, tokeny dostępu wydane przez Stravę oraz stan każdego przesłania.",
           "Aktywności z zaimportowanego archiwum Stravy (zob. Strava).",
           "Logowania: identyfikator każdego zalogowanego urządzenia i termin wygaśnięcia logowania.",
@@ -25,14 +26,14 @@
       {
         "heading": "Dane treningowe a zdrowie",
         "paragraphs": [
-          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej w aplikacji po pierwszym zalogowaniu, zanim zaczniesz z niej korzystać (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji. Aplikacja prosi o nią ponownie po każdej zmianie tych dokumentów.",
+          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) i pomiary ciała mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej w aplikacji po pierwszym zalogowaniu, zanim zaczniesz z niej korzystać (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji. Aplikacja prosi o nią ponownie po każdej zmianie tych dokumentów.",
           "Zgodę możesz w każdej chwili wycofać, usuwając konto w Ustawieniach; wszystkie dane są wtedy usuwane od razu. Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania sprzed jej wycofania."
         ]
       },
       {
         "heading": "W jakim celu",
         "items": [
-          "Aby świadczyć usługę, z której korzystasz: konto, zapis sesji, historia, postępy i rekordy (art. 6 ust. 1 lit. b RODO, wykonanie umowy).",
+          "Aby świadczyć usługę, z której korzystasz: konto, zapis sesji, historia, postępy, rekordy i pomiary ciała (art. 6 ust. 1 lit. b RODO, wykonanie umowy).",
           "Aby wysyłać e-maile, których aplikacja potrzebuje: reset hasła, potwierdzenie nowego adresu e-mail, powiadomienia o zmianach konta. Nie wysyłamy reklam ani newsletterów (art. 6 ust. 1 lit. b RODO).",
           "Aby usługa była bezpieczna i działała: ograniczanie powtarzanych prób logowania, logi i zgłoszenia błędów (art. 6 ust. 1 lit. f RODO, nasz prawnie uzasadniony interes w bezpiecznej, działającej usłudze)."
         ]
@@ -121,14 +122,14 @@
       {
         "heading": "Usługa",
         "paragraphs": [
-          "Workouterr pozwala zapisywać treningi na siłowni: ćwiczenia, rutyny, plany treningowe, sesje na żywo z seriami, historię, wykresy postępów i rekordy, eksport danych oraz, opcjonalnie, przesyłanie do Stravy. Usługa jest bezpłatna."
+          "Workouterr pozwala zapisywać treningi na siłowni: ćwiczenia, rutyny, plany treningowe, sesje na żywo z seriami, historię, wykresy postępów, rekordy i pomiary ciała, eksport danych oraz, opcjonalnie, przesyłanie do Stravy. Usługa jest bezpłatna."
         ]
       },
       {
         "heading": "Czego potrzebujesz",
         "items": [
           "aktualnej przeglądarki (Safari, Chrome, Firefox lub Edge) z włączonym JavaScriptem, plikami cookie i pamięcią lokalną;",
-          "połączenia z internetem (rozpoczętą sesję można zapisywać bez niego; zostanie wysłana po powrocie połączenia);",
+          "połączenia z internetem;",
           "adresu e-mail, do którego masz dostęp."
         ]
       },

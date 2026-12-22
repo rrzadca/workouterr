@@ -9,8 +9,12 @@ import polish from '../../../../public/i18n/pl.json';
 import polishLegal from '../../../../public/i18n/legal/pl.json';
 import { LanguageService } from '../../core/i18n/language';
 import { appIcons } from '../../core/icons';
-import { legalDetails } from './legal-details';
+import { legalDetails, legalVersion } from './legal-details';
 import { LegalPage } from './legal-page';
+
+// The date the texts took effect, as the pages write it.
+const effectiveDate = (language: string) =>
+  new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(legalVersion));
 
 describe('LegalPage', () => {
   beforeEach(() => {
@@ -44,7 +48,7 @@ describe('LegalPage', () => {
     const page = await open('/privacy');
 
     expect(page.querySelector('h1')?.textContent).toBe('Privacy policy');
-    expect(page.textContent).toContain('In effect from December 22, 2026');
+    expect(page.textContent).toContain(`In effect from ${effectiveDate('en')}`);
     expect(page.textContent).toContain(`run by ${legalDetails.companyName}, ${legalDetails.companyAddress}`);
     expect(page.textContent).toContain(`Write to ${legalDetails.contactEmail}`);
     expect(page.textContent).not.toContain('{{');
@@ -75,6 +79,9 @@ describe('LegalPage', () => {
         'when you create your account',
         'of creating your account',
         'signed up',
+        // Task 71: sessions need a connection since offline support went.
+        'recorded without one',
+        'back online',
       ],
       current: ['in the app after your first login'],
     },
@@ -91,6 +98,9 @@ describe('LegalPage', () => {
         'gdy zakładasz konto',
         'od założenia konta',
         'zapisałeś',
+        // Task 71: sessions need a connection since offline support went.
+        'zapisywać bez niego',
+        'po powrocie połączenia',
       ],
       current: ['w aplikacji po pierwszym zalogowaniu'],
     },
@@ -140,13 +150,42 @@ describe('LegalPage', () => {
     expect(phrases.filter((phrase) => !text.includes(phrase))).toEqual([]);
   });
 
+  // Task 71, AC-28
+  it.each([
+    {
+      language: 'en',
+      texts: englishLegal,
+      policy: [
+        'Your body measures, if you add them: your body weight and your neck, arm, waist and leg measurements, each with its date.',
+        'and body measures can say something about your health',
+        'history, progress, records and body measures',
+      ],
+      terms: 'progress charts, personal records and body measures',
+    },
+    {
+      language: 'pl',
+      texts: polishLegal,
+      policy: [
+        'Twoje pomiary ciała, jeśli je dodasz: masa ciała oraz obwody szyi, ramienia, talii i nogi, każdy z datą.',
+        'i pomiary ciała mogą mówić coś o Twoim zdrowiu',
+        'historia, postępy, rekordy i pomiary ciała',
+      ],
+      terms: 'wykresy postępów, rekordy i pomiary ciała',
+    },
+  ])('the $language texts name body measures', ({ texts, policy, terms }) => {
+    const policyText = JSON.stringify(texts.privacy);
+
+    expect(policy.filter((phrase) => !policyText.includes(phrase))).toEqual([]);
+    expect(JSON.stringify(texts.terms)).toContain(terms);
+  });
+
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');
 
     const page = await open('/terms');
 
     expect(page.querySelector('h1')?.textContent).toBe('Regulamin');
-    expect(page.textContent).toContain('Obowiązuje od 22 grudnia 2026');
+    expect(page.textContent).toContain(`Obowiązuje od ${effectiveDate('pl')}`);
     expect(page.textContent).toContain(`Kontakt: ${legalDetails.contactEmail}.`);
   });
 });

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Activities;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Export;
 using Workouterr.Api.Features.Garmin;
@@ -171,6 +172,42 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(("Aktywność 1", "Jazda", "Ride", 34709.0m), (ride.Name, ride.Sport, ride.SportType, ride.DistanceMeters));
         Assert.Contains("\"source\":\"STRAVA_ARCHIVE\"", json);
         Assert.Contains("\"localStartedAt\":\"2026-12-19T10:02:03\"", json);
+    }
+
+    // Task 71, AC-15: both kinds by their date, not by when they were added; the format stays 1.
+    [Fact]
+    public async Task ExportData_CarriesTheBodyWeightsAndMeasures()
+    {
+        await factory.CreateUserWithoutExercisesAsync("export-body@example.com");
+        using var client = await factory.LogInAsync("export-body@example.com");
+        foreach (var (date, weightKg) in new[] { ("2026-12-02", 82.35m), ("2026-11-02", 83m), ("2026-12-02", 82.1m) })
+        {
+            using var weight = await client.PostAsJsonAsync(
+                "/api/body/weights", new { date, weightKg }, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Created, weight.StatusCode);
+            using var measures = await client.PostAsJsonAsync(
+                "/api/body/measures", new { date, waistCm = weightKg > 82.5m ? 88m : 86.5m },
+                TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Created, measures.StatusCode);
+        }
+
+        using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var archive = new ZipArchive(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        await using var json = await archive.GetEntry(ExportEndpoints.JsonEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken);
+        var export = (await JsonSerializer.DeserializeAsync<DataExport>(
+            json, JsonSerializerOptions.Web, TestContext.Current.CancellationToken))!;
+        Assert.Equal(1, export.FormatVersion);
+        Assert.Equal(
+            [(new DateOnly(2026, 11, 2), 83m), (new DateOnly(2026, 12, 2), 82.35m), (new DateOnly(2026, 12, 2), 82.1m)],
+            export.BodyWeights!.Select(weight => (weight.Date, weight.WeightKg)));
+        Assert.Equal(
+            [(new DateOnly(2026, 11, 2), 88m), (new DateOnly(2026, 12, 2), 86.5m), (new DateOnly(2026, 12, 2), 86.5m)],
+            export.BodyMeasures!.Select(measures => (measures.Date, measures.WaistCm!.Value)));
+        Assert.All(export.BodyMeasures!, (BodyMeasuresResponse measures) => Assert.Null(measures.NeckCm));
     }
 
     [Fact]

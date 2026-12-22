@@ -33,13 +33,13 @@
   },
   "consent": {
     "title": "Before you start",
-    "intro": "To use Workouterr, accept the terms of service and the privacy policy, and give your consent to keeping your workout data.",
+    "intro": "To use Workouterr, accept the terms of service and the privacy policy, and give your consent to keeping your workout data and body measures.",
     "acceptTermsBefore": "I accept the",
     "termsLink": "terms of service",
     "acceptTermsBetween": "and the",
     "privacyLink": "privacy policy",
     "acceptTermsAfter": ".",
-    "workoutData": "I consent to Workouterr processing my workout data, which can say something about my health, to show it back to me in the app. I can withdraw this consent at any time by deleting my account.",
+    "workoutData": "I consent to Workouterr processing my workout data and body measures, which can say something about my health, to show them back to me in the app. I can withdraw this consent at any time by deleting my account.",
     "continue": "Continue",
     "logOut": "Log out",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
@@ -90,6 +90,7 @@
     "history": "History",
     "progress": "Progress",
     "charts": "Charts",
+    "measures": "Measures",
     "library": "Library",
     "exercises": "Exercises",
     "routines": "Routines",
@@ -469,6 +470,78 @@
       }
     },
     "deletedElsewhere": "The session was deleted on another device."
+  },
+  "measures": {
+    "title": "Measures",
+    "loading": "Loading your measures…",
+    "loadFailed": "Couldn't load your measures.",
+    "tryAgain": "Try again",
+    "recent": "Last added",
+    "delete": "Delete {{entry}}, {{date}}",
+    "kilograms": "{{value}} kg",
+    "centimetres": "{{value}} cm",
+    "names": {
+      "neck": "Neck",
+      "arm": "Arm",
+      "waist": "Waist",
+      "leg": "Leg"
+    },
+    "weight": {
+      "title": "Weight",
+      "add": "Add weight",
+      "thisWeek": "This week",
+      "entryCount": {
+        "zero": "from {{count}} entries",
+        "one": "from {{count}} entry",
+        "two": "from {{count}} entries",
+        "few": "from {{count}} entries",
+        "many": "from {{count}} entries",
+        "other": "from {{count}} entries"
+      },
+      "change": {
+        "less": "{{value}} kg less than the week before",
+        "more": "{{value}} kg more than the week before",
+        "same": "The same as the week before"
+      },
+      "recent": "Last added weights",
+      "none": "No weight yet. Add one to see your week's average."
+    },
+    "body": {
+      "title": "Measures",
+      "add": "Add measures",
+      "recent": "Last added measures",
+      "none": "No measures yet. Add your neck, arm, waist or leg."
+    },
+    "form": {
+      "weight": "Weight (kg)",
+      "weightInvalid": "Enter a weight from {{min}} to {{max}} kg, with at most 2 decimals.",
+      "fields": {
+        "neck": "Neck (cm)",
+        "arm": "Arm (cm)",
+        "waist": "Waist (cm)",
+        "leg": "Leg (cm)"
+      },
+      "hints": {
+        "neck": "Just below the larynx.",
+        "arm": "Upper arm, relaxed, at its widest. Always the same side.",
+        "waist": "At the navel.",
+        "leg": "Thigh, at its widest. Always the same side."
+      },
+      "measureInvalid": "Enter a value from {{min}} to {{max}} cm, with at most 1 decimal.",
+      "noMeasure": "Enter at least one measure.",
+      "date": "Date",
+      "dateInvalid": "Enter today's date or an earlier one.",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "deleteDialog": {
+      "title": "Delete this entry?",
+      "description": "{{entry}}, {{date}}.",
+      "cancel": "Cancel",
+      "confirm": "Delete"
+    },
+    "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
+    "serverError": "Something went wrong on our side. Try again in a moment."
   },
   "progress": {
     "title": "Progress",

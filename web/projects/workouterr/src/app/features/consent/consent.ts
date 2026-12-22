@@ -12,7 +12,7 @@ import { AuthLayout } from '../../layout/auth-layout/auth-layout';
 import { legalVersion } from '../legal/legal-details';
 
 // The two boxes, both required: accepting the terms and the privacy policy, and the explicit consent to processing
-// workout data, kept apart from the contract (GDPR Article 9(2)(a); spec 061, decision Q3).
+// workout data and body measures, kept apart from the contract (GDPR Article 9(2)(a); spec 061, decision Q3).
 interface ConsentChoices {
   terms: boolean;
   workoutData: boolean;

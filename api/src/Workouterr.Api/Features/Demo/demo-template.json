@@ -267,5 +267,23 @@
       "calories": 125,
       "commute": true
     }
+  ],
+  "bodyWeights": [
+    { "daysAgo": 26, "weightKg": 83.1 },
+    { "daysAgo": 24, "weightKg": 82.8 },
+    { "daysAgo": 22, "weightKg": 82.9 },
+    { "daysAgo": 19, "weightKg": 82.6 },
+    { "daysAgo": 17, "weightKg": 82.7 },
+    { "daysAgo": 15, "weightKg": 82.4 },
+    { "daysAgo": 12, "weightKg": 82.3 },
+    { "daysAgo": 10, "weightKg": 82.4 },
+    { "daysAgo": 8, "weightKg": 82.0 },
+    { "daysAgo": 5, "weightKg": 82.1 },
+    { "daysAgo": 3, "weightKg": 81.8 },
+    { "daysAgo": 1, "weightKg": 81.7 }
+  ],
+  "bodyMeasures": [
+    { "daysAgo": 23, "neckCm": 38.5, "armCm": 35.5, "waistCm": 88, "legCm": 58 },
+    { "daysAgo": 2, "neckCm": 38.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }
   ]
 }

@@ -129,12 +129,21 @@ the Features section below.
   and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
   call, so a history edit shows at once. Archived exercises too; another user's exercise is 404.
+- Body measures (`Features/Body/`, `/api/body`, demos included): `BodyWeight` and `BodyMeasures`, each with a calendar
+  `Date` (`DateOnly`, no time zone) and `AddedAt`, which orders the lists and decides between two entries of one date.
+  `GET /api/body?today=` (`GetBodyOverview`) answers the whole page; `today` is the device's date, which the API can't
+  know. The shown week is the week of the latest weight up to `today`'s Sunday, so "this week" and "the last week with a
+  weight" are one rule; `BodyWeightWeek` holds the calculation (pure). A POST refuses a date only when it is in the
+  future everywhere on Earth (UTC+14); the app's form refuses one after the device's today. The limits are `double`
+  constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
+  nullable with `[Required]`, so a missing one is a 400 that names the field.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
   by a change that isn't backward compatible), the email, the settings and every exercise, routine, plan and session
   (the one in progress too) in the types their endpoints answer with, and the stored activities (`activities`,
-  `ActivityResponse`, each with its source, oldest first; optional, added to format 1). `DataExportSchemaTransformer` adds it to the
+  `ActivityResponse`, each with its source, oldest first; optional, added to format 1), like the body weights and
+  measures (`bodyWeights`, `bodyMeasures`, by date). `DataExportSchemaTransformer` adds it to the
   document's components, its properties pointing at those types' components. `sets.csv` (`SetsCsv`): one row per
   logged set, RFC 4180, UTF-8 without a BOM, invariant numbers (a weight keeps its stored places, `62.50`) and times
   on the session's own clock with its offset. .NET 10's async ZIP still writes synchronously when an entry closes, so

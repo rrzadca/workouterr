@@ -1,6 +1,6 @@
 ---
 task: 71
-status: approved
+status: done
 ---
 
 # 71. Weight and body measures

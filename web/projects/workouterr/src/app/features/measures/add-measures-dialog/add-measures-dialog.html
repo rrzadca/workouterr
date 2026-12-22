@@ -1,0 +1,35 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('measures.body.add') }}</h2>
+
+  <form [formRoot]="measuresForm" class="flex flex-col gap-4">
+    <div class="grid items-start gap-4 sm:grid-cols-2">
+      @for (name of measureNames; track name) {
+        <rad-form-field
+          [label]="t('measures.form.fields.' + name)"
+          [hint]="t('measures.form.hints.' + name)"
+          [error]="isInvalid(name) ? t('measures.form.measureInvalid', limits) : undefined"
+        >
+          <rad-form-input-text size="lg" inputmode="decimal" autocomplete="off" [formField]="measuresForm[name]" />
+        </rad-form-field>
+      }
+    </div>
+    <app-entry-date-field [formField]="measuresForm.date" />
+
+    @if (noMeasure()) {
+      <p role="alert" class="text-label text-status-danger">{{ t('measures.form.noMeasure') }}</p>
+    }
+    @if (errorKind(); as errorKind) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t('measures.' + errorKind) }}
+      </p>
+    }
+
+    <rad-dialog-footer>
+      <rad-button size="lg" (click)="cancel()">{{ t('measures.form.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="lg" [loading]="measuresForm().submitting()">
+        {{ t('measures.form.save') }}
+      </rad-button>
+    </rad-dialog-footer>
+  </form>
+</ng-container>

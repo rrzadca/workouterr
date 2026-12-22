@@ -65,8 +65,8 @@ public static class AccountEndpoints
             .WithName("CancelEmailChange");
 
         // The consent page after login: records the version of the terms and privacy policy the user accepted, with the
-        // explicit consent to processing workout data. Answers the current user, now holding that version. A demo is
-        // never asked (the filter above answers it 403).
+        // explicit consent to processing workout data and body measures. Answers the current user, now holding that
+        // version. A demo is never asked (the filter above answers it 403).
         account.MapPost("/terms", AcceptTerms)
             .WithName("AcceptTerms")
             .ProducesValidationProblem();

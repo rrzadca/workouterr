@@ -1,9 +1,11 @@
 using Workouterr.Api.Features.Activities;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Progression;
 using Workouterr.Domain.Sessions;
@@ -12,8 +14,8 @@ namespace Workouterr.Api.Features.Demo;
 
 /// <summary>
 /// A pure function: the template, the user's copies of the starter exercises and the moment of creation → the demo's
-/// routines, its active plan, its finished sessions and its activities, in the user's language. The
-/// history runs through the domain rules the app uses: each session starts from the target prefill would give, logs
+/// routines, its active plan, its finished sessions, its activities, body weights and measures, in the user's language.
+/// The history runs through the domain rules the app uses: each session starts from the target prefill would give, logs
 /// every set at it, and takes the mark the app would pre-select, so the next session (the visitor's first) prefills and
 /// progresses like a real one.
 /// </summary>
@@ -46,7 +48,11 @@ public static class DemoAccountBuilder
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
         var sessions = BuildSessions(template, routines, plan, exercises.Values, userId, today, timeZone);
         var activities = BuildActivities(template.Activities, sportTypes, userId, language, today, timeZone);
-        return new DemoAccount(routines, plan, sessions, activities);
+        var bodyWeights = template.BodyWeights.Select(weight => BuildBodyWeight(weight, userId, today, now)).ToList();
+        var bodyMeasures = template.BodyMeasures
+            .Select(measures => BuildBodyMeasures(measures, userId, today, now))
+            .ToList();
+        return new DemoAccount(routines, plan, sessions, activities, bodyWeights, bodyMeasures);
     }
 
     private static Routine BuildRoutine(
@@ -283,6 +289,45 @@ public static class DemoAccountBuilder
             throw new InvalidOperationException($"The activity {activity.DaysAgo} days ago: {problem}.");
         }
     }
+
+    private static BodyWeight BuildBodyWeight(
+        DemoBodyWeight template, Guid userId, DateOnly today, DateTimeOffset now)
+    {
+        var request = template.ToRequest(today);
+        var addedAt = BodyEntryAddedAt(template.DaysAgo, now);
+        return new BodyWeight
+        {
+            Id = Guid.CreateVersion7(addedAt),
+            UserId = userId,
+            Date = request.Date,
+            WeightKg = template.WeightKg,
+            AddedAt = addedAt,
+        };
+    }
+
+    private static BodyMeasures BuildBodyMeasures(
+        DemoBodyMeasures template, Guid userId, DateOnly today, DateTimeOffset now)
+    {
+        var request = template.ToRequest(today);
+        var addedAt = BodyEntryAddedAt(template.DaysAgo, now);
+        return new BodyMeasures
+        {
+            Id = Guid.CreateVersion7(addedAt),
+            UserId = userId,
+            Date = request.Date,
+            NeckCm = request.NeckCm,
+            ArmCm = request.ArmCm,
+            WaistCm = request.WaistCm,
+            LegCm = request.LegCm,
+            AddedAt = addedAt,
+        };
+    }
+
+    // As if each had been added on its own day: the page lists the entries added last.
+    private static DateTimeOffset BodyEntryAddedAt(int daysAgo, DateTimeOffset now) => daysAgo >= 1
+        ? now.ToStored().AddDays(-daysAgo)
+        : throw new InvalidOperationException(
+            $"The body entry {daysAgo} days ago: its day isn't in the past (daysAgo 1 or more).");
 
     private static StravaArchiveLanguage ArchiveLanguageOf(Language language) => language switch
     {

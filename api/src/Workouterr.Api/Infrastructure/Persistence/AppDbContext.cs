@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Plans;
@@ -45,6 +46,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StravaArchiveImport> StravaArchiveImports => Set<StravaArchiveImport>();
 
     public DbSet<GarminConnection> GarminConnections => Set<GarminConnection>();
+
+    public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
+
+    public DbSet<BodyMeasures> BodyMeasures => Set<BodyMeasures>();
 
     // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
@@ -324,6 +329,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             importEntity.HasOne<User>()
                 .WithOne()
                 .HasForeignKey<StravaArchiveImport>(import => import.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<BodyWeight>(weightEntity =>
+        {
+            weightEntity.Property(weight => weight.Id).ValueGeneratedNever();
+            weightEntity.Property(weight => weight.WeightKg)
+                .HasPrecision(BodyWeight.WeightPrecision, BodyWeight.WeightScale);
+            // The week's query: a user's weights by date. It also serves the foreign key.
+            weightEntity.HasIndex(weight => new { weight.UserId, weight.Date });
+            weightEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(weight => weight.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<BodyMeasures>(measuresEntity =>
+        {
+            measuresEntity.Property(measures => measures.Id).ValueGeneratedNever();
+            foreach (var measure in new[]
+                     {
+                         nameof(Features.Body.BodyMeasures.NeckCm), nameof(Features.Body.BodyMeasures.ArmCm),
+                         nameof(Features.Body.BodyMeasures.WaistCm), nameof(Features.Body.BodyMeasures.LegCm),
+                     })
+            {
+                measuresEntity.Property(measure).HasPrecision(
+                    Features.Body.BodyMeasures.MeasurePrecision, Features.Body.BodyMeasures.MeasureScale);
+            }
+            measuresEntity.HasIndex(measures => new { measures.UserId, measures.Date });
+            measuresEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(measures => measures.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

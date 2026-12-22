@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: draft
+status: done
 ---
 
 # Plan: 71. Weight and body measures

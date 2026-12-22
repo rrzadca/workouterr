@@ -22,8 +22,8 @@ the app with a demo account.
   private beta and the open registration built for the launch are removed (task 60, 2026-12-21))
 - After login, an account that hasn't accepted the current version of the terms and privacy policy (a new CLI account,
   and every account once the texts change) sees a consent page before anything else: the acceptance and the explicit
-  consent to processing workout data (two checkboxes, both required), or Log out. The API stores the version shown
-  and the time. Demo accounts are never asked (task 61, 2026-12-21)
+  consent to processing workout data and body measures (two checkboxes, both required), or Log out. The API stores the
+  version shown and the time. Demo accounts are never asked (task 61, 2026-12-21)
 - Optional display name (1–50 characters, trimmed), set in settings; saving it empty removes it. Used for the avatar
   initials and the greeting in emails; without one the app shows the email address and its first letter
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
@@ -31,7 +31,8 @@ the app with a demo account.
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
     The app then shows that language, the account's own like any account's
   - The new user gets a copy of a demo template (exercises, routines, a training plan, and a few weeks of sessions and
-    of activities: rides, runs and walks (task 70)) in the chosen language. History dates are generated relative to the
+    of activities: rides, runs and walks (task 70), four weeks of weights and two sets of body measures (task 71)) in
+    the chosen language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
@@ -61,11 +62,13 @@ the app with a demo account.
   - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
     tokens go with it, and the athlete can remove the app on Strava's side)
   - Failed password attempts are rate limited like a password change
-- Export all data (exercises, routines, training plans, sessions, activities) as a ZIP download, streamed by the API:
+- Export all data (exercises, routines, training plans, sessions, activities, body measures) as a ZIP download, streamed
+  by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
     format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
     with their current entries), every session, the one in progress too, and the imported and Garmin activities in
-    `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1)
+    `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
+    Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1)
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -373,6 +376,30 @@ the app with a demo account.
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
 
+### Body measures
+
+Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in the sidebar.
+
+- Two kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals) and **measures**: neck,
+  arm, waist and leg (10–250 cm, at most 1 decimal), at least one of the four
+  - The date is today at first; any earlier one can be picked, no later one. A date, not a moment: it can't move to
+    another week when the user travels
+  - Neck: just below the larynx. Arm: the upper arm, relaxed, at its widest. Waist: at the navel. Leg: the thigh, at its
+    widest. Arm and leg always on the same side, one value each
+- **The week's average weight**, with the number of entries it comes from: a single weighing swings with water and
+  meals
+  - The week is the week card's: Monday to Sunday, on the device's date
+  - The plain mean of the week's entries, worked out in the API from exact decimals and rounded to one decimal, halves
+    away from zero. Two weights on one day are two entries, and both count
+  - A week with no weight yet shows the last week that has one, labelled with its dates
+  - The difference from the week right before the one shown, in a neutral colour (the app doesn't know the user's goal);
+    none when that week has no weight
+- **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
+  later
+- Each card lists its last five added entries, which can be deleted after a confirmation. No editing: a mistyped entry
+  is deleted and added again
+- Every entry is stored, for a history or a chart later (not in V1)
+
 ### Strava
 
 Finished sessions are uploaded to the user's Strava account as Weight Training activities with their sets, so Strava
@@ -558,10 +585,10 @@ and analysing one's own data.
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
-    - Workout data is processed on the user's explicit consent (GDPR Article 9(2)(a)); deleting the account
-      withdraws it. It is given in the app after the first login, and again when the texts change (task 61). The
-      processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no automated
-      decisions with legal or similar effects and no profiling (its target and routine suggestions are only
+    - Workout data and body measures (task 71) are processed on the user's explicit consent (GDPR Article 9(2)(a));
+      deleting the account withdraws it. It is given in the app after the first login, and again when the texts change
+      (task 61). The processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no
+      automated decisions with legal or similar effects and no profiling (its target and routine suggestions are only
       suggestions)
     - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
       and promise: the user may end the agreement at any time by deleting the account; the owner ends it by email

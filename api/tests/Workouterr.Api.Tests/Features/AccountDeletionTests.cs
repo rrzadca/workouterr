@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Account;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Plans;
@@ -49,11 +50,13 @@ public class AccountDeletionTests(ApiFactory factory)
         await AddUploadAsync(user.Id);
         await StravaArchiveRequests.ImportAsync(laptop, ArchiveSamples.Polish);
         await AddGarminConnectionAsync(user.Id);
+        await AddBodyEntriesAsync(laptop);
         // Someone else's data stays.
         var bystander = await factory.CreateUserAsync("delete-account-bystander@example.com");
         using var bystanderClient = await factory.LogInAsync("delete-account-bystander@example.com");
         await AddGymAsync(bystanderClient);
         await StravaArchiveRequests.ImportAsync(bystanderClient, ArchiveSamples.Polish);
+        await AddBodyEntriesAsync(bystanderClient);
         var rows = await FindRowsAsync(user.Id);
         var bystanderRows = await FindRowsAsync(bystander.Id);
         var before = await CountAsync(rows);
@@ -255,6 +258,10 @@ public class AccountDeletionTests(ApiFactory factory)
                 import => import.UserId == userId, CancellationToken),
             [Table<GarminConnection>()] = await database.GarminConnections.CountAsync(
                 connection => connection.UserId == userId, CancellationToken),
+            [Table<BodyWeight>()] =
+                await database.BodyWeights.CountAsync(weight => weight.UserId == userId, CancellationToken),
+            [Table<BodyMeasures>()] =
+                await database.BodyMeasures.CountAsync(measures => measures.UserId == userId, CancellationToken),
         };
     }
 
@@ -273,6 +280,14 @@ public class AccountDeletionTests(ApiFactory factory)
             plan.Entries[0].Id);
         using var saved = await client.PutAsJsonAsync($"/api/sessions/{Guid.NewGuid()}", session, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+    }
+
+    private static async Task AddBodyEntriesAsync(HttpClient client)
+    {
+        var date = DateOnly.FromDateTime(StartedAt.UtcDateTime);
+        await PostAsync<BodyWeightResponse>(client, "/api/body/weights", new AddBodyWeightRequest(date, 82.35m));
+        await PostAsync<BodyMeasuresResponse>(
+            client, "/api/body/measures", new AddBodyMeasuresRequest(date, WaistCm: 86.5m));
     }
 
     // Through the endpoints, as the app connects: the code is the athlete's (FakeStrava), its tokens derived from it.

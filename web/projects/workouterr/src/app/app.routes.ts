@@ -71,6 +71,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/progress/progress').then((module) => module.Progress),
       },
       {
+        path: 'measures',
+        loadComponent: () => import('./features/measures/measures').then((module) => module.Measures),
+      },
+      {
         path: 'exercises',
         loadComponent: () => import('./features/exercises/exercises').then((module) => module.Exercises),
       },

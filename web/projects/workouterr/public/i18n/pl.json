@@ -33,13 +33,13 @@
   },
   "consent": {
     "title": "Zanim zaczniesz",
-    "intro": "Aby korzystać z Workouterr, zaakceptuj regulamin i politykę prywatności oraz wyraź zgodę na przechowywanie danych o Twoich treningach.",
+    "intro": "Aby korzystać z Workouterr, zaakceptuj regulamin i politykę prywatności oraz wyraź zgodę na przechowywanie danych o Twoich treningach i pomiarów ciała.",
     "acceptTermsBefore": "Akceptuję",
     "termsLink": "regulamin",
     "acceptTermsBetween": "i",
     "privacyLink": "politykę prywatności",
     "acceptTermsAfter": ".",
-    "workoutData": "Wyrażam zgodę na przetwarzanie przez Workouterr danych o moich treningach, które mogą mówić coś o moim zdrowiu, w celu pokazywania mi ich w aplikacji. Mogę ją w każdej chwili wycofać, usuwając konto.",
+    "workoutData": "Wyrażam zgodę na przetwarzanie przez Workouterr danych o moich treningach i pomiarów mojego ciała, które mogą mówić coś o moim zdrowiu, w celu pokazywania mi ich w aplikacji. Mogę ją w każdej chwili wycofać, usuwając konto.",
     "continue": "Dalej",
     "logOut": "Wyloguj się",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
@@ -90,6 +90,7 @@
     "history": "Historia",
     "progress": "Postęp",
     "charts": "Wykresy",
+    "measures": "Pomiary",
     "library": "Biblioteka",
     "exercises": "Ćwiczenia",
     "routines": "Rutyny",
@@ -469,6 +470,78 @@
       }
     },
     "deletedElsewhere": "Trening został usunięty na innym urządzeniu."
+  },
+  "measures": {
+    "title": "Pomiary",
+    "loading": "Wczytywanie pomiarów…",
+    "loadFailed": "Nie udało się wczytać pomiarów.",
+    "tryAgain": "Spróbuj ponownie",
+    "recent": "Ostatnio dodane",
+    "delete": "Usuń {{entry}}, {{date}}",
+    "kilograms": "{{value}} kg",
+    "centimetres": "{{value}} cm",
+    "names": {
+      "neck": "Szyja",
+      "arm": "Ramię",
+      "waist": "Talia",
+      "leg": "Noga"
+    },
+    "weight": {
+      "title": "Waga",
+      "add": "Dodaj wagę",
+      "thisWeek": "Ten tydzień",
+      "entryCount": {
+        "zero": "z {{count}} wpisów",
+        "one": "z {{count}} wpisu",
+        "two": "z {{count}} wpisów",
+        "few": "z {{count}} wpisów",
+        "many": "z {{count}} wpisów",
+        "other": "z {{count}} wpisów"
+      },
+      "change": {
+        "less": "{{value}} kg mniej niż tydzień wcześniej",
+        "more": "{{value}} kg więcej niż tydzień wcześniej",
+        "same": "Tyle samo co tydzień wcześniej"
+      },
+      "recent": "Ostatnio dodane wagi",
+      "none": "Nie ma jeszcze wagi. Dodaj ją, aby zobaczyć średnią z tygodnia."
+    },
+    "body": {
+      "title": "Pomiary",
+      "add": "Dodaj pomiary",
+      "recent": "Ostatnio dodane pomiary",
+      "none": "Nie ma jeszcze pomiarów. Dodaj szyję, ramię, talię lub nogę."
+    },
+    "form": {
+      "weight": "Waga (kg)",
+      "weightInvalid": "Wpisz wagę od {{min}} do {{max}} kg, z najwyżej 2 miejscami po przecinku.",
+      "fields": {
+        "neck": "Szyja (cm)",
+        "arm": "Ramię (cm)",
+        "waist": "Talia (cm)",
+        "leg": "Noga (cm)"
+      },
+      "hints": {
+        "neck": "Tuż pod krtanią.",
+        "arm": "Górna część ramienia, rozluźniona, w najszerszym miejscu. Zawsze ta sama strona.",
+        "waist": "Na wysokości pępka.",
+        "leg": "Udo, w najszerszym miejscu. Zawsze ta sama strona."
+      },
+      "measureInvalid": "Wpisz wartość od {{min}} do {{max}} cm, z najwyżej 1 miejscem po przecinku.",
+      "noMeasure": "Wpisz co najmniej jeden pomiar.",
+      "date": "Data",
+      "dateInvalid": "Wpisz datę dzisiejszą lub wcześniejszą.",
+      "cancel": "Anuluj",
+      "save": "Zapisz"
+    },
+    "deleteDialog": {
+      "title": "Usunąć ten wpis?",
+      "description": "{{entry}}, {{date}}.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń"
+    },
+    "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
+    "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę."
   },
   "progress": {
     "title": "Postęp",

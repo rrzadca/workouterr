@@ -1,0 +1,15 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('measures.deleteDialog.title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('measures.deleteDialog.description', data) }}</p>
+  @if (errorKind(); as errorKind) {
+    <p role="alert" class="mt-3 text-label text-status-danger">{{ t('measures.' + errorKind) }}</p>
+  }
+  <rad-dialog-footer>
+    <rad-button size="lg" [disabled]="deleting()" (click)="cancel()">
+      {{ t('measures.deleteDialog.cancel') }}
+    </rad-button>
+    <rad-button variant="danger" size="lg" icon="trash-2" [loading]="deleting()" (click)="delete()">
+      {{ t('measures.deleteDialog.confirm') }}
+    </rad-button>
+  </rad-dialog-footer>
+</ng-container>

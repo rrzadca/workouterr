@@ -1,0 +1,91 @@
+using System.ComponentModel.DataAnnotations;
+using Workouterr.Api.Infrastructure.Validation;
+
+namespace Workouterr.Api.Features.Body;
+
+/// <param name="Date">The day of the weighing: any past one, or today in the user's time zone.</param>
+/// <param name="WeightKg">Required. Nullable, so that a request without it is refused by the validation, which names the
+/// field, and not by the JSON reader, which doesn't.</param>
+public record AddBodyWeightRequest(
+    DateOnly Date,
+    [property: Required, Range(AddBodyWeightRequest.MinWeightKg, AddBodyWeightRequest.MaxWeightKg)]
+    [property: DecimalPlaces(BodyWeight.WeightScale)]
+    decimal? WeightKg = null)
+{
+    // Doubles: with whole-number limits, Range would round the weight to a whole number before comparing it (19.99
+    // would pass as 20).
+    public const double MinWeightKg = 20;
+    public const double MaxWeightKg = 400;
+}
+
+/// <summary>At least one of the four measures.</summary>
+/// <param name="Date">As <see cref="AddBodyWeightRequest.Date"/>.</param>
+public record AddBodyMeasuresRequest(
+    DateOnly Date,
+    [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
+    [property: DecimalPlaces(BodyMeasures.MeasureScale)]
+    decimal? NeckCm = null,
+    [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
+    [property: DecimalPlaces(BodyMeasures.MeasureScale)]
+    decimal? ArmCm = null,
+    [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
+    [property: DecimalPlaces(BodyMeasures.MeasureScale)]
+    decimal? WaistCm = null,
+    [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
+    [property: DecimalPlaces(BodyMeasures.MeasureScale)]
+    decimal? LegCm = null) : IValidatableObject
+{
+    // Doubles, as a weight's limits are.
+    public const double MinCm = 10;
+    public const double MaxCm = 250;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (this is { NeckCm: null, ArmCm: null, WaistCm: null, LegCm: null })
+        {
+            yield return new ValidationResult(
+                "At least one measure is required.",
+                [nameof(NeckCm), nameof(ArmCm), nameof(WaistCm), nameof(LegCm)]);
+        }
+    }
+}
+
+public record BodyWeightResponse(Guid Id, DateOnly Date, decimal WeightKg)
+{
+    public static BodyWeightResponse From(BodyWeight weight) => new(weight.Id, weight.Date, weight.WeightKg);
+}
+
+public record BodyMeasuresResponse(
+    Guid Id, DateOnly Date, decimal? NeckCm, decimal? ArmCm, decimal? WaistCm, decimal? LegCm)
+{
+    public static BodyMeasuresResponse From(BodyMeasures measures) => new(
+        measures.Id, measures.Date, measures.NeckCm, measures.ArmCm, measures.WaistCm, measures.LegCm);
+}
+
+/// <summary>What the Measures page shows.</summary>
+/// <param name="WeightWeek">Null until a weight is added.</param>
+/// <param name="RecentWeights">The entries added last, the latest first.</param>
+/// <param name="RecentMeasures">As <paramref name="RecentWeights"/>.</param>
+public record BodyOverviewResponse(
+    BodyWeightWeekResponse? WeightWeek,
+    LastBodyMeasuresResponse LastMeasures,
+    List<BodyWeightResponse> RecentWeights,
+    List<BodyMeasuresResponse> RecentMeasures);
+
+/// <summary>The current week's average weight, or the last week's that has one.</summary>
+/// <param name="From">The week's Monday.</param>
+/// <param name="To">The week's Sunday.</param>
+/// <param name="AverageKg">The mean of the week's entries, rounded to one decimal, halves away from zero.</param>
+/// <param name="ChangeKg">The average minus the one of the week right before, both as rounded; null when that week has no
+/// weight.</param>
+public record BodyWeightWeekResponse(
+    DateOnly From, DateOnly To, decimal AverageKg, int EntryCount, decimal? ChangeKg);
+
+/// <summary>The last value of each measure, whichever entry holds it; null for one never added.</summary>
+public record LastBodyMeasuresResponse(
+    BodyMeasureValueResponse? Neck,
+    BodyMeasureValueResponse? Arm,
+    BodyMeasureValueResponse? Waist,
+    BodyMeasureValueResponse? Leg);
+
+public record BodyMeasureValueResponse(decimal Cm, DateOnly Date);

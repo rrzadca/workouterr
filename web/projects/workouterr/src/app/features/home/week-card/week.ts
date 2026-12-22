@@ -1,9 +1,6 @@
 import type { ActivitySummaryResponse, SessionSummaryResponse } from '@workouterr/api-client';
 import { localDay } from '../../../core/utils/format';
-
-// Days here are what `localDay` gives: midnight UTC of a calendar date, so two dates are a whole number of days apart.
-// They are written in UTC for that reason.
-export const dayMs = 86_400_000;
+import { dayMs, isoDate } from '../../../core/utils/week';
 
 // What the week shows of a finished session (`GET /api/sessions` answers more).
 export type WeekSession = Pick<SessionSummaryResponse, 'id' | 'startedAt' | 'timeZone' | 'finishedAt' | 'routineName'>;
@@ -24,12 +21,6 @@ function markOf(entries: readonly WeekEntry[]): DayMark {
     return 'session';
   }
   return entries.length > 0 ? 'activity' : null;
-}
-
-// The Monday of the day's week: weeks run Monday to Sunday in every language.
-export function mondayOf(day: number) {
-  const daysSinceMonday = (new Date(day).getUTCDay() + 6) % 7;
-  return day - daysSinceMonday * dayMs;
 }
 
 // The week starting on `monday`, each day with what was done on it, sessions and activities together, earliest first. A
@@ -69,26 +60,7 @@ export function weekDays(
   });
 }
 
-// The card's title for the week starting on `monday`: null on the current week (the card says "This week"), else its
-// range in the language's own form ("Nov 30 – Dec 6", "30 lis–6 gru"), with the year when the week isn't wholly in
-// today's.
-export function weekTitle(monday: number, today: number, language: string) {
-  if (monday === mondayOf(today)) {
-    return null;
-  }
-  const sunday = monday + 6 * dayMs;
-  const year = new Date(today).getUTCFullYear();
-  const inThisYear = new Date(monday).getUTCFullYear() === year && new Date(sunday).getUTCFullYear() === year;
-  return new Intl.DateTimeFormat(language, {
-    day: 'numeric',
-    month: 'short',
-    ...(inThisYear ? {} : { year: 'numeric' }),
-    timeZone: 'UTC',
-  }).formatRange(monday, sunday);
-}
-
 // The week's dates as `GET /api/sessions` and `GET /api/activities` take them: Monday to Sunday, both included.
 export function weekRange(monday: number) {
-  const isoDate = (day: number) => new Date(day).toISOString().slice(0, 10);
   return { from: isoDate(monday), to: isoDate(monday + 6 * dayMs) };
 }

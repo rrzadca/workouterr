@@ -158,6 +158,14 @@ describe('Consent', () => {
     ]);
   });
 
+  // Task 71, AC-28
+  it('asks for consent to body measures too', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).toContain('processing my workout data and body measures');
+    expect(element.textContent).toContain('keeping your workout data and body measures');
+  });
+
   it('names the version of the texts', async () => {
     const { element } = await render();
 

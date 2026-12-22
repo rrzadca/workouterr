@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Account;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Sessions;
@@ -63,6 +64,17 @@ public class DemoAccountTests(ApiFactory factory)
                 activities!.Select(activity => (
                     activity.Name, activity.Sport, activity.SportType, activity.LocalDate, activity.DistanceMeters,
                     activity.MovingTimeSeconds)));
+
+            // Task 71, AC-18: the template's weights and measures, the latest first on the page.
+            var body = await client.GetFromJsonAsync<BodyOverviewResponse>(
+                $"/api/body?today={today:yyyy-MM-dd}", CancellationToken);
+            Assert.Equal(
+                template.BodyWeights.AsEnumerable().Reverse().Take(5)
+                    .Select(weight => (today.AddDays(-weight.DaysAgo), weight.WeightKg)),
+                body!.RecentWeights.Select(weight => (weight.Date, weight.WeightKg)));
+            Assert.Equal(2, body.RecentMeasures.Count);
+            Assert.Equal(new BodyMeasureValueResponse(86.5m, today.AddDays(-2)), body.LastMeasures.Waist);
+            Assert.NotNull(body.WeightWeek!.ChangeKg);
 
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);
