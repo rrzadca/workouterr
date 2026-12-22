@@ -340,14 +340,15 @@ export class History {
   }
 }
 
-// What a list row writes of an entry beside its date. Only an activity has an icon, its sport's.
+// What a list row shows of an entry beside its date: its icon (an activity's sport, a session's dumbbell) and texts.
 function rowView({ kind, record }: HistoryEntry, format: ExerciseViewFormat) {
   if (kind === 'activity') {
     const { icon, title, details } = activityView(record, format);
-    return { icon, title, details, outsidePlan: false };
+    return { kind, icon, title, details, outsidePlan: false };
   }
   return {
-    icon: null,
+    kind,
+    icon: 'dumbbell' as const,
     title: record.routineName,
     details: [sessionStats(record, format)],
     outsidePlan: !record.planName,

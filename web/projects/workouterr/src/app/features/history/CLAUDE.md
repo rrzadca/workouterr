@@ -8,6 +8,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   local date). Sorted by `day` first and only then by start, latest first: by the moment alone, two time zones around
   the turn of a month would show a month's heading twice. `byMonth` makes its three `Intl.DateTimeFormat`s once for the
   whole list: an archive holds over a thousand entries, and making one per row is slow.
+- Every row has an icon, a session's the `dumbbell` (as in the week card), hidden from screen readers as the row's text
+  tells the kinds apart; the row's `kind` decides how its values are laid out (an activity's wrap).
 - Loading: sessions and activities each are loading, loaded or failed (`loadState`), and the page waits until neither is
   loading. Sessions count as loaded only with both exercise lists (archived ones too, for metrics and steps). One failed:
   the other is listed with a notice and no filter; Try again asks only for what failed. Failed sessions with no

@@ -118,7 +118,7 @@ test('an imported activity shows its details, and a session can still be edited'
   });
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
   await saveFinishedSession(page, routine.id, daysAgo(3));
-  await importActivityArchive(page, 'Morning loop', daysAgo(2));
+  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: daysAgo(2) }]);
 
   // The ride is the latest entry, so the page opens on it; picking the session and the ride again shows each.
   await openFromSidebar(page, 'History');

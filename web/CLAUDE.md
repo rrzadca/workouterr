@@ -186,22 +186,23 @@ Pages section below.
 - Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
   suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
   holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves
-  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its two
-  `httpResource`s ask `GET /api/sessions` and `GET /api/activities` with the same `?from=&to=` (`weekRange`, the
-  Monday-to-Sunday local dates); a new week cancels both requests for the one left, and the card shows entries only
-  once both have answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and
-  the other still shows). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true);
-  its Try again reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each day's
-  `entries`, sessions and activities by start, a session on its own local date and an activity on its `localDate`;
-  `hasSession` is the tick), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
-  year outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape
-  (icon and its accessible name, title, one detail or none), so the template has no branch per kind: a session's own icon
-  (`biceps-flexed`, never a sport's) and duration, an activity's sport icon and distance, or its moving time without
-  one. `features/activities/` (no page of its own) holds what the week and the history share: `activity-format.ts`
-  writes an activity's values (its `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds
-  the icon of each of Strava's sport types (names under `sports` in the translation files; an unknown type gets the
-  general icon and its raw name). Each entry is a link to its card in the history (`/history?entry=<id>`).
-  `e2e/week.spec.ts` moves back to a week with a session saved through the API
+  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its two `httpResource`s
+  ask `GET /api/sessions` and `GET /api/activities` with the same `?from=&to=` (`weekRange`, the Monday-to-Sunday
+  local dates); a new week cancels both requests for the one left, and the card shows entries only once both have
+  answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and the other still
+  shows). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true); its Try again
+  reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each day's `entries`, sessions
+  and activities by start, a session on its own local date and an activity on its `localDate`; `mark` is its circle:
+  `'session'` with a session, whatever else was done, `'activity'` with only activities, a softer tick, else null, the
+  day's number), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the year
+  outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape (icon and its
+  accessible name, title, one detail or none), so the template has no branch per kind: a session's `dumbbell` (weight
+  training's too: its name, "Gym session", tells them apart) and duration, an activity's sport icon and distance, or
+  its moving time without one. `features/activities/` (no page of its own) holds what the week and the history share:
+  `activity-format.ts` writes an activity's values (its `activityView`, with the sport and the time, is the history's
+  alone), `sports.ts` holds the icon of each of Strava's sport types (names under `sports` in the translation files;
+  an unknown type gets the general icon and its raw name). Each entry is a link to its card in the history
+  (`/history?entry=<id>`). `e2e/week.spec.ts` moves back to a week with a session saved through the API
   (`saveFinishedSession`) and returns, and shows a session beside the activity of an archive imported in Settings, on
   the iPad and resized to a phone, where tapping each opens it in History.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its

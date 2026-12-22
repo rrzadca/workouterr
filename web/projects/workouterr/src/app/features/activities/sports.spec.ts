@@ -16,6 +16,15 @@ describe('the sports', () => {
     expect(Object.values(sportIcons).filter((icon) => !(icon in appIcons))).toEqual([]);
   });
 
+  it('tell a run, on any ground, from a walk', () => {
+    expect(sportIcons).toMatchObject({
+      Run: 'sport-shoe',
+      TrailRun: 'sport-shoe',
+      VirtualRun: 'sport-shoe',
+      Walk: 'footprints',
+    });
+  });
+
   it('have a name in both languages for every type the API can store, and no other', () => {
     expect(Object.keys(english.sports).sort()).toEqual(types);
     expect(Object.keys(polish.sports).sort()).toEqual(types);

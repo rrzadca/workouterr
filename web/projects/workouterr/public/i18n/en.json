@@ -123,6 +123,7 @@
     "week": {
       "title": "This week",
       "sessionFinished": "{{date}}: session finished",
+      "activityRecorded": "{{date}}: activity recorded",
       "previous": "Previous week",
       "next": "Next week",
       "session": "Gym session"
