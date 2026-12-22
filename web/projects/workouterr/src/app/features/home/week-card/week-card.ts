@@ -4,10 +4,11 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { LanguageService } from '../../../core/i18n/language';
+import { weekTitle } from '../../../core/utils/week';
 import { formatDuration, type ExerciseViewFormat } from '../../history/history-format';
 import { formatDistance, formatMovingTime } from '../../activities/activity-format';
 import { sportOf } from '../../activities/sports';
-import { weekDays, weekTitle, type DayMark, type WeekEntry } from './week';
+import { weekDays, type DayMark, type WeekEntry } from './week';
 import { WeekNavigation } from './week-navigation';
 
 // The start page's card with a week, Monday to Sunday: a tick on each day a session was finished, a quieter one on each

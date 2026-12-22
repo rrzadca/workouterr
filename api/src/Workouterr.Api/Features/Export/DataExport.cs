@@ -1,4 +1,5 @@
 using Workouterr.Api.Features.Activities;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -21,6 +22,9 @@ namespace Workouterr.Api.Features.Export;
 /// <param name="Sessions">Every session, the one in progress included, oldest first.</param>
 /// <param name="Activities">Every stored activity from outside the app (the imported Strava archive, Garmin), each with its
 /// source, oldest first. Optional, as it was added to format 1 later: an older export has none.</param>
+/// <param name="BodyWeights">Every body weight, oldest first. Optional, as <paramref name="Activities"/> is.</param>
+/// <param name="BodyMeasures">Every entry of body measures, oldest first. Optional, as <paramref name="Activities"/>
+/// is.</param>
 public record DataExport(
     int FormatVersion,
     DateTimeOffset ExportedAt,
@@ -30,7 +34,9 @@ public record DataExport(
     List<RoutineResponse> Routines,
     List<PlanResponse> Plans,
     List<SessionResponse> Sessions,
-    List<ActivityResponse>? Activities = null)
+    List<ActivityResponse>? Activities = null,
+    List<BodyWeightResponse>? BodyWeights = null,
+    List<BodyMeasuresResponse>? BodyMeasures = null)
 {
     public const int CurrentFormatVersion = 1;
 }

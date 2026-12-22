@@ -129,8 +129,9 @@ Pages section below.
 - Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, durations, `parseWeight`,
   `formatDaysAgo`), `sent-as.ts` (a number field typed as text, checked with the request's zod schema),
   `search.ts` (`matchesSearch`, case and accents ignored), `plural.ts` (a count's translation key),
-  `zoned-time.ts` (a time on the session's own clock); `core/api/request-error.ts` (`unreachable` / `serverError`
-  messages, `isFieldRejected` for a 400's fields, `conflictProblem` for a 409's list).
+  `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles, `isoDate`);
+  `core/api/request-error.ts` (`unreachable` / `serverError` messages, `isFieldRejected` for a 400's fields,
+  `conflictProblem` for a 409's list).
 - Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
   time input (#43), searchable select with groups (#44).
 - No device storage for sessions (project scope, Non-functional requirements → Online only): the offline support's
@@ -169,7 +170,7 @@ Pages section below.
   redirect wins), with the page asked for in `next`. `requireConsentDue` keeps the page for those accounts (logged out
   → `/login`, nothing due → `/`). `Consent` sits in `AuthLayout`, outside the shell, so no user data loads first; it
   loads no settings either, so it shows the device's language. Two required checkboxes (the terms and privacy policy,
-  linked in new tabs so the ticks stay; the explicit consent to processing workout data), Continue
+  linked in new tabs so the ticks stay; the explicit consent to processing workout data and body measures), Continue
   (`AuthService.acceptTerms(legalVersion)`, `POST /api/account/terms`, which answers the current user, so the guard
   lets the next navigation in), then `navigateByUrl(next)`; Log out. `logIn` in `e2e/fixtures.ts` accepts when the
   page shows; `e2e/consent.spec.ts` tests it.
@@ -191,20 +192,20 @@ Pages section below.
   local dates); a new week cancels both requests for the one left, and the card shows entries only once both have
   answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and the other still
   shows). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true); its Try again
-  reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each day's `entries`, sessions
+  reloads a failed week too. `week.ts` holds the pure parts: `weekDays` (each day's `entries`, sessions
   and activities by start, a session on its own local date and an activity on its `localDate`; `mark` is its circle:
   `'session'` with a session, whatever else was done, `'activity'` with only activities, a softer tick, else null, the
-  day's number), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the year
-  outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape (icon and its
-  accessible name, title, one detail or none), so the template has no branch per kind: a session's `dumbbell` (weight
-  training's too: its name, "Gym session", tells them apart) and duration, an activity's sport icon and distance, or
-  its moving time without one. `features/activities/` (no page of its own) holds what the week and the history share:
-  `activity-format.ts` writes an activity's values (its `activityView`, with the sport and the time, is the history's
-  alone), `sports.ts` holds the icon of each of Strava's sport types (names under `sports` in the translation files;
-  an unknown type gets the general icon and its raw name). Each entry is a link to its card in the history
-  (`/history?entry=<id>`). `e2e/week.spec.ts` moves back to a week with a session saved through the API
-  (`saveFinishedSession`) and returns, and shows a session beside the activity of an archive imported in Settings, on
-  the iPad and resized to a phone, where tapping each opens it in History.
+  day's number); `core/utils/week.ts`, shared with Measures, `mondayOf` and `weekTitle` (null on the current week, "This
+  week"; else `Intl`'s `formatRange`, with the year outside today's; English puts thin spaces round the dash).
+  `WeekCard` turns every entry into one shape (icon and its accessible name, title, one detail or none), so the template
+  has no branch per kind: a session's `dumbbell` (weight training's too: its name, "Gym session", tells them apart) and
+  duration, an activity's sport icon and distance, or its moving time without one. `features/activities/` (no page of
+  its own) holds what the week and the history share: `activity-format.ts` writes an activity's values (its
+  `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds the icon of each of Strava's
+  sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw name).
+  Each entry is a link to its card in the history (`/history?entry=<id>`). `e2e/week.spec.ts` moves back to a week with
+  a session saved through the API (`saveFinishedSession`) and returns, and shows a session beside the activity of an
+  archive imported in Settings, on the iPad and resized to a phone, where tapping each opens it in History.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
@@ -229,6 +230,13 @@ Pages section below.
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
+- Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
+  after every add or delete, so the average is always the API's. It sends this device's date (`today`), read again on
+  `visibilitychange` and after a change, so a page left open moves on to the new week. `AddWeightDialog`,
+  `AddMeasuresDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true; `EntryDateField` is
+  the date in both forms, a Signal Forms control over a native `<input type="date">` that shows its own error. Specs
+  share `measures.testing.ts`: `untilAsked` waits for a request the page makes, as the harnesses wait for a stable page,
+  which it isn't until the overview is answered.
 
 ## Commands
 

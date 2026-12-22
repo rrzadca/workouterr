@@ -1,0 +1,31 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import {
+  AddBodyMeasuresResponse,
+  type AddBodyMeasuresRequest,
+  type AddBodyWeightRequest,
+  AddBodyWeightResponse,
+} from '@workouterr/api-client';
+import { firstValueFrom } from 'rxjs';
+
+// The two kinds of entry, as the API's paths name them.
+export type BodyEntryKind = 'weights' | 'measures';
+
+// The body endpoints that change something; what the page shows is its own `httpResource`. Each rejects with the
+// HttpErrorResponse (or the zod error for an answer the contract doesn't allow).
+@Injectable({ providedIn: 'root' })
+export class BodyApi {
+  private readonly http = inject(HttpClient);
+
+  async addWeight(request: AddBodyWeightRequest) {
+    return AddBodyWeightResponse.parse(await firstValueFrom(this.http.post('/api/body/weights', request)));
+  }
+
+  async addMeasures(request: AddBodyMeasuresRequest) {
+    return AddBodyMeasuresResponse.parse(await firstValueFrom(this.http.post('/api/body/measures', request)));
+  }
+
+  async delete(kind: BodyEntryKind, id: string) {
+    await firstValueFrom(this.http.delete(`/api/body/${kind}/${id}`));
+  }
+}

@@ -1,0 +1,35 @@
+// Weeks as the whole app counts them, Monday to Sunday in every language: the start page's week card and the Measures
+// page.
+//
+// Days here are what `localDay` gives: midnight UTC of a calendar date, so two dates are a whole number of days apart.
+// They are written in UTC for that reason.
+export const dayMs = 86_400_000;
+
+// The Monday of the day's week: weeks run Monday to Sunday in every language.
+export function mondayOf(day: number) {
+  const daysSinceMonday = (new Date(day).getUTCDay() + 6) % 7;
+  return day - daysSinceMonday * dayMs;
+}
+
+// The title of the week starting on `monday`: null on the current week (its card says "This week"), else its
+// range in the language's own form ("Nov 30 – Dec 6", "30 lis–6 gru"), with the year when the week isn't wholly in
+// today's.
+export function weekTitle(monday: number, today: number, language: string) {
+  if (monday === mondayOf(today)) {
+    return null;
+  }
+  const sunday = monday + 6 * dayMs;
+  const year = new Date(today).getUTCFullYear();
+  const inThisYear = new Date(monday).getUTCFullYear() === year && new Date(sunday).getUTCFullYear() === year;
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    ...(inThisYear ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).formatRange(monday, sunday);
+}
+
+// The day as the API takes and gives dates: `2026-12-22`.
+export function isoDate(day: number) {
+  return new Date(day).toISOString().slice(0, 10);
+}

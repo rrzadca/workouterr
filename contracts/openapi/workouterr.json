@@ -3756,6 +3756,394 @@
         }
       }
     },
+    "/api/body": {
+      "get": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "GetBodyOverview",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyOverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/body/weights": {
+      "post": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "AddBodyWeight",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBodyWeightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyWeightResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/body/weights/{id}": {
+      "delete": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "DeleteBodyWeight",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/body/measures": {
+      "post": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "AddBodyMeasures",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBodyMeasuresRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyMeasuresResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/body/measures/{id}": {
+      "delete": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "DeleteBodyMeasures",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strava/exercise-types": {
       "get": {
         "tags": [
@@ -4725,6 +5113,240 @@
           }
         }
       },
+      "AddBodyMeasuresRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "neckCm": {
+            "multipleOf": 0.1,
+            "maximum": 250,
+            "minimum": 10,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "armCm": {
+            "multipleOf": 0.1,
+            "maximum": 250,
+            "minimum": 10,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "waistCm": {
+            "multipleOf": 0.1,
+            "maximum": 250,
+            "minimum": 10,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "legCm": {
+            "multipleOf": 0.1,
+            "maximum": 250,
+            "minimum": 10,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "AddBodyWeightRequest": {
+        "required": [
+          "date",
+          "weightKg"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightKg": {
+            "multipleOf": 0.01,
+            "maximum": 400,
+            "minimum": 20,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "BodyMeasuresResponse": {
+        "required": [
+          "id",
+          "date",
+          "neckCm",
+          "armCm",
+          "waistCm",
+          "legCm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "neckCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "armCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "waistCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "legCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "BodyMeasureValueResponse": {
+        "required": [
+          "cm",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "cm": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "BodyOverviewResponse": {
+        "required": [
+          "weightWeek",
+          "lastMeasures",
+          "recentWeights",
+          "recentMeasures"
+        ],
+        "type": "object",
+        "properties": {
+          "weightWeek": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyWeightWeekResponse"
+              }
+            ]
+          },
+          "lastMeasures": {
+            "$ref": "#/components/schemas/LastBodyMeasuresResponse"
+          },
+          "recentWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyWeightResponse"
+            }
+          },
+          "recentMeasures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyMeasuresResponse"
+            }
+          }
+        }
+      },
+      "BodyWeightResponse": {
+        "required": [
+          "id",
+          "date",
+          "weightKg"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BodyWeightWeekResponse": {
+        "required": [
+          "from",
+          "to",
+          "averageKg",
+          "entryCount",
+          "changeKg"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "averageKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "entryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changeKg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ChangeEmailRequest": {
         "required": [
           "newEmail",
@@ -5014,6 +5636,18 @@
                   "type": "boolean"
                 }
               }
+            }
+          },
+          "bodyWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyWeightResponse"
+            }
+          },
+          "bodyMeasures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyMeasuresResponse"
             }
           }
         }
@@ -5544,6 +6178,57 @@
           "en",
           "pl"
         ]
+      },
+      "LastBodyMeasuresResponse": {
+        "required": [
+          "neck",
+          "arm",
+          "waist",
+          "leg"
+        ],
+        "type": "object",
+        "properties": {
+          "neck": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyMeasureValueResponse"
+              }
+            ]
+          },
+          "arm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyMeasureValueResponse"
+              }
+            ]
+          },
+          "waist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyMeasureValueResponse"
+              }
+            ]
+          },
+          "leg": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyMeasureValueResponse"
+              }
+            ]
+          }
+        }
       },
       "LastPlanSession": {
         "required": [
@@ -7582,6 +8267,9 @@
     },
     {
       "name": "Progress"
+    },
+    {
+      "name": "Body"
     },
     {
       "name": "Strava"

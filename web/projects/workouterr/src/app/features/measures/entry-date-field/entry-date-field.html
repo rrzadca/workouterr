@@ -1,0 +1,17 @@
+<label class="flex flex-col gap-1.5" *transloco="let t">
+  <span class="text-label font-medium text-text-strong">{{ t('measures.form.date') }}</span>
+  <!-- Stand-in for a date input (rrzadca/radinf-ui#43). -->
+  <input
+    type="date"
+    class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+    [max]="latest"
+    [value]="value()"
+    [attr.aria-invalid]="showsError()"
+    [attr.aria-describedby]="showsError() ? 'entry-date-error' : null"
+    (input)="value.set($any($event.target).value)"
+    (blur)="touch.emit()"
+  />
+  @if (showsError()) {
+    <span id="entry-date-error" class="text-caption text-status-danger">{{ t('measures.form.dateInvalid') }}</span>
+  }
+</label>

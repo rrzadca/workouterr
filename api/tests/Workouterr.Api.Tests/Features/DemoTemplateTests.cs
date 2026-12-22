@@ -10,7 +10,7 @@ namespace Workouterr.Api.Tests.Features;
 
 /// <summary>The demo template against the API's rules: it must parse strictly, build for every language (its exercises
 /// are starter ones, its targets and ladders fit them, its days are in the past, its activities' values are possible),
-/// and its routines and plan must pass the same limits as ones sent to the API. No database:
+/// and its routines, plan, body weights and measures must pass the same limits as ones sent to the API. No database:
 /// <see cref="DemoAccountBuilder"/> is a pure function.</summary>
 public class DemoTemplateTests
 {
@@ -169,6 +169,64 @@ public class DemoTemplateTests
         });
     }
 
+    // Task 71, AC-18: the template's values, dated before the creation day on the visitor's clock.
+    [Theory]
+    [InlineData("Pacific/Kiritimati")]
+    [InlineData("Pacific/Pago_Pago")]
+    [InlineData("Europe/Warsaw")]
+    public void TheBodyEntries_AreTheTemplates_DatedOnTheVisitorsClock(string timeZoneId)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var justAfterMidnight = new DateTime(2026, 12, 17, 0, 5, 0);
+        var now = new DateTimeOffset(justAfterMidnight, timeZone.GetUtcOffset(justAfterMidnight)).ToUniversalTime();
+        var today = new DateOnly(2026, 12, 17);
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+
+        var account = Build(template, Language.English, now, timeZone);
+
+        Assert.Equal(12, account.BodyWeights.Count);
+        Assert.Equal(
+            template.BodyWeights.Select(weight => (UserId, today.AddDays(-weight.DaysAgo), weight.WeightKg)),
+            account.BodyWeights.Select(weight => (weight.UserId, weight.Date, weight.WeightKg)));
+        Assert.Equal(2, account.BodyMeasures.Count);
+        Assert.Equal(
+            template.BodyMeasures.Select(measures => (
+                UserId, today.AddDays(-measures.DaysAgo), (decimal?)measures.NeckCm, (decimal?)measures.ArmCm,
+                (decimal?)measures.WaistCm, (decimal?)measures.LegCm)),
+            account.BodyMeasures.Select(measures => (
+                measures.UserId, measures.Date, measures.NeckCm, measures.ArmCm, measures.WaistCm, measures.LegCm)));
+        Assert.All(account.BodyWeights, weight => Assert.True(weight.Date < today));
+        // The page lists the entries added last: each is as old as its date, and PostgreSQL takes only UTC.
+        var addedAt = account.BodyWeights.Select(weight => weight.AddedAt).ToList();
+        Assert.Equal(addedAt.Order(), addedAt);
+        Assert.Equal(addedAt.Count, addedAt.Distinct().Count());
+        Assert.All(addedAt, moment => Assert.True(moment < now && moment.Offset == TimeSpan.Zero));
+    }
+
+    // Task 71, AC-18: every full Monday-to-Sunday week of the weights, whichever weekday the demo is created on.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void EveryFullWeek_HasThreeWeights(int daysAfterMonday)
+    {
+        var monday = new DateOnly(2026, 12, 14);
+        var now = Now.AddDays(monday.DayNumber - DateOnly.FromDateTime(Now.Date).DayNumber + daysAfterMonday);
+
+        var weights = Build(
+            DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English, now, Warsaw).BodyWeights;
+
+        for (var weeksBefore = 1; weeksBefore <= 3; weeksBefore++)
+        {
+            var start = monday.AddDays(-7 * weeksBefore);
+            Assert.Equal(3, weights.Count(weight => weight.Date >= start && weight.Date < start.AddDays(7)));
+        }
+    }
+
     // Each entry breaks one rule; the valid template it starts from is the last case.
     public static TheoryData<string> BrokenTemplates => new()
     {
@@ -196,6 +254,13 @@ public class DemoTemplateTests
         Broken(template => template["activities"]![0]!["daysAgo"] = 0),
         Broken(template => template["activities"]![0]!["daysAgo"] = -1),
         Broken(template => template["activities"]![0]!.AsObject().Remove("commute")),
+        // Task 71
+        Broken(template => template["bodyWeights"]![0]!["daysAgo"] = 0),
+        Broken(template => template["bodyWeights"]![0]!["weightKg"] = 19.9),
+        Broken(template => template["bodyWeights"]![0]!["weightKg"] = 82.355),
+        Broken(template => template["bodyMeasures"]![0]!["daysAgo"] = 0),
+        Broken(template => template["bodyMeasures"]![0]!["waistCm"] = 250.1),
+        Broken(template => template["bodyMeasures"]![0]!.AsObject().Remove("legCm")),
     };
 
     [Theory]
@@ -211,7 +276,8 @@ public class DemoTemplateTests
         Assert.Empty(Problems(Broken(_ => { })));
     }
 
-    // What's wrong with the file: the parse or build error, or every routine or plan breaking a limit in a language.
+    // What's wrong with the file: the parse or build error, or every routine, plan or body entry breaking a limit in a
+    // language.
     private static List<string> Problems(string json)
     {
         DemoTemplate template;
@@ -246,7 +312,9 @@ public class DemoTemplateTests
             // The validator doesn't step into lists, so each entry is checked too.
             var requests = routineRequests.Cast<object>()
                 .Concat(routineRequests.SelectMany(request => request.Entries))
-                .Append(template.Plan.ToRequest(language, routineIds));
+                .Append(template.Plan.ToRequest(language, routineIds))
+                .Concat(template.BodyWeights.Select(weight => weight.ToRequest(DateOnly.FromDateTime(Now.Date))))
+                .Concat(template.BodyMeasures.Select(measures => measures.ToRequest(DateOnly.FromDateTime(Now.Date))));
             foreach (var request in requests)
             {
                 var results = new List<ValidationResult>();

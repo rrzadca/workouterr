@@ -386,6 +386,85 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("logins", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Body.BodyMeasures", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<decimal?>("ArmCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("arm_cm");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<decimal?>("LegCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("leg_cm");
+
+                    b.Property<decimal?>("NeckCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("neck_cm");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal?>("WaistCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("waist_cm");
+
+                    b.HasKey("Id")
+                        .HasName("pk_body_measures");
+
+                    b.HasIndex("UserId", "Date")
+                        .HasDatabaseName("ix_body_measures_user_id_date");
+
+                    b.ToTable("body_measures", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Body.BodyWeight", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("weight_kg");
+
+                    b.HasKey("Id")
+                        .HasName("pk_body_weights");
+
+                    b.HasIndex("UserId", "Date")
+                        .HasDatabaseName("ix_body_weights_user_id_date");
+
+                    b.ToTable("body_weights", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1157,6 +1236,26 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_logins_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Body.BodyMeasures", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_body_measures_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Body.BodyWeight", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_body_weights_users_user_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Exercises.Exercise", b =>

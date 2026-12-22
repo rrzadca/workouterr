@@ -9,7 +9,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <summary>
 /// Creates a demo account (<c>project-scope.md</c>, Accounts → Demo accounts): a new user through
 /// <see cref="UserCreationService"/> (so it gets the starter exercises like any account), then the template's
-/// routines, plan, history and activities (<see cref="DemoAccountBuilder"/>), all in one transaction.
+/// routines, plan, history, activities, body weights and measures (<see cref="DemoAccountBuilder"/>), all in one transaction.
 /// </summary>
 public partial class DemoAccountService(
     AppDbContext database, UserCreationService userCreation, DemoTemplate template,
@@ -42,6 +42,8 @@ public partial class DemoAccountService(
         database.Plans.Add(account.Plan);
         database.Sessions.AddRange(account.Sessions);
         database.Activities.AddRange(account.Activities);
+        database.BodyWeights.AddRange(account.BodyWeights);
+        database.BodyMeasures.AddRange(account.BodyMeasures);
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

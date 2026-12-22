@@ -1,4 +1,5 @@
 using Workouterr.Api.Features.Activities;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -11,20 +12,24 @@ namespace Workouterr.Api.Features.Demo;
 
 /// <summary>
 /// What every demo account starts with besides the starter exercises, read once from <c>demo-template.json</c>
-/// (embedded): routines made of starter exercises, a plan rotating them, the days of the session history, and the
-/// activities beside it. Texts are in every language; the history's sets are worked out by
+/// (embedded): routines made of starter exercises, a plan rotating them, the days of the session history, the
+/// activities beside it, and body weights and measures. Texts are in every language; the history's sets are worked out by
 /// <see cref="DemoAccountBuilder"/>, so the file holds only each routine entry's first target.
 /// <c>DemoTemplateTests</c> checks it against the API's limits.
 /// </summary>
 /// <param name="DisplayName">The demo user's display name: the sidebar shows it, as the address is a placeholder.</param>
 /// <param name="Sessions">One finished session per item, done for the plan's routines in turn, oldest first.</param>
 /// <param name="Activities">Rides, runs and walks, oldest first.</param>
+/// <param name="BodyWeights">Oldest first.</param>
+/// <param name="BodyMeasures">Oldest first.</param>
 public record DemoTemplate(
     TranslatedText DisplayName,
     List<DemoRoutine> Routines,
     DemoPlan Plan,
     List<DemoSession> Sessions,
-    List<DemoActivity> Activities)
+    List<DemoActivity> Activities,
+    List<DemoBodyWeight> BodyWeights,
+    List<DemoBodyMeasures> BodyMeasures)
 {
     private const string ResourceName = "demo-template.json";
 
@@ -100,12 +105,30 @@ public record DemoActivity(
     decimal Calories,
     bool Commute);
 
+/// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
+public record DemoBodyWeight(int DaysAgo, decimal WeightKg)
+{
+    /// <summary>As <see cref="DemoRoutine.ToRequest"/>.</summary>
+    /// <param name="today">The visitor's date, which the days count back from.</param>
+    public AddBodyWeightRequest ToRequest(DateOnly today) => new(today.AddDays(-DaysAgo), WeightKg);
+}
+
+/// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
+public record DemoBodyMeasures(int DaysAgo, decimal NeckCm, decimal ArmCm, decimal WaistCm, decimal LegCm)
+{
+    /// <summary>As <see cref="DemoBodyWeight.ToRequest"/>.</summary>
+    public AddBodyMeasuresRequest ToRequest(DateOnly today) =>
+        new(today.AddDays(-DaysAgo), NeckCm, ArmCm, WaistCm, LegCm);
+}
+
 /// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>
 public record DemoAccount(
     List<Routine> Routines,
     Plan Plan,
     List<Session> Sessions,
-    List<Activity> Activities);
+    List<Activity> Activities,
+    List<BodyWeight> BodyWeights,
+    List<BodyMeasures> BodyMeasures);
 
 /// <summary>The template's exercise names, mapped to the user's copies of the starter exercises.</summary>
 public static class DemoExercises

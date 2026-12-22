@@ -33,12 +33,16 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         Assert.True(await CountRowsAsync(expired) > 0);
         // Task 70, AC-9: they go with the demo too.
         Assert.True(await CountActivitiesAsync(expired) > 0);
+        // Task 71, AC-19: so do both kinds of body entry.
+        Assert.Equal((12, 2), await CountBodyEntriesAsync(expired));
 
         var exitCode = await CommandLineInterface.InvokeAsync(
             application.Services, ["job", "run", ExpiredDemoUsersJob.Name]);
 
         Assert.Equal(0, exitCode);
         Assert.Equal(0, await CountRowsAsync(expired));
+        Assert.Equal((0, 0), await CountBodyEntriesAsync(expired));
+        Assert.Equal((12, 2), await CountBodyEntriesAsync(current));
         Assert.True(await CountRowsAsync(current) > 0);
         Assert.True(await CountActivitiesAsync(current) > 0);
         Assert.True(await CountRowsAsync(real.Id) > 0);
@@ -74,6 +78,15 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
             + await database.Sessions.CountAsync(session => session.UserId == userId, CancellationToken)
             + await database.Activities.CountAsync(activity => activity.UserId == userId, CancellationToken)
             + await database.Logins.CountAsync(login => login.UserId == userId, CancellationToken);
+    }
+
+    private async Task<(int Weights, int Measures)> CountBodyEntriesAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (
+            await database.BodyWeights.CountAsync(weight => weight.UserId == userId, CancellationToken),
+            await database.BodyMeasures.CountAsync(measures => measures.UserId == userId, CancellationToken));
     }
 
     private async Task<int> CountActivitiesAsync(Guid userId)

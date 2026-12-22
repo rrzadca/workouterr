@@ -143,6 +143,19 @@ describe('Shell', () => {
     expect(element.querySelector('a[href="/plans"]')?.textContent).toContain('Plans');
   });
 
+  // Task 71, AC-27
+  it('links to the measures page, still named for screen readers while narrow', async () => {
+    const { fixture, element } = await render();
+    const link = () => element.querySelector('a[href="/measures"]');
+    expect(link()?.textContent).toContain('Measures');
+
+    TestBed.inject(SidebarState).toggleWidth();
+    await fixture.whenStable();
+
+    expect(link()?.querySelector('span')?.textContent).toContain('Measures');
+    expect(link()?.querySelector('span')?.classList).toContain('landscape:sr-only');
+  });
+
   it('shows the display name, and its initial, instead of the email', async () => {
     const { element } = await render({ ...defaultSettings, displayName: 'rad' });
 
@@ -342,12 +355,21 @@ describe('Shell', () => {
         (await loader.getAllHarnesses(RadTooltipHarness.with({ selector: 'a' }))).map((link) => link.getText()),
       );
     // Wide, the links' labels show: no tooltip repeats them.
-    expect(await linkTooltips()).toEqual(['', '', '', '', '', '', '']);
+    expect(await linkTooltips()).toEqual(['', '', '', '', '', '', '', '']);
 
     TestBed.inject(SidebarState).toggleWidth();
     await fixture.whenStable();
 
-    expect(await linkTooltips()).toEqual(['Home', 'History', 'Exercises', 'Routines', 'Plans', 'Charts', 'Settings']);
+    expect(await linkTooltips()).toEqual([
+      'Home',
+      'History',
+      'Exercises',
+      'Routines',
+      'Plans',
+      'Charts',
+      'Measures',
+      'Settings',
+    ]);
     const exercises = await tooltip('Exercises');
     await exercises.show();
     expect(await exercises.isOpen()).toBe(true);

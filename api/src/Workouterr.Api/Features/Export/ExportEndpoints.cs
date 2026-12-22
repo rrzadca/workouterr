@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Workouterr.Api.Features.Activities;
+using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -118,6 +119,15 @@ public static class ExportEndpoints
             .OrderBy(activity => activity.StartedAt).ThenBy(activity => activity.Id)
             .ToListAsync(cancellationToken);
 
+        var bodyWeights = await database.BodyWeights.AsNoTracking()
+            .Where(weight => weight.UserId == userId)
+            .OrderBy(weight => weight.Date).ThenBy(weight => weight.AddedAt).ThenBy(weight => weight.Id)
+            .ToListAsync(cancellationToken);
+        var bodyMeasures = await database.BodyMeasures.AsNoTracking()
+            .Where(measures => measures.UserId == userId)
+            .OrderBy(measures => measures.Date).ThenBy(measures => measures.AddedAt).ThenBy(measures => measures.Id)
+            .ToListAsync(cancellationToken);
+
         return new DataExport(
             DataExport.CurrentFormatVersion,
             exportedAt,
@@ -127,6 +137,8 @@ public static class ExportEndpoints
             routines.Select(RoutineResponse.From).ToList(),
             plans.Select(PlanResponse.From).ToList(),
             sessions.Select(SessionResponse.From).ToList(),
-            activities.Select(ActivityResponse.From).ToList());
+            activities.Select(ActivityResponse.From).ToList(),
+            bodyWeights.Select(BodyWeightResponse.From).ToList(),
+            bodyMeasures.Select(BodyMeasuresResponse.From).ToList());
     }
 }

@@ -115,6 +115,130 @@ export const ActivitySummaryResponse = zod.object({
 export type ActivitySummaryResponse = zod.input<typeof ActivitySummaryResponse>;
 export type ActivitySummaryResponseOutput = zod.output<typeof ActivitySummaryResponse>;
 
+export const addBodyMeasuresRequestNeckCmMin = 10;
+export const addBodyMeasuresRequestNeckCmMax = 250;
+export const addBodyMeasuresRequestNeckCmMultipleOf = 0.1;
+
+export const addBodyMeasuresRequestArmCmMin = 10;
+export const addBodyMeasuresRequestArmCmMax = 250;
+export const addBodyMeasuresRequestArmCmMultipleOf = 0.1;
+
+export const addBodyMeasuresRequestWaistCmMin = 10;
+export const addBodyMeasuresRequestWaistCmMax = 250;
+export const addBodyMeasuresRequestWaistCmMultipleOf = 0.1;
+
+export const addBodyMeasuresRequestLegCmMin = 10;
+export const addBodyMeasuresRequestLegCmMax = 250;
+export const addBodyMeasuresRequestLegCmMultipleOf = 0.1;
+
+export const AddBodyMeasuresRequest = zod.object({
+  date: zod.iso.date(),
+  neckCm: zod
+    .number()
+    .min(addBodyMeasuresRequestNeckCmMin)
+    .max(addBodyMeasuresRequestNeckCmMax)
+    .multipleOf(addBodyMeasuresRequestNeckCmMultipleOf)
+    .nullish(),
+  armCm: zod
+    .number()
+    .min(addBodyMeasuresRequestArmCmMin)
+    .max(addBodyMeasuresRequestArmCmMax)
+    .multipleOf(addBodyMeasuresRequestArmCmMultipleOf)
+    .nullish(),
+  waistCm: zod
+    .number()
+    .min(addBodyMeasuresRequestWaistCmMin)
+    .max(addBodyMeasuresRequestWaistCmMax)
+    .multipleOf(addBodyMeasuresRequestWaistCmMultipleOf)
+    .nullish(),
+  legCm: zod
+    .number()
+    .min(addBodyMeasuresRequestLegCmMin)
+    .max(addBodyMeasuresRequestLegCmMax)
+    .multipleOf(addBodyMeasuresRequestLegCmMultipleOf)
+    .nullish(),
+});
+
+export type AddBodyMeasuresRequest = zod.input<typeof AddBodyMeasuresRequest>;
+export type AddBodyMeasuresRequestOutput = zod.output<typeof AddBodyMeasuresRequest>;
+
+export const addBodyWeightRequestWeightKgMin = 20;
+export const addBodyWeightRequestWeightKgMax = 400;
+export const addBodyWeightRequestWeightKgMultipleOf = 0.01;
+
+export const AddBodyWeightRequest = zod.object({
+  date: zod.iso.date(),
+  weightKg: zod
+    .number()
+    .min(addBodyWeightRequestWeightKgMin)
+    .max(addBodyWeightRequestWeightKgMax)
+    .multipleOf(addBodyWeightRequestWeightKgMultipleOf)
+    .nullable(),
+});
+
+export type AddBodyWeightRequest = zod.input<typeof AddBodyWeightRequest>;
+export type AddBodyWeightRequestOutput = zod.output<typeof AddBodyWeightRequest>;
+
+export const BodyMeasuresResponse = zod.object({
+  id: zod.uuid(),
+  date: zod.iso.date(),
+  neckCm: zod.number().nullable(),
+  armCm: zod.number().nullable(),
+  waistCm: zod.number().nullable(),
+  legCm: zod.number().nullable(),
+});
+
+export type BodyMeasuresResponse = zod.input<typeof BodyMeasuresResponse>;
+export type BodyMeasuresResponseOutput = zod.output<typeof BodyMeasuresResponse>;
+
+export const BodyMeasureValueResponse = zod.object({
+  cm: zod.number(),
+  date: zod.iso.date(),
+});
+
+export type BodyMeasureValueResponse = zod.input<typeof BodyMeasureValueResponse>;
+export type BodyMeasureValueResponseOutput = zod.output<typeof BodyMeasureValueResponse>;
+
+export const BodyWeightWeekResponse = zod.object({
+  from: zod.iso.date(),
+  to: zod.iso.date(),
+  averageKg: zod.number(),
+  entryCount: zod.int(),
+  changeKg: zod.number().nullable(),
+});
+
+export type BodyWeightWeekResponse = zod.input<typeof BodyWeightWeekResponse>;
+export type BodyWeightWeekResponseOutput = zod.output<typeof BodyWeightWeekResponse>;
+
+export const LastBodyMeasuresResponse = zod.object({
+  neck: zod.union([zod.null(), BodyMeasureValueResponse]),
+  arm: zod.union([zod.null(), BodyMeasureValueResponse]),
+  waist: zod.union([zod.null(), BodyMeasureValueResponse]),
+  leg: zod.union([zod.null(), BodyMeasureValueResponse]),
+});
+
+export type LastBodyMeasuresResponse = zod.input<typeof LastBodyMeasuresResponse>;
+export type LastBodyMeasuresResponseOutput = zod.output<typeof LastBodyMeasuresResponse>;
+
+export const BodyWeightResponse = zod.object({
+  id: zod.uuid(),
+  date: zod.iso.date(),
+  weightKg: zod.number(),
+});
+
+export type BodyWeightResponse = zod.input<typeof BodyWeightResponse>;
+export type BodyWeightResponseOutput = zod.output<typeof BodyWeightResponse>;
+
+export const BodyOverviewResponse = zod.object({
+  weightWeek: zod.union([zod.null(), BodyWeightWeekResponse]),
+  lastMeasures: LastBodyMeasuresResponse,
+  recentWeights: zod.array(BodyWeightResponse),
+  recentMeasures: zod.array(BodyMeasuresResponse),
+});
+
+export type BodyOverviewResponse = zod.input<typeof BodyOverviewResponse>;
+export type BodyOverviewResponseOutput = zod.output<typeof BodyOverviewResponse>;
+
 export const changeEmailRequestNewEmailMin = 1;
 export const changeEmailRequestNewEmailMax = 256;
 
@@ -349,6 +473,8 @@ export const DataExport = zod.object({
       }),
     )
     .nullish(),
+  bodyWeights: zod.array(BodyWeightResponse).optional(),
+  bodyMeasures: zod.array(BodyMeasuresResponse).optional(),
 });
 
 export type DataExport = zod.input<typeof DataExport>;
@@ -1714,6 +1840,67 @@ export const ListPersonalRecordsHeader = zod.object({
 
 export const ListPersonalRecordsResponseItem = PersonalRecordResponse;
 export const ListPersonalRecordsResponse = zod.array(ListPersonalRecordsResponseItem);
+
+export const GetBodyOverviewQueryParams = zod.object({
+  today: zod.iso.date(),
+});
+
+export const GetBodyOverviewHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetBodyOverviewResponse = BodyOverviewResponse;
+
+export const AddBodyWeightHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const AddBodyWeightBody = AddBodyWeightRequest;
+
+export const AddBodyWeightResponse = BodyWeightResponse;
+
+export const DeleteBodyWeightParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteBodyWeightHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteBodyWeightResponse = zod.void();
+
+export const AddBodyMeasuresHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const AddBodyMeasuresBody = AddBodyMeasuresRequest;
+
+export const AddBodyMeasuresResponse = BodyMeasuresResponse;
+
+export const DeleteBodyMeasuresParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteBodyMeasuresHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteBodyMeasuresResponse = zod.void();
 
 export const ListStravaExerciseTypesHeader = zod.object({
   'X-Client-Version': zod
