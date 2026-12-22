@@ -7,8 +7,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   It stores the UTC start, the IANA zone it is dated in (Garmin: the UTC offset, `+01:00`) and the local start
   (`timestamp without time zone`, indexed with the user for the list's range query, below). Numbers are `numeric` as the
   file wrote them, times whole seconds. Cascades from the user; never tied to the Strava connection.
-- The reads (`ActivityEndpoints`), both mapped outside the archive's group, so a demo gets an empty list and 404, not
-  403:
+- The reads (`ActivityEndpoints`), both mapped outside the archive's group, so a demo reads its template's activities
+  (`Features/Demo/`) and doesn't get 403:
   - `GET /api/activities` (`ListActivities`): the activities, earliest first, filtered wholly in SQL. `from` and `to`
     are optional: the start page's week sends both (the stored local start falls on the dates, both included), the
     history neither, so it gets every one (`ActivitySummaryResponse`).
@@ -27,7 +27,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
     are ignored. Dates in the file are UTC.
   - `strava-sport-types.json` (embedded, read strictly): every `sport_type` of Strava's API reference with the name
     each language's archive writes. A Polish name is filled only once seen in a real archive; an English name not
-    yet checked against one is Strava's English UI name. `StravaSportTypesTests` holds the reference's list.
+    yet checked against one is Strava's English UI name. `NameOf` reads it the other way, for the demo's activities.
+    `StravaSportTypesTests` holds the reference's list.
   - Writing (`StravaArchiveImporter`): one transaction behind a per-user `pg_advisory_xact_lock` (`ActivityWrites`,
     shared with Garmin's sync); an activity Garmin already gave is skipped (starts within 60 s); own uploads left out
     (an upload's recorded activity ID, or a `WeightTraining` row within 60 s of a finished session's start); add /

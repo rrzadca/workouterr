@@ -91,15 +91,6 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // AC-2: unlike the archive's endpoints, which refuse a demo.
-    [Fact]
-    public async Task List_ForADemoUser_IsEmpty()
-    {
-        using var client = await StartDemoAsync("203.0.113.64");
-
-        Assert.Empty(await ListAsync(client, Week));
-    }
-
     // AC-3
     [Fact]
     public async Task List_WithARangeThatEndsBeforeItStarts_IsRefused()

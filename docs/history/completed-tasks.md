@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–68 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–70 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -702,3 +702,37 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       Spec: `specs/068-open-week-entry/`.
       Done when: unit tests cover a session, an activity and an entry that no longer exists, and on an iPad-sized and a
       phone-sized viewport tapping each kind in a past week shows its details in History.
+- [x] **69. Clearer icons and activity days in the week card.** A Workouterr session's icon becomes `dumbbell`, the one
+      the history shows for weight training, in place of `biceps-flexed` (task 67). A day with only other activities is
+      marked too, not just listed: today only a finished gym session marks it (the tick). A run gets its own icon, a
+      sport shoe (Lucide's `sport-shoe`), wherever sports have icons, the history included; a walk keeps `footprints`.
+      Web only: the API's answers don't change.
+      This replaces two decisions in the scope: the session's icon is never a sport's (task 67), and the day's tick
+      marks gym sessions only (task 64).
+      Decide first, and record in the scope: how an activity's day is marked (the same tick, or a mark of its own so gym
+      days still stand out), what a day with both shows and what a screen reader hears for each; whether trail and
+      virtual runs get the shoe too; whether session rows in the history, which have no icon today, get the dumbbell;
+      whether `biceps-flexed` is removed, as nothing else uses it.
+      Scope: Session tracking (the week card); Strava → Activities in the week, Activities in the history.
+      Design: not in the mockups; built from the week card's existing day marks and entries.
+      Spec: `specs/069-week-card-icons/`.
+      Done when: unit tests cover the session's icon, different icons for a run and a walk, and the mark of a day with a
+      session, with only an activity, with both and with neither, and on an iPad-sized and a phone-sized viewport a past
+      week shows them in both themes.
+- [x] **70. Example activities in the demo account.** A new demo account starts with a few weeks of activities (bike
+      rides and runs) beside its gym sessions, so a visitor sees the week card, and the history with its filter, as a
+      user with activities does. Today a demo has none and can't import any. They come from the demo template: names in
+      the demo's language, days counted back from the creation day like the sessions', believable numbers (distance,
+      times, elevation gain, heart rate, calories).
+      API only: no new endpoint, field or web change. Existing demos aren't filled in; they expire within 24 hours.
+      This replaces a decision of tasks 64 and 66: a demo user has no activities.
+      Decide first, and record in the scope: which source the activities carry (`STRAVA_ARCHIVE`, `GARMIN` or a new
+      value, which would change the contract) and what the activity's details then say about where it came from; how
+      many, and whether a walk or a hike joins the rides and runs; which days they take, so that the shown weeks have
+      days with a session, with only an activity and with both.
+      Scope: Accounts (Demo accounts); Strava → Activities in the week, Activities in the history.
+      Design: none; the existing week card and history show them.
+      Spec: `specs/070-demo-activities/`.
+      Done when: API tests cover the template's activities against the API's limits, a new demo's activities in both
+      languages, with dates relative to its creation day on the visitor's clock and none in the future, and their
+      deletion with the expired demo; and the demo end-to-end test sees a ride and a run in the history.

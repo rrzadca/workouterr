@@ -58,11 +58,22 @@ public class StravaSportTypesTests
 
         Assert.Equal(type, sportTypes.TypeOf(StravaArchiveLanguage.Polish, polish));
         Assert.Equal(type, sportTypes.TypeOf(StravaArchiveLanguage.English, english));
+        Assert.Equal(polish, sportTypes.NameOf(StravaArchiveLanguage.Polish, type));
+        Assert.Equal(english, sportTypes.NameOf(StravaArchiveLanguage.English, type));
     }
 
     [Fact]
     public void AnUnknownName_HasNoType()
     {
         Assert.Null(new StravaSportTypes().TypeOf(StravaArchiveLanguage.Polish, "Ride"));
+    }
+
+    [Fact]
+    public void AnUnknownType_OrOneWithoutAPolishNameYet_HasNoName()
+    {
+        var sportTypes = new StravaSportTypes();
+
+        Assert.Null(sportTypes.NameOf(StravaArchiveLanguage.English, "Jazda"));
+        Assert.Null(sportTypes.NameOf(StravaArchiveLanguage.Polish, "GravelRide"));
     }
 }

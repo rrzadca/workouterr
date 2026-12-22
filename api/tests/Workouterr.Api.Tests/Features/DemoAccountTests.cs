@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Account;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Plans;
@@ -47,6 +48,22 @@ public class DemoAccountTests(ApiFactory factory)
                 sessions[0].StartedAt, TimeZoneInfo.FindSystemTimeZoneById(sessions[0].TimeZone));
             Assert.Equal(today.AddDays(-1), DateOnly.FromDateTime(latest.Date));
             Assert.Equal(template.Plan.Name.In(language), sessions[0].PlanName);
+
+            // Task 70, AC-5: the template's activities, in the demo's language.
+            var activities = await client.GetFromJsonAsync<List<ActivitySummaryResponse>>(
+                "/api/activities", CancellationToken);
+            var sportNames = language == Language.English
+                ? new Dictionary<string, string> { ["Ride"] = "Ride", ["Run"] = "Run", ["Walk"] = "Walk" }
+                : new Dictionary<string, string> { ["Ride"] = "Jazda", ["Run"] = "Bieganie", ["Walk"] = "Spacer" };
+            Assert.Equal(
+                template.Activities.Select(activity => (
+                    activity.Name.In(language), sportNames[activity.SportType], (string?)activity.SportType,
+                    today.AddDays(-activity.DaysAgo), (decimal?)activity.DistanceMeters,
+                    (int?)activity.MovingTimeSeconds)),
+                activities!.Select(activity => (
+                    activity.Name, activity.Sport, activity.SportType, activity.LocalDate, activity.DistanceMeters,
+                    activity.MovingTimeSeconds)));
+
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);
             Assert.Equal(language, settings.Language);
@@ -68,6 +85,40 @@ public class DemoAccountTests(ApiFactory factory)
         var firstSessions = await firstVisitor.GetFromJsonAsync<List<SessionSummaryResponse>>("/api/sessions", CancellationToken);
         var secondSessions = await secondVisitor.GetFromJsonAsync<List<SessionSummaryResponse>>("/api/sessions", CancellationToken);
         Assert.Empty(firstSessions!.Select(session => session.Id).Intersect(secondSessions!.Select(session => session.Id)));
+    }
+
+    // Task 70, AC-7 and AC-8
+    [Fact]
+    public async Task ADemosActivity_HasEveryDetail_ForThatDemoOnly()
+    {
+        using var visitor = ClientFrom(factory, "203.0.113.88");
+        using var otherVisitor = ClientFrom(factory, "203.0.113.89");
+        await CreateDemoAsync(visitor, Language.English);
+        await CreateDemoAsync(otherVisitor, Language.English);
+
+        var activities = await visitor.GetFromJsonAsync<List<ActivitySummaryResponse>>("/api/activities", CancellationToken);
+        var otherActivities = await otherVisitor.GetFromJsonAsync<List<ActivitySummaryResponse>>(
+            "/api/activities", CancellationToken);
+
+        var template = factory.Services.GetRequiredService<DemoTemplate>().Activities;
+        Assert.Equal(template.Count, activities!.Count);
+        Assert.Contains(template, activity => activity.Commute);
+        foreach (var (expected, listed) in template.Zip(activities))
+        {
+            var details = await visitor.GetFromJsonAsync<ActivityDetailsResponse>(
+                $"/api/activities/{listed.Id}", CancellationToken);
+            Assert.Equal(
+                new ActivityDetailsResponse(
+                    listed.Id, expected.Name.In(Language.English), expected.SportType, expected.SportType,
+                    ActivitySource.StravaArchive, listed.LocalDate, expected.StartTime, expected.DistanceMeters,
+                    expected.MovingTimeSeconds, expected.ElapsedTimeSeconds, expected.ElevationGainMeters,
+                    expected.AverageHeartRate, expected.MaxHeartRate, expected.Calories, expected.Commute),
+                details);
+        }
+
+        Assert.Empty(activities.Select(activity => activity.Id).Intersect(otherActivities!.Select(activity => activity.Id)));
+        using var response = await otherVisitor.GetAsync($"/api/activities/{activities[0].Id}", CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]

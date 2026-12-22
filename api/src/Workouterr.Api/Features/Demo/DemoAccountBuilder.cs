@@ -1,3 +1,4 @@
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -11,9 +12,10 @@ namespace Workouterr.Api.Features.Demo;
 
 /// <summary>
 /// A pure function: the template, the user's copies of the starter exercises and the moment of creation → the demo's
-/// routines, its active plan and its finished sessions, in the user's language. The history runs through the domain
-/// rules the app uses: each session starts from the target prefill would give, logs every set at it, and takes the mark
-/// the app would pre-select, so the next session (the visitor's first) prefills and progresses like a real one.
+/// routines, its active plan, its finished sessions and its activities, in the user's language. The
+/// history runs through the domain rules the app uses: each session starts from the target prefill would give, logs
+/// every set at it, and takes the mark the app would pre-select, so the next session (the visitor's first) prefills and
+/// progresses like a real one.
 /// </summary>
 public static class DemoAccountBuilder
 {
@@ -23,23 +25,28 @@ public static class DemoAccountBuilder
     // From the start to the first set, between exercises, and from the last set to the finish.
     private static readonly TimeSpan Changeover = TimeSpan.FromMinutes(2);
 
+    /// <param name="sportTypes">Names each activity's sport as a Strava archive in the user's language does.</param>
     /// <param name="userExercises">The user's exercises, the starter set's copies among them.</param>
     /// <param name="now">The moment of creation: the history ends the day before it, on the visitor's clock.</param>
-    /// <param name="timeZone">The visitor's time zone: sessions are stored with it, at the template's local times.
-    /// </param>
+    /// <param name="timeZone">The visitor's time zone: sessions and activities are stored with it, at the template's
+    /// local times.</param>
     /// <exception cref="InvalidOperationException">The template breaks a rule its test checks (an unknown exercise or
-    /// routine, a target or ladder that doesn't fit the exercise, a day that isn't in the past).</exception>
+    /// routine, a target or ladder that doesn't fit the exercise, a day that isn't in the past, an activity with an
+    /// unknown sport or impossible values).</exception>
     public static DemoAccount Build(
-        DemoTemplate template, IReadOnlyList<StarterExercise> starterExercises, IEnumerable<Exercise> userExercises,
-        Guid userId, Language language, DateTimeOffset now, TimeZoneInfo timeZone)
+        DemoTemplate template, IReadOnlyList<StarterExercise> starterExercises, StravaSportTypes sportTypes,
+        IEnumerable<Exercise> userExercises, Guid userId, Language language, DateTimeOffset now, TimeZoneInfo timeZone)
     {
         var exercises = DemoExercises.ByTemplateName(starterExercises, userExercises, language);
         var routines = template.Routines.Select(routine => BuildRoutine(routine, exercises, userId, language)).ToList();
         var routineIds = template.Routines.Zip(routines)
             .ToDictionary(pair => pair.First.Key, pair => pair.Second.Id);
         var plan = BuildPlan(template.Plan, routineIds, userId, language);
-        var sessions = BuildSessions(template, routines, plan, exercises.Values, userId, now, timeZone);
-        return new DemoAccount(routines, plan, sessions);
+        // The visitor's date, which the template's days count back from.
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
+        var sessions = BuildSessions(template, routines, plan, exercises.Values, userId, today, timeZone);
+        var activities = BuildActivities(template.Activities, sportTypes, userId, language, today, timeZone);
+        return new DemoAccount(routines, plan, sessions, activities);
     }
 
     private static Routine BuildRoutine(
@@ -137,7 +144,7 @@ public static class DemoAccountBuilder
     // as the rules move it: logged at the target, every set meets it, so the pre-selected mark is an increase.
     private static List<Session> BuildSessions(
         DemoTemplate template, List<Routine> routines, Plan plan, IEnumerable<Exercise> exercises, Guid userId,
-        DateTimeOffset now, TimeZoneInfo timeZone)
+        DateOnly today, TimeZoneInfo timeZone)
     {
         if (template.Sessions.Any(session => session.DaysAgo < 1)
             || template.Sessions.Select(session => session.DaysAgo).Distinct().Count() != template.Sessions.Count)
@@ -145,7 +152,6 @@ public static class DemoAccountBuilder
             throw new InvalidOperationException("Every session needs its own day, in the past (daysAgo 1 or more).");
         }
 
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
         var exercisesById = exercises.ToDictionary(exercise => exercise.Id);
         var routinesById = routines.ToDictionary(routine => routine.Id);
         // Each routine entry's current target, by the entry's ID: the template's first, then the next one.
@@ -160,8 +166,7 @@ public static class DemoAccountBuilder
             var day = days[index];
             var planEntry = plan.Entries[index % plan.Entries.Count];
             var routine = routinesById[planEntry.RoutineId];
-            var localStart = today.AddDays(-day.DaysAgo).ToDateTime(day.StartTime);
-            var startedAt = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, timeZone));
+            var (_, startedAt) = StartOf(today, day.DaysAgo, day.StartTime, timeZone);
             var session = new Session
             {
                 Id = Guid.CreateVersion7(startedAt),
@@ -227,5 +232,70 @@ public static class DemoAccountBuilder
             sessions.Add(session);
         }
         return sessions;
+    }
+
+    // Marked as imported from the Strava archive, so the app shows them as it shows a real user's.
+    private static List<Activity> BuildActivities(
+        List<DemoActivity> template, StravaSportTypes sportTypes, Guid userId, Language language, DateOnly today,
+        TimeZoneInfo timeZone) => template.Select((activity, index) =>
+        {
+            CheckActivity(activity);
+            var (localStart, startedAt) = StartOf(today, activity.DaysAgo, activity.StartTime, timeZone);
+            return new Activity
+            {
+                Id = Guid.CreateVersion7(startedAt),
+                UserId = userId,
+                Source = ActivitySource.StravaArchive,
+                // Strava's IDs are numbers, so this is never taken for a real activity's.
+                SourceId = $"demo-{index + 1}",
+                Name = activity.Name.In(language),
+                Sport = sportTypes.NameOf(ArchiveLanguageOf(language), activity.SportType)
+                    ?? throw new InvalidOperationException(
+                        $"The activity {activity.DaysAgo} days ago: {activity.SportType} has no name in {language}."),
+                SportType = activity.SportType,
+                StartedAt = startedAt,
+                TimeZone = timeZone.Id,
+                LocalStartedAt = localStart,
+                DistanceMeters = activity.DistanceMeters,
+                MovingTimeSeconds = activity.MovingTimeSeconds,
+                ElapsedTimeSeconds = activity.ElapsedTimeSeconds,
+                ElevationGainMeters = activity.ElevationGainMeters,
+                AverageHeartRate = activity.AverageHeartRate,
+                MaxHeartRate = activity.MaxHeartRate,
+                Calories = activity.Calories,
+                Commute = activity.Commute,
+            };
+        }).ToList();
+
+    private static void CheckActivity(DemoActivity activity)
+    {
+        var problem = activity switch
+        {
+            { DaysAgo: < 1 } => "its day isn't in the past (daysAgo 1 or more)",
+            { DistanceMeters: <= 0 } => "its distance isn't positive",
+            { MovingTimeSeconds: <= 0 } => "its moving time isn't positive",
+            _ when activity.MovingTimeSeconds > activity.ElapsedTimeSeconds => "it moves longer than it lasts",
+            _ when activity.AverageHeartRate > activity.MaxHeartRate => "its average heart rate is above its maximum",
+            _ => null,
+        };
+        if (problem is not null)
+        {
+            throw new InvalidOperationException($"The activity {activity.DaysAgo} days ago: {problem}.");
+        }
+    }
+
+    private static StravaArchiveLanguage ArchiveLanguageOf(Language language) => language switch
+    {
+        Language.English => StravaArchiveLanguage.English,
+        Language.Polish => StravaArchiveLanguage.Polish,
+        _ => throw new ArgumentOutOfRangeException(nameof(language), language, "No archive is written in it."),
+    };
+
+    // A template day's start: on the visitor's clock, and in UTC.
+    private static (DateTime Local, DateTimeOffset Utc) StartOf(
+        DateOnly today, int daysAgo, TimeOnly startTime, TimeZoneInfo timeZone)
+    {
+        var local = today.AddDays(-daysAgo).ToDateTime(startTime);
+        return (local, new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, timeZone)));
     }
 }
