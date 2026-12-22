@@ -194,12 +194,15 @@ Pages section below.
   its Try again reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each day's
   `entries`, sessions and activities by start, a session on its own local date and an activity on its `localDate`;
   `hasSession` is the tick), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
-  year outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape (icon, title,
-  details), so the template has no branch per kind. An activity's comes from `features/activities/` (no page of its own:
-  what the week and the history share): `activity-format.ts` writes its values, `sports.ts` holds the icon of each of
-  Strava's sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw
-  name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
-  (`saveFinishedSession`) and returns, and shows the activity of an archive imported in Settings.
+  year outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape
+  (icon and its accessible name, title, one detail or none), so the template has no branch per kind: a session's own icon
+  (`biceps-flexed`, never a sport's) and duration, an activity's sport icon and distance, or its moving time without
+  one. `features/activities/` (no page of its own) holds what the week and the history share: `activity-format.ts`
+  writes an activity's values (its `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds
+  the icon of each of Strava's sport types (names under `sports` in the translation files; an unknown type gets the
+  general icon and its raw name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
+  (`saveFinishedSession`) and returns, and shows a session beside the activity of an archive imported in Settings, on
+  the iPad and resized to a phone.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

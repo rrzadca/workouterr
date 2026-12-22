@@ -16,8 +16,10 @@ import type {
   SessionSummaryResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import polish from '../../../../public/i18n/pl.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
+import { sportIcons } from '../activities/sports';
 import { startSession } from '../session/services/session-changes';
 import { Home } from './home';
 
@@ -97,8 +99,8 @@ describe('Home', () => {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: english },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: english, pl: polish },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en' },
           preloadLangs: true,
         }),
       ],
@@ -109,6 +111,8 @@ describe('Home', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    // The device's copy of the account's language.
+    localStorage.clear();
     vi.useRealTimers();
   });
 
@@ -167,10 +171,12 @@ describe('Home', () => {
       sessions,
       activities,
       unreachable = false,
+      language = 'en',
     }: {
       routines?: RoutineResponse[];
       activePlan?: ActivePlanResponse | null;
       unreachable?: boolean;
+      language?: 'en' | 'pl';
     } & WeekAnswer = {},
   ) {
     const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
@@ -179,9 +185,7 @@ describe('Home', () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     // Logged in, the account's settings load too (the rest timer reads them).
-    httpTesting
-      .expectOne('/api/settings')
-      .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
+    httpTesting.expectOne('/api/settings').flush({ displayName: null, theme: null, restTimerSound: true, language });
     const answer = (request: SentRequest, flush: () => void) => (unreachable ? request.error(networkError) : flush());
     const planRequest = await nextRequest('/api/plans/active');
     answer(planRequest, () =>
@@ -315,11 +319,7 @@ describe('Home', () => {
     const [today, ...others] = markedDays(element);
     expect(others).toEqual([]);
     expect(today.getAttribute('aria-current')).toBe('date');
-    expect([...today.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
-      'Push day',
-      '1 h 12 min',
-      '1 set',
-    ]);
+    expect([...today.querySelectorAll('p')].map((line) => line.textContent)).toEqual(['Push day', '1 h 12 min']);
   });
 
   it("shows the week without sessions when they can't be loaded, and the rest of the page", async () => {
@@ -502,9 +502,21 @@ describe('Home', () => {
   };
   const texts = (container: Element | undefined) =>
     [...(container?.querySelectorAll('p') ?? [])].map((line) => line.textContent.trim());
+  // An entry's icon: its name for screen readers, and its drawing.
+  const icon = (entry: Element) => {
+    const drawn = entry.querySelector('rad-icon');
+    return {
+      label: drawn?.getAttribute('role') === 'img' ? drawn.getAttribute('aria-label') : null,
+      paths: [...(drawn?.querySelectorAll('path') ?? [])].map((path) => path.getAttribute('d')),
+    };
+  };
+  const gymSessionIcon = { label: 'Gym session', paths: [...appIcons['biceps-flexed'].paths] };
   // The card's two lists: the week's days, and the entries under them (a phone's).
   const dayColumn = (element: HTMLElement, date: string) =>
     [...element.querySelectorAll('app-week-card ul:first-of-type > li')].find((day) => day.textContent.includes(date));
+  const dayEntries = (element: HTMLElement, date: string) => [
+    ...(dayColumn(element, date)?.querySelectorAll(':scope > div') ?? []),
+  ];
   const entryRows = (element: HTMLElement) => [...element.querySelectorAll('app-week-card ul:nth-of-type(2) > li')];
 
   it("shows a week's activities on their days beside the sessions, in start order", async () => {
@@ -513,26 +525,65 @@ describe('Home', () => {
       activities: [ride, strengthTraining],
     });
 
-    const wednesday = dayColumn(element, 'December 16');
-    expect(texts(wednesday)).toEqual([
-      'Morning loop',
-      'Ride',
-      '34.7 km',
-      '1 h 32 min',
-      'Push day',
-      '1 h 0 min',
-      '3 sets',
+    const rideIcon = { label: 'Ride', paths: [...appIcons.bike.paths] };
+    const wednesday = dayEntries(element, 'December 16');
+    expect(wednesday.map((entry) => texts(entry))).toEqual([
+      ['Morning loop', '34.7 km'],
+      ['Push day', '1 h 0 min'],
     ]);
-    // The sport's icon is on the activity only, and hidden from screen readers: its name is beside it.
-    const icons = [...(wednesday?.querySelectorAll(':scope > div rad-icon') ?? [])];
-    expect(icons.map((icon) => icon.getAttribute('aria-hidden'))).toEqual(['true']);
-    // The same in the list a phone shows: weekday, name and details.
+    expect(wednesday.map(icon)).toEqual([rideIcon, gymSessionIcon]);
+    // The same in the list a phone shows, each with its weekday.
     expect(entryRows(element).map((row) => [row.querySelector('span')?.textContent, ...texts(row)])).toEqual([
-      ['Wed', 'Morning loop', 'Ride · 34.7 km · 1 h 32 min'],
-      ['Wed', 'Push day', '1 h 0 min · 3 sets'],
-      ['Fri', 'Evening gym', 'Weight Training · 37 min'],
+      ['Wed', 'Morning loop', '34.7 km'],
+      ['Wed', 'Push day', '1 h 0 min'],
+      ['Fri', 'Evening gym', '37 min'],
     ]);
-    expect(entryRows(element).map((row) => row.querySelectorAll('rad-icon').length)).toEqual([1, 0, 1]);
+    expect(entryRows(element).map(icon)).toEqual([
+      rideIcon,
+      gymSessionIcon,
+      { label: 'Weight Training', paths: [...appIcons.dumbbell.paths] },
+    ]);
+  });
+
+  it("shows an activity's moving time when it has no distance, and only its name when it has neither", async () => {
+    const { element } = await render(null, {
+      activities: [
+        strengthTraining,
+        { ...strengthTraining, id: '9e3f1a2b-0000-4000-8000-0000000000a3', name: 'Yoga', distanceMeters: null },
+        {
+          ...strengthTraining,
+          id: '9e3f1a2b-0000-4000-8000-0000000000a4',
+          name: 'Stretching',
+          distanceMeters: null,
+          movingTimeSeconds: null,
+        },
+      ],
+    });
+
+    // The name alone leaves no empty line.
+    const expected = [['Evening gym', '37 min'], ['Yoga', '37 min'], ['Stretching']];
+    expect(dayEntries(element, 'December 18').map((entry) => texts(entry))).toEqual(expected);
+    expect(entryRows(element).map((row) => texts(row))).toEqual(expected);
+  });
+
+  it('gives a session an icon that no sport has', () => {
+    expect(Object.values(sportIcons)).not.toContain('biceps-flexed');
+  });
+
+  it("names every entry's icon in the app's language, an unknown sport's as stored", async () => {
+    const { element } = await render(null, {
+      language: 'pl',
+      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
+      activities: [
+        { ...ride, sport: 'Ride' },
+        { ...strengthTraining, sport: 'Motorcycling', sportType: null },
+      ],
+    });
+
+    const names = ['Jazda', 'Trening na siłowni', 'Motorcycling'];
+    const underDays = [...dayEntries(element, '16 grudnia'), ...dayEntries(element, '18 grudnia')];
+    expect(underDays.map((entry) => icon(entry).label)).toEqual(names);
+    expect(entryRows(element).map((row) => icon(row).label)).toEqual(names);
   });
 
   it('ticks only the days with a session', async () => {

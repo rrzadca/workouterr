@@ -124,7 +124,8 @@
       "title": "This week",
       "sessionFinished": "{{date}}: session finished",
       "previous": "Previous week",
-      "next": "Next week"
+      "next": "Next week",
+      "session": "Gym session"
     }
   },
   "sessionStart": {

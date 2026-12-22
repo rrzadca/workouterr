@@ -22,8 +22,8 @@ export function formatMovingTime(seconds: number | null, format: ExerciseViewFor
   return seconds === null || Math.round(seconds / 60) === 0 ? null : formatDurationSeconds(seconds, format);
 }
 
-// The activity's name as written on Strava under its sport's icon, then its sport, distance and moving time, without
-// what it lacks.
+// A row of the history: the activity's name as written on Strava or Garmin beside its sport's icon, then its sport,
+// distance and moving time, without what it lacks. The week card writes less (`entryView` in `week-card.ts`).
 export function activityView(
   activity: Pick<ActivitySummaryResponse, 'name' | 'sport' | 'sportType' | 'distanceMeters' | 'movingTimeSeconds'>,
   format: ExerciseViewFormat,

@@ -1,7 +1,7 @@
 import { mondayOf, weekDays, weekRange, weekTitle, type WeekActivity, type WeekSession } from './week';
 
 function finishedSession(id: string, startedAt: string, timeZone: string): WeekSession {
-  return { id, startedAt, timeZone, finishedAt: startedAt, routineName: 'Push day', loggedSets: 3 };
+  return { id, startedAt, timeZone, finishedAt: startedAt, routineName: 'Push day' };
 }
 
 function activity(id: string, startedAt: string, localDate: string): WeekActivity {

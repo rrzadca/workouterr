@@ -1,6 +1,6 @@
 ---
 task: 67
-status: approved
+status: done
 ---
 
 # 67. Simpler entries in the week card

@@ -50,12 +50,10 @@
         </span>
         @for (entry of day.entries; track entry.id) {
           <div class="mt-1 hidden w-full text-center text-caption text-text-muted @lg:block">
-            @if (entry.icon; as icon) {
-              <rad-icon class="mx-auto [--rad-icon-size:18px]" [name]="icon" />
-            }
+            <rad-icon class="mx-auto [--rad-icon-size:18px]" [name]="entry.icon" [label]="entry.iconLabel" />
             <p class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{ entry.title }}</p>
-            @for (detail of entry.details; track $index) {
-              <p class="wrap-break-word">{{ detail }}</p>
+            @if (entry.detail) {
+              <p class="wrap-break-word">{{ entry.detail }}</p>
             }
           </div>
         }
@@ -70,12 +68,16 @@
             <span class="w-10 shrink-0 text-label text-text-muted">{{ day.weekday }}</span>
             <div class="min-w-0 flex-1">
               <div class="flex gap-1.5">
-                @if (entry.icon; as icon) {
-                  <rad-icon class="mt-0.5 shrink-0 text-text-muted [--rad-icon-size:16px]" [name]="icon" />
-                }
+                <rad-icon
+                  class="mt-0.5 shrink-0 text-text-muted [--rad-icon-size:16px]"
+                  [name]="entry.icon"
+                  [label]="entry.iconLabel"
+                />
                 <p class="min-w-0 text-label font-semibold wrap-break-word text-text-strong">{{ entry.title }}</p>
               </div>
-              <p class="text-caption text-text-muted">{{ entry.details.join(' · ') }}</p>
+              @if (entry.detail) {
+                <p class="text-caption text-text-muted">{{ entry.detail }}</p>
+              }
             </div>
           </li>
         }

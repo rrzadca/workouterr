@@ -215,8 +215,9 @@ the app with a demo account.
   - The start page offers only the session in progress or the plan's suggestion, never a list of routines (decided
     2026-12-17). Any active routine starts from its Start button in the Routines page's list
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
-    session, with each one's routine, duration and number of logged sets (decided 2026-12-17): under the day, or on a
-    phone in a list under the week. A session counts on its local date (see below)
+    session, with each one's icon, routine and duration (decided 2026-12-17; without the logged sets since task 67):
+    under the day, or on a phone in a list under the week. The session's icon is its own, never a sport's, and is
+    named for screen readers. A session counts on its local date (see below)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
       only since 2026-12-21): see Strava → Activities in the week. The day's tick still marks gym sessions only
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
@@ -416,14 +417,15 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Nothing is read from Strava's API for them, and nothing read from it is stored: Strava's API Policy (effective
     2026-06-01) allows at most a 7-day cache (6.2), forbids keeping its data in any database (5.5) and forbids
     analytics on it (5.4) (decided 2026-12-21, task 63; this replaces the live read decided 2026-12-19)
-  - Each activity shows its name (as written on Strava or Garmin, not translated), its sport in the app's language with
-    an icon per family of sports (an unknown sport as the archive wrote it, or a readable form of Garmin's key, with a
-    general icon), its distance in km with at most one decimal (none when there is none or it is 0) and its moving time,
-    under its day like a session (in the list under the week on a phone), in start order with the day's sessions (task
-    64). It counts on its stored local start date
+  - Each activity shows its sport's icon, its name (as written on Strava or Garmin, not translated) and its distance in
+    km with at most one decimal; without a distance (none, or 0) its moving time instead, and with neither only its name
+    (task 67). There is an icon per family of sports, named for screen readers with the sport in the app's language (an
+    unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon)
+  - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
+    sessions (task 64), and counts on its stored local start date
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 - **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
-  icon, name, sport, distance and moving time, as in the week. Picking one shows its card, read only: start date and
+  icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
   local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute
   badge, and the source. A value that is missing or 0 is left out
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on

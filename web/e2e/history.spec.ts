@@ -40,7 +40,7 @@ test("editing a past session's mark changes the next session's target", async ({
     .getByRole('listitem')
     .filter({ hasText: 'session finished' });
   await expect(trainedDay.getByText('Push day')).toBeVisible();
-  await expect(trainedDay.getByText('1 set')).toBeVisible();
+  await expect(trainedDay.getByRole('img', { name: 'Gym session', exact: true })).toBeVisible();
 
   // History shows the latest session; its editor changes the mark to decrease.
   await openFromSidebar(page, 'History');
