@@ -123,6 +123,7 @@
     "week": {
       "title": "Ten tydzień",
       "sessionFinished": "{{date}}: trening ukończony",
+      "activityRecorded": "{{date}}: aktywność zapisana",
       "previous": "Poprzedni tydzień",
       "next": "Następny tydzień",
       "session": "Trening na siłowni"

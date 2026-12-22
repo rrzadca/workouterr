@@ -19,7 +19,6 @@ import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
-import { sportIcons } from '../activities/sports';
 import { startSession } from '../session/services/session-changes';
 import { Home } from './home';
 
@@ -100,7 +99,7 @@ describe('Home', () => {
       imports: [
         TranslocoTestingModule.forRoot({
           langs: { en: english, pl: polish },
-          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en' },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en', reRenderOnLangChange: true },
           preloadLangs: true,
         }),
       ],
@@ -510,7 +509,7 @@ describe('Home', () => {
       paths: [...(drawn?.querySelectorAll('path') ?? [])].map((path) => path.getAttribute('d')),
     };
   };
-  const gymSessionIcon = { label: 'Gym session', paths: [...appIcons['biceps-flexed'].paths] };
+  const gymSessionIcon = { label: 'Gym session', paths: [...appIcons.dumbbell.paths] };
   // The card's two lists: the week's days, and the entries under them (a phone's).
   const dayColumn = (element: HTMLElement, date: string) =>
     [...element.querySelectorAll('app-week-card ul:first-of-type > li')].find((day) => day.textContent.includes(date));
@@ -584,10 +583,6 @@ describe('Home', () => {
     expect(entryRows(element).map((row) => texts(row))).toEqual(expected);
   });
 
-  it('gives a session an icon that no sport has', () => {
-    expect(Object.values(sportIcons)).not.toContain('biceps-flexed');
-  });
-
   it("names every entry's icon in the app's language, an unknown sport's as stored", async () => {
     const { element } = await render(null, {
       language: 'pl',
@@ -604,17 +599,75 @@ describe('Home', () => {
     expect(entryRows(element).map((row) => icon(row).label)).toEqual(names);
   });
 
-  it('ticks only the days with a session', async () => {
+  // How a day is marked: its circle's background and what is in it (a tick or the day's number), today's outline, and
+  // what a screen reader hears.
+  const dayMark = (element: HTMLElement, date: string) => {
+    const column = dayColumn(element, date);
+    const circle = column?.querySelector('.rounded-pill');
+    return {
+      background: [...(circle?.classList ?? [])].filter((name) => name.startsWith('bg-')).join(' '),
+      content: circle?.querySelector('rad-icon') ? 'tick' : circle?.textContent.trim(),
+      isOutlined: circle?.classList.contains('outline-2'),
+      spoken: column?.querySelector('.sr-only')?.textContent.trim(),
+    };
+  };
+  const sessionMark = { background: 'bg-accent', content: 'tick', isOutlined: false };
+  const activityMark = { background: 'bg-accent-soft', content: 'tick', isOutlined: false };
+
+  it('marks a day with a session, and the same with an activity beside it', async () => {
     const { element } = await render(null, {
-      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
-      activities: [ride, strengthTraining],
+      sessions: [finishedOn(new Date(2026, 11, 15, 12)), finishedOn(new Date(2026, 11, 16, 12))],
+      activities: [ride],
     });
 
-    expect(markedDays(element)).toEqual([dayColumn(element, 'December 16')]);
-    // Friday, with a weight training activity only, keeps its number.
-    const friday = dayColumn(element, 'December 18');
-    expect(friday?.querySelector('.rounded-pill')?.textContent.trim()).toBe('18');
-    expect(friday?.querySelector('.rounded-pill rad-icon')).toBeNull();
+    expect(dayMark(element, 'December 15')).toEqual({
+      ...sessionMark,
+      spoken: 'Tuesday, December 15: session finished',
+    });
+    expect(dayMark(element, 'December 16')).toEqual({
+      ...sessionMark,
+      spoken: 'Wednesday, December 16: session finished',
+    });
+  });
+
+  it('marks a day with only activities in its own way, of any sport, and leaves an empty day its number', async () => {
+    const { element } = await render(null, { activities: [ride, strengthTraining] });
+
+    expect(dayMark(element, 'December 16')).toEqual({
+      ...activityMark,
+      spoken: 'Wednesday, December 16: activity recorded',
+    });
+    expect(dayMark(element, 'December 18')).toEqual({
+      ...activityMark,
+      spoken: 'Friday, December 18: activity recorded',
+    });
+    expect(dayMark(element, 'December 15')).toEqual({
+      background: 'bg-surface-sunken',
+      content: '15',
+      isOutlined: false,
+      spoken: 'Tuesday, December 15',
+    });
+  });
+
+  it("keeps today's outline on a day with only an activity", async () => {
+    const { element } = await render(null, { activities: [{ ...ride, localDate: '2026-12-17' }] });
+
+    expect(dayMark(element, 'December 17')).toEqual({
+      ...activityMark,
+      isOutlined: true,
+      spoken: 'Thursday, December 17: activity recorded',
+    });
+  });
+
+  it("says what a day's mark means in the app's language", async () => {
+    const { element } = await render(null, {
+      language: 'pl',
+      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
+      activities: [strengthTraining],
+    });
+
+    expect(dayMark(element, '16 grudnia').spoken).toBe('środa, 16 grudnia: trening ukończony');
+    expect(dayMark(element, '18 grudnia').spoken).toBe('piątek, 18 grudnia: aktywność zapisana');
   });
 
   it("shows the sessions when the activities can't be loaded, and the activities when the sessions can't", async () => {
@@ -623,7 +676,7 @@ describe('Home', () => {
       activities: 'fails',
     });
     const { element } = page;
-    expect(markedDays(element)).toHaveLength(1);
+    expect(dayMark(element, 'December 16')).toMatchObject(sessionMark);
     expect(entryRows(element)).toHaveLength(1);
     expect(element.querySelector('[role="alert"]')).toBeNull();
 
@@ -631,7 +684,7 @@ describe('Home', () => {
       sessions: 'fails',
       activities: [{ ...ride, localDate: '2026-12-09' }],
     });
-    expect(markedDays(element)).toEqual([]);
+    expect(dayMark(element, 'December 9')).toMatchObject(activityMark);
     expect(texts(dayColumn(element, 'December 9'))).toContain('Morning loop');
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });

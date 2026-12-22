@@ -1,6 +1,6 @@
 ---
 task: 69
-status: approved
+status: done
 ---
 
 # 69. Clearer icons and activity days in the week card

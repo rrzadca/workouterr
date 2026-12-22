@@ -560,6 +560,23 @@ describe('History', () => {
     expect(reloadActivePlan).toHaveBeenCalled();
   });
 
+  // Each listed row's icons: the drawing, and the text right after it.
+  const rowIcons = (element: HTMLElement) =>
+    [...element.querySelectorAll('nav li rad-icon')].map((icon) => ({
+      paths: [...icon.querySelectorAll('path')].map((path) => path.getAttribute('d')),
+      beside: icon.nextElementSibling?.textContent.trim(),
+    }));
+
+  it("shows the dumbbell before each session's routine, also for a user without activities", async () => {
+    const { element, rows } = await render();
+
+    expect(rowIcons(element)).toEqual([
+      { paths: appIcons.dumbbell.paths, beside: 'Legs' },
+      { paths: appIcons.dumbbell.paths, beside: 'Push' },
+    ]);
+    expect(rows()).toEqual(sessionRows);
+  });
+
   describe('with stored activities', () => {
     it('lists them among the sessions, by month, and opens on the latest entry', async () => {
       const page = await open({ activities: [ride, yoga] });
@@ -568,7 +585,12 @@ describe('History', () => {
 
       expect(page.months()).toEqual(['December 2026', 'November 2026']);
       expect(page.rows()).toEqual([yogaRow, sessionRows[0], rideRow, sessionRows[1]]);
-      expect(page.element.querySelectorAll('nav li rad-icon')).toHaveLength(2);
+      expect(rowIcons(page.element)).toEqual([
+        { paths: appIcons.activity.paths, beside: 'Stretching' },
+        { paths: appIcons.dumbbell.paths, beside: 'Legs' },
+        { paths: appIcons.bike.paths, beside: 'Loop' },
+        { paths: appIcons.dumbbell.paths, beside: 'Push' },
+      ]);
       expect(page.cardTitle()).toBe('Stretching');
       // Read only.
       expect(page.element.textContent).not.toContain('Edit');

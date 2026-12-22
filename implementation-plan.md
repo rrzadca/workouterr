@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Strava activities
 
-- [ ] **69. Clearer icons and activity days in the week card.** A Workouterr session's icon becomes `dumbbell`, the one
+- [x] **69. Clearer icons and activity days in the week card.** A Workouterr session's icon becomes `dumbbell`, the one
       the history shows for weight training, in place of `biceps-flexed` (task 67). A day with only other activities is
       marked too, not just listed: today only a finished gym session marks it (the tick). A run gets its own icon, a
       sport shoe (Lucide's `sport-shoe`), wherever sports have icons, the history included; a walk keeps `footprints`.

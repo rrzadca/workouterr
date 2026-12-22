@@ -143,12 +143,20 @@ export async function openFromSidebar(page: Page, name: string) {
   await page.getByRole('link', { name }).click();
 }
 
-// Strava's activities.csv in English with one ride: the columns the import keeps, the rest left out. Strava writes
+/** An activity of an imported archive; every one has the same distance, times and other values. */
+interface ArchiveActivity {
+  name: string;
+  startedAt: Date;
+  /** As an English archive names it; a ride by default. */
+  sport?: string;
+}
+
+// Strava's activities.csv in English with these activities: the columns the import keeps, the rest left out. Strava writes
 // "Distance" and "Max Heart Rate" twice, first in the account's units (km), then in metres; the import reads the second.
 // Built here rather than kept as a file, as a fixed date would drift into an ever earlier week.
-function activityArchive(name: string, startedAt: Date) {
+function activityArchive(activities: ArchiveActivity[]) {
   // The file's dates are UTC: "Dec 19, 2026, 9:02:03 AM".
-  const date = new Intl.DateTimeFormat('en-US', {
+  const dateFormat = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -156,12 +164,12 @@ function activityArchive(name: string, startedAt: Date) {
     minute: '2-digit',
     second: '2-digit',
     timeZone: 'UTC',
-  }).format(startedAt);
-  const columns: [header: string, value: string][] = [
-    ['Activity ID', '1000000001'],
-    ['Activity Date', date],
+  });
+  const columnsOf = ({ name, startedAt, sport = 'Ride' }: ArchiveActivity, index: number): [string, string][] => [
+    ['Activity ID', String(1_000_000_001 + index)],
+    ['Activity Date', dateFormat.format(startedAt)],
     ['Activity Name', name],
-    ['Activity Type', 'Ride'],
+    ['Activity Type', sport],
     ['Elapsed Time', '5797'],
     ['Distance', '34.71'],
     ['Max Heart Rate', '166.0'],
@@ -174,19 +182,21 @@ function activityArchive(name: string, startedAt: Date) {
     ['Calories', '1073.0'],
   ];
   const row = (cells: string[]) => cells.map((cell) => `"${cell}"`).join(',');
-  return `${row(columns.map(([header]) => header))}\n${row(columns.map(([, value]) => value))}\n`;
+  const rows = activities.map(columnsOf);
+  const lines = [rows[0].map(([header]) => header), ...rows.map((columns) => columns.map(([, value]) => value))];
+  return lines.map((cells) => `${row(cells)}\n`).join('');
 }
 
-/** Imports a Strava archive with one ride of that name and start through Settings, and waits for its result. */
-export async function importActivityArchive(page: Page, name: string, startedAt: Date) {
+/** Imports a Strava archive with these activities (at least one) through Settings, and waits for its result. */
+export async function importActivityArchive(page: Page, activities: ArchiveActivity[]) {
   await openFromSidebar(page, 'Settings');
   await page.getByRole('button', { name: 'Strava' }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'activities.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from(activityArchive(name, startedAt)),
+    buffer: Buffer.from(activityArchive(activities)),
   });
-  await expect(page.getByTestId('strava-archive-last-import')).toContainText('1 new');
+  await expect(page.getByTestId('strava-archive-last-import')).toContainText(`${activities.length} new`);
 }
 
 /** Starts the routine from the routines page and waits for the session page. */

@@ -15,6 +15,17 @@ export type WeekEntry =
   | { readonly kind: 'session'; readonly record: WeekSession }
   | { readonly kind: 'activity'; readonly record: WeekActivity };
 
+// How a day is marked: with a session, with only activities, or (null) not at all.
+export type DayMark = 'session' | 'activity' | null;
+
+// A session decides the mark, whatever else was done that day.
+function markOf(entries: readonly WeekEntry[]): DayMark {
+  if (entries.some((entry) => entry.kind === 'session')) {
+    return 'session';
+  }
+  return entries.length > 0 ? 'activity' : null;
+}
+
 // The Monday of the day's week: weeks run Monday to Sunday in every language.
 export function mondayOf(day: number) {
   const daysSinceMonday = (new Date(day).getUTCDay() + 6) % 7;
@@ -53,8 +64,7 @@ export function weekDays(
       fullDate: write(day, { weekday: 'long', day: 'numeric', month: 'long' }),
       isToday: day === today,
       entries,
-      // The day's tick: activities alone don't earn one.
-      hasSession: entries.some((entry) => entry.kind === 'session'),
+      mark: markOf(entries),
     };
   });
 }

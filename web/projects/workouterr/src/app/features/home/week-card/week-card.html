@@ -25,7 +25,17 @@
     @for (day of days(); track day.day) {
       <li class="flex min-w-0 flex-col items-center gap-1.5" [attr.aria-current]="day.isToday ? 'date' : null">
         <span class="sr-only">
-          {{ day.hasSession ? t('home.week.sessionFinished', { date: day.fullDate }) : day.fullDate }}
+          @switch (day.mark) {
+            @case ('session') {
+              {{ t('home.week.sessionFinished', { date: day.fullDate }) }}
+            }
+            @case ('activity') {
+              {{ t('home.week.activityRecorded', { date: day.fullDate }) }}
+            }
+            @default {
+              {{ day.fullDate }}
+            }
+          }
         </span>
         <span
           aria-hidden="true"
@@ -37,12 +47,12 @@
         <span
           aria-hidden="true"
           class="flex size-9 items-center justify-center rounded-pill font-mono text-label @lg:size-11"
-          [class]="day.hasSession ? 'bg-accent text-text-on-accent' : 'bg-surface-sunken text-text-muted'"
+          [class]="markColours[day.mark ?? 'none']"
           [class.outline-2]="day.isToday"
           [class.outline-offset-2]="day.isToday"
           [class.outline-accent]="day.isToday"
         >
-          @if (day.hasSession) {
+          @if (day.mark) {
             <rad-icon name="check" class="[--rad-icon-size:20px]" />
           } @else {
             {{ day.dayOfMonth }}

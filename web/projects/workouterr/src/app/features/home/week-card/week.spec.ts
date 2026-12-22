@@ -50,7 +50,7 @@ describe('weekDays', () => {
     ]);
     expect(week.filter((day) => day.isToday).map((day) => day.dayOfMonth)).toEqual(['17']);
     expect(entriesByDate(week)).toEqual([]);
-    expect(week.some((day) => day.hasSession)).toBe(false);
+    expect(week.every((day) => day.mark === null)).toBe(true);
   });
 
   it('marks no day as today in another week, and runs across a month', () => {
@@ -77,7 +77,7 @@ describe('weekDays', () => {
     ]);
   });
 
-  it('puts each activity on its stored local date, among the sessions in start order, and ticks only sessions', () => {
+  it('puts each activity on its stored local date, among the sessions in start order, and marks a day by its session first', () => {
     const sessions = [finishedSession('gym at noon', '2026-12-16T11:00:00Z', 'Europe/Warsaw')];
     const activities = [
       activity('evening walk', '2026-12-16T18:00:00Z', '2026-12-16'),
@@ -93,7 +93,7 @@ describe('weekDays', () => {
       ['16', ['morning ride', 'gym at noon', 'evening walk']],
       ['18', ['friday night']],
     ]);
-    expect(week.filter((day) => day.hasSession).map((day) => day.dayOfMonth)).toEqual(['16']);
+    expect(week.map((day) => day.mark)).toEqual([null, null, 'session', null, 'activity', null, null]);
   });
 });
 

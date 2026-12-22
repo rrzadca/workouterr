@@ -74,15 +74,13 @@
                     </span>
                     <span class="min-w-0 flex-1">
                       <span class="flex items-center gap-1.5">
-                        @if (row.icon; as icon) {
-                          <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:16px]" [name]="icon" />
-                        }
+                        <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:16px]" [name]="row.icon" />
                         <span class="truncate font-semibold text-text-strong">{{ row.title }}</span>
                         @if (row.outsidePlan) {
                           <rad-badge size="sm">{{ t('history.outsidePlan') }}</rad-badge>
                         }
                       </span>
-                      @if (row.icon) {
+                      @if (row.kind === 'activity') {
                         <!-- An activity's values wrap whole: a narrow list would cut off the last, the moving time. -->
                         <span class="mt-1 flex flex-wrap gap-x-[1ch] font-mono text-label text-text-muted">
                           @for (detail of row.details; track $index; let last = $last) {

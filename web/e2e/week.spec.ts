@@ -62,7 +62,7 @@ test('shows a session and an imported activity in last week, on an iPad and on a
   });
   await saveFinishedSession(page, routine.id, weekAgo);
   // An hour before the session.
-  await importActivityArchive(page, 'Morning loop', new Date(weekAgo.getTime() - 3_600_000));
+  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: new Date(weekAgo.getTime() - 3_600_000) }]);
 
   await openFromSidebar(page, 'Home');
   await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
@@ -94,17 +94,74 @@ test('shows a session and an imported activity in last week, on an iPad and on a
   }
 });
 
-// Plan task 64: an activity alone earns no tick.
-test("leaves a day with only an imported archive's activity without a tick", async ({ page, user }) => {
+// Plan task 69's "done when": a past week marks a day with a session, one with only a run and one with a session and a
+// walk, and leaves the other days their numbers, on an iPad and on a phone, in both themes.
+test('marks the days with a session and those with only an activity, in both themes', async ({ page, user }) => {
   await logIn(page, user);
-  await importActivityArchive(page, 'Morning loop', middayAWeekAgo());
+  // Midday on last week's Monday (0) to Sunday (6), on this machine's clock.
+  const middayLastWeek = (daysAfterMonday: number) => {
+    const day = new Date();
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7) - 7 + daysAfterMonday);
+    day.setHours(12, 0, 0, 0);
+    return day;
+  };
+  const benchPress = await findExercise(page, 'Bench press');
+  const routine = await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  await saveFinishedSession(page, routine.id, middayLastWeek(0));
+  await saveFinishedSession(page, routine.id, middayLastWeek(4));
+  await importActivityArchive(page, [
+    { name: 'Riverside run', sport: 'Run', startedAt: middayLastWeek(2) },
+    { name: 'Evening walk', sport: 'Walk', startedAt: new Date(middayLastWeek(4).getTime() + 6 * 3_600_000) },
+  ]);
 
   await openFromSidebar(page, 'Home');
   await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
 
   const lastWeek = page.getByRole('region', { name: /^\w{3} \d+/ });
-  await expect(lastWeek.getByText('Morning loop').filter({ visible: true })).toHaveCount(1);
-  await expect(lastWeek.getByRole('listitem').filter({ hasText: 'session finished' })).toHaveCount(0);
+  const days = lastWeek.getByRole('list').first().locator('> li');
+  // Hidden from screen readers, which hear the day's text instead.
+  const circles = days.locator('.rounded-pill');
+  const { width, height } = page.viewportSize()!;
+  for (const viewport of [
+    { width, height },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      // An account that never chose a theme follows the system's.
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+
+      await expect(days).toContainText([
+        ': session finished',
+        '',
+        ': activity recorded',
+        '',
+        ': session finished',
+        '',
+        '',
+      ]);
+      await expect(lastWeek.getByText('session finished')).toHaveCount(2);
+      await expect(lastWeek.getByText('activity recorded')).toHaveCount(1);
+      // A marked day has a tick in place of its number.
+      await expect(circles).toHaveText(
+        [0, 1, 2, 3, 4, 5, 6].map((day) => ([0, 2, 4].includes(day) ? '' : String(middayLastWeek(day).getDate()))),
+      );
+      await expect(circles.locator('rad-icon')).toHaveCount(3);
+      const [session, empty, activity, , both] = await circles.evaluateAll((elements) =>
+        elements.map((element) => getComputedStyle(element).backgroundColor),
+      );
+      expect(both).toBe(session);
+      expect(new Set([session, activity, empty]).size).toBe(3);
+      for (const name of ['Run', 'Walk']) {
+        await expect(lastWeek.getByRole('img', { name, exact: true })).toBeVisible();
+      }
+      await expect(lastWeek.getByRole('img', { name: 'Gym session', exact: true })).toHaveCount(2);
+    }
+  }
 });
 
 // Plan task 68's "done when": tapping a past week's session or activity opens it in History, on an iPad and on a phone.
@@ -120,7 +177,7 @@ test('opens a session and an activity of last week in History, on an iPad and on
   const pushDay = await routineOf('Push day');
   await saveFinishedSession(page, pushDay.id, weekAgo);
   // An hour before the session.
-  await importActivityArchive(page, 'Morning loop', new Date(weekAgo.getTime() - 3_600_000));
+  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: new Date(weekAgo.getTime() - 3_600_000) }]);
   // Enough later sessions that the list has to scroll to reach last week's two, all since yesterday.
   const pullDay = await routineOf('Pull day');
   for (let hoursAgo = 2; hoursAgo <= 21; hoursAgo++) {

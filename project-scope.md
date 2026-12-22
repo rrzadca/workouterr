@@ -215,12 +215,15 @@ the app with a demo account.
   - The start page offers only the session in progress or the plan's suggestion, never a list of routines (decided
     2026-12-17). Any active routine starts from its Start button in the Routines page's list
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
-    session, with each one's icon, routine and duration (decided 2026-12-17; without the logged sets since task 67):
-    under the day, or on a phone in a list under the week. The session's icon is its own, never a sport's, and is
-    named for screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
+    session and, more quietly, those with only other activities (task 69), with each session's icon, routine and
+    duration (decided 2026-12-17; without the logged sets since task 67): under the day, or on a phone in a list under
+    the week. The session's icon is the dumbbell, as for weight training (task 69), and is named "Gym session" for
+    screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
     activity, opens it in History (task 68)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
-      only since 2026-12-21): see Strava → Activities in the week. The day's tick still marks gym sessions only
+      only since 2026-12-21): see Strava → Activities in the week. A day with a session has a tick on the
+      accent colour, one with only activities a tick on a soft background, one with both the session's; a screen
+      reader hears "session finished" or "activity recorded" (task 69, replacing task 64's tick for gym sessions only)
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
       title shows the shown week's range in the app's language, with the year when the week isn't wholly in the
       current year (e.g. "Nov 30 – Dec 6", "30 lis–6 gru"; task 62), or "This week" for the current one, and a "This
@@ -334,7 +337,8 @@ the app with a demo account.
     finished session stays finished
   - The stored activities (Strava archive, Garmin) are listed among the sessions, by month on their local start date,
     latest first (task 66; see Strava → Activities in the history). A filter shows all, sessions or activities, for a
-    user who has activities. If one of the two fails to load, the other shows with a notice
+    user who has activities. If one of the two fails to load, the other shows with a notice. A session's row has the
+    dumbbell, as in the week (task 69)
   - The address names the entry shown (`/history?entry=<id>`; task 68), so the week card can open one and a reload keeps
     it; without one the page opens on the latest. The list scrolls to the entry it was opened with. One that no longer
     exists shows a message in the card's place. On an upright phone the list stands above the card
@@ -424,7 +428,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Each activity shows its sport's icon, its name (as written on Strava or Garmin, not translated) and its distance in
     km with at most one decimal; without a distance (none, or 0) its moving time instead, and with neither only its name
     (task 67). There is an icon per family of sports, named for screen readers with the sport in the app's language (an
-    unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon)
+    unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon); runs have a sport
+    shoe, walks footprints (task 69)
   - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
     sessions (task 64), and counts on its stored local start date. Tapping one opens its card in the history (task 68)
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
