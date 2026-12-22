@@ -16,12 +16,13 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { WeekCard } from './week-card/week-card';
 import { WeekNavigation } from './week-card/week-navigation';
 
-// The start page (docs/design/screens/StartScreen.jsx): a week with its finished sessions (the current one when the page
-// opens; the card moves between weeks), then the session in progress, if there is one, to go back to; else the active
-// plan's suggestion (the next routine in its rotation) to start, or a hint to pick a routine or set a plan. Any other
-// routine starts from the routines page. A session that looks forgotten opens its own page, which offers to finish it.
+// The start page (docs/design/screens/StartScreen.jsx): a week with its finished sessions and stored activities (the
+// current one when the page opens; the card moves between weeks), then the session in progress, if there is one, to go
+// back to; else the active plan's suggestion (the next routine in its rotation) to start, or a hint to pick a routine
+// or set a plan. Any other routine starts from the routines page. A session that looks forgotten opens its own page,
+// which offers to finish it.
 // The plan, its routines and the week (by its dates, `WeekNavigation`) come from the API on every visit (the rotation
-// moves with every finished session); a week that can't be loaded shows no sessions, while the page waits for the rest
+// moves with every finished session); a week that can't be loaded shows nothing done, while the page waits for the rest
 // or offers to try again.
 @Component({
   imports: [SidebarToggle, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
@@ -88,8 +89,8 @@ export class Home {
   protected readonly failed = computed(
     () => this.sessionLoad() === 'failed' || !!this.activePlans.activePlan.error() || !!this.routines.error(),
   );
-  // The page waits for the first week's sessions too, so its ticks don't appear after the rest; it shows none when they
-  // fail. Later weeks load inside the card.
+  // The page waits for the first week too, so its ticks and entries don't appear after the rest; it shows none when
+  // they fail. Later weeks load inside the card.
   protected readonly loaded = computed(
     () =>
       this.sessionLoad() === 'loaded' &&

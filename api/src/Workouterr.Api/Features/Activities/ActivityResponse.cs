@@ -1,6 +1,7 @@
 namespace Workouterr.Api.Features.Activities;
 
-/// <summary>A stored activity as the data export writes it (no endpoint answers it yet).</summary>
+/// <summary>A stored activity as the data export writes it. The week's list answers
+/// <see cref="ActivitySummaryResponse"/>.</summary>
 /// <param name="SourceId">The source's own ID (Strava's activity ID, as text).</param>
 /// <param name="Sport">The sport's name as the source wrote it.</param>
 /// <param name="SportType">Strava's sport type key, null when the name isn't known.</param>

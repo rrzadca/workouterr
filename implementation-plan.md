@@ -80,7 +80,7 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       Done when: API tests import a Polish and an English sample of `activities.csv` (a re-import updates, own uploads
       are left out, a bad file is refused), and on an iPad-sized viewport the owner imports the real archive from the
       Strava card and sees the count.
-- [ ] **64. Strava activities in the week.** The start page's week card lists the shown week's Strava activities
+- [x] **64. Strava activities in the week.** The start page's week card lists the shown week's Strava activities
       (imported in task 63) under their days beside the gym sessions: name, sport with an icon, distance in km (none
       without one) and moving time; the day's tick still marks gym sessions only.
       The week reads stored activities only (task 63: nothing is read from Strava's API), by the indexed local start

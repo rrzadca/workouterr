@@ -5,8 +5,14 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `Activity` (`activities`): an activity from outside the app, source-neutral (`ActivitySource`: `STRAVA_ARCHIVE`
   now, `GARMIN` from task 65) with the source's own ID as text (`source_id`; unique per user and source). It stores
   the UTC start, the IANA zone it is dated in and the local start (`timestamp without time zone`, indexed with the
-  user for the week's range query, task 64). Numbers are `numeric` as the file wrote them, times whole seconds.
+  user for the week's range query, below). Numbers are `numeric` as the file wrote them, times whole seconds.
   Cascades from the user; never tied to the Strava connection.
+- The week's list (`GET /api/activities?from=&to=`, `ListActivities`, `ActivityEndpoints`): the activities whose stored
+  local start falls on the dates, both included and both required (no client reads everything by accident), earliest
+  first, filtered wholly in SQL. Mapped outside the archive's group, so a demo gets an empty list, not 403. It answers
+  `ActivitySummaryResponse`, not the export's `ActivityResponse`: that one's `localStartedAt` has no offset, which the
+  generated zod schema for `date-time` refuses, so every week with an activity would fail to parse. `localDate` is a
+  `date`.
 - Strava archive import (`/api/activities/strava-archive`, tag `Activities`; every endpoint 403 for a demo through
   `DemoUsersRejected`, and none needs Strava configured or connected):
   - Reading is pure (`StravaArchiveReader`: text, zone, `StravaSportTypes` → rows or a refusal; unit tests, no
@@ -28,7 +34,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
     `DisableAntiforgery` drops the check form binding adds, and `RequestSizeLimit` caps the body at 6 MB (Kestrel
     answers 413; the in-memory test server enforces no size, so that test runs the API on Kestrel). A file over 5 MB
     is `TOO_LARGE` from the handler; a refused file is 400 `StravaArchiveImportProblem` (`reason`, `row`).
-- Tests: `tests/…/Features/Activities/`. `samples/activities-{pl,en}.csv` are 14 anonymised rows of the owner's
+- Tests: `tests/…/Features/Activities/`. A web spec reads `strava-sport-types.json` too (`contracts/README.md`): a
+  sport added here fails it until the app has its icon and names. `samples/activities-{pl,en}.csv` are 14 anonymised rows of the owner's
   archive (IDs from 1000000001, names replaced, private columns blanked; the English one hand-built until an English
   archive arrives, then replaced, its tests unchanged), copied to the test output; `ArchiveSamples` builds files from
   them. The real archive is never committed.

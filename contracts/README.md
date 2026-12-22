@@ -11,3 +11,8 @@ The only files `api/` and `web/` share.
   `WEIGHT_REPS`); weights are JSON numbers in kg, read as exact decimals; times are whole seconds; instants are ISO 8601 in UTC.
   The C# tests run every file; the TypeScript tests (`web/projects/domain`) import only `pre-select.json`, the one
   rule the browser runs itself.
+
+One exception, in a test only: the web's `sports.spec.ts` reads the API's `strava-sport-types.json`
+(`api/src/Workouterr.Api/Features/Activities/`) to check that every sport type has an icon and a name in each language.
+The file stays in `api/`, which embeds it and whose Docker build sees nothing outside `api/`; the app's build never
+reads it.

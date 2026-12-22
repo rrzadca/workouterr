@@ -121,6 +121,7 @@ application.MapProgressEndpoints();
 application.MapExportEndpoints();
 application.MapStravaEndpoints();
 application.MapActivityEndpoints();
+application.MapStravaArchiveEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();

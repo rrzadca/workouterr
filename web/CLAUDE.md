@@ -186,14 +186,19 @@ Pages section below.
 - Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
   suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
   holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves
-  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its `httpResource` asks
-  `GET /api/sessions?from=&to=` (`weekRange`, the Monday-to-Sunday local dates); a new week cancels the request for
-  the one left, and the card shows sessions only once the week answered (none while it loads, `aria-busy`, or when it
-  fails, with no error). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true);
-  its Try again reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each session on its
-  own local date, as before), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
-  year outside today's; English puts thin spaces round the dash). `e2e/week.spec.ts` moves back to a week with a
-  session saved through the API (`saveFinishedSession`) and returns.
+  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its two
+  `httpResource`s ask `GET /api/sessions` and `GET /api/activities` with the same `?from=&to=` (`weekRange`, the
+  Monday-to-Sunday local dates); a new week cancels both requests for the one left, and the card shows entries only
+  once both have answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and
+  the other still shows). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true);
+  its Try again reloads a failed week too. `week.ts` holds the pure parts: `mondayOf`, `weekDays` (each day's
+  `entries`, sessions and activities by start, a session on its own local date and an activity on its `localDate`;
+  `hasSession` is the tick), `weekTitle` (null on the current week, "This week"; else `Intl`'s `formatRange`, with the
+  year outside today's; English puts thin spaces round the dash). `WeekCard` turns every entry into one shape (icon, title,
+  details), so the template has no branch per kind: `activity-format.ts` writes an activity's, `sports.ts` holds the
+  icon of each of Strava's sport types (names under `sports` in the translation files; an unknown type gets the general
+  icon and its raw name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
+  (`saveFinishedSession`) and returns, and shows the activity of an archive imported in Settings.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

@@ -75,6 +75,20 @@ export const ActivePlanResponse = zod.object({
 export type ActivePlanResponse = zod.input<typeof ActivePlanResponse>;
 export type ActivePlanResponseOutput = zod.output<typeof ActivePlanResponse>;
 
+export const ActivitySummaryResponse = zod.object({
+  id: zod.uuid(),
+  name: zod.string(),
+  sport: zod.string(),
+  sportType: zod.string().nullable(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  localDate: zod.iso.date(),
+  distanceMeters: zod.number().nullable(),
+  movingTimeSeconds: zod.int().nullable(),
+});
+
+export type ActivitySummaryResponse = zod.input<typeof ActivitySummaryResponse>;
+export type ActivitySummaryResponseOutput = zod.output<typeof ActivitySummaryResponse>;
+
 export const changeEmailRequestNewEmailMin = 1;
 export const changeEmailRequestNewEmailMax = 256;
 
@@ -1108,6 +1122,21 @@ export const ExportDataHeader = zod.object({
 });
 
 export const ExportDataResponse = zod.unknown();
+
+export const ListActivitiesQueryParams = zod.object({
+  from: zod.iso.date(),
+  to: zod.iso.date(),
+});
+
+export const ListActivitiesHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ListActivitiesResponseItem = ActivitySummaryResponse;
+export const ListActivitiesResponse = zod.array(ListActivitiesResponseItem);
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod

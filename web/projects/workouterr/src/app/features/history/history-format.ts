@@ -66,7 +66,15 @@ export function formatDuration(
   session: Pick<SessionSummaryResponse, 'startedAt' | 'finishedAt'>,
   format: ExerciseViewFormat,
 ) {
-  const duration = durationOf(session.startedAt, session.finishedAt);
+  return writeDuration(durationOf(session.startedAt, session.finishedAt), format);
+}
+
+// A duration in seconds, written like a session's (an activity's moving time in the start page's week).
+export function formatDurationSeconds(seconds: number, format: ExerciseViewFormat) {
+  return writeDuration(hoursAndMinutes(seconds), format);
+}
+
+function writeDuration(duration: ReturnType<typeof hoursAndMinutes>, format: ExerciseViewFormat) {
   return format.translate(duration.hours > 0 ? 'history.duration.hoursMinutes' : 'history.duration.minutes', duration);
 }
 
@@ -89,7 +97,11 @@ export function dayTile(startedAt: string, timeZone: string, language: string) {
 
 // Finish − start in whole minutes, as hours and minutes (`1 h 12 min`); the caller words it.
 export function durationOf(startedAt: string, finishedAt: string) {
-  const minutes = Math.max(0, Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000));
+  return hoursAndMinutes((Date.parse(finishedAt) - Date.parse(startedAt)) / 1000);
+}
+
+function hoursAndMinutes(seconds: number) {
+  const minutes = Math.max(0, Math.round(seconds / 60));
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
 

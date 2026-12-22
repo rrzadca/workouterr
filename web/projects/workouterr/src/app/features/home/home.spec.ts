@@ -9,6 +9,7 @@ import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { type HttpRequest } from '@angular/common/http';
 import type {
   ActivePlanResponse,
+  ActivitySummaryResponse,
   RoutineResponse,
   SessionRequest,
   SessionStartResponse,
@@ -111,7 +112,8 @@ describe('Home', () => {
     vi.useRealTimers();
   });
 
-  const thisWeek = '/api/sessions?from=2026-12-14&to=2026-12-20';
+  const weekOf = (from: string, to: string) => `?from=${from}&to=${to}`;
+  const thisWeek = weekOf('2026-12-14', '2026-12-20');
 
   // A little longer than a tick.
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -130,26 +132,46 @@ describe('Home', () => {
     throw new Error(`No request for ${String(match)}.`);
   }
 
+  type SentRequest = Awaited<ReturnType<typeof nextRequest>>;
+
+  // What a week answers: its lists (empty by default), or that one of them can't be had.
+  interface WeekAnswer {
+    sessions?: SessionSummaryResponse[] | 'fails';
+    activities?: ActivitySummaryResponse[] | 'fails';
+  }
+
+  const networkError = new ProgressEvent('error');
+  const answerList = (request: SentRequest, list: object[] | 'fails') => {
+    if (list === 'fails') {
+      request.error(networkError);
+    } else {
+      request.flush(list);
+    }
+  };
+
+  async function answerWeek(week: string, { sessions = [], activities = [] }: WeekAnswer = {}) {
+    answerList(await nextRequest(`/api/sessions${week}`), sessions);
+    answerList(await nextRequest(`/api/activities${week}`), activities);
+  }
+
   const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
 
-  // The page as a logged-in user opens it: the active plan (none by default), the active routines, the finished
-  // sessions (none by default) and the session in progress, with its start data. `weekFails`: only the sessions can't be had; `unreachable`:
-  // nothing can.
+  // The page as a logged-in user opens it: the active plan (none by default), the active routines, the week's
+  // finished sessions and activities (none by default; `fails`: that list can't be had) and the session in progress,
+  // with its start data. `unreachable`: nothing can be had.
   async function render(
     inProgress: unknown,
     {
       routines = [pushDay],
       activePlan = null,
-      sessions = [],
-      weekFails = false,
+      sessions,
+      activities,
       unreachable = false,
     }: {
       routines?: RoutineResponse[];
       activePlan?: ActivePlanResponse | null;
-      sessions?: SessionSummaryResponse[];
-      weekFails?: boolean;
       unreachable?: boolean;
-    } = {},
+    } & WeekAnswer = {},
   ) {
     const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
     httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
@@ -160,17 +182,14 @@ describe('Home', () => {
     httpTesting
       .expectOne('/api/settings')
       .flush({ displayName: null, theme: null, restTimerSound: true, language: 'en' });
-    const networkError = new ProgressEvent('error');
-    const answer = (request: Awaited<ReturnType<typeof nextRequest>>, flush: () => void) =>
-      unreachable ? request.error(networkError) : flush();
+    const answer = (request: SentRequest, flush: () => void) => (unreachable ? request.error(networkError) : flush());
     const planRequest = await nextRequest('/api/plans/active');
     answer(planRequest, () =>
       activePlan ? planRequest.flush(activePlan) : planRequest.flush(null, { status: 204, statusText: 'No Content' }),
     );
     const routinesRequest = await nextRequest('/api/routines?archived=false');
     answer(routinesRequest, () => routinesRequest.flush(routines));
-    const sessionsRequest = await nextRequest(thisWeek);
-    answer(sessionsRequest, () => (weekFails ? sessionsRequest.error(networkError) : sessionsRequest.flush(sessions)));
+    await answerWeek(thisWeek, unreachable ? { sessions: 'fails', activities: 'fails' } : { sessions, activities });
     const inProgressRequest = await nextRequest('/api/sessions/in-progress');
     answer(inProgressRequest, () =>
       inProgress
@@ -304,7 +323,7 @@ describe('Home', () => {
   });
 
   it("shows the week without sessions when they can't be loaded, and the rest of the page", async () => {
-    const { element } = await render(null, { weekFails: true });
+    const { element } = await render(null, { sessions: 'fails' });
 
     expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
     expect(markedDays(element)).toEqual([]);
@@ -319,7 +338,7 @@ describe('Home', () => {
     const clicking = (await loader.getHarness(RadButtonHarness.with({ text: english.home.tryAgain }))).click();
     (await nextRequest('/api/plans/active')).flush(pushPull);
     (await nextRequest('/api/routines?archived=false')).flush([pushDay, pullDay]);
-    (await nextRequest(thisWeek)).flush([]);
+    await answerWeek(thisWeek);
     // The session in progress is asked for again too: there is no copy on the device to fall back on.
     (await nextRequest('/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
     await clicking;
@@ -336,21 +355,20 @@ describe('Home', () => {
   const previousWeek = { ariaLabel: english.home.week.previous };
   const nextWeek = { ariaLabel: english.home.week.next };
   const backToThisWeek = { text: english.home.week.title };
-  const weekOf = (from: string, to: string) => `/api/sessions?from=${from}&to=${to}`;
   const weekTitle = (element: HTMLElement) => element.querySelector('#home-week')?.textContent.trim();
   // English sets the range's dash between thin spaces (U+2009).
   const englishRange = (start: string, end: string) => `${start}\u2009–\u2009${end}`;
 
-  // Presses a button of the card and answers the week it asks for (no sessions by default). Not awaited at first: the
-  // harness waits for the page to be stable, which the request keeps it from until answered.
+  // Presses a button of the card and answers the week it asks for (nothing done in it by default). Not awaited at
+  // first: the harness waits for the page to be stable, which the requests keep it from until answered.
   async function moveWeek(
     { fixture, loader }: Rendered,
     button: Parameters<typeof RadButtonHarness.with>[0],
     week: string,
-    answer: (request: Awaited<ReturnType<typeof nextRequest>>) => void = (request) => request.flush([]),
+    answer: WeekAnswer = {},
   ) {
     const clicking = (await loader.getHarness(RadButtonHarness.with(button))).click();
-    answer(await nextRequest(week));
+    await answerWeek(week, answer);
     await clicking;
     await settle();
     await fixture.whenStable();
@@ -383,9 +401,9 @@ describe('Home', () => {
 
     await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'));
     // Midday on Wednesday 2 December, on this device's clock.
-    await moveWeek(page, previousWeek, weekOf('2026-11-30', '2026-12-06'), (request) =>
-      request.flush([finishedOn(new Date(2026, 11, 2, 12))]),
-    );
+    await moveWeek(page, previousWeek, weekOf('2026-11-30', '2026-12-06'), {
+      sessions: [finishedOn(new Date(2026, 11, 2, 12))],
+    });
 
     expect(weekTitle(element)).toBe(englishRange('Nov 30', 'Dec 6'));
     const [wednesday, ...others] = markedDays(element);
@@ -406,12 +424,10 @@ describe('Home', () => {
     expect(await loader.getAllHarnesses(RadButtonHarness.with(backToThisWeek))).toEqual([]);
   });
 
-  it("shows a week whose sessions can't be loaded without them, and no error", async () => {
+  it("shows a week that can't be loaded without entries, and no error", async () => {
     const page = await render(null);
 
-    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'), (request) =>
-      request.error(new ProgressEvent('error')),
-    );
+    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'), { sessions: 'fails', activities: 'fails' });
 
     expect(weekTitle(page.element)).toBe(englishRange('Dec 7', '13'));
     expect(page.element.querySelectorAll('app-week-card li')).toHaveLength(7);
@@ -431,18 +447,27 @@ describe('Home', () => {
     const section = () => element.querySelector('app-week-card section');
 
     pressPrevious();
-    const lastWeek = await nextRequest(weekOf('2026-12-07', '2026-12-13'));
+    const lastWeek = await nextRequest(`/api/sessions${weekOf('2026-12-07', '2026-12-13')}`);
+    const lastWeeksActivities = await nextRequest(`/api/activities${weekOf('2026-12-07', '2026-12-13')}`);
     fixture.detectChanges();
 
     expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
     expect(section()?.getAttribute('aria-busy')).toBe('true');
     expect(markedDays(element)).toEqual([]);
 
-    // Previous again before that week answers: its request is dropped, and only the newer week's answer shows.
+    // Previous again before that week answers: its requests are dropped, and only the newer week's answer shows.
     pressPrevious();
-    const weekBefore = await nextRequest(weekOf('2026-11-30', '2026-12-06'));
+    const weekBefore = await nextRequest(`/api/sessions${weekOf('2026-11-30', '2026-12-06')}`);
+    const weekBeforesActivities = await nextRequest(`/api/activities${weekOf('2026-11-30', '2026-12-06')}`);
     expect(lastWeek.cancelled).toBe(true);
+    expect(lastWeeksActivities.cancelled).toBe(true);
     weekBefore.flush([finishedOn(new Date(2026, 11, 2, 12))]);
+    await settle();
+    fixture.detectChanges();
+    // Only one of the two has answered: still loading, and nothing shows yet.
+    expect(section()?.getAttribute('aria-busy')).toBe('true');
+    expect(markedDays(element)).toEqual([]);
+    weekBeforesActivities.flush([]);
     await settle();
     await fixture.whenStable();
 
@@ -451,12 +476,103 @@ describe('Home', () => {
     expect(markedDays(element).map((day) => day.textContent)).toEqual([expect.stringContaining('December 2')]);
   });
 
+  // Activities beside the sessions
+
+  const ride: ActivitySummaryResponse = {
+    id: '9e3f1a2b-0000-4000-8000-0000000000a1',
+    name: 'Morning loop',
+    sport: 'Jazda',
+    sportType: 'Ride',
+    // Before the midday session of the same day in any time zone the tests may run in.
+    startedAt: new Date(2026, 11, 16, 7).toISOString(),
+    localDate: '2026-12-16',
+    distanceMeters: 34709,
+    movingTimeSeconds: 5548,
+  };
+  const strengthTraining: ActivitySummaryResponse = {
+    ...ride,
+    id: '9e3f1a2b-0000-4000-8000-0000000000a2',
+    name: 'Evening gym',
+    sport: 'Trening siłowy',
+    sportType: 'WeightTraining',
+    startedAt: new Date(2026, 11, 18, 19).toISOString(),
+    localDate: '2026-12-18',
+    distanceMeters: 0,
+    movingTimeSeconds: 2245,
+  };
+  const texts = (container: Element | undefined) =>
+    [...(container?.querySelectorAll('p') ?? [])].map((line) => line.textContent.trim());
+  // The card's two lists: the week's days, and the entries under them (a phone's).
+  const dayColumn = (element: HTMLElement, date: string) =>
+    [...element.querySelectorAll('app-week-card ul:first-of-type > li')].find((day) => day.textContent.includes(date));
+  const entryRows = (element: HTMLElement) => [...element.querySelectorAll('app-week-card ul:nth-of-type(2) > li')];
+
+  it("shows a week's activities on their days beside the sessions, in start order", async () => {
+    const { element } = await render(null, {
+      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
+      activities: [ride, strengthTraining],
+    });
+
+    const wednesday = dayColumn(element, 'December 16');
+    expect(texts(wednesday)).toEqual([
+      'Morning loop',
+      'Ride',
+      '34.7 km',
+      '1 h 32 min',
+      'Push day',
+      '1 h 0 min',
+      '3 sets',
+    ]);
+    // The sport's icon is on the activity only, and hidden from screen readers: its name is beside it.
+    const icons = [...(wednesday?.querySelectorAll(':scope > div rad-icon') ?? [])];
+    expect(icons.map((icon) => icon.getAttribute('aria-hidden'))).toEqual(['true']);
+    // The same in the list a phone shows: weekday, name and details.
+    expect(entryRows(element).map((row) => [row.querySelector('span')?.textContent, ...texts(row)])).toEqual([
+      ['Wed', 'Morning loop', 'Ride · 34.7 km · 1 h 32 min'],
+      ['Wed', 'Push day', '1 h 0 min · 3 sets'],
+      ['Fri', 'Evening gym', 'Weight Training · 37 min'],
+    ]);
+    expect(entryRows(element).map((row) => row.querySelectorAll('rad-icon').length)).toEqual([1, 0, 1]);
+  });
+
+  it('ticks only the days with a session', async () => {
+    const { element } = await render(null, {
+      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
+      activities: [ride, strengthTraining],
+    });
+
+    expect(markedDays(element)).toEqual([dayColumn(element, 'December 16')]);
+    // Friday, with a weight training activity only, keeps its number.
+    const friday = dayColumn(element, 'December 18');
+    expect(friday?.querySelector('.rounded-pill')?.textContent.trim()).toBe('18');
+    expect(friday?.querySelector('.rounded-pill rad-icon')).toBeNull();
+  });
+
+  it("shows the sessions when the activities can't be loaded, and the activities when the sessions can't", async () => {
+    const page = await render(null, {
+      sessions: [finishedOn(new Date(2026, 11, 16, 12))],
+      activities: 'fails',
+    });
+    const { element } = page;
+    expect(markedDays(element)).toHaveLength(1);
+    expect(entryRows(element)).toHaveLength(1);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+
+    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'), {
+      sessions: 'fails',
+      activities: [{ ...ride, localDate: '2026-12-09' }],
+    });
+    expect(markedDays(element)).toEqual([]);
+    expect(texts(dayColumn(element, 'December 9'))).toContain('Morning loop');
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('follows the date into a new week when the page is shown again', async () => {
     const { fixture, element } = await render(null);
 
     vi.setSystemTime(new Date(2026, 11, 21, 12));
     document.dispatchEvent(new Event('visibilitychange'));
-    (await nextRequest(weekOf('2026-12-21', '2026-12-27'))).flush([]);
+    await answerWeek(weekOf('2026-12-21', '2026-12-27'));
     await settle();
     await fixture.whenStable();
 

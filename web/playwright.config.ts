@@ -44,6 +44,10 @@ export default defineConfig({
         ASPNETCORE_URLS: apiUrl,
         ConnectionStrings__Workouterr: database,
         ...e2eEmailSettings,
+        // Settings shows the Strava card, with the archive import, only when Strava is configured. Nothing calls Strava:
+        // that takes a connected account, and no test connects one.
+        Strava__ClientId: 'e2e',
+        Strava__ClientSecret: 'e2e-not-a-secret',
       },
       reuseExistingServer: false,
       stdout: 'ignore',
