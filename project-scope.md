@@ -217,7 +217,8 @@ the app with a demo account.
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
     session, with each one's icon, routine and duration (decided 2026-12-17; without the logged sets since task 67):
     under the day, or on a phone in a list under the week. The session's icon is its own, never a sport's, and is
-    named for screen readers. A session counts on its local date (see below)
+    named for screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
+    activity, opens it in History (task 68)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
       only since 2026-12-21): see Strava → Activities in the week. The day's tick still marks gym sessions only
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
@@ -334,6 +335,9 @@ the app with a demo account.
   - The stored activities (Strava archive, Garmin) are listed among the sessions, by month on their local start date,
     latest first (task 66; see Strava → Activities in the history). A filter shows all, sessions or activities, for a
     user who has activities. If one of the two fails to load, the other shows with a notice
+  - The address names the entry shown (`/history?entry=<id>`; task 68), so the week card can open one and a reload keeps
+    it; without one the page opens on the latest. The list scrolls to the entry it was opened with. One that no longer
+    exists shows a message in the card's place. On an upright phone the list stands above the card
 
 ### Progress
 
@@ -422,7 +426,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     (task 67). There is an icon per family of sports, named for screen readers with the sport in the app's language (an
     unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon)
   - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
-    sessions (task 64), and counts on its stored local start date
+    sessions (task 64), and counts on its stored local start date. Tapping one opens its card in the history (task 68)
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 - **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and

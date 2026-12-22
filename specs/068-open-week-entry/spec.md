@@ -1,6 +1,6 @@
 ---
 task: 68
-status: approved
+status: done
 ---
 
 # 68. Open an entry from the week card

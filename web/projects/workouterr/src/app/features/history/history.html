@@ -35,12 +35,15 @@
         }
       </rad-form-input-radio-group>
     }
-    @if (selected(); as chosen) {
-      <!-- The list and the card scroll on their own, so a long history never pushes the card out of sight. -->
+    @if (months().length > 0) {
+      @let chosen = selected();
+      <!-- The list and the card scroll on their own, so a long history never pushes the card out of sight. An
+           upright phone has no room for both side by side: the list stands above the card, at most 40% of the height. -->
       <div
-        class="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-gutter-screen landscape:grid-cols-[300px_minmax(0,1fr)]"
+        class="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-gutter-screen landscape:grid-cols-[300px_minmax(0,1fr)] max-sm:portrait:grid-cols-1 max-sm:portrait:grid-rows-[fit-content(40%)_minmax(0,1fr)]"
       >
         <nav
+          #list
           class="max-h-full min-h-0 self-start overflow-y-auto rounded-xl border border-border-hairline bg-surface-card shadow-card"
           [attr.aria-label]="t('history.list')"
         >
@@ -52,7 +55,7 @@
             </h2>
             <ul>
               @for (row of month.rows; track row.id) {
-                @let isSelected = row.id === chosen.record.id;
+                @let isSelected = row.id === chosen?.record.id;
                 <li>
                   <button
                     type="button"
@@ -100,7 +103,9 @@
         </nav>
 
         <div class="min-h-0 overflow-y-auto">
-          @if (chosen.kind === 'activity') {
+          @if (isGone()) {
+            <p role="alert" class="text-text-muted">{{ t('history.notFound') }}</p>
+          } @else if (chosen?.kind === 'activity') {
             <app-activity-card [activityId]="chosen.record.id" />
           } @else if (detailView(); as view) {
             <section
@@ -108,7 +113,8 @@
               aria-labelledby="history-session-title"
             >
               <div class="flex flex-wrap items-start gap-3">
-                <div class="min-w-0 flex-1">
+                <!-- With less than this beside it, the buttons go below. -->
+                <div class="min-w-0 flex-1 basis-60">
                   <h2 id="history-session-title" class="truncate text-title-3 font-semibold text-text-strong">
                     {{ view.session.routineName }}
                   </h2>

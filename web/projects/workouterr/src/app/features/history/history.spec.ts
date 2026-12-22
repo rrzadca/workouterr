@@ -1,7 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
@@ -16,6 +20,8 @@ import type {
   SessionSummaryResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
+import polish from '../../../../public/i18n/pl.json';
+import { LanguageService } from '../../core/i18n/language';
 import { appIcons } from '../../core/icons';
 import { ActivePlanService } from '../plans/active-plan';
 import { History } from './history';
@@ -217,24 +223,36 @@ function words(element: Element) {
   return texts.join(' ').replace(/\s+/g, ' ');
 }
 
+// The page the history is opened from.
+@Component({ template: '' })
+class PageBefore {}
+
 describe('History', () => {
   let httpTesting: HttpTestingController;
   let reloadActivePlan: ReturnType<typeof vi.fn>;
+  let scrollIntoView: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T09:00:00Z') });
     reloadActivePlan = vi.fn();
+    // jsdom has none; a call's `this` is the element scrolled to.
+    scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView'];
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: english },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: english, pl: polish },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en' },
           preloadLangs: true,
         }),
       ],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([
+          { path: '', component: PageBefore },
+          { path: 'history', component: History },
+        ]),
         provideRadIcons(appIcons),
         { provide: ActivePlanService, useValue: { reload: reloadActivePlan } },
       ],
@@ -244,6 +262,8 @@ describe('History', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    // The device's copy of the language.
+    localStorage.clear();
     vi.useRealTimers();
   });
 
@@ -257,6 +277,8 @@ describe('History', () => {
     sessions?: SessionSummaryResponse[] | 'fails';
     activities?: ActivitySummaryResponse[] | 'fails';
     exercises?: 'fails';
+    // The entry the address names, reached from another page; without it, the page as the sidebar opens it.
+    entry?: string;
   }
 
   const serverError = { status: 500, statusText: 'Server Error' };
@@ -266,8 +288,9 @@ describe('History', () => {
     sessions = [summaryOf(legs, 3, 720), summaryOf(push, 0, 0)],
     activities = [],
     exercises,
+    entry,
   }: Answers = {}) {
-    const fixture = TestBed.createComponent(History);
+    const fixture = entry === undefined ? TestBed.createComponent(History) : await fixtureAt(entry);
     fixture.detectChanges();
     const answer = (url: string, body: object[] | 'fails') => {
       const request = httpTesting.expectOne(url);
@@ -288,6 +311,12 @@ describe('History', () => {
     return pageOf(fixture);
   }
 
+  async function fixtureAt(entry: string): Promise<ComponentFixture<unknown>> {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.navigateByUrl(`/history?entry=${entry}`);
+    return harness.fixture;
+  }
+
   // The page with both sessions listed and the latest (legs) shown.
   async function render() {
     const page = await open();
@@ -297,7 +326,7 @@ describe('History', () => {
     return page;
   }
 
-  function pageOf(fixture: ComponentFixture<History>) {
+  function pageOf(fixture: ComponentFixture<unknown>) {
     const element = fixture.nativeElement as HTMLElement;
     const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
 
@@ -377,6 +406,8 @@ describe('History', () => {
       months: () => [...element.querySelectorAll('nav h2')].map((month) => month.textContent?.trim()),
       cardTitle: () => element.querySelector('section h2')?.textContent?.trim() ?? null,
       alerts: () => [...element.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent?.trim()),
+      markedRows: () => [...element.querySelectorAll('nav li button[aria-current="true"]')].map((row) => words(row)),
+      scrolledTo: () => scrollIntoView.mock.contexts.map((row) => words(row as Element)),
       hasFilter: () => element.querySelector('rad-form-input-radio-group') !== null,
     };
   }
@@ -769,6 +800,186 @@ describe('History', () => {
       await page.tick();
       await page.answerSession(legs);
       expect(page.rows()).toEqual([sessionRows[0]]);
+    });
+  });
+
+  describe('opened at an entry', () => {
+    const address = () => TestBed.inject(Location).path();
+    const notFound = 'This entry is no longer in your history.';
+    const unknownId = '5e5e5e5e-0000-4000-8000-00000000dead';
+
+    async function confirmDelete(page: Awaited<ReturnType<typeof open>>, session: SessionResponse) {
+      await page.clickButton('Delete');
+      const dialog = await page.documentLoader.getHarness(RadDialogHarness);
+      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Delete' }))).click();
+      await page.tick();
+      httpTesting
+        .expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${session.id}`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await page.tick();
+    }
+
+    it("shows a session that isn't the latest, its row marked and scrolled to", async () => {
+      const page = await open({ entry: push.id, activities: [ride, yoga] });
+      await page.tick();
+      await page.answerSession(push);
+
+      expect(page.cardTitle()).toBe('Push');
+      expect(page.markedRows()).toEqual([sessionRows[1]]);
+      expect(page.scrolledTo()).toEqual([sessionRows[1]]);
+    });
+
+    it("shows an activity that isn't the latest, its row marked and scrolled to", async () => {
+      const page = await open({ entry: ride.id, activities: [ride, yoga] });
+      await page.tick();
+      await page.answerActivity(ride);
+
+      expect(page.cardTitle()).toBe('Loop');
+      expect(page.markedRows()).toEqual([rideRow]);
+      expect(page.scrolledTo()).toEqual([rideRow]);
+    });
+
+    it('without an entry in the address, opens on the latest and scrolls nowhere', async () => {
+      const page = await render();
+
+      expect(page.cardTitle()).toBe('Legs');
+      expect(page.markedRows()).toEqual([sessionRows[0]]);
+      expect(page.scrolledTo()).toEqual([]);
+    });
+
+    it.each([
+      { what: 'an ID nothing has', entry: unknownId },
+      { what: "something that isn't an ID", entry: 'legs' },
+      { what: 'an empty value', entry: '' },
+    ])('says the entry is no longer there for $what, until another is picked', async ({ entry }) => {
+      const page = await open({ entry, activities: [ride] });
+      await page.settle();
+
+      // No details are asked for: `verify` after each test fails on a request left unanswered.
+      expect(page.alerts()).toEqual([notFound]);
+      expect(page.cardTitle()).toBeNull();
+      expect(page.markedRows()).toEqual([]);
+      expect(page.rows()).toHaveLength(3);
+      expect(page.scrolledTo()).toEqual([]);
+
+      // The filter changes the list, not what was asked for.
+      await page.filterBy('Sessions');
+      expect(page.alerts()).toEqual([notFound]);
+
+      await page.pick('Push');
+      await page.answerSession(push);
+      expect(page.alerts()).toEqual([]);
+      expect(page.cardTitle()).toBe('Push');
+    });
+
+    it('says so in Polish', async () => {
+      await TestBed.inject(LanguageService).use('pl');
+      const page = await open({ entry: unknownId });
+      await page.settle();
+
+      expect(page.alerts()).toEqual(['Tego wpisu nie ma już w Twojej historii.']);
+    });
+
+    it('shows only the empty message when there is nothing in the history', async () => {
+      const page = await open({ entry: unknownId, sessions: [] });
+      await page.settle();
+
+      expect(page.alerts()).toEqual([]);
+      expect(page.element.textContent).toContain('No finished sessions yet.');
+    });
+
+    it("shows the latest of what loaded while the entry's kind failed, then the entry after Try again", async () => {
+      const page = await open({ entry: ride.id, activities: 'fails' });
+      await page.tick();
+      await page.answerSession(legs);
+      expect(page.alerts()).toEqual(["Couldn't load your activities. Only sessions are listed."]);
+      expect(page.cardTitle()).toBe('Legs');
+      expect(page.scrolledTo()).toEqual([]);
+
+      await page.tryAgain();
+      httpTesting.expectOne('/api/activities').flush([ride, yoga]);
+      await page.tick();
+      await page.answerActivity(ride);
+
+      expect(page.alerts()).toEqual([]);
+      expect(page.cardTitle()).toBe('Loop');
+      expect(page.scrolledTo()).toEqual([rideRow]);
+    });
+
+    it('keeps the entry picked meanwhile after Try again', async () => {
+      const page = await open({ entry: ride.id, activities: 'fails' });
+      await page.tick();
+      await page.answerSession(legs);
+      await page.pick('Push');
+      await page.answerSession(push);
+
+      await page.tryAgain();
+      httpTesting.expectOne('/api/activities').flush([ride, yoga]);
+      await page.settle();
+
+      expect(page.cardTitle()).toBe('Push');
+      expect(page.scrolledTo()).toEqual([]);
+    });
+
+    it("keeps a session edited while the entry's kind failed", async () => {
+      const page = await open({ entry: ride.id, activities: 'fails' });
+      await page.tick();
+      await page.answerSession(legs);
+
+      await page.clickButton('Edit');
+      const editor = await page.documentLoader.getHarness(RadDialogHarness);
+      await (await editor.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label: 'Keep' });
+      await page.clickButton('Save');
+      const saved = { ...legs, version: 4 };
+      httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` }).flush(saved);
+      await page.tick();
+      // Another session is the latest by now.
+      const later = { ...summaryOf(push, 0, 0), startedAt: '2026-12-01T17:00:00Z', finishedAt: '2026-12-01T18:00:00Z' };
+      httpTesting.expectOne('/api/sessions').flush([later, summaryOf(saved, 3, 720)]);
+      await page.settle();
+
+      expect(page.cardTitle()).toBe('Legs');
+    });
+
+    it('names the picked entry in the address, without a step in Back and without scrolling', async () => {
+      const page = await open({ entry: push.id, activities: [ride] });
+      await page.tick();
+      await page.answerSession(push);
+      scrollIntoView.mockClear();
+
+      await page.pick('Loop');
+      await page.answerActivity(ride);
+      expect(address()).toBe(`/history?entry=${ride.id}`);
+      await page.pick('Legs');
+      await page.answerSession(legs);
+      expect(address()).toBe(`/history?entry=${legs.id}`);
+      expect(page.scrolledTo()).toEqual([]);
+
+      TestBed.inject(Location).back();
+      await page.settle();
+      // Angular writes the start page's address without its slash.
+      expect(address()).toBe('');
+    });
+
+    it('names the next entry in the address after the shown session is deleted, and none after the last', async () => {
+      const page = await open({ entry: legs.id });
+      await page.tick();
+      await page.answerSession(legs);
+
+      await confirmDelete(page, legs);
+      await page.answerSession(push);
+      expect(page.cardTitle()).toBe('Push');
+      expect(address()).toBe(`/history?entry=${push.id}`);
+
+      await confirmDelete(page, push);
+      await page.settle();
+      expect(page.element.textContent).toContain('No finished sessions yet.');
+      expect(address()).toBe('/history');
+
+      TestBed.inject(Location).back();
+      await page.settle();
+      // Angular writes the start page's address without its slash.
+      expect(address()).toBe('');
     });
   });
 });

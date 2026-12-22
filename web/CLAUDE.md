@@ -200,9 +200,10 @@ Pages section below.
   one. `features/activities/` (no page of its own) holds what the week and the history share: `activity-format.ts`
   writes an activity's values (its `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds
   the icon of each of Strava's sport types (names under `sports` in the translation files; an unknown type gets the
-  general icon and its raw name). `e2e/week.spec.ts` moves back to a week with a session saved through the API
+  general icon and its raw name). Each entry is a link to its card in the history (`/history?entry=<id>`).
+  `e2e/week.spec.ts` moves back to a week with a session saved through the API
   (`saveFinishedSession`) and returns, and shows a session beside the activity of an archive imported in Settings, on
-  the iPad and resized to a phone.
+  the iPad and resized to a phone, where tapping each opens it in History.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

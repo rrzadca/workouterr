@@ -15,6 +15,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - The filter (All / Sessions / Activities, the radio group stand-in) shows only for a user with activities, and opens on
   All every time. `keepShown` pins the entry on screen before a filter, a retry or an edit changes the list around it, so
   the card never jumps unless its entry is filtered out.
+- The address names the entry (`?entry=<id>`; none: the latest). `pickedId` is a `linkedSignal` on it: `show` (a pick, a
+  delete) sets it at once, then navigates with `replaceUrl`, so the card never waits for the router and Back leaves in
+  one step. An ID in neither list (`isUnlisted`) is gone when both lists loaded (`isGone`: a message, nothing selected);
+  when one failed the latest shows instead, and `keepShown` leaves the ID alone so Try again can still bring the entry.
+- The list scrolls once, to the entry the page was opened with (`entryToReveal`, in an `afterRenderEffect`), never after
+  a pick. jsdom has no `scrollIntoView`: the spec stubs it, and `e2e/week.spec.ts` checks the real one.
+- Layout: the list beside the card; on an upright phone (`max-sm:portrait:`) above it, at most 40% of the height.
 - A session's card is in the page: `GET /api/sessions/{id}`, keyed on the ID alone, as the list loads again after every
   change, and not asked while an activity is shown. `history-format.ts` holds what it and the session rows write (dates
   in the session's own time zone, durations, stats, mark badges, each exercise's logged sets against its target).

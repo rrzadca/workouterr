@@ -392,6 +392,7 @@
     "loadFailed": "Nie udało się wczytać historii.",
     "tryAgain": "Spróbuj ponownie",
     "empty": "Nie masz jeszcze zakończonych treningów. Pojawią się tutaj, gdy zakończysz pierwszy.",
+    "notFound": "Tego wpisu nie ma już w Twojej historii.",
     "list": "Treningi i aktywności",
     "filter": {
       "label": "Pokaż",

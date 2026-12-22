@@ -515,7 +515,7 @@ describe('Home', () => {
   const dayColumn = (element: HTMLElement, date: string) =>
     [...element.querySelectorAll('app-week-card ul:first-of-type > li')].find((day) => day.textContent.includes(date));
   const dayEntries = (element: HTMLElement, date: string) => [
-    ...(dayColumn(element, date)?.querySelectorAll(':scope > div') ?? []),
+    ...(dayColumn(element, date)?.querySelectorAll(':scope > a') ?? []),
   ];
   const entryRows = (element: HTMLElement) => [...element.querySelectorAll('app-week-card ul:nth-of-type(2) > li')];
 
@@ -543,6 +543,24 @@ describe('Home', () => {
       gymSessionIcon,
       { label: 'Weight Training', paths: [...appIcons.dumbbell.paths] },
     ]);
+  });
+
+  it('links every entry to its card in the history, under the day and in the list', async () => {
+    const session = finishedOn(new Date(2026, 11, 16, 12));
+    const { element } = await render(null, { sessions: [session], activities: [ride] });
+
+    // What a screen reader reads: the icon's name, then the texts.
+    const links = (container: Element | undefined) =>
+      [...(container?.querySelectorAll('a') ?? [])].map((link) => ({
+        address: link.getAttribute('href'),
+        name: [icon(link).label, ...texts(link)].join(' '),
+      }));
+    const expected = [
+      { address: `/history?entry=${ride.id}`, name: 'Ride Morning loop 34.7 km' },
+      { address: `/history?entry=${session.id}`, name: 'Gym session Push day 1 h 0 min' },
+    ];
+    expect(links(dayColumn(element, 'December 16'))).toEqual(expected);
+    expect(entryRows(element).flatMap((row) => links(row))).toEqual(expected);
   });
 
   it("shows an activity's moving time when it has no distance, and only its name when it has neither", async () => {
