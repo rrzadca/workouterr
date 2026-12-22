@@ -1,6 +1,6 @@
 ---
 task: 70
-status: approved
+status: done
 ---
 
 # 70. Example activities in the demo account

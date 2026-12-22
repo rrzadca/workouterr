@@ -13,7 +13,7 @@ public static class ActivityEndpoints
     public static void MapActivityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         // Outside the archive's group, whose endpoints refuse demo users: a demo opens the start page and the history
-        // too, and simply has no activities.
+        // too, with its template's activities.
         endpoints.MapGet("/api/activities", ListActivities)
             .WithTags("Activities")
             .RequireAuthorization()

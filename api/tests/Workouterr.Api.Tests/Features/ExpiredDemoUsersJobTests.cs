@@ -31,6 +31,8 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         // A real account is never a demo, however old.
         var real = await factory.CreateUserAsync("expired-demo-bystander@example.com");
         Assert.True(await CountRowsAsync(expired) > 0);
+        // Task 70, AC-9: they go with the demo too.
+        Assert.True(await CountActivitiesAsync(expired) > 0);
 
         var exitCode = await CommandLineInterface.InvokeAsync(
             application.Services, ["job", "run", ExpiredDemoUsersJob.Name]);
@@ -38,6 +40,7 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         Assert.Equal(0, exitCode);
         Assert.Equal(0, await CountRowsAsync(expired));
         Assert.True(await CountRowsAsync(current) > 0);
+        Assert.True(await CountActivitiesAsync(current) > 0);
         Assert.True(await CountRowsAsync(real.Id) > 0);
     }
 
@@ -58,8 +61,8 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         return demo.Id;
     }
 
-    // The user's row and what the demo gave them: exercises, routines, plans, sessions and the login. Everything else
-    // linked to a user cascades the same way (AccountDeletionTests checks every table).
+    // The user's row and what the demo gave them: exercises, routines, plans, sessions, activities and the login.
+    // Everything else linked to a user cascades the same way (AccountDeletionTests checks every table).
     private async Task<int> CountRowsAsync(Guid userId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -69,6 +72,14 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
             + await database.Routines.CountAsync(routine => routine.UserId == userId, CancellationToken)
             + await database.Plans.CountAsync(plan => plan.UserId == userId, CancellationToken)
             + await database.Sessions.CountAsync(session => session.UserId == userId, CancellationToken)
+            + await database.Activities.CountAsync(activity => activity.UserId == userId, CancellationToken)
             + await database.Logins.CountAsync(login => login.UserId == userId, CancellationToken);
+    }
+
+    private async Task<int> CountActivitiesAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Activities
+            .CountAsync(activity => activity.UserId == userId, CancellationToken);
     }
 }

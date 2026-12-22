@@ -11,10 +11,14 @@ Loaded when you work on this folder. The conventions every feature shares are in
   (made of starter exercises, by English name) and its plan (active), and one finished session per template day
   (`daysAgo`, `startTime` on the visitor's clock), done for the plan's routines in turn, every set logged at the
   target, marked as `PreSelectRules.Mark` would and moved on by `ProgressionRules.Apply`, so prefill and progression
-  work from the visitor's first session. The template is `demo-template.json` (embedded; texts in every language,
-  `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds in every language and its routines and plan pass the
-  requests' limits. A demo user can't change its email or password or delete itself: the `/api/account` group's
-  `DemoUsersRejected` filter answers 403 (theme, language, display name, export and the rest work).
-  `LoginCookieEvents` rejects an expired demo's login, so it ends on time though `ExpiredDemoUsersJob`
+  work from the visitor's first session. Its activities (task 70: rides, runs and walks, dated like the sessions) carry
+  `STRAVA_ARCHIVE` and the source IDs `demo-1`, `demo-2`, …; the template holds the sport type, and
+  `StravaSportTypes.NameOf` gives the sport's name, so a new sport there needs its Polish name in
+  `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week has days with a session,
+  with an activity, with both and with neither: a test holds it. The template is `demo-template.json`
+  (embedded; texts in every language, `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds in every language and
+  its routines and plan pass the requests' limits. A demo user can't change its email or password or delete itself: the
+  `/api/account` group's `DemoUsersRejected` filter answers 403 (theme, language, display name, export and the rest
+  work). `LoginCookieEvents` rejects an expired demo's login, so it ends on time though `ExpiredDemoUsersJob`
   (`expired-demo-users`) deletes it only at its next run. `SmtpEmailSender` skips any `.invalid` recipient (logged as
   skipped), so no path that emails an account by its address can send to a demo's.

@@ -30,9 +30,9 @@ the app with a demo account.
   - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
     The app then shows that language, the account's own like any account's
-  - The new user gets a copy of a demo template (exercises, routines, a training plan and a few weeks of session
-    history) in the chosen language. History dates are generated relative to the creation day, so it looks
-    recent and prefill and progression work from the first session
+  - The new user gets a copy of a demo template (exercises, routines, a training plan, and a few weeks of sessions and
+    of activities: rides, runs and walks (task 70)) in the chosen language. History dates are generated relative to the
+    creation day, so it looks recent and prefill and progression work from the first session
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -433,6 +433,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
     sessions (task 64), and counts on its stored local start date. Tapping one opens its card in the history (task 68)
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
+  - A demo account has example activities from its template, marked as imported from the Strava archive, though it can't
+    import one (task 70, replacing the decision of tasks 64 and 66 that a demo has none)
 - **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
   local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute

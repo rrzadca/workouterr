@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Users;
@@ -8,8 +9,9 @@ using Workouterr.Api.Features.Users;
 namespace Workouterr.Api.Tests.Features;
 
 /// <summary>The demo template against the API's rules: it must parse strictly, build for every language (its exercises
-/// are starter ones, its targets and ladders fit them, its days are in the past), and its routines and plan must pass the
-/// same limits as ones sent to the API. No database: <see cref="DemoAccountBuilder"/> is a pure function.</summary>
+/// are starter ones, its targets and ladders fit them, its days are in the past, its activities' values are possible),
+/// and its routines and plan must pass the same limits as ones sent to the API. No database:
+/// <see cref="DemoAccountBuilder"/> is a pure function.</summary>
 public class DemoTemplateTests
 {
     private static readonly Guid UserId = Guid.CreateVersion7();
@@ -59,6 +61,114 @@ public class DemoTemplateTests
             set => Assert.NotNull(set.LoggedAt));
     }
 
+    // Task 70, AC-1
+    [Theory]
+    [InlineData(Language.English, "Ride", "Run", "Walk")]
+    [InlineData(Language.Polish, "Jazda", "Bieganie", "Spacer")]
+    public void TheActivities_AreTheTemplates_InTheDemosLanguage(
+        Language language, string ride, string run, string walk)
+    {
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+        var sportNames = new Dictionary<string, string> { ["Ride"] = ride, ["Run"] = run, ["Walk"] = walk };
+
+        var activities = Build(template, language).Activities;
+
+        Assert.Equal(12, activities.Count);
+        Assert.Equal(
+            template.Activities.Select(activity => (
+                activity.Name.In(language), sportNames[activity.SportType], (string?)activity.SportType,
+                (decimal?)activity.DistanceMeters, (int?)activity.MovingTimeSeconds, (int?)activity.ElapsedTimeSeconds,
+                (decimal?)activity.ElevationGainMeters, (decimal?)activity.AverageHeartRate,
+                (decimal?)activity.MaxHeartRate, (decimal?)activity.Calories, activity.Commute)),
+            activities.Select(activity => (
+                activity.Name, activity.Sport, activity.SportType, activity.DistanceMeters, activity.MovingTimeSeconds,
+                activity.ElapsedTimeSeconds, activity.ElevationGainMeters, activity.AverageHeartRate,
+                activity.MaxHeartRate, activity.Calories, activity.Commute)));
+        Assert.All(activities, activity => Assert.Equal(
+            (UserId, ActivitySource.StravaArchive), (activity.UserId, activity.Source)));
+        Assert.Equal(
+            Enumerable.Range(1, activities.Count).Select(number => $"demo-{number}"),
+            activities.Select(activity => activity.SourceId));
+    }
+
+    // Task 70, AC-3: the last full Monday-to-Sunday week, whichever weekday the demo is created on.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void LastWeek_HasEveryKindOfDay(int daysAfterMonday)
+    {
+        var monday = new DateOnly(2026, 12, 14);
+        var now = Now.AddDays(monday.DayNumber - DateOnly.FromDateTime(Now.Date).DayNumber + daysAfterMonday);
+
+        var account = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English, now, Warsaw);
+
+        var sessionDates = account.Sessions
+            .Select(session => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(session.StartedAt, Warsaw).DateTime))
+            .ToHashSet();
+        var activityDates = account.Activities
+            .Select(activity => DateOnly.FromDateTime(activity.LocalStartedAt))
+            .ToHashSet();
+        var kinds = Enumerable.Range(1, 7)
+            .Select(daysBefore => monday.AddDays(-daysBefore))
+            .Select(date => (Session: sessionDates.Contains(date), Activity: activityDates.Contains(date)))
+            .ToHashSet();
+        Assert.Contains((Session: true, Activity: false), kinds);
+        Assert.Contains((Session: false, Activity: true), kinds);
+        Assert.Contains((Session: true, Activity: true), kinds);
+        Assert.Contains((Session: false, Activity: false), kinds);
+    }
+
+    // Task 70, AC-4
+    [Fact]
+    public void NoTwoEntriesOverlap_AndTheLatestIsASession()
+    {
+        var account = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English);
+
+        var entries = account.Sessions
+            .Select(session => (session.StartedAt, EndedAt: session.FinishedAt!.Value, IsSession: true))
+            .Concat(account.Activities.Select(activity => (activity.StartedAt, EndedAt: EndOf(activity), IsSession: false)))
+            .OrderBy(entry => entry.StartedAt)
+            .ToList();
+
+        Assert.Contains(entries, entry => !entry.IsSession);
+        Assert.All(entries.Zip(entries.Skip(1)), pair => Assert.True(pair.First.EndedAt < pair.Second.StartedAt));
+        Assert.True(entries[^1].IsSession);
+    }
+
+    // Task 70, AC-6: 14 hours ahead of UTC and 11 behind, so the visitor's date is not the server's.
+    [Theory]
+    [InlineData("Pacific/Kiritimati")]
+    [InlineData("Pacific/Pago_Pago")]
+    [InlineData("Europe/Warsaw")]
+    public void TheActivities_AreDatedOnTheVisitorsClock_AndOver(string timeZoneId)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var justAfterMidnight = new DateTime(2026, 12, 17, 0, 5, 0);
+        var now = new DateTimeOffset(justAfterMidnight, timeZone.GetUtcOffset(justAfterMidnight));
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+
+        // As the API's clock gives it: in UTC.
+        var activities = Build(template, Language.English, now.ToUniversalTime(), timeZone).Activities;
+
+        Assert.Equal(
+            template.Activities.Select(activity =>
+                new DateOnly(2026, 12, 17).AddDays(-activity.DaysAgo).ToDateTime(activity.StartTime)),
+            activities.Select(activity => activity.LocalStartedAt));
+        Assert.All(activities, activity =>
+        {
+            Assert.Equal(timeZoneId, activity.TimeZone);
+            // PostgreSQL's timestamptz takes only UTC.
+            Assert.Equal(TimeSpan.Zero, activity.StartedAt.Offset);
+            Assert.Equal(activity.LocalStartedAt, TimeZoneInfo.ConvertTime(activity.StartedAt, timeZone).DateTime);
+            Assert.True(EndOf(activity) < now);
+        });
+    }
+
     // Each entry breaks one rule; the valid template it starts from is the last case.
     public static TheoryData<string> BrokenTemplates => new()
     {
@@ -74,6 +184,18 @@ public class DemoTemplateTests
         Broken(template => template["sessions"]![0]!["daysAgo"] = 0),
         Broken(template => template["sessions"]![0]!["daysAgo"] = 1),
         Broken(template => template["sessions"]![0]!["startsAt"] = "18:00"),
+        // Task 70, AC-2: a sport Strava doesn't have, and one whose Polish name isn't known.
+        Broken(template => template["activities"]![0]!["sportType"] = "Cycling"),
+        Broken(template => template["activities"]![0]!["sportType"] = "GravelRide"),
+        Broken(template => template["activities"]![0]!["name"]!.AsObject().Remove("pl")),
+        Broken(template => template["activities"]![0]!["distanceMeters"] = 0),
+        Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 0),
+        Broken(template => template["activities"]![0]!["elapsedTimeSeconds"] = 0),
+        Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 7271),
+        Broken(template => template["activities"]![0]!["averageHeartRate"] = 172),
+        Broken(template => template["activities"]![0]!["daysAgo"] = 0),
+        Broken(template => template["activities"]![0]!["daysAgo"] = -1),
+        Broken(template => template["activities"]![0]!.AsObject().Remove("commute")),
     };
 
     [Theory]
@@ -138,8 +260,15 @@ public class DemoTemplateTests
         return problems;
     }
 
-    private static DemoAccount Build(DemoTemplate template, Language language) => DemoAccountBuilder.Build(
-        template, StarterExercisesFor(), UserExercises(language), UserId, language, Now, Warsaw);
+    private static DemoAccount Build(DemoTemplate template, Language language) =>
+        Build(template, language, Now, Warsaw);
+
+    private static DemoAccount Build(
+        DemoTemplate template, Language language, DateTimeOffset now, TimeZoneInfo timeZone) => DemoAccountBuilder.Build(
+        template, StarterExercisesFor(), new StravaSportTypes(), UserExercises(language), UserId, language, now, timeZone);
+
+    private static DateTimeOffset EndOf(Activity activity) =>
+        activity.StartedAt.AddSeconds(activity.ElapsedTimeSeconds!.Value);
 
     private static List<StarterExercise> StarterExercisesFor() =>
         StarterExercises.Parse(StarterExercises.ReadResource());

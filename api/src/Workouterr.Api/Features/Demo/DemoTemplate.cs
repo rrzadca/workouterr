@@ -1,3 +1,4 @@
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
@@ -10,17 +11,20 @@ namespace Workouterr.Api.Features.Demo;
 
 /// <summary>
 /// What every demo account starts with besides the starter exercises, read once from <c>demo-template.json</c>
-/// (embedded): routines made of starter exercises, a plan rotating them, and the days of the session history. Texts are
-/// in every language; the history's sets are worked out by <see cref="DemoAccountBuilder"/>, so the file holds only
-/// each routine entry's first target. <c>DemoTemplateTests</c> checks it against the API's limits.
+/// (embedded): routines made of starter exercises, a plan rotating them, the days of the session history, and the
+/// activities beside it. Texts are in every language; the history's sets are worked out by
+/// <see cref="DemoAccountBuilder"/>, so the file holds only each routine entry's first target.
+/// <c>DemoTemplateTests</c> checks it against the API's limits.
 /// </summary>
 /// <param name="DisplayName">The demo user's display name: the sidebar shows it, as the address is a placeholder.</param>
 /// <param name="Sessions">One finished session per item, done for the plan's routines in turn, oldest first.</param>
+/// <param name="Activities">Rides, runs and walks, oldest first.</param>
 public record DemoTemplate(
     TranslatedText DisplayName,
     List<DemoRoutine> Routines,
     DemoPlan Plan,
-    List<DemoSession> Sessions)
+    List<DemoSession> Sessions,
+    List<DemoActivity> Activities)
 {
     private const string ResourceName = "demo-template.json";
 
@@ -77,11 +81,31 @@ public record DemoPlan(
 /// <param name="StartTime">The start, on the visitor's own clock.</param>
 public record DemoSession(int DaysAgo, TimeOnly StartTime);
 
+/// <summary>One activity, with every value the history shows.</summary>
+/// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
+/// <param name="StartTime">As <see cref="DemoSession.StartTime"/>.</param>
+/// <param name="SportType">Strava's sport type key (<c>Ride</c>); the sport's name comes from
+/// <see cref="StravaSportTypes"/>, in the demo's language.</param>
+public record DemoActivity(
+    int DaysAgo,
+    TimeOnly StartTime,
+    string SportType,
+    TranslatedText Name,
+    decimal DistanceMeters,
+    int MovingTimeSeconds,
+    int ElapsedTimeSeconds,
+    decimal ElevationGainMeters,
+    decimal AverageHeartRate,
+    decimal MaxHeartRate,
+    decimal Calories,
+    bool Commute);
+
 /// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>
 public record DemoAccount(
     List<Routine> Routines,
     Plan Plan,
-    List<Session> Sessions);
+    List<Session> Sessions,
+    List<Activity> Activities);
 
 /// <summary>The template's exercise names, mapped to the user's copies of the starter exercises.</summary>
 public static class DemoExercises
