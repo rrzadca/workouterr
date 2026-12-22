@@ -78,6 +78,20 @@ public class StravaArchiveImportTests(ApiFactory factory)
         Assert.Equal(StravaArchiveRequests.Warsaw, activity.TimeZone);
     }
 
+    // A UTC device, as the CI runner: .NET marks a time converted to UTC as such, which PostgreSQL's local column refuses.
+    [Fact]
+    public async Task Import_UtcDevice_StoresTheTimeAsWritten()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-utc-device@example.com");
+
+        await ImportAsync(
+            client, ArchiveSamples.WithCell(ArchiveSamples.Polish, "Data aktywności", "19 gru 2026, 23:30:00"), "UTC");
+
+        var activity = Assert.Single(await StoredAsync(user.Id));
+        Assert.Equal(new DateTime(2026, 12, 19, 23, 30, 0), activity.LocalStartedAt);
+        Assert.Equal("UTC", activity.TimeZone);
+    }
+
     // AC-4
     [Fact]
     public async Task Import_UnknownSport_KeepsTheRawNameWithoutAType()
