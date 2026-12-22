@@ -25,7 +25,7 @@ public static class StravaArchiveEndpoints
     /// ZIP picked by mistake is never buffered.</summary>
     public const long MaxRequestBytes = 6 * 1024 * 1024;
 
-    public static void MapActivityEndpoints(this IEndpointRouteBuilder endpoints)
+    public static void MapStravaArchiveEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var archive = endpoints.MapGroup("/api/activities/strava-archive")
             .WithTags("Activities")

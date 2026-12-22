@@ -1,6 +1,6 @@
 ---
 task: 64
-status: approved
+status: done
 ---
 
 # 64. Strava activities in the week

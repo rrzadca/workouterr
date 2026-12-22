@@ -1,7 +1,20 @@
-import { mondayOf, weekDays, weekRange, weekTitle, type WeekSession } from './week';
+import { mondayOf, weekDays, weekRange, weekTitle, type WeekActivity, type WeekSession } from './week';
 
 function finishedSession(id: string, startedAt: string, timeZone: string): WeekSession {
   return { id, startedAt, timeZone, finishedAt: startedAt, routineName: 'Push day', loggedSets: 3 };
+}
+
+function activity(id: string, startedAt: string, localDate: string): WeekActivity {
+  return {
+    id,
+    startedAt,
+    localDate,
+    name: 'Morning loop',
+    sport: 'Ride',
+    sportType: 'Ride',
+    distanceMeters: 34709,
+    movingTimeSeconds: 5548,
+  };
 }
 
 // Days as `localDay` gives them: midnight UTC of the date.
@@ -17,13 +30,14 @@ describe('mondayOf', () => {
 
 describe('weekDays', () => {
   const thursday = date(2026, 12, 17);
-  const sessionsByDate = (week: ReturnType<typeof weekDays>) =>
+  const nothing = { sessions: [], activities: [] };
+  const entriesByDate = (week: ReturnType<typeof weekDays>) =>
     week
-      .filter((day) => day.sessions.length > 0)
-      .map((day) => [day.dayOfMonth, day.sessions.map((session) => session.id)]);
+      .filter((day) => day.entries.length > 0)
+      .map((day) => [day.dayOfMonth, day.entries.map((entry) => entry.record.id)]);
 
   it('runs from Monday to Sunday, with today marked', () => {
-    const week = weekDays(date(2026, 12, 14), [], thursday, 'en');
+    const week = weekDays(date(2026, 12, 14), nothing, thursday, 'en');
 
     expect(week.map((day) => `${day.weekday} ${day.dayOfMonth}`)).toEqual([
       'Mon 14',
@@ -35,11 +49,12 @@ describe('weekDays', () => {
       'Sun 20',
     ]);
     expect(week.filter((day) => day.isToday).map((day) => day.dayOfMonth)).toEqual(['17']);
-    expect(sessionsByDate(week)).toEqual([]);
+    expect(entriesByDate(week)).toEqual([]);
+    expect(week.some((day) => day.hasSession)).toBe(false);
   });
 
   it('marks no day as today in another week, and runs across a month', () => {
-    const week = weekDays(date(2026, 10, 26), [], thursday, 'en');
+    const week = weekDays(date(2026, 10, 26), nothing, thursday, 'en');
 
     expect(week.map((day) => day.dayOfMonth)).toEqual(['26', '27', '28', '29', '30', '31', '1']);
     expect(week.some((day) => day.isToday)).toBe(false);
@@ -56,10 +71,29 @@ describe('weekDays', () => {
       finishedSession('last sunday', '2026-12-14T01:00:00Z', 'America/New_York'),
     ];
 
-    expect(sessionsByDate(weekDays(date(2026, 12, 14), sessions, thursday, 'en'))).toEqual([
+    expect(entriesByDate(weekDays(date(2026, 12, 14), { sessions, activities: [] }, thursday, 'en'))).toEqual([
       ['15', ['tuesday']],
       ['16', ['wednesday morning', 'wednesday evening']],
     ]);
+  });
+
+  it('puts each activity on its stored local date, among the sessions in start order, and ticks only sessions', () => {
+    const sessions = [finishedSession('gym at noon', '2026-12-16T11:00:00Z', 'Europe/Warsaw')];
+    const activities = [
+      activity('evening walk', '2026-12-16T18:00:00Z', '2026-12-16'),
+      activity('morning ride', '2026-12-16T07:00:00Z', '2026-12-16'),
+      // 23:30 on Friday where it was done, already Saturday in UTC.
+      activity('friday night', '2026-12-19T04:30:00Z', '2026-12-18'),
+      activity('next monday', '2026-12-20T23:30:00Z', '2026-12-21'),
+    ];
+
+    const week = weekDays(date(2026, 12, 14), { sessions, activities }, thursday, 'en');
+
+    expect(entriesByDate(week)).toEqual([
+      ['16', ['morning ride', 'gym at noon', 'evening walk']],
+      ['18', ['friday night']],
+    ]);
+    expect(week.filter((day) => day.hasSession).map((day) => day.dayOfMonth)).toEqual(['16']);
   });
 });
 

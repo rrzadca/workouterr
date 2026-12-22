@@ -224,10 +224,11 @@ the app with a demo account.
       current year (e.g. "Nov 30 – Dec 6", "30 lis–6 gru"; task 62), or "This week" for the current one, and a "This
       week" button returns to it from another week. Next is disabled on the current week (no future weeks); previous
       has no limit. The start page always opens on the current week
-    - Every week, the current one included, is read from the API when shown, with its sessions and Strava
-      activities; a failed load shows the week without entries. A week is asked for by its Monday-to-Sunday local
-      dates; the API answers the sessions whose start's local date, in their own time zone, falls in them (task 62,
-      2026-12-21). While another week loads, the card shows its dates at once and its ticks when they arrive. When
+    - Every week, the current one included, is read from the API when shown, with its sessions and stored activities,
+      from `GET /api/activities` by the same dates; if one of the two fails, the other still shows (task 64), and a
+      week with neither shows no entries. A week is asked for by its Monday-to-Sunday local dates; the API answers the
+      sessions whose start's local date, in their own time zone, falls in them (task 62, 2026-12-21). While another
+      week loads, the card shows its dates at once and its ticks when they arrive. When
       the date changes with the page open, a card on the current week follows it to the new week, and a card on an
       earlier week stays there
 - Log set by set, using the metrics defined on each exercise
@@ -365,15 +366,13 @@ the app with a demo account.
 Finished sessions are uploaded to the user's Strava account as Weight Training activities with their sets, so Strava
 shows the exercises and its muscle map (drawn by Strava from each set's exercise type, in its mobile app).
 
-- **Connection**: a Strava card in Settings connects the account (OAuth, `activity:write` and `activity:read_all`
-  scopes) and disconnects it (the token is revoked at Strava). Built per user, but the Strava API app is in
+- **Connection**: a Strava card in Settings connects the account (OAuth, `activity:write` scope)
+  and disconnects it (the token is revoked at Strava). Built per user, but the Strava API app is in
   single-player mode, so only the owner's Strava account can connect for now; more athletes need Strava's upgrade or
   review of the app. Without Strava configured on the server, the card is hidden
   - A Strava account connects to one Workouterr account only (Strava keeps one refresh token per athlete and app).
     The card names the connected Strava account (the athlete's first and last name, stored when connecting), so the
-    user can tell which account it is. Connecting without allowing uploads on Strava's page is refused; reading
-    activities is optional (the granted scopes are stored), and without it the card offers to reconnect so the week
-    can show them. A connection made before reading was added (2026-12-19) has no read scope until reconnected.
+    user can tell which account it is. Connecting without allowing uploads on Strava's page is refused.
     Connecting another Strava account revokes the previous one first. If Strava can't be reached to revoke the token,
     disconnecting fails and the connection stays
 - **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
@@ -414,9 +413,11 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Nothing is read from Strava's API for them, and nothing read from it is stored: Strava's API Policy (effective
     2026-06-01) allows at most a 7-day cache (6.2), forbids keeping its data in any database (5.5) and forbids
     analytics on it (5.4) (decided 2026-12-21, task 63; this replaces the live read decided 2026-12-19)
-  - Each activity shows its name (as written on Strava, not translated), its sport with an icon, its distance in km
-    (none when Strava has no distance) and its moving time, under its day like a session (in the list under the week
-    on a phone). It counts on the local date it started, in the time zone Strava reports for it
+  - Each activity shows its name (as written on Strava, not translated), its sport in the app's language with an icon
+    per family of sports (an unknown sport as the archive wrote it, with a general icon), its distance in km with at
+    most one decimal (none when there is none or it is 0) and its moving time, under its day like a session (in the
+    list under the week on a phone), in start order with the day's sessions (task 64). It counts on its stored local
+    start date
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
   request (Settings → My account → Download or delete your account). It is the user's own file, not data read through

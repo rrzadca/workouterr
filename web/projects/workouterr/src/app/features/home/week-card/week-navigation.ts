@@ -1,11 +1,11 @@
 import { httpResource } from '@angular/common/http';
 import { computed, Injectable, linkedSignal, signal } from '@angular/core';
-import { ListSessionsResponse } from '@workouterr/api-client';
+import { ListActivitiesResponse, ListSessionsResponse } from '@workouterr/api-client';
 import { localDay } from '../../../core/utils/format';
 import { dayMs, mondayOf, weekRange } from './week';
 
-// The week the start page's card shows, and its finished sessions from the API (project scope, Session tracking → the
-// week card). Provided by `Home`, which waits for the first week; the card shows it and moves it.
+// The week the start page's card shows, and its finished sessions and stored activities from the API (project scope,
+// Session tracking → the week card). Provided by `Home`, which waits for the first week; the card shows it and moves it.
 // The card follows today until the user moves (`chosenMonday` null), so a page left open into a new week moves on to it;
 // a week moved to stays shown, and only "current" follows the date. The date is read again when the page is shown
 // again (the card's `visibilitychange`) and on every move.
@@ -18,17 +18,28 @@ export class WeekNavigation {
   private readonly currentMonday = computed(() => mondayOf(this.today()));
   readonly monday = computed(() => this.chosenMonday() ?? this.currentMonday());
   readonly isCurrent = computed(() => this.monday() === this.currentMonday());
-  // A new week cancels the request for the one left, so its answer never shows under the new week's dates.
-  private readonly week = httpResource(() => ({ url: '/api/sessions', params: weekRange(this.monday()) }), {
+  // The week's two lists, asked for together. A new week cancels the requests for the one left, so its answers never
+  // show under the new week's dates.
+  private readonly weekSessions = httpResource(() => ({ url: '/api/sessions', params: weekRange(this.monday()) }), {
     parse: ListSessionsResponse.parse,
   });
-  readonly loading = computed(() => this.week.isLoading());
-  // The shown week's sessions: none while it loads or when it can't be loaded (the card shows its days without them).
-  readonly sessions = computed(() => (!this.week.isLoading() && this.week.hasValue() ? this.week.value() : []));
-  // Whether the first week has answered or failed: once true, it stays so while later weeks load, as the page waits
-  // only for the first. `linkedSignal` recomputes on each loading change, and keeps true once it was.
+  private readonly weekActivities = httpResource(() => ({ url: '/api/activities', params: weekRange(this.monday()) }), {
+    parse: ListActivitiesResponse.parse,
+  });
+  // Until both have answered or failed: the card shows them together, so its entries don't jump.
+  readonly loading = computed(() => this.weekSessions.isLoading() || this.weekActivities.isLoading());
+  // The shown week's sessions and activities: none while the week loads, and none of the one that can't be loaded (the
+  // card still shows the other).
+  readonly sessions = computed(() =>
+    !this.loading() && this.weekSessions.hasValue() ? this.weekSessions.value() : [],
+  );
+  readonly activities = computed(() =>
+    !this.loading() && this.weekActivities.hasValue() ? this.weekActivities.value() : [],
+  );
+  // Whether the first week has loaded: once true, it stays so while later weeks load, as the page waits only for the
+  // first. `linkedSignal` recomputes on each loading change, and keeps true once it was.
   readonly firstLoadDone = linkedSignal<boolean, boolean>({
-    source: () => this.week.isLoading(),
+    source: this.loading,
     computation: (loading, previous) => previous?.value === true || !loading,
   }).asReadonly();
 
@@ -57,10 +68,12 @@ export class WeekNavigation {
     this.now.set(new Date());
   }
 
-  // Asks for the shown week again, after it failed to load.
+  // Asks again for what failed to load of the shown week.
   reloadIfFailed() {
-    if (this.week.error()) {
-      this.week.reload();
+    for (const list of [this.weekSessions, this.weekActivities]) {
+      if (list.error()) {
+        list.reload();
+      }
     }
   }
 }
