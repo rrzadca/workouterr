@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 69). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 70). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -49,3 +49,23 @@ Tasks 1–68 (Milestones 0 to 3, Removing registration, Start page and Strava ac
 `docs/history/completed-tasks.md`. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Strava activities
+
+- [ ] **69. Clearer icons and activity days in the week card.** A Workouterr session's icon becomes `dumbbell`, the one
+      the history shows for weight training, in place of `biceps-flexed` (task 67). A day with only other activities is
+      marked too, not just listed: today only a finished gym session marks it (the tick). A run gets its own icon, a
+      sport shoe (Lucide's `sport-shoe`), wherever sports have icons, the history included; a walk keeps `footprints`.
+      Web only: the API's answers don't change.
+      This replaces two decisions in the scope: the session's icon is never a sport's (task 67), and the day's tick
+      marks gym sessions only (task 64).
+      Decide first, and record in the scope: how an activity's day is marked (the same tick, or a mark of its own so gym
+      days still stand out), what a day with both shows and what a screen reader hears for each; whether trail and
+      virtual runs get the shoe too; whether session rows in the history, which have no icon today, get the dumbbell;
+      whether `biceps-flexed` is removed, as nothing else uses it.
+      Scope: Session tracking (the week card); Strava → Activities in the week, Activities in the history.
+      Design: not in the mockups; built from the week card's existing day marks and entries.
+      Spec: `specs/069-week-card-icons/`.
+      Done when: unit tests cover the session's icon, different icons for a run and a walk, and the mark of a day with a
+      session, with only an activity, with both and with neither, and on an iPad-sized and a phone-sized viewport a past
+      week shows them in both themes.
