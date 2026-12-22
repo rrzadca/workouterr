@@ -20,6 +20,7 @@ public static class CommandLineInterface
             UserCommands.Create(services),
             EmailCommands.Create(services),
             JobCommands.Create(services),
+            GarminCommands.Create(services),
         };
         return rootCommand.Parse(args).InvokeAsync();
     }

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Net.Http.Headers;
 using Testcontainers.PostgreSql;
 using Workouterr.Api.Features.Email;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Infrastructure.Persistence;
 
@@ -42,6 +43,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stands in for strava.com: the API's StravaClient sends every request here.</summary>
     public FakeStrava Strava { get; } = new();
 
+    /// <summary>Stands in for Garmin's Personal API: the API's GarminClient sends every request here.</summary>
+    public FakeGarmin Garmin { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(database.StartAsync(), Mailpit.StartAsync());
@@ -64,6 +68,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<StravaClient>().ConfigurePrimaryHttpMessageHandler(() => Strava);
+            services.AddHttpClient<GarminClient>().ConfigurePrimaryHttpMessageHandler(() => Garmin);
             // Tests drive the uploads themselves, on their own clock (StravaUploadWorker.RunDueAsync); a test that
             // needs the running worker adds it back.
             services.RemoveAll<IHostedService>();

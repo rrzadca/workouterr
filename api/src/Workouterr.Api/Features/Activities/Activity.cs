@@ -2,7 +2,7 @@ namespace Workouterr.Api.Features.Activities;
 
 /// <summary>
 /// One activity done outside the gym (a ride, a walk, a swim), from a source outside the app: the Strava archive the
-/// user imports now, Garmin later. Source-neutral, so a new source adds rows, not a table. Kept until the user deletes
+/// user imports, or Garmin Connect. Source-neutral, so a new source adds rows, not a table. Kept until the user deletes
 /// the source's activities or the account; never tied to a connection.
 /// </summary>
 public class Activity
@@ -18,22 +18,24 @@ public class Activity
 
     public ActivitySource Source { get; set; }
 
-    /// <summary>The source's own ID (Strava's activity ID, as text): unique per user and source, so a re-import
+    /// <summary>The source's own ID (Strava's or Garmin's activity ID, as text): unique per user and source, so a re-import
     /// updates the row instead of adding one.</summary>
     public required string SourceId { get; set; }
 
     public required string Name { get; set; }
 
-    /// <summary>The sport's name as the source wrote it ("Jazda", "Ride").</summary>
+    /// <summary>The sport as the source wrote it: Strava's name ("Jazda", "Ride") or Garmin's key
+    /// (<c>gravel_cycling</c>).</summary>
     public required string Sport { get; set; }
 
-    /// <summary>Strava's sport type key (<c>Ride</c>), null when the name isn't known.</summary>
+    /// <summary>Strava's sport type key (<c>Ride</c>), null when the sport has none.</summary>
     public string? SportType { get; set; }
 
     /// <summary>In UTC.</summary>
     public DateTimeOffset StartedAt { get; set; }
 
-    /// <summary>The IANA zone the activity is dated in: for an archive, the importing device's.</summary>
+    /// <summary>The IANA zone the activity is dated in: for an archive, the importing device's. For Garmin, which names
+    /// no zone, the UTC offset at the start (<c>+01:00</c>).</summary>
     public required string TimeZone { get; set; }
 
     /// <summary>The start on <see cref="TimeZone"/>'s clock, stored so the week can query a range of local dates.</summary>

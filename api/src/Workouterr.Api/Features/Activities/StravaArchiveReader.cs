@@ -104,7 +104,8 @@ public static class StravaArchiveReader
             sportTypes.TypeOf(language, sport),
             startedAt,
             timeZone.Id,
-            TimeZoneInfo.ConvertTimeFromUtc(startedAt.UtcDateTime, timeZone),
+            // Not ConvertTimeFromUtc: for the UTC zone it returns a Utc DateTime, which the local column refuses.
+            TimeZoneInfo.ConvertTime(startedAt, timeZone).DateTime,
             distance, movingTime, elapsedTime, elevationGain, averageHeartRate, maxHeartRate, calories, commute);
     }
 

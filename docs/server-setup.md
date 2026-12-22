@@ -486,6 +486,29 @@ A new .NET patch also means `global.json` and the SDK image in `deploy/api.Docke
 https://dotnet.microsoft.com/download/dotnet/10.0); the runtime image (`aspnet:10.0`) and `postgres:18` follow their
 tags at every build, and the server's packages update themselves (`unattended-upgrades`).
 
+## 14. Garmin
+
+New Garmin activities show in the week (`project-scope.md`, Garmin). Nothing is configured: the owner's API key goes into
+the database, encrypted, through the API's CLI.
+
+1. Create a key at https://connect.garmin.com/app/settings/personalApiToken, for a year, and keep it in the password
+   manager: Garmin shows it once.
+2. From the Mac (`-t` gives the prompt a terminal, so the key stays off the screen):
+
+   ```zsh
+   ssh -t workouterr 'cd ~/workouterr && docker compose run --rm api garmin connect <email>'
+   ```
+
+The API syncs within a minute, then every 10 minutes; Settings shows a Garmin card with the last sync.
+
+**Every year**: Garmin emails about a week before the key ends. Create a new one, run the same command, and delete the old
+one in Garmin Connect. A key that ended stops the syncs, and the card says so; activities of the last 14 days, or since the
+last good sync, arrive once it is replaced. Losing the `data-protection-keys` volume also means running it again.
+
+To stop: `garmin disconnect <email>` in the same way (`--delete-activities` also deletes what was stored), then delete the
+key in Garmin Connect. Before going back to an API from before task 65, disconnect with `--delete-activities`: that API
+can't export Garmin activities.
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which

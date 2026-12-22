@@ -7,6 +7,7 @@ using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Email;
 using Workouterr.Api.Features.Export;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Features.Health;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Progress;
@@ -72,6 +73,7 @@ builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
 builder.Services.AddStrava();
 builder.Services.AddActivities();
+builder.Services.AddGarmin();
 builder.Services.AddEmail();
 builder.Services.AddScheduledJobs();
 
@@ -122,6 +124,7 @@ application.MapExportEndpoints();
 application.MapStravaEndpoints();
 application.MapActivityEndpoints();
 application.MapStravaArchiveEndpoints();
+application.MapGarminEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();

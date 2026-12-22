@@ -53,6 +53,8 @@ describe('Settings', () => {
     fixture.detectChanges();
     // The Strava card has its own spec; here the server has no Strava, so it stays hidden.
     httpTesting.expectOne('/api/strava/connection').flush({ available: false, connection: null });
+    // So does the Garmin card, for an account that isn't connected.
+    httpTesting.expectOne('/api/garmin/connection').flush({ connection: null });
     await fixture.whenStable();
 
     return { element: fixture.nativeElement as HTMLElement };

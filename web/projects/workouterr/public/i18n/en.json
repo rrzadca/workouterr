@@ -609,6 +609,15 @@
         }
       }
     },
+    "garmin": {
+      "title": "Garmin",
+      "description": "Your new Garmin activities show in the week on the start page.",
+      "lastSync": "Last synced {{date}}.",
+      "neverSynced": "Not synced yet.",
+      "syncNow": "Sync now",
+      "syncFailed": "The last sync with Garmin didn't work. It is tried again automatically.",
+      "needsNewKey": "Garmin no longer accepts the API key, so new activities don't arrive. Create a new key in Garmin Connect and run the “garmin connect” command on the server."
+    },
     "email": {
       "title": "Email",
       "change": "Change",

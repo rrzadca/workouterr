@@ -1,0 +1,33 @@
+# Garmin
+
+Loaded when you work on this folder. The conventions every feature shares are in `api/CLAUDE.md`; the stored
+activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin.
+
+- **Owner only**: Garmin's terms forbid sharing a key, so no endpoint takes one. `GarminConnectionService` connects and
+  disconnects for the CLI (`Infrastructure/Cli/GarminCommands`), a process of its own: the API learns of a change from
+  the database. `GarminConnection` (key: the user's ID) holds the key encrypted (`GarminKeyProtector`, Data Protection)
+  and the sync's state; a replaced key keeps `ConnectedAt`.
+- `GarminClient`: a typed `HttpClient` for the key's exchange (the answer is a bare JWT; only its `exp` is read) and the
+  activity list (100 a page, oldest first). Checked against the real API on 2026-12-22: a bad key and a bad token are
+  both a plain 401 (`GarminKeyRefusedException`, `GarminTokenRefusedException`). `GarminActivity` reads only the
+  fields that are stored. `Authorization` is redacted from the HTTP logs.
+- Garmin accepts only TLS 1.3. The Linux image has it; .NET on macOS needs
+  `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` (`api/CLAUDE.md`, Commands). Both checked with a made-up key.
+- `GarminAccessTokens` (singleton): the 24-hour access tokens, in memory only, replaced an hour before they expire.
+  There is no refresh token; a token refused early is replaced once per sync.
+- `GarminActivitySync.SyncAsync`: reads every page, then reconciles in one transaction under the user's lock
+  (`ActivityWrites.LockAsync`, shared with the archive's import), so a failed sync changes no activity. It asks from
+  the day before its first moment, because Garmin filters by local date. Stored rows are found by window and by ID, as a
+  start can be edited. A connection replaced or deleted while Garmin was answering stores nothing. `GarminSyncGate` lets
+  one sync run at a time. An unreadable activity fails the whole sync, so a changed format never removes anything.
+- `ActivityWrites.IsSameActivity` (60 s) is the rule for one activity in two sources; the import applies it too.
+- `GarminSyncWorker` looks for due connections every minute (`NextSyncAt`); it isn't a `ScheduledJob`, which is a daily
+  cleanup.
+- `garmin-sport-types.json` (embedded): every type of Garmin's list with its parent and, where one fits, the app's sport
+  type. `Activity.Sport` keeps Garmin's raw key; `ListActivities` answers `GarminSportTypes.Label` of it, the export the
+  key. `GarminSportTypesTests` checks the file against `specs/065-garmin-activities/garmin-activity-types.md`, a copy
+  of Garmin's list (reading it again needs a key).
+- Rolling the API back past this feature: the older one can't read `GARMIN` rows, so its export fails until they are
+  deleted (`garmin disconnect <email> --delete-activities` first).
+- Tests (`tests/…/Features/Garmin/`): `FakeGarmin` keeps an account per key. The classes share one collection, as a
+  worker round takes every due connection; a test elsewhere that stores a connection sets `NextSyncAt` far ahead.

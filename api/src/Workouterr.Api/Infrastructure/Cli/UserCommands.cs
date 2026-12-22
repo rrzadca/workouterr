@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Diagnostics;
 
@@ -59,36 +58,8 @@ public static class UserCommands
             return Console.ReadLine() ?? "";
         }
 
-        var password = ReadHiddenLine("Password: ");
-        var confirmation = ReadHiddenLine("Repeat password: ");
+        var password = HiddenInput.ReadLine("Password: ");
+        var confirmation = HiddenInput.ReadLine("Repeat password: ");
         return password == confirmation ? password : null;
-    }
-
-    private static string ReadHiddenLine(string prompt)
-    {
-        Console.Write(prompt);
-        var line = new StringBuilder();
-        while (true)
-        {
-            // intercept: true keeps the key from being echoed.
-            var key = Console.ReadKey(intercept: true);
-            if (key.Key == ConsoleKey.Enter)
-            {
-                Console.WriteLine();
-                return line.ToString();
-            }
-
-            if (key.Key == ConsoleKey.Backspace)
-            {
-                if (line.Length > 0)
-                {
-                    line.Length--;
-                }
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                line.Append(key.KeyChar);
-            }
-        }
     }
 }

@@ -1,0 +1,150 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.WebUtilities;
+
+namespace Workouterr.Api.Tests;
+
+/// <summary>
+/// Garmin's Personal API in memory, behind the API's <c>GarminClient</c>: the key's exchange and the activity list with
+/// its date filter, order and pages. Each API key has its own <see cref="Account"/>, so tests never see each other's; a
+/// key no test made is refused (401), like a made-up one is by Garmin.
+/// </summary>
+public class FakeGarmin : HttpMessageHandler
+{
+    private readonly ConcurrentDictionary<string, Account> accountsByKey = new();
+
+    /// <summary>A Garmin account with a new API key.</summary>
+    public Account NewAccount()
+    {
+        var account = new Account($"key-{Guid.NewGuid():N}");
+        accountsByKey[account.ApiKey] = account;
+        return account;
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var parameter = request.Headers.Authorization?.Parameter ?? "";
+        return Task.FromResult(request.RequestUri!.AbsolutePath switch
+        {
+            "/personalapitoken-service/personal-api/personal-api-key/token"
+                when request.Method == HttpMethod.Post && request.Headers.Authorization?.Scheme == "ApiKey" =>
+                accountsByKey.TryGetValue(parameter, out var account)
+                    ? account.ExchangeKey()
+                    : new HttpResponseMessage(HttpStatusCode.Unauthorized),
+            "/activitylist-service/activities/search/activities"
+                when request.Method == HttpMethod.Get && request.Headers.Authorization?.Scheme == "Bearer" =>
+                accountsByKey.Values.SingleOrDefault(account => account.CurrentToken == parameter) is { } owner
+                    ? owner.List(QueryHelpers.ParseQuery(request.RequestUri.Query)
+                        .ToDictionary(pair => pair.Key, pair => pair.Value.ToString()))
+                    : new HttpResponseMessage(HttpStatusCode.Unauthorized),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+    }
+
+    // HttpClientFactory disposes the handler when it rotates it; this one is shared for the whole run, so it stays.
+    protected override void Dispose(bool disposing)
+    {
+    }
+
+    public class Account(string apiKey)
+    {
+        private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+
+        public string ApiKey { get; } = apiKey;
+
+        /// <summary>The only token the list accepts; null before the first exchange, or once revoked.</summary>
+        public string? CurrentToken { get; private set; }
+
+        /// <summary>What the list holds, in no order.</summary>
+        public List<JsonObject> Activities { get; } = [];
+
+        public bool KeyRefused { get; set; }
+
+        /// <summary>The answers of the next list requests, before the real ones: a status, or null for the real
+        /// answer.</summary>
+        public Queue<HttpStatusCode?> ListStatuses { get; } = new();
+
+        /// <summary>The body of every list answer instead of the activities.</summary>
+        public string? ListBody { get; set; }
+
+        public int KeyExchanges { get; private set; }
+
+        /// <summary>The query of every list request.</summary>
+        public List<Dictionary<string, string>> ListQueries { get; } = [];
+
+        public int Requests => KeyExchanges + ListQueries.Count;
+
+        public void RevokeToken() => CurrentToken = null;
+
+        /// <summary>An activity as Garmin's list writes it, with fields the app must not keep.</summary>
+        public JsonObject Add(long id, string typeKey, DateTimeOffset start, string name = "Garmin activity")
+        {
+            var activity = new JsonObject
+            {
+                ["activityId"] = id,
+                ["activityName"] = name,
+                ["description"] = "A private description",
+                ["startTimeGMT"] = start.UtcDateTime.ToString(TimeFormat, CultureInfo.InvariantCulture),
+                ["startTimeLocal"] = start.DateTime.ToString(TimeFormat, CultureInfo.InvariantCulture),
+                ["activityType"] = new JsonObject { ["typeId"] = 1, ["typeKey"] = typeKey, ["parentTypeId"] = 17 },
+                ["distance"] = 34709.330078125,
+                ["duration"] = 5517.06298828125,
+                ["elapsedDuration"] = 5797.4,
+                ["movingDuration"] = 5498.6,
+                ["elevationGain"] = 235.0,
+                ["averageHR"] = 140.0,
+                ["maxHR"] = 166.0,
+                ["calories"] = 1073.0,
+                ["avgPower"] = 201.0,
+                ["startLatitude"] = 50.123456,
+                ["locationName"] = "A private place",
+            };
+            Activities.Add(activity);
+            return activity;
+        }
+
+        internal HttpResponseMessage ExchangeKey()
+        {
+            KeyExchanges++;
+            if (KeyRefused)
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+            // A JWT in shape: only its `exp` claim is read. It outlives every test's clock but one that moves a day.
+            var payload = JsonSerializer.SerializeToUtf8Bytes(new { exp = TokenExpiresAt.ToUnixTimeSeconds() });
+            CurrentToken = $"header.{WebEncoders.Base64UrlEncode(payload)}.{Guid.NewGuid():N}";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(CurrentToken) };
+        }
+
+        public DateTimeOffset TokenExpiresAt { get; set; } = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        internal HttpResponseMessage List(Dictionary<string, string> query)
+        {
+            ListQueries.Add(query);
+            if (ListStatuses.TryDequeue(out var scripted) && scripted is { } status)
+            {
+                return new HttpResponseMessage(status);
+            }
+            if (ListBody is not null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(ListBody, Encoding.UTF8, "application/json"),
+                };
+            }
+            var page = Activities
+                .Where(activity => string.CompareOrdinal(LocalStart(activity), query["startDate"]) >= 0)
+                .OrderBy(LocalStart, StringComparer.Ordinal)
+                .Skip(int.Parse(query["start"], CultureInfo.InvariantCulture))
+                .Take(int.Parse(query["limit"], CultureInfo.InvariantCulture));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(page) };
+        }
+
+        private static string LocalStart(JsonObject activity) => activity["startTimeLocal"]?.GetValue<string>() ?? "";
+    }
+}
