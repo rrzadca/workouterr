@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–68 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–70 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
