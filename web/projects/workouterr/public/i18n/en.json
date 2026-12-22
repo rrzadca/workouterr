@@ -392,6 +392,7 @@
     "loadFailed": "Couldn't load your history.",
     "tryAgain": "Try again",
     "empty": "No finished sessions yet. They show up here once you finish one.",
+    "notFound": "This entry is no longer in your history.",
     "list": "Sessions and activities",
     "filter": {
       "label": "Show",

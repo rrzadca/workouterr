@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
@@ -11,12 +12,12 @@ import { WeekNavigation } from './week-navigation';
 
 // The start page's card with a week, Monday to Sunday: a tick on each day a session was finished, today outlined, and
 // what was done, sessions and stored activities together: an icon, a name and a duration or distance, under the day or,
-// where the days are too narrow for text (a phone), in a list under the week. Previous / next move between weeks
+// where the days are too narrow for text (a phone), in a list under the week. Each opens its card in the history. Previous / next move between weeks
 // (never past the current one), and "This week" returns to it; the week and what was done in it come from
 // `WeekNavigation`, which `Home` provides.
 @Component({
   host: { '(document:visibilitychange)': 'navigation.updateNow()' },
-  imports: [RadButton, RadIcon, TranslocoDirective],
+  imports: [RadButton, RadIcon, RouterLink, TranslocoDirective],
   selector: 'app-week-card',
   templateUrl: './week-card.html',
 })

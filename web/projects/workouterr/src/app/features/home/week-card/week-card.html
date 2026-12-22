@@ -49,24 +49,32 @@
           }
         </span>
         @for (entry of day.entries; track entry.id) {
-          <div class="mt-1 hidden w-full text-center text-caption text-text-muted @lg:block">
+          <a
+            routerLink="/history"
+            [queryParams]="{ entry: entry.id }"
+            class="hidden min-h-control-sm w-full rounded-md py-1 text-center text-caption text-text-muted [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none @lg:block"
+          >
             <rad-icon class="mx-auto [--rad-icon-size:18px]" [name]="entry.icon" [label]="entry.iconLabel" />
             <p class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{ entry.title }}</p>
             @if (entry.detail) {
               <p class="wrap-break-word">{{ entry.detail }}</p>
             }
-          </div>
+          </a>
         }
       </li>
     }
   </ul>
   @if (daysWithEntries().length > 0) {
-    <ul class="mt-4 flex flex-col gap-3 border-t border-border-hairline pt-3.5 @lg:hidden">
+    <ul class="mt-4 flex flex-col gap-1 border-t border-border-hairline pt-2 @lg:hidden">
       @for (day of daysWithEntries(); track day.day) {
         @for (entry of day.entries; track entry.id) {
           <li class="flex gap-3">
-            <span class="w-10 shrink-0 text-label text-text-muted">{{ day.weekday }}</span>
-            <div class="min-w-0 flex-1">
+            <span class="w-10 shrink-0 py-1.5 text-label text-text-muted">{{ day.weekday }}</span>
+            <a
+              routerLink="/history"
+              [queryParams]="{ entry: entry.id }"
+              class="min-h-control-sm min-w-0 flex-1 rounded-md py-1.5 [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+            >
               <div class="flex gap-1.5">
                 <rad-icon
                   class="mt-0.5 shrink-0 text-text-muted [--rad-icon-size:16px]"
@@ -78,7 +86,7 @@
               @if (entry.detail) {
                 <p class="text-caption text-text-muted">{{ entry.detail }}</p>
               }
-            </div>
+            </a>
           </li>
         }
       }
