@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 70). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 71). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -69,3 +69,21 @@ New tasks go below, under the milestone they build.
       Done when: unit tests cover the session's icon, different icons for a run and a walk, and the mark of a day with a
       session, with only an activity, with both and with neither, and on an iPad-sized and a phone-sized viewport a past
       week shows them in both themes.
+
+- [ ] **70. Example activities in the demo account.** A new demo account starts with a few weeks of activities (bike
+      rides and runs) beside its gym sessions, so a visitor sees the week card, and the history with its filter, as a
+      user with activities does. Today a demo has none and can't import any. They come from the demo template: names in
+      the demo's language, days counted back from the creation day like the sessions', believable numbers (distance,
+      times, elevation gain, heart rate, calories).
+      API only: no new endpoint, field or web change. Existing demos aren't filled in; they expire within 24 hours.
+      This replaces a decision of tasks 64 and 66: a demo user has no activities.
+      Decide first, and record in the scope: which source the activities carry (`STRAVA_ARCHIVE`, `GARMIN` or a new
+      value, which would change the contract) and what the activity's details then say about where it came from; how
+      many, and whether a walk or a hike joins the rides and runs; which days they take, so that the shown weeks have
+      days with a session, with only an activity and with both.
+      Scope: Accounts (Demo accounts); Strava → Activities in the week, Activities in the history.
+      Design: none; the existing week card and history show them.
+      Spec: `specs/070-demo-activities/`.
+      Done when: API tests cover the template's activities against the API's limits, a new demo's activities in both
+      languages, with dates relative to its creation day on the visitor's clock and none in the future, and their
+      deletion with the expired demo; and the demo end-to-end test sees a ride and a run in the history.
