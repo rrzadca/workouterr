@@ -67,7 +67,7 @@ New tasks go below, under the milestone they build.
       The list under the chart, a row per line with its value, change and date, goes too. The screen readers' table of
       every point stays. The list is also the chart's only legend and the only place a tap shows the real values, so two
       things take over: one line of markers and names under the chart, and a small box at the tapped date with the
-      values in kg and cm and their changes. The charts of tasks 73 and 74 get the same look, so this task is built
+      values in kg and cm and their changes. The charts of tasks 74 and 75 get the same look, so this task is built
       first.
       Decide first, and record in the scope: how far back the dialogs go (recommended: the last five added, as today's
       lists, with no API change; every entry, by date, needs a new endpoint through the `api-change` skill, with
@@ -93,7 +93,7 @@ New tasks go below, under the milestone they build.
 
 - [ ] **74. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
       page loses its exercise select and shows one line chart instead, the volume of every exercise with the option on,
-      a line each, drawn as on the Measures page (tasks 72 and 75): periods, one line of markers and names as the
+      a line each, drawn as on the Measures page (tasks 72 and 73): periods, one line of markers and names as the
       legend, a tap showing a small box with the real values at that date, a table for screen readers, no list of values
       under the chart.
       The option is a new column on the exercise (a migration, off for existing exercises) and an optional field of the
@@ -132,7 +132,7 @@ New tasks go below, under the milestone they build.
       viewport.
 
 - [ ] **75. Distance charts of rides and of walks and runs.** Two more charts on the Progress page, under the volume
-      chart, from the stored activities (Strava archive, Garmin) and drawn with task 73's shared chart, with the same
+      chart, from the stored activities (Strava archive, Garmin) and drawn with task 74's shared chart, with the same
       legend line and tapped box and no list of values under it.
       **Bike distances**: a line each for ride, gravel ride, MTB ride, e-MTB ride and virtual ride (`Ride`,
       `GravelRide`, `MountainBikeRide`, `EMountainBikeRide`, `VirtualRide`).
