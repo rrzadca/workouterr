@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Measures page
 
-- [ ] **75. One card for the week's average weight and the last measures.** The Measures page's two cards, Weight and
+- [ ] **73. One card for the week's average weight and the last measures.** The Measures page's two cards, Weight and
       Measures, become one across the page's width, above the Changes over time chart. It shows only the current week's
       average weight and the last value of each measure (chest, arm, waist, leg) with its date, and two buttons, Add
       weight and Add measures, which open today's dialogs. Both lists of the last five entries leave the page.
@@ -91,7 +91,7 @@ New tasks go below, under the milestone they build.
 
 ## Progress charts
 
-- [ ] **73. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
+- [ ] **74. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
       page loses its exercise select and shows one line chart instead, the volume of every exercise with the option on,
       a line each, drawn as on the Measures page (tasks 72 and 75): periods, one line of markers and names as the
       legend, a tap showing a small box with the real values at that date, a table for screen readers, no list of values
@@ -131,7 +131,7 @@ New tasks go below, under the milestone they build.
       after a tap, turns one off and sees it gone, in both themes and languages, on an iPad-sized and a phone-sized
       viewport.
 
-- [ ] **74. Distance charts of rides and of walks and runs.** Two more charts on the Progress page, under the volume
+- [ ] **75. Distance charts of rides and of walks and runs.** Two more charts on the Progress page, under the volume
       chart, from the stored activities (Strava archive, Garmin) and drawn with task 73's shared chart, with the same
       legend line and tapped box and no list of values under it.
       **Bike distances**: a line each for ride, gravel ride, MTB ride, e-MTB ride and virtual ride (`Ride`,
