@@ -44,8 +44,11 @@ export async function expectNoSidewaysScroll(page: Page, card: string) {
   expect(Math.max(...overflows)).toBe(0);
 }
 
-// The drawing follows the size of the page.
+// The drawing follows the size of the page. The mouse, still where the last click or tap was, goes to the corner first: if
+// scrolling brings a chart under it, WebKit on Linux counts that as a hover, and the tap that follows closes the box it
+// opened. Not in `tapChart`: after a tap the mouse is on the drawing, and taking it away would close the tapped box.
 export async function resizeTo(page: Page, viewport: { width: number; height: number }, card?: string) {
+  await page.mouse.move(0, 0);
   await page.setViewportSize(viewport);
   await expect
     .poll(async () => {
