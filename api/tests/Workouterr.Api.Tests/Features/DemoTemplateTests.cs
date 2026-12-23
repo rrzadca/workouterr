@@ -5,6 +5,7 @@ using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Users;
+using Workouterr.Domain.Exercises;
 
 namespace Workouterr.Api.Tests.Features;
 
@@ -59,6 +60,20 @@ public class DemoTemplateTests
         Assert.NotEqual((first.TargetWeight, first.TargetReps), (later.TargetWeight, later.TargetReps));
         Assert.All(account.Sessions.SelectMany(session => session.Exercises).SelectMany(exercise => exercise.Sets),
             set => Assert.NotNull(set.LoggedAt));
+    }
+
+    // Task 74, AC-29
+    [Theory]
+    [InlineData(Language.English)]
+    [InlineData(Language.Polish)]
+    public void FourExercisesWithAVolume_AreShownInProgress_TwoOfEachRoutine(Language language)
+    {
+        var account = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), language);
+
+        Assert.Equal(4, account.ProgressExercises.Count);
+        Assert.All(account.ProgressExercises, exercise => Assert.Equal(TrackedMetrics.WeightReps, exercise.Metrics));
+        Assert.All(account.Routines, routine => Assert.Equal(2, routine.Entries.Count(
+            entry => account.ProgressExercises.Any(exercise => exercise.Id == entry.ExerciseId))));
     }
 
     // Task 70, AC-1
@@ -244,6 +259,10 @@ public class DemoTemplateTests
         Broken(template => template["sessions"]![0]!["daysAgo"] = 0),
         Broken(template => template["sessions"]![0]!["daysAgo"] = 1),
         Broken(template => template["sessions"]![0]!["startsAt"] = "18:00"),
+        // Task 74, AC-29: an unknown name, an exercise without a volume, one named twice.
+        Broken(template => template["progressExercises"]![0] = "Squat"),
+        Broken(template => template["progressExercises"]![0] = "Plank"),
+        Broken(template => template["progressExercises"]![0] = "Overhead press"),
         // Task 70, AC-2: a sport Strava doesn't have, and one whose Polish name isn't known.
         Broken(template => template["activities"]![0]!["sportType"] = "Cycling"),
         Broken(template => template["activities"]![0]!["sportType"] = "GravelRide"),

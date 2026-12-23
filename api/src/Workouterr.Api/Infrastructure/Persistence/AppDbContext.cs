@@ -102,6 +102,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             exerciseEntity.Property(exercise => exercise.Metrics).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
             exerciseEntity.Property(exercise => exercise.WeightStep)
                 .HasPrecision(Exercise.WeightStepPrecision, Exercise.WeightStepScale);
+            // The default stays in the database, so an API from before the column can still insert exercises.
+            exerciseEntity.Property(exercise => exercise.ShowInProgress).HasDefaultValue(false);
             // A PostgreSQL array column: the picker's filter ("has this group") is `= ANY(muscle_groups)`, no join.
             exerciseEntity.PrimitiveCollection(exercise => exercise.MuscleGroups)
                 .ElementType(group => group.HasConversion<string>().HasMaxLength(EnumNameMaxLength));

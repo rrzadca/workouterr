@@ -5,7 +5,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { BodyChartResponse, BodyOverviewResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { Measures } from './measures';
-import { configureMeasuresTests, screenOf } from './measures.testing';
+import { configurePageTests, screenOf } from '../../core/testing/page.testing';
 
 const weightId = '5c1d0a2e-0000-4000-8000-000000000001';
 const measuresId = '5c1d0a2e-0000-4000-8000-0000000000a1';
@@ -43,7 +43,7 @@ describe('Measures', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
-    configureMeasuresTests();
+    configurePageTests();
     // The drawing stays its placeholder: it has its own spec.
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     httpTesting = TestBed.inject(HttpTestingController);

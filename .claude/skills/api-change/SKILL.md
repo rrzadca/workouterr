@@ -12,7 +12,8 @@ generated from it. Every change is **backward compatible**: an open tab or an ol
 
 - Add, never remove or rename. A new request field is optional with a default (`= null`). A field added later whose
   stored value an update must keep when an old client leaves it out is an `init` property with a `Has…` flag (see
-  `ExerciseRequest.StravaExerciseType`).
+  `ExerciseRequest.StravaExerciseType`). When null isn't a value of its own, a nullable type is enough: null means
+  keep (`ExerciseRequest.ShowInProgress`).
 - A new response field that old clients may not know is optional in the document.
 - Limits and validation live once, on the request type (`api/CLAUDE.md`, Request validation).
 - API tests cover the new behaviour, including a request without the new field.

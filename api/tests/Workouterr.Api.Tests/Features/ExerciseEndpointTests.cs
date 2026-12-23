@@ -36,7 +36,7 @@ public class ExerciseEndpointTests(ApiFactory factory)
         Assert.Equal($"/api/exercises/{created.Id}", response.Headers.Location?.OriginalString);
         Assert.Equal(
             new ExerciseResponse(created.Id, "Bench press", "Flat bench.", TrackedMetrics.WeightReps, 2.5m, null,
-                PerSide: true, created.MuscleGroups, IsArchived: false, IsUsed: false),
+                PerSide: true, created.MuscleGroups, IsArchived: false, IsUsed: false, ShowInProgress: false),
             created);
         Assert.Equal([MuscleGroup.Chest, MuscleGroup.Arms], created.MuscleGroups);
         Assert.Equal(created.Id, Assert.Single(await ListAsync(client)).Id);
@@ -53,7 +53,7 @@ public class ExerciseEndpointTests(ApiFactory factory)
         var created = await ReadAsync<ExerciseResponse>(response);
         Assert.Equal(
             new ExerciseResponse(created.Id, "Farmer's walk", null, TrackedMetrics.WeightTime, 2m, 5,
-                PerSide: false, created.MuscleGroups, IsArchived: false, IsUsed: false),
+                PerSide: false, created.MuscleGroups, IsArchived: false, IsUsed: false, ShowInProgress: false),
             created);
         Assert.Contains("\"metrics\":\"WEIGHT_TIME\"", await response.Content.ReadAsStringAsync(
             TestContext.Current.CancellationToken));
@@ -122,6 +122,10 @@ public class ExerciseEndpointTests(ApiFactory factory)
         { "StravaExerciseType", BenchPress with { StravaExerciseType = "barbell_bench_press" } },
         { "StravaExerciseType", BenchPress with { StravaExerciseType = "" } },
         { "StravaExerciseType", BenchPress with { StravaExerciseType = new string('A', 65) } },
+        // Task 74, AC-9: only WEIGHT_REPS has a volume.
+        { "ShowInProgress", PullUp with { ShowInProgress = true } },
+        { "ShowInProgress", Plank with { ShowInProgress = true } },
+        { "ShowInProgress", FarmersWalk with { ShowInProgress = true } },
     };
 
     [Theory]
@@ -250,7 +254,7 @@ public class ExerciseEndpointTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var expected = new ExerciseResponse(id, "Side plank", null, TrackedMetrics.Time, null, 5, PerSide: true,
-            [MuscleGroup.Core], IsArchived: false, IsUsed: false);
+            [MuscleGroup.Core], IsArchived: false, IsUsed: false, ShowInProgress: false);
         Assert.Equivalent(expected, await ReadAsync<ExerciseResponse>(response), strict: true);
         Assert.Equivalent(expected, Assert.Single(await ListAsync(client)), strict: true);
     }
@@ -313,6 +317,109 @@ public class ExerciseEndpointTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Null((await ReadAsync<ExerciseResponse>(response)).StravaExerciseType);
+    }
+
+    // Show in progress (task 74)
+
+    // AC-7
+    [Fact]
+    public async Task ShowInProgress_IsStored_AndInEveryAnswerWithTheExercise()
+    {
+        using var client = await LoggedInClientAsync("exercise-progress-option@example.com");
+
+        using var created = await CreateAsync(client, BenchPress with { ShowInProgress = true });
+        var exercise = await ReadAsync<ExerciseResponse>(created);
+        Assert.True(exercise.ShowInProgress);
+        Assert.True(Assert.Single(await ListAsync(client)).ShowInProgress);
+
+        using var archived = await PostAsync(client, $"/api/exercises/{exercise.Id}/archive");
+        Assert.True((await ReadAsync<ExerciseResponse>(archived)).ShowInProgress);
+        Assert.True(Assert.Single(await ListAsync(client, "?archived=true")).ShowInProgress);
+        using var restored = await PostAsync(client, $"/api/exercises/{exercise.Id}/restore");
+        Assert.True((await ReadAsync<ExerciseResponse>(restored)).ShowInProgress);
+
+        using var turnedOff = await UpdateAsync(client, exercise.Id, BenchPress with { ShowInProgress = false });
+        Assert.False((await ReadAsync<ExerciseResponse>(turnedOff)).ShowInProgress);
+        Assert.False(Assert.Single(await ListAsync(client)).ShowInProgress);
+        using var turnedOn = await UpdateAsync(client, exercise.Id, BenchPress with { ShowInProgress = true });
+        Assert.True((await ReadAsync<ExerciseResponse>(turnedOn)).ShowInProgress);
+    }
+
+    // AC-8
+    [Fact]
+    public async Task Update_KeepsShowInProgress_WhenTheBodyLeavesItOut_UnlessTheNewMetricsHaveNoVolume()
+    {
+        using var client = await LoggedInClientAsync("exercise-progress-keep@example.com");
+        using var created = await CreateAsync(client, BenchPress with { ShowInProgress = true });
+        var id = (await ReadAsync<ExerciseResponse>(created)).Id;
+
+        // What a client from before the option sends.
+        using var renamed = await client.PutAsync($"/api/exercises/{id}", JsonContent.Create(new
+        {
+            name = "Flat bench press",
+            metrics = "WEIGHT_REPS",
+            muscleGroups = new[] { "CHEST" },
+            weightStep = 2.5,
+        }), TestContext.Current.CancellationToken);
+        var kept = await ReadAsync<ExerciseResponse>(renamed);
+        Assert.Equal("Flat bench press", kept.Name);
+        Assert.True(kept.ShowInProgress);
+
+        using var changedMetrics = await client.PutAsync($"/api/exercises/{id}", JsonContent.Create(new
+        {
+            name = "Push-up",
+            metrics = "REPS",
+            muscleGroups = new[] { "CHEST" },
+        }), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, changedMetrics.StatusCode);
+        Assert.False((await ReadAsync<ExerciseResponse>(changedMetrics)).ShowInProgress);
+    }
+
+    // AC-10
+    [Fact]
+    public async Task ShowInProgress_IsForSixExercisesOfAUser_CountingArchivedOnes()
+    {
+        using var client = await LoggedInClientAsync("exercise-progress-limit@example.com");
+        using var other = await LoggedInClientAsync("exercise-progress-limit-other@example.com");
+        using var othersExercise = await CreateAsync(other, BenchPress with { ShowInProgress = true });
+        Assert.Equal(HttpStatusCode.Created, othersExercise.StatusCode);
+        var shown = new List<Guid>();
+        for (var number = 1; number <= 6; number++)
+        {
+            using var created = await CreateAsync(
+                client, BenchPress with { Name = $"Press {number}", ShowInProgress = true });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            shown.Add((await ReadAsync<ExerciseResponse>(created)).Id);
+        }
+        using var archived = await PostAsync(client, $"/api/exercises/{shown[0]}/archive");
+        using var hidden = await CreateAsync(client, BenchPress with { Name = "Seventh" });
+        var seventh = (await ReadAsync<ExerciseResponse>(hidden)).Id;
+
+        using var create = await CreateAsync(client, BenchPress with { Name = "Eighth", ShowInProgress = true });
+        using var update = await UpdateAsync(
+            client, seventh, BenchPress with { Name = "Renamed", ShowInProgress = true });
+
+        foreach (var response in new[] { create, update })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await ReadAsync<JsonElement>(response);
+            Assert.True(problem.GetProperty("errors").TryGetProperty("ShowInProgress", out _));
+            // The form puts it in its message.
+            Assert.Equal(6, problem.GetProperty("maxShownInProgress").GetInt32());
+        }
+        // Nothing was saved.
+        var active = await ListAsync(client);
+        Assert.DoesNotContain(active, exercise => exercise.Name is "Eighth" or "Renamed");
+        Assert.False(active.Single(exercise => exercise.Id == seventh).ShowInProgress);
+
+        // One of the six can still be saved with the option on, and one turned off, archived here, makes room.
+        using var savedAgain = await UpdateAsync(
+            client, shown[1], BenchPress with { Name = "Press 2, again", ShowInProgress = true });
+        Assert.Equal(HttpStatusCode.OK, savedAgain.StatusCode);
+        using var turnedOff = await UpdateAsync(client, shown[0], BenchPress with { ShowInProgress = false });
+        Assert.False((await ReadAsync<ExerciseResponse>(turnedOff)).ShowInProgress);
+        using var nowFits = await UpdateAsync(client, seventh, BenchPress with { ShowInProgress = true });
+        Assert.True((await ReadAsync<ExerciseResponse>(nowFits)).ShowInProgress);
     }
 
     [Fact]

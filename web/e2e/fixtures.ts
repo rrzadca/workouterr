@@ -115,16 +115,28 @@ export async function createRoutine(page: Page, routine: RoutineRequest) {
 /**
  * Saves a finished session of the routine, started at `startedAt` and an hour long, through the API with the login the
  * page holds: for a past week's history, which the session screen can only make today. It is dated in the browser's
- * time zone, as the session screen does.
+ * time zone, as the session screen does. Its exercises, if any, are extras: any of the user's, with the sets logged.
  */
-export async function saveFinishedSession(page: Page, routineId: string, startedAt: Date) {
+export async function saveFinishedSession(
+  page: Page,
+  routineId: string,
+  startedAt: Date,
+  exercises: { exerciseId: string; sets: { weight: number; reps: number }[] }[] = [],
+) {
   const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const session: SessionRequest = {
     version: 0,
     startedAt: startedAt.toISOString(),
     timeZone,
     routineId,
-    exercises: [],
+    exercises: exercises.map(({ exerciseId, sets }) => ({
+      id: randomUUID(),
+      exerciseId,
+      kind: 'EXTRA',
+      targetWeight: sets[0].weight,
+      targetReps: sets[0].reps,
+      sets: sets.map((set) => ({ id: randomUUID(), ...set, loggedAt: startedAt.toISOString() })),
+    })),
     finishedAt: new Date(startedAt.getTime() + 3_600_000).toISOString(),
   };
   const response = await page.request.put(`/api/sessions/${randomUUID()}`, {

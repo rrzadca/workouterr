@@ -1,0 +1,139 @@
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadCard } from '@rrzadca/radinf-ui/card';
+import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
+import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
+import { ChartPeriod } from '@workouterr/api-client';
+import { LanguageService } from '../../../core/i18n/language';
+import { formatIsoDate } from '../../../core/utils/week';
+import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
+import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
+import { ChangesChart } from '../changes-chart/changes-chart';
+import { chartDates, formatChange, pointsAt } from '../changes-format';
+import { LineMarker } from '../line-marker/line-marker';
+
+// A page's own words on its card, already translated.
+export interface ChartTexts {
+  readonly title: string;
+  readonly subtitle: string;
+  // The heading of the lines' names in the screen readers' table.
+  readonly lineColumn: string;
+}
+
+// A point as the page writes it.
+export interface PointTexts {
+  readonly value: string;
+  readonly date: string;
+  // The point stands for more than its day (a week's average), so the box always writes its date. Else only when it is
+  // earlier than the tapped one, which is the box's heading.
+  readonly isAlwaysDated?: boolean;
+}
+
+// A card with a chart of changes, a line for each thing followed: the period's switch, the drawing (`ChangesChart`,
+// loaded apart from the app) and under it the legend. A tap marks the nearest date and opens a box there with the real
+// values. Screen readers get a table of every point instead of the drawing and its box. The page gives it the points,
+// the lines, its words and how a point is written; the card's content is what it shows while there is nothing to chart
+// (`hasLines`).
+@Component({
+  host: { class: 'block' },
+  imports: [
+    ChangesChart,
+    LineMarker,
+    RadButton,
+    RadCard,
+    RadFormInputRadio,
+    RadFormInputRadioGroup,
+    RadSpinner,
+    TranslocoDirective,
+  ],
+  selector: 'app-chart-card',
+  templateUrl: './chart-card.html',
+})
+export class ChartCard<Id extends string, Point extends ChartPoint> {
+  protected readonly reloadPage = inject(reloadPage);
+  protected readonly language = inject(LanguageService).language;
+
+  protected readonly periods = ChartPeriod.options;
+
+  // Unique on the page: the card is named by its title.
+  readonly titleId = input.required<string>();
+  readonly texts = input.required<ChartTexts>();
+  // The points last answered, which stay while another period's load; null until the first answer.
+  readonly chart = input.required<ChartPoints<Id, Point> | null>();
+  // Every line, in the order of the legend, with or without a point in the period.
+  readonly lines = input.required<readonly ChartLine<Id>[]>();
+  readonly describePoint = input.required<(id: Id, point: Point) => PointTexts>();
+  readonly failed = input.required<boolean>();
+  readonly loading = input.required<boolean>();
+  // Whether there is anything to chart, in this period or another.
+  readonly hasLines = input.required<boolean>();
+  readonly period = input.required<ChartPeriod>();
+  // As `localDay` gives it.
+  readonly today = input.required<number>();
+  // A higher drawing, for a box with more rows.
+  readonly isTall = input(false);
+  readonly periodPicked = output<ChartPeriod>();
+  readonly retry = output();
+
+  // Of the drawing, and of what stands in its place.
+  protected readonly heightClass = computed(() => (this.isTall() ? 'h-72' : 'h-64'));
+  protected readonly dates = computed(() => chartDates(this.chart() ?? {}));
+  // The tapped date, until the chart no longer has it (an entry deleted); null for none.
+  protected readonly markedDate = linkedSignal<string[], string | null>({
+    source: this.dates,
+    computation: (dates, previous) => dates.find((date) => date === previous?.value) ?? null,
+  });
+  // The box at the marked date: every line that has started by then, with its last value up to it.
+  protected readonly box = computed(() => {
+    const chart = this.chart();
+    const markedDate = this.markedDate();
+    if (chart === null || markedDate === null) {
+      return null;
+    }
+    const points = new Map(pointsAt(chart, markedDate).map(({ id, point }) => [id, point]));
+    return {
+      heading: formatIsoDate(markedDate, this.today(), this.language()),
+      rows: this.lines().flatMap((line) => {
+        const point = points.get(line.id);
+        if (!point) {
+          return [];
+        }
+        const { value, date, isAlwaysDated } = this.describePoint()(line.id, point);
+        return [
+          {
+            line,
+            value,
+            ownDate: isAlwaysDated || point.date !== markedDate ? date : null,
+            change: formatChange(point.changePercent, this.language()),
+          },
+        ];
+      }),
+    };
+  });
+  protected readonly tableRows = computed(() =>
+    this.lines().flatMap(({ id, label }) =>
+      (this.chart()?.[id] ?? []).map((point) => ({
+        key: `${id} ${point.date}`,
+        label,
+        ...this.describePoint()(id, point),
+        change: formatChange(point.changePercent, this.language()),
+      })),
+    ),
+  );
+
+  protected pickPeriod(period: ChartPeriod | null) {
+    if (period !== null) {
+      this.markedDate.set(null);
+      this.periodPicked.emit(period);
+    }
+  }
+
+  // A tap on the marked date closes its box. While other points load, a tap does nothing: the old lines are still
+  // there, and a box opened on them would stay open over the new period's.
+  protected pickDate(date: string) {
+    if (!this.loading()) {
+      this.markedDate.update((markedDate) => (markedDate === date ? null : date));
+    }
+  }
+}

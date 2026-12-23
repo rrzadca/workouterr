@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Workouterr.Domain.Charts;
 
 namespace Workouterr.Domain.Body;
 
@@ -28,8 +29,6 @@ public sealed record BodyChartPoint(DateOnly Date, decimal Value, decimal Change
 /// </summary>
 public static class BodyChartRules
 {
-    private const int ChangeDecimals = 1;
-
     /// <summary>
     /// The line's points, oldest first. The change is worked out from the values as shown (a week's rounded average), so
     /// anyone can check it from the screen, and rounded with halves away from zero.
@@ -54,10 +53,8 @@ public static class BodyChartRules
         }).OrderBy(point => point.Date).ToList();
 
         return shown
-            .Select(point => new BodyChartPoint(point.Date, point.Value, ChangePercent(shown[0].Value, point.Value)))
+            .Select(point => new BodyChartPoint(
+                point.Date, point.Value, Change.PercentSince(shown[0].Value, point.Value)))
             .ToList();
     }
-
-    private static decimal ChangePercent(decimal first, decimal value) =>
-        decimal.Round((value - first) / first * 100, ChangeDecimals, MidpointRounding.AwayFromZero);
 }

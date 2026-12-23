@@ -25,7 +25,10 @@ public record ExerciseRequest(
     decimal? WeightStep = null,
     // Whole seconds, 1 s – 10 min. Required for TIME and WEIGHT_TIME, and only for them.
     [property: Range(1, ExerciseRequest.TimeStepMaxSeconds)] int? TimeStepSeconds = null,
-    bool PerSide = false) : IValidatableObject
+    bool PerSide = false,
+    // Whether the volume chart has a line for it, for WEIGHT_REPS only. Added after the other fields: left out (or null)
+    // keeps the stored value, so an older client never turns it off.
+    bool? ShowInProgress = null) : IValidatableObject
 {
     public const string NotBlank = @".*\S.*";
 
@@ -75,7 +78,18 @@ public record ExerciseRequest(
             yield return new ValidationResult(
                 "A time step is required for TIME and WEIGHT_TIME and not allowed otherwise.", [nameof(TimeStepSeconds)]);
         }
+        if (ShowInProgress is true && !Metrics.HasVolume())
+        {
+            yield return new ValidationResult(
+                "Only a WEIGHT_REPS exercise has a volume to show in progress.", [nameof(ShowInProgress)]);
+        }
     }
+
+    /// <summary>Whether saving this turns the option on for an exercise that has it off (or for a new one), which the
+    /// limit is checked for.</summary>
+    /// <param name="exercise">The stored exercise; null when creating.</param>
+    public bool TurnsOnShowInProgress(Exercise? exercise) =>
+        ShowInProgress is true && exercise is not { ShowInProgress: true };
 
     public Exercise ToExercise(Guid userId)
     {
@@ -94,6 +108,8 @@ public record ExerciseRequest(
         exercise.TimeStepSeconds = TimeStepSeconds;
         exercise.PerSide = PerSide;
         exercise.MuscleGroups = MuscleGroups.Distinct().ToList();
+        // New metrics without a volume turn it off, also for a client that doesn't know the option.
+        exercise.ShowInProgress = Metrics.HasVolume() && (ShowInProgress ?? exercise.ShowInProgress);
         if (HasStravaExerciseType)
         {
             exercise.StravaExerciseType = StravaExerciseType;
@@ -115,12 +131,14 @@ public record ExerciseResponse(
     // the field could be added without breaking a client that doesn't know it; left out means not known.
     bool? IsUsed = null,
     // The linked Strava exercise type, or null. Optional like IsUsed: added later.
-    string? StravaExerciseType = null)
+    string? StravaExerciseType = null,
+    // Whether the volume chart has a line for it. Optional like IsUsed: added later.
+    bool? ShowInProgress = null)
 {
     public static ExerciseResponse From(Exercise exercise, bool isUsed) => new(
         exercise.Id, exercise.Name, exercise.Description, exercise.Metrics, exercise.WeightStep,
         exercise.TimeStepSeconds, exercise.PerSide, exercise.MuscleGroups, exercise.IsArchived, isUsed,
-        exercise.StravaExerciseType);
+        exercise.StravaExerciseType, exercise.ShowInProgress);
 }
 
 /// <summary>The 409 to archiving an exercise that is still in routines: the app lists them, to remove it from first.</summary>

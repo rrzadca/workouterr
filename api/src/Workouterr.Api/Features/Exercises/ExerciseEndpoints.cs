@@ -59,6 +59,7 @@ public static class ExerciseEndpoints
     }
 
     private const string MuscleGroupsParameter = "muscleGroups";
+    private const string MaxShownInProgressMember = "maxShownInProgress";
 
     /// <summary>The active exercises (or, with <paramref name="archived"/>, the archived ones), by name. With muscle
     /// groups, only the exercises that have at least one of them.</summary>
@@ -102,7 +103,7 @@ public static class ExerciseEndpoints
         return TypedResults.Ok(exercises.Select(row => ExerciseResponse.From(row.Exercise, row.IsUsed)).ToList());
     }
 
-    private static async Task<Results<Created<ExerciseResponse>, ProblemHttpResult>> CreateExercise(
+    private static async Task<Results<Created<ExerciseResponse>, ValidationProblem, ProblemHttpResult>> CreateExercise(
         ExerciseRequest request, ClaimsPrincipal user, AppDbContext database)
     {
         var userId = user.UserId();
@@ -114,6 +115,11 @@ public static class ExerciseEndpoints
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status409Conflict,
                 title: $"An account can have at most {Exercise.MaxPerUser} exercises, archived ones included.");
+        }
+
+        if (request.TurnsOnShowInProgress(null) && await ShowsMostInProgressAsync(database, userId))
+        {
+            return TooManyShownInProgress();
         }
 
         var exercise = request.ToExercise(userId);
@@ -128,7 +134,8 @@ public static class ExerciseEndpoints
     private static async Task<Results<Ok<ExerciseResponse>, ValidationProblem, ProblemHttpResult>> UpdateExercise(
         Guid id, ExerciseRequest request, ClaimsPrincipal user, AppDbContext database)
     {
-        var exercise = await FindAsync(database, id, user.UserId());
+        var userId = user.UserId();
+        var exercise = await FindAsync(database, id, userId);
         if (exercise is null)
         {
             return NotFound();
@@ -141,6 +148,11 @@ public static class ExerciseEndpoints
                 [nameof(ExerciseRequest.Metrics)] =
                     ["The exercise is in a session, so its tracked metrics can't change: create a new exercise."],
             });
+        }
+
+        if (request.TurnsOnShowInProgress(exercise) && await ShowsMostInProgressAsync(database, userId))
+        {
+            return TooManyShownInProgress();
         }
 
         request.ApplyTo(exercise);
@@ -198,6 +210,22 @@ public static class ExerciseEndpoints
     /// the exercise, which fixes its tracked metrics.</summary>
     private static Task<bool> IsUsedAsync(AppDbContext database, Guid exerciseId) =>
         database.SessionExercises.AnyAsync(used => used.ExerciseId == exerciseId);
+
+    /// <summary>Whether the user already shows as many exercises in progress as they can. Asked only when a request turns
+    /// the option on, so the exercise being saved is never among them. Two saves at the same moment could end one over,
+    /// as with <see cref="Exercise.MaxPerUser"/>.</summary>
+    private static async Task<bool> ShowsMostInProgressAsync(AppDbContext database, Guid userId) =>
+        await database.Exercises.CountAsync(exercise => exercise.UserId == userId && exercise.ShowInProgress)
+        >= Exercise.MaxShownInProgress;
+
+    // The limit travels with the refusal, so the form's message never repeats the number.
+    private static ValidationProblem TooManyShownInProgress() => TypedResults.ValidationProblem(
+        new Dictionary<string, string[]>
+        {
+            [nameof(ExerciseRequest.ShowInProgress)] =
+                [$"At most {Exercise.MaxShownInProgress} exercises can be shown in progress, archived ones included."],
+        },
+        extensions: new Dictionary<string, object?> { [MaxShownInProgressMember] = Exercise.MaxShownInProgress });
 
     // Another user's exercise is "not found", never "forbidden": the answer doesn't reveal that the ID exists.
     private static Task<Exercise?> FindAsync(AppDbContext database, Guid id, Guid userId) =>

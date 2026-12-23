@@ -29,6 +29,9 @@ public static class TrackedMetricsExtensions
     public static bool TracksTime(this TrackedMetrics metrics) =>
         metrics is TrackedMetrics.Time or TrackedMetrics.WeightTime;
 
+    /// <summary>Whether its sets have a volume (weight × reps).</summary>
+    public static bool HasVolume(this TrackedMetrics metrics) => metrics is TrackedMetrics.WeightReps;
+
     /// <summary>
     /// The value a set or a target pairs with its weight: the reps for WEIGHT_REPS, the time for WEIGHT_TIME. The top
     /// set's tie-break and the ladder's rungs.

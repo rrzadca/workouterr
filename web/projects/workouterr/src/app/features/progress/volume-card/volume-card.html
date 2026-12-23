@@ -1,0 +1,25 @@
+<app-chart-card
+  *transloco="let t"
+  titleId="progress-volume"
+  [texts]="{
+    title: t('progress.volume.title'),
+    subtitle: t('progress.volume.subtitle'),
+    lineColumn: t('progress.volume.line'),
+  }"
+  [chart]="chart()"
+  [lines]="lines()"
+  [describePoint]="describePoint"
+  [failed]="!!volumes.error()"
+  [loading]="volumes.isLoading()"
+  [hasLines]="hasLines()"
+  [period]="period()"
+  [today]="today()"
+  [isTall]="true"
+  (periodPicked)="period.set($event)"
+  (retry)="volumes.reload()"
+>
+  <p class="text-text-muted">{{ t('progress.volume.none') }}</p>
+  <a routerLink="/exercises" class="inline-flex min-h-11 items-center font-semibold text-accent-hover underline">
+    {{ t('progress.volume.chooseExercises') }}
+  </a>
+</app-chart-card>

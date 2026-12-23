@@ -74,6 +74,21 @@
       </span>
     </div>
 
+    @if (hasVolume(metrics)) {
+      <div class="flex flex-col gap-0.5">
+        <rad-form-input-switch
+          size="lg"
+          ariaDescribedby="show-in-progress-description"
+          [formField]="exerciseForm.showInProgress"
+        >
+          {{ t('exercises.showInProgress') }}
+        </rad-form-input-switch>
+        <span id="show-in-progress-description" class="text-caption text-text-muted">
+          {{ t('exercises.showInProgressDescription') }}
+        </span>
+      </div>
+    }
+
     <!-- Stand-in for toggle chips (rrzadca/radinf-ui#41): one checkbox per group, so not one <rad-form-field>. -->
     @let muscleGroupsError = muscleGroupsErrorKey();
     <fieldset class="flex flex-col gap-2" [attr.aria-describedby]="muscleGroupsError ? 'muscle-groups-error' : null">
@@ -131,10 +146,10 @@
       </span>
     </div>
 
-    @if (requestErrorKey(); as requestError) {
+    @if (requestError(); as requestError) {
       <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
         <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
-        {{ t(requestError) }}
+        {{ t(requestError.key, requestError.params) }}
       </p>
     }
 

@@ -9,7 +9,9 @@ using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Body;
 using Workouterr.Api.Features.Demo;
+using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
+using Workouterr.Api.Features.Progress;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
@@ -83,6 +85,19 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.All(
                 [chart.Chest, chart.Arm, chart.Waist, chart.Leg],
                 line => Assert.Equal(template.BodyMeasures.Count, line.Count));
+
+            // Task 74, AC-29: two exercises of each routine, over its six sessions.
+            var volumes = await client.GetFromJsonAsync<VolumeChartResponse>(
+                $"/api/progress/volumes?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken);
+            var names = StarterExercises.Parse(StarterExercises.ReadResource())
+                .Where(starter => starter.Name.In(Language.English)
+                    is "Back squat" or "Barbell row" or "Overhead press" or "Romanian deadlift")
+                .Select(starter => starter.Name.In(language));
+            Assert.Equal(names.Order(), volumes!.Lines.Select(line => line.Name).Order());
+            Assert.All(volumes.Lines, line => Assert.Equal(6, line.Points.Count));
+            // The spec's worked example, whatever the squat is called.
+            Assert.Contains(volumes.Lines, line => line.Points.Select(point => (point.Volume, point.ChangePercent))
+                .SequenceEqual([(1080m, 0m), (1440m, 33.3m), (1800m, 66.7m), (1125m, 4.2m), (1500m, 38.9m), (1875m, 73.6m)]));
 
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);

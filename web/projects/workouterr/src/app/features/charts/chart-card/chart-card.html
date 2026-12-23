@@ -1,0 +1,146 @@
+<section [attr.aria-labelledby]="titleId()" [attr.aria-busy]="loading()" *transloco="let t">
+  <rad-card class="shadow-card">
+    <div class="mb-4 flex flex-wrap items-start gap-3">
+      <div class="min-w-0 flex-1 basis-60">
+        <h2 [id]="titleId()" class="text-title-3 font-semibold tracking-title text-text-strong">
+          {{ texts().title }}
+        </h2>
+        @if (hasLines()) {
+          <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
+        }
+      </div>
+      @if (hasLines()) {
+        <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+        <rad-form-input-radio-group
+          size="lg"
+          orientation="horizontal"
+          [ariaLabel]="t('charts.periods.label')"
+          [value]="period()"
+          (valueChange)="pickPeriod($event)"
+        >
+          @for (option of periods; track option) {
+            <rad-form-input-radio [value]="option">{{ t('charts.periods.' + option) }}</rad-form-input-radio>
+          }
+        </rad-form-input-radio-group>
+      }
+    </div>
+
+    @if (!hasLines()) {
+      <ng-content />
+    } @else if (failed()) {
+      <div class="flex flex-col items-start gap-3">
+        <p role="alert" class="text-text-muted">{{ t('charts.loadFailed') }}</p>
+        <rad-button size="lg" icon="refresh-cw" (click)="retry.emit()">{{ t('charts.tryAgain') }}</rad-button>
+      </div>
+    } @else if (chart(); as chart) {
+      @if (dates().length > 0) {
+        <!-- The same height whatever is in it, so the page doesn't jump when the drawing arrives. -->
+        <div [class]="heightClass()" data-testid="changes-drawing">
+          @defer (on immediate) {
+            <app-changes-chart
+              [chart]="chart"
+              [lines]="lines()"
+              [markedDate]="markedDate()"
+              [language]="language()"
+              (datePicked)="pickDate($event)"
+            >
+              @if (box(); as box) {
+                <div
+                  data-testid="changes-box"
+                  class="rounded-md border border-border-hairline bg-surface-raised px-3 py-2 text-caption shadow-popover"
+                >
+                  <p data-part="heading" class="font-semibold text-text-strong">{{ box.heading }}</p>
+                  @for (row of box.rows; track row.line.id) {
+                    <div data-row class="mt-1 flex items-start gap-2 leading-snug">
+                      <app-line-marker class="mt-1 size-2.5" [look]="row.line" />
+                      <span class="flex min-w-0 flex-1 flex-col">
+                        <!-- On one line, so the rows keep to the height of the drawing. -->
+                        <span data-part="line" class="truncate text-text-default">{{ row.line.label }}</span>
+                        @if (row.ownDate; as ownDate) {
+                          <span data-part="date" class="whitespace-nowrap text-text-muted">{{ ownDate }}</span>
+                        }
+                      </span>
+                      <span
+                        data-part="value"
+                        class="font-mono font-semibold whitespace-nowrap text-text-strong tabular-nums"
+                      >
+                        {{ row.value }}
+                      </span>
+                      <span
+                        data-part="change"
+                        class="min-w-12 text-right font-mono whitespace-nowrap text-text-default tabular-nums"
+                      >
+                        {{ row.change }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            </app-changes-chart>
+          } @placeholder {
+            <div class="h-full rounded-lg bg-surface-sunken"></div>
+          } @error {
+            <!-- Only a reload can help: Angular doesn't try again, and after a deploy the old file is gone. -->
+            <div class="flex h-full flex-col items-start justify-center gap-3">
+              <p role="alert" class="text-text-muted">{{ t('charts.drawFailed') }}</p>
+              <rad-button size="lg" icon="refresh-cw" (click)="reloadPage()">
+                {{ t('charts.reload') }}
+              </rad-button>
+            </div>
+          }
+        </div>
+
+        <!-- Every point, in place of the drawing. `relative`, so the hidden table takes no room on the page. -->
+        <div class="relative">
+          <div class="sr-only">
+            <table>
+              <caption>
+                {{
+                  t('charts.table')
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ texts().lineColumn }}</th>
+                  @for (column of ['date', 'value', 'change']; track column) {
+                    <th scope="col">{{ t('charts.columns.' + column) }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of tableRows(); track row.key) {
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.value }}</td>
+                    <td>{{ row.change }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @else {
+        <!-- As high as the drawing, so the legend stays where it is. -->
+        <div class="flex items-center justify-center" [class]="heightClass()">
+          <p class="text-text-muted">{{ t('charts.noneInPeriod') }}</p>
+        </div>
+      }
+
+      <!-- Always every line, so it stays as it is from one period to another. -->
+      <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+        @for (line of lines(); track line.id) {
+          <!-- A name wider than the card wraps: only here is it always whole. -->
+          <li class="flex max-w-full items-start gap-2 text-label text-text-default">
+            <app-line-marker class="mt-0.75 size-3" [look]="line" />
+            <span class="min-w-0 wrap-anywhere">{{ line.label }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="flex items-center justify-center" [class]="heightClass()">
+        <rad-spinner [label]="t('charts.loading')" />
+      </div>
+    }
+  </rad-card>
+</section>

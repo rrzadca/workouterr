@@ -1,0 +1,229 @@
+import type { Page } from '@playwright/test';
+import {
+  boxRow,
+  chartBox,
+  drawnColours,
+  expectBoxInsideCard,
+  expectNoSidewaysScroll,
+  phone,
+  resizeTo,
+  tapChart,
+} from './charts';
+import {
+  createExercise,
+  createRoutine,
+  expect,
+  findExercise,
+  logIn,
+  openFromSidebar,
+  saveFinishedSession,
+  test,
+} from './fixtures';
+
+// Plan task 74's "done when": a user with finished sessions of two exercises turns "Show in progress" on for both, sees
+// two lines and the real volumes after a tap, and turns one off again. Once in English and the light theme, once in
+// Polish and the dark one.
+
+interface Words {
+  exercises: string;
+  /** In the sidebar; the page's own title is `progress`. */
+  link: string;
+  progress: string;
+  option: string;
+  save: string;
+  card: string;
+}
+
+// Early enough in the day that the session's local date is never in doubt.
+function daysAgo(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  date.setHours(9, 0, 0, 0);
+  return date;
+}
+
+const threeSets = (weight: number, reps: number) => Array.from({ length: 3 }, () => ({ weight, reps }));
+
+// Two sessions a week apart: the squat goes from 1080 to 1440 kg, the bench press from 900 to 787.5 kg.
+async function saveTwoSessions(page: Page) {
+  const [squat, bench] = [await findExercise(page, 'Back squat'), await findExercise(page, 'Bench press')];
+  const routine = await createRoutine(page, {
+    name: 'Push',
+    entries: [{ exerciseId: squat.id, sets: 3, repLadder: [6, 8, 10] }],
+  });
+  for (const [days, squatSets, benchSets] of [
+    [8, threeSets(60, 6), threeSets(50, 6)],
+    [1, threeSets(60, 8), threeSets(52.5, 5)],
+  ] as const) {
+    await saveFinishedSession(page, routine.id, daysAgo(days), [
+      { exerciseId: squat.id, sets: [...squatSets] },
+      { exerciseId: bench.id, sets: [...benchSets] },
+    ]);
+  }
+}
+
+// In the exercise's form, from the Exercises page.
+async function setOption(page: Page, words: Words, exercise: string, on: boolean) {
+  await page.getByRole('listitem').getByRole('button', { name: exercise }).click();
+  const dialog = page.getByRole('dialog', { name: exercise });
+  await dialog.getByRole('switch', { name: words.option }).setChecked(on);
+  await dialog.getByRole('button', { name: words.save }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test('charts the volume of the chosen exercises, in English and the light theme', async ({ page, user }) => {
+  const words: Words = {
+    exercises: 'Exercises',
+    link: 'Charts',
+    progress: 'Progress',
+    option: 'Show in progress',
+    save: 'Save',
+    card: 'Volume',
+  };
+  await page.emulateMedia({ colorScheme: 'light' });
+  await logIn(page, user);
+  await saveTwoSessions(page);
+
+  // Nothing is chosen yet: the card leads to the exercises, and the records don't need the choice.
+  await openFromSidebar(page, words.link);
+  const card = page.getByRole('region', { name: words.card });
+  await expect(page.getByRole('region', { name: 'Personal records' })).toContainText('Back squat');
+  await card.getByRole('link', { name: 'Go to Exercises' }).click();
+  await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
+  await setOption(page, words, 'Back squat', true);
+  await setOption(page, words, 'Bench press', true);
+
+  await openFromSidebar(page, words.link);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(card.getByRole('listitem')).toHaveText(['Back squat', 'Bench press']);
+  await expect.poll(() => drawnColours(page)).toContain('rgb(184, 50, 95)');
+  expect(await drawnColours(page)).toContain('rgb(60, 65, 174)');
+  await expect(chartBox(page)).toHaveCount(0);
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport);
+    await tapChart(page, 'first');
+    await expect(boxRow(page, 'Back squat')).toContainText(/1080 kg\s*0\.0%/);
+    await expectBoxInsideCard(page, words.card);
+    await tapChart(page, 'last');
+    await expect(boxRow(page, 'Back squat')).toContainText(/1440 kg\s*\+33\.3%/);
+    await expect(boxRow(page, 'Bench press')).toContainText(/787\.5 kg\s*-12\.5%/);
+    await expectBoxInsideCard(page, words.card);
+    // The marked date again.
+    await tapChart(page, 'last');
+    await expect(chartBox(page)).toHaveCount(0);
+  }
+  await tapChart(page, 'last');
+  await page.getByRole('radio', { name: 'All' }).check();
+  await expect(chartBox(page)).toHaveCount(0);
+
+  await page.goto('/exercises');
+  await setOption(page, words, 'Back squat', false);
+  await page.goto('/progress');
+  await expect(card.getByRole('listitem')).toHaveText(['Bench press']);
+});
+
+test('works in Polish, with decimal commas, in the dark theme', async ({ page, user }) => {
+  const words: Words = {
+    exercises: 'Ćwiczenia',
+    link: 'Wykresy',
+    progress: 'Postęp',
+    option: 'Pokazuj w postępach',
+    save: 'Zapisz',
+    card: 'Objętość',
+  };
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await logIn(page, user);
+  await saveTwoSessions(page);
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Polski' }).check();
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  // `openFromSidebar` finds the menu button by its English name: the addresses open the pages here.
+  await page.goto('/exercises');
+  await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
+  await setOption(page, words, 'Back squat', true);
+  await setOption(page, words, 'Bench press', true);
+
+  await page.goto('/progress');
+  await expect(page.getByRole('heading', { name: words.progress, level: 1 })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const card = page.getByRole('region', { name: words.card });
+  await expect(card.getByRole('listitem')).toHaveText(['Back squat', 'Bench press']);
+  await expect.poll(() => drawnColours(page)).toContain('rgb(210, 77, 117)');
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport);
+    await tapChart(page, 'last');
+    await expect(boxRow(page, 'Back squat')).toContainText(/1440 kg\s*\+33,3%/);
+    await expect(boxRow(page, 'Bench press')).toContainText(/787,5 kg\s*-12,5%/);
+    await expectBoxInsideCard(page, words.card);
+    await tapChart(page, 'last');
+    await expect(chartBox(page)).toHaveCount(0);
+  }
+
+  await page.goto('/exercises');
+  await setOption(page, words, 'Bench press', false);
+  await page.goto('/progress');
+  await expect(card.getByRole('listitem')).toHaveText(['Back squat']);
+});
+
+// AC-26: the box at its tallest and widest, a row per line and a date under every name but the last session's.
+test('the box holds six lines with long names inside the drawing', async ({ page, user }) => {
+  const names = [
+    'Martwy ciąg rumuński ze sztangą na podwyższeniu',
+    'Przysiad bułgarski z hantlami na ławce poziomej',
+    'Wiosłowanie sztangą w opadzie tułowia podchwytem',
+    'Wyciskanie hantli na ławce skośnej dodatniej',
+    'Wyciskanie sztangi nad głowę w staniu rozkrocznym',
+    'Zakroki ze sztangą na plecach naprzemiennie',
+  ];
+  await logIn(page, user);
+  const exercises = [];
+  for (const name of names) {
+    exercises.push(
+      await createExercise(page, {
+        name,
+        metrics: 'WEIGHT_REPS',
+        muscleGroups: ['LEGS'],
+        weightStep: 2.5,
+        showInProgress: true,
+      }),
+    );
+  }
+  const routine = await createRoutine(page, {
+    name: 'Push',
+    entries: [{ exerciseId: (await findExercise(page, 'Bench press')).id, sets: 3, repLadder: [6, 8, 10] }],
+  });
+  const done = (weight: number, ids: string[]) =>
+    ids.map((exerciseId) => ({ exerciseId, sets: [{ weight, reps: 33 }] }));
+  const ids = exercises.map(({ id }) => id);
+  await saveFinishedSession(page, routine.id, daysAgo(15), done(137, ids));
+  await saveFinishedSession(page, routine.id, daysAgo(8), done(374.5, ids));
+  await saveFinishedSession(page, routine.id, daysAgo(1), done(374.5, ids.slice(5)));
+  const archived = await page.request.post(`/api/exercises/${ids[0]}/archive`, {
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(archived.ok()).toBe(true);
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Polski' }).check();
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await page.goto('/progress');
+  await expect(page.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+  // The legend has every name whole.
+  await expect(page.getByRole('region', { name: 'Objętość' }).getByRole('listitem')).toHaveText([
+    `${names[0]} (zarchiwizowane)`,
+    ...names.slice(1),
+  ]);
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport);
+    await tapChart(page, 'last');
+    await expect(chartBox(page).locator('[data-row]')).toHaveCount(6);
+    await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
+    await expect(boxRow(page, names[1])).toContainText(/12358,5 kg\s*\+173,4%/);
+    await expectBoxInsideCard(page, 'Objętość');
+    await expectNoSidewaysScroll(page, 'Objętość');
+    await tapChart(page, 'last');
+    await expect(chartBox(page)).toHaveCount(0);
+  }
+});

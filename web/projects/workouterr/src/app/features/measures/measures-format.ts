@@ -17,15 +17,3 @@ export function formatAverage(value: number, language: string) {
     useGrouping: false,
   }).format(value);
 }
-
-// An entry's date ("Dec 16", "16 gru"), with the year when it isn't today's. `today` is a day as `localDay` gives it.
-export function formatEntryDate(date: string, today: number, language: string) {
-  // A date alone is read as midnight UTC, and written in UTC for that reason.
-  const day = new Date(date);
-  return new Intl.DateTimeFormat(language, {
-    day: 'numeric',
-    month: 'short',
-    ...(day.getUTCFullYear() === new Date(today).getUTCFullYear() ? {} : { year: 'numeric' }),
-    timeZone: 'UTC',
-  }).format(day);
-}

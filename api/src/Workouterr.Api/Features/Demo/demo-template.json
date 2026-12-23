@@ -84,6 +84,7 @@
     },
     "routines": ["full-body-a", "full-body-b"]
   },
+  "progressExercises": ["Back squat", "Barbell row", "Romanian deadlift", "Overhead press"],
   "sessions": [
     { "daysAgo": 26, "startTime": "18:05" },
     { "daysAgo": 24, "startTime": "18:20" },

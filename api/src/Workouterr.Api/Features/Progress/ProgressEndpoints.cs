@@ -27,6 +27,8 @@ public static class ProgressEndpoints
         // Every exercise's best record (project-scope.md, Progress → Personal records).
         progress.MapGet("/records", ListPersonalRecords)
             .WithName("ListPersonalRecords");
+
+        progress.MapVolumeChartEndpoint();
     }
 
     /// <summary>

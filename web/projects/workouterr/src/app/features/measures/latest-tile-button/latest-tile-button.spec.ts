@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { LatestTile } from '../latest-card/latest-tile';
-import { configureMeasuresTests } from '../measures.testing';
+import { configurePageTests } from '../../../core/testing/page.testing';
 import { LatestTileButton } from './latest-tile-button';
 
 @Component({
@@ -16,7 +16,7 @@ class TestPage {
 }
 
 describe('LatestTileButton', () => {
-  beforeEach(() => configureMeasuresTests());
+  beforeEach(() => configurePageTests());
   afterEach(() => vi.useRealTimers());
 
   it('is a button that opens a dialog, named by its label and content, and says when it is tapped', async () => {

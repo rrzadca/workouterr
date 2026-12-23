@@ -1,0 +1,12 @@
+namespace Workouterr.Domain.Charts;
+
+/// <summary>The change every chart of changes shows (the Measures chart, the volume chart).</summary>
+internal static class Change
+{
+    private const int Decimals = 1;
+
+    /// <summary>How far a value is from a line's first one, in percent, rounded with halves away from zero.</summary>
+    /// <param name="first">Above 0.</param>
+    internal static decimal PercentSince(decimal first, decimal value) =>
+        decimal.Round((value - first) / first * 100, Decimals, MidpointRounding.AwayFromZero);
+}

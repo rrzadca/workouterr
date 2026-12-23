@@ -15,7 +15,7 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
 import { pluralKey } from '../../core/utils/plural';
-import { isoDate, weekTitle } from '../../core/utils/week';
+import { formatIsoDate, isoDate, weekTitle } from '../../core/utils/week';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
@@ -24,7 +24,7 @@ import { ChangesCard } from './changes-card/changes-card';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
 import { LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
 import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
-import { formatAverage, formatEntryDate, measureNames, valueIn } from './measures-format';
+import { formatAverage, measureNames, valueIn } from './measures-format';
 
 // Body weight and measures (project scope, Body measures): the week's average weight and the last value of each measure
 // (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET /api/body`, asked again
@@ -191,6 +191,6 @@ export class Measures {
   }
 
   private entryDate(date: string) {
-    return formatEntryDate(date, this.today(), this.languages.language());
+    return formatIsoDate(date, this.today(), this.languages.language());
   }
 }

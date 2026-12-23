@@ -11,14 +11,14 @@ import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-inp
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
-import { appIcons } from '../../core/icons';
+import { appIcons } from '../icons';
 
-// What the specs of the Measures page and its dialogs share.
+// What the specs of the Measures and Progress pages, their cards and their dialogs share.
 
 // Thursday 17 December 2026, noon on this device.
 export const thursday = new Date(2026, 11, 17, 12);
 
-export function configureMeasuresTests() {
+export function configurePageTests() {
   // Only the date is faked, so promises and timers still run.
   vi.useFakeTimers({ toFake: ['Date'], now: thursday });
   localStorage.clear();
@@ -52,7 +52,7 @@ export function screenOf(fixture: ComponentFixture<unknown>) {
 
   return {
     settle,
-    // For an answer or a tap after which the page asks for its overview: the page isn't stable until that is answered,
+    // For an answer or a tap after which the page makes a request: the page isn't stable until that is answered,
     // so nothing here waits for it to be.
     async untilAsked() {
       await new Promise((resolve) => setTimeout(resolve));

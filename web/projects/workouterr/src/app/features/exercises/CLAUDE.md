@@ -17,3 +17,6 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   Every search (the library, both pickers) ignores case and accents (`matchesSearch` in `core/utils/search.ts`).
   Both pickers (`ExercisePickerDialog`, `StravaExercisePickerDialog`) are framed by `PickerDialogLayout` (title,
   search, a `[pickerFilters]` slot, the scrolling list, no-matches text, Cancel), with `button[appPickerRow]` rows.
+- "Show in progress" (task 74) is in the editor only for WEIGHT_REPS; for the other metrics the request sends it off. The
+  API's refusal of one more than the limit carries the limit (`maxShownInProgress`), which the message shows, so the
+  number lives once, in the API.

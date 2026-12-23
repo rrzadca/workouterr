@@ -33,3 +33,16 @@ export function weekTitle(monday: number, today: number, language: string) {
 export function isoDate(day: number) {
   return new Date(day).toISOString().slice(0, 10);
 }
+
+// A date as the API gives it (`2026-12-16`), as the page writes it: "Dec 16", "16 gru", with the year when it isn't
+// today's.
+export function formatIsoDate(date: string, today: number, language: string) {
+  // A date alone is read as midnight UTC, and written in UTC for that reason.
+  const day = new Date(date);
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    ...(day.getUTCFullYear() === new Date(today).getUTCFullYear() ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(day);
+}

@@ -73,19 +73,22 @@ public class OpenApiDocumentTests(ApiFactory factory)
             parameter.GetProperty("schema").GetProperty("items").GetProperty("$ref").GetString());
     }
 
-    [Fact]
-    public async Task BodyChart_TakesAPeriodByItsWireName()
+    // Two names for one enum: the first is what clients have known since task 72.
+    [Theory]
+    [InlineData("/api/body/chart", "BodyChartPeriod")]
+    [InlineData("/api/progress/volumes", "ChartPeriod")]
+    public async Task AChart_TakesAPeriodByItsWireName(string path, string schemaName)
     {
         using var document = await GetDocumentAsync();
 
-        var parameter = document.RootElement.GetProperty("paths").GetProperty("/api/body/chart").GetProperty("get")
+        var parameter = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty("get")
             .GetProperty("parameters").EnumerateArray()
             .Single(parameter => parameter.TryGetProperty("name", out var name) && name.GetString() == "period");
         Assert.True(parameter.GetProperty("required").GetBoolean());
-        Assert.Equal("#/components/schemas/BodyChartPeriod",
+        Assert.Equal($"#/components/schemas/{schemaName}",
             parameter.GetProperty("schema").GetProperty("$ref").GetString());
         var period = document.RootElement.GetProperty("components").GetProperty("schemas")
-            .GetProperty("BodyChartPeriod");
+            .GetProperty(schemaName);
         Assert.Equal(["THREE_MONTHS", "ONE_YEAR", "ALL"],
             period.GetProperty("enum").EnumerateArray().Select(name => name.GetString()));
     }

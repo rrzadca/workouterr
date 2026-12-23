@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { boxRow, chartBox, drawnColours, expectBoxInsideCard, phone, resizeTo, tapChart } from './charts';
 import { expect, logIn, openFromSidebar, test } from './fixtures';
 
 // Plan task 71's "done when": a new user opens Measures from the sidebar, adds two weights and a set of measures, and
@@ -21,8 +22,6 @@ interface Words {
   delete: string;
 }
 
-const phone = { width: 390, height: 844 };
-
 // This device's date, some days ago, as a date input takes it.
 function daysAgo(days: number) {
   const date = new Date();
@@ -34,53 +33,6 @@ function daysAgo(days: number) {
 // A tile of the card, which opens the entries of its kind: its name is what it says.
 function tile(page: Page, card: string, name: string | RegExp) {
   return page.getByRole('region', { name: card }).getByRole('button', { name });
-}
-
-// The box at the tapped date, hidden from screen readers and so from roles, and its row of one line.
-function chartBox(page: Page) {
-  return page.getByTestId('changes-box');
-}
-function boxRow(page: Page, line: string) {
-  return chartBox(page).locator('[data-row]').filter({ hasText: line });
-}
-
-async function expectBoxInsideCard(page: Page, card: string) {
-  const edges = await page.getByRole('region', { name: card }).boundingBox();
-  const box = await chartBox(page).boundingBox();
-  expect(box!.x).toBeGreaterThanOrEqual(edges!.x);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(edges!.x + edges!.width);
-  expect(box!.y).toBeGreaterThanOrEqual(edges!.y);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(edges!.y + edges!.height);
-  // Nor over the legend, under the drawing.
-  const drawing = await page.locator('app-changes-chart').boundingBox();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(drawing!.y + drawing!.height);
-}
-
-// The drawing follows the size of the page.
-async function resizeTo(page: Page, viewport: { width: number; height: number }) {
-  await page.setViewportSize(viewport);
-  await expect
-    .poll(async () => {
-      const drawing = page.locator('app-changes-chart');
-      const [place, drawn] = [await drawing.boundingBox(), await drawing.locator('svg').first().boundingBox()];
-      return Math.abs(place!.width - drawn!.width);
-    })
-    .toBeLessThan(1);
-}
-
-// Taps the drawing at its left or right end, where the first and the last date are.
-async function tapChart(page: Page, end: 'first' | 'last') {
-  const drawing = page.locator('app-changes-chart');
-  await drawing.scrollIntoViewIfNeeded();
-  const { width, height } = (await drawing.boundingBox())!;
-  await drawing.click({ position: { x: end === 'first' ? 45 : width - 20, y: height / 3 } });
-}
-
-// The colours of the drawn lines and markers.
-function drawnColours(page: Page) {
-  return page
-    .locator('app-changes-chart [data-testid="drawn-lines"] svg path')
-    .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
 }
 
 async function addWeight(page: Page, words: Words, weight: string, date = daysAgo(0)) {

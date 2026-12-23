@@ -1,0 +1,677 @@
+{
+  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. Points oldest first. C# only (the chart is online, from the API).",
+  "cases": [
+    {
+      "description": "No days: no points",
+      "input": {
+        "days": []
+      },
+      "expected": []
+    },
+    {
+      "description": "One day: one point at 0%",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 600,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "The spec's worked example: a 6 / 8 / 10 ladder at 60 kg, then at 62.5 kg",
+      "input": {
+        "days": [
+          {
+            "date": "2026-11-27",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 6
+              }
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              }
+            ]
+          },
+          {
+            "date": "2026-12-06",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 6
+              }
+            ]
+          },
+          {
+            "date": "2026-12-15",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 8
+              }
+            ]
+          },
+          {
+            "date": "2026-12-20",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-27",
+          "volume": 1080,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-01",
+          "volume": 1440,
+          "changePercent": 33.3
+        },
+        {
+          "date": "2026-12-06",
+          "volume": 1800,
+          "changePercent": 66.7
+        },
+        {
+          "date": "2026-12-11",
+          "volume": 1125,
+          "changePercent": 4.2
+        },
+        {
+          "date": "2026-12-15",
+          "volume": 1500,
+          "changePercent": 38.9
+        },
+        {
+          "date": "2026-12-20",
+          "volume": 1875,
+          "changePercent": 73.6
+        }
+      ]
+    },
+    {
+      "description": "A fall is negative, an equal volume 0%, each since the first day and not the one before",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 40,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 500,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 400,
+          "changePercent": -20
+        },
+        {
+          "date": "2026-12-05",
+          "volume": 500,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Days given in any order: points oldest first, the change since the oldest",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-05",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 55,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 500,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 550,
+          "changePercent": 10
+        },
+        {
+          "date": "2026-12-05",
+          "volume": 600,
+          "changePercent": 20
+        }
+      ]
+    },
+    {
+      "description": "An exercise twice in one session: one point over all its sets, exact to the hundredth",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 22.25,
+                "reps": 3
+              },
+              {
+                "logged": true,
+                "weight": 1.25,
+                "reps": 7
+              },
+              {
+                "logged": true,
+                "weight": 10,
+                "reps": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 125.5,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Two sessions on one date: one point over both, even with another day between them in the input",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 40,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 500,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 600,
+          "changePercent": 20
+        }
+      ]
+    },
+    {
+      "description": "A failed attempt (0 reps) and a set not logged add nothing",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 0
+              },
+              {
+                "logged": false,
+                "weight": 100,
+                "reps": 5
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 11
+              },
+              {
+                "logged": false,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 600,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 660,
+          "changePercent": 10
+        }
+      ]
+    },
+    {
+      "description": "A set not logged may have no values yet",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": false,
+                "weight": null,
+                "reps": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 600,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "A first day of 0 kg (no added weight) has no point: the change starts from the first volume above 0",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 0,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 5,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 7.5,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-03",
+          "volume": 50,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-05",
+          "volume": 75,
+          "changePercent": 50
+        }
+      ]
+    },
+    {
+      "description": "A later day of 0 kg has no point either, rather than -100%",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 5,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 0,
+                "reps": 12
+              }
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 5,
+                "reps": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 50,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-05",
+          "volume": 60,
+          "changePercent": 20
+        }
+      ]
+    },
+    {
+      "description": "Days with only failed attempts, unlogged sets or no sets at all: no points",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 0
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": false,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-05",
+            "sets": []
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "description": "A rise halfway between two tenths (0.05%) is rounded up, away from zero",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 66.7,
+                "reps": 15
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1000,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 1000.5,
+          "changePercent": 0.1
+        }
+      ]
+    },
+    {
+      "description": "A fall halfway between two tenths (-0.05%) is rounded down, away from zero",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 99.95,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1000,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 999.5,
+          "changePercent": -0.1
+        }
+      ]
+    }
+  ]
+}

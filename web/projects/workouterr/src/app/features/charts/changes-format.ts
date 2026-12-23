@@ -1,8 +1,7 @@
-import type { BodyChartPointResponse, BodyChartResponse } from '@workouterr/api-client';
 import { dayMs } from '../../core/utils/week';
-import { type ChartLineName, chartLineNames } from './chart-lines';
+import type { ChartPoint, ChartPoints } from './chart-line';
 
-// What the Measures chart works out in the browser: which points a tap shows and where, and where the axes end. The
+// What a chart of changes works out in the browser: which points a tap shows and where, and where the axes end. The
 // points themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
 // text; times are midnight UTC of a date, as in `week.ts`.
 
@@ -16,8 +15,8 @@ const boxGap = 12;
 const singleDateMargin = 3 * dayMs;
 
 // Every date with a point, once, oldest first.
-export function chartDates(chart: BodyChartResponse) {
-  return [...new Set(chartLineNames.flatMap((name) => chart[name].map(({ date }) => date)))].sort();
+export function chartDates(chart: ChartPoints<string, ChartPoint>) {
+  return [...new Set(everyPoint(chart).map(({ date }) => date))].sort();
 }
 
 // The date nearest to a moment on the axis; of two equally near, the earlier. Null without dates.
@@ -30,13 +29,13 @@ export function nearestDate(dates: readonly string[], time: number) {
 }
 
 // Each line's last point up to the date; null for a line that hasn't started by then.
-export function pointsAt(
-  chart: BodyChartResponse,
+export function pointsAt<Id extends string, Point extends ChartPoint>(
+  chart: ChartPoints<Id, Point>,
   date: string,
-): { name: ChartLineName; point: BodyChartPointResponse | null }[] {
-  return chartLineNames.map((name) => ({
-    name,
-    point: chart[name].filter((point) => point.date <= date).at(-1) ?? null,
+): { id: Id; point: Point | null }[] {
+  return (Object.keys(chart) as Id[]).map((id) => ({
+    id,
+    point: chart[id].filter((point) => point.date <= date).at(-1) ?? null,
   }));
 }
 
@@ -50,8 +49,8 @@ export function boxLeft(lineX: number, boxWidth: number, chartWidth: number) {
 // The change axis: its ends, and the step between its labels. Worked out here because ECharts puts a label at each end
 // as well as on its own steps, which can be side by side. The step is the smallest of 1, 2, 5, 10, 20, 50, … that
 // needs few enough labels, and both ends are whole steps.
-export function changeAxis(chart: BodyChartResponse) {
-  const changes = chartLineNames.flatMap((name) => chart[name].map(({ changePercent }) => changePercent));
+export function changeAxis(chart: ChartPoints<string, ChartPoint>) {
+  const changes = everyPoint(chart).map(({ changePercent }) => changePercent);
   const lowest = Math.min(-leastChangeShown, ...changes);
   const highest = Math.max(leastChangeShown, ...changes);
   for (let magnitude = 1; ; magnitude *= 10) {
@@ -92,6 +91,10 @@ export function formatAxisDate(time: number, isLong: boolean, language: string) 
     ...(isLong ? { year: 'numeric' } : { day: 'numeric' }),
     timeZone: 'UTC',
   }).format(time);
+}
+
+function everyPoint(chart: ChartPoints<string, ChartPoint>) {
+  return Object.values(chart).flat();
 }
 
 // The unit, not `style: 'percent'`, which would multiply by 100.

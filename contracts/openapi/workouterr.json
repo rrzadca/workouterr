@@ -3756,6 +3756,78 @@
         }
       }
     },
+    "/api/progress/volumes": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetVolumeChart",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeChartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/body": {
       "get": {
         "tags": [
@@ -5526,6 +5598,13 @@
           }
         }
       },
+      "ChartPeriod": {
+        "enum": [
+          "THREE_MONTHS",
+          "ONE_YEAR",
+          "ALL"
+        ]
+      },
       "ConfirmEmailChangeRequest": {
         "required": [
           "userId",
@@ -6021,6 +6100,12 @@
             "type": "boolean",
             "default": false
           },
+          "showInProgress": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "stravaExerciseType": {
             "maxLength": 64,
             "type": [
@@ -6096,6 +6181,12 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "showInProgress": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
@@ -8359,6 +8450,69 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "VolumeChartResponse": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeLineResponse"
+            }
+          }
+        }
+      },
+      "VolumeLineResponse": {
+        "required": [
+          "exerciseId",
+          "name",
+          "isArchived",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isArchived": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumePointResponse"
+            }
+          }
+        }
+      },
+      "VolumePointResponse": {
+        "required": [
+          "date",
+          "volume",
+          "changePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "volume": {
+            "type": "number",
+            "format": "double"
+          },
+          "changePercent": {
+            "type": "number",
+            "format": "double"
           }
         }
       }
