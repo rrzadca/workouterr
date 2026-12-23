@@ -307,17 +307,17 @@
     { "daysAgo": 1, "weightKg": 81.7 }
   ],
   "bodyMeasures": [
-    { "daysAgo": 79, "neckCm": 39.5, "armCm": 35, "waistCm": 91.5, "legCm": 57 },
-    { "daysAgo": 72, "neckCm": 39.5, "armCm": 35, "waistCm": 91, "legCm": 57 },
-    { "daysAgo": 65, "neckCm": 39, "armCm": 35, "waistCm": 91, "legCm": 57.5 },
-    { "daysAgo": 58, "neckCm": 39, "armCm": 35, "waistCm": 90.5, "legCm": 57.5 },
-    { "daysAgo": 51, "neckCm": 39, "armCm": 35.5, "waistCm": 90, "legCm": 57.5 },
-    { "daysAgo": 44, "neckCm": 39, "armCm": 35.5, "waistCm": 89.5, "legCm": 57.5 },
-    { "daysAgo": 37, "neckCm": 39, "armCm": 35.5, "waistCm": 89, "legCm": 58 },
-    { "daysAgo": 30, "neckCm": 38.5, "armCm": 35.5, "waistCm": 88.5, "legCm": 58 },
-    { "daysAgo": 23, "neckCm": 38.5, "armCm": 35.5, "waistCm": 88, "legCm": 58 },
-    { "daysAgo": 16, "neckCm": 38.5, "armCm": 36, "waistCm": 87.5, "legCm": 58 },
-    { "daysAgo": 9, "neckCm": 38.5, "armCm": 36, "waistCm": 87, "legCm": 58.5 },
-    { "daysAgo": 2, "neckCm": 38.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }
+    { "daysAgo": 79, "chestCm": 102, "armCm": 35, "waistCm": 91.5, "legCm": 57 },
+    { "daysAgo": 72, "chestCm": 102, "armCm": 35, "waistCm": 91, "legCm": 57 },
+    { "daysAgo": 65, "chestCm": 102, "armCm": 35, "waistCm": 91, "legCm": 57.5 },
+    { "daysAgo": 58, "chestCm": 102.5, "armCm": 35, "waistCm": 90.5, "legCm": 57.5 },
+    { "daysAgo": 51, "chestCm": 102.5, "armCm": 35.5, "waistCm": 90, "legCm": 57.5 },
+    { "daysAgo": 44, "chestCm": 102.5, "armCm": 35.5, "waistCm": 89.5, "legCm": 57.5 },
+    { "daysAgo": 37, "chestCm": 103, "armCm": 35.5, "waistCm": 89, "legCm": 58 },
+    { "daysAgo": 30, "chestCm": 103, "armCm": 35.5, "waistCm": 88.5, "legCm": 58 },
+    { "daysAgo": 23, "chestCm": 103, "armCm": 35.5, "waistCm": 88, "legCm": 58 },
+    { "daysAgo": 16, "chestCm": 103.5, "armCm": 36, "waistCm": 87.5, "legCm": 58 },
+    { "daysAgo": 9, "chestCm": 103.5, "armCm": 36, "waistCm": 87, "legCm": 58.5 },
+    { "daysAgo": 2, "chestCm": 103.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }
   ]
 }

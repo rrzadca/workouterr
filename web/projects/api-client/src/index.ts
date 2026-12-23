@@ -115,9 +115,9 @@ export const ActivitySummaryResponse = zod.object({
 export type ActivitySummaryResponse = zod.input<typeof ActivitySummaryResponse>;
 export type ActivitySummaryResponseOutput = zod.output<typeof ActivitySummaryResponse>;
 
-export const addBodyMeasuresRequestNeckCmMin = 10;
-export const addBodyMeasuresRequestNeckCmMax = 250;
-export const addBodyMeasuresRequestNeckCmMultipleOf = 0.1;
+export const addBodyMeasuresRequestChestCmMin = 10;
+export const addBodyMeasuresRequestChestCmMax = 250;
+export const addBodyMeasuresRequestChestCmMultipleOf = 0.1;
 
 export const addBodyMeasuresRequestArmCmMin = 10;
 export const addBodyMeasuresRequestArmCmMax = 250;
@@ -133,11 +133,11 @@ export const addBodyMeasuresRequestLegCmMultipleOf = 0.1;
 
 export const AddBodyMeasuresRequest = zod.object({
   date: zod.iso.date(),
-  neckCm: zod
+  chestCm: zod
     .number()
-    .min(addBodyMeasuresRequestNeckCmMin)
-    .max(addBodyMeasuresRequestNeckCmMax)
-    .multipleOf(addBodyMeasuresRequestNeckCmMultipleOf)
+    .min(addBodyMeasuresRequestChestCmMin)
+    .max(addBodyMeasuresRequestChestCmMax)
+    .multipleOf(addBodyMeasuresRequestChestCmMultipleOf)
     .nullish(),
   armCm: zod
     .number()
@@ -195,7 +195,7 @@ export type BodyChartPointResponseOutput = zod.output<typeof BodyChartPointRespo
 
 export const BodyChartResponse = zod.object({
   weight: zod.array(BodyChartPointResponse),
-  neck: zod.array(BodyChartPointResponse),
+  chest: zod.array(BodyChartPointResponse),
   arm: zod.array(BodyChartPointResponse),
   waist: zod.array(BodyChartPointResponse),
   leg: zod.array(BodyChartPointResponse),
@@ -207,7 +207,7 @@ export type BodyChartResponseOutput = zod.output<typeof BodyChartResponse>;
 export const BodyMeasuresResponse = zod.object({
   id: zod.uuid(),
   date: zod.iso.date(),
-  neckCm: zod.number().nullable(),
+  chestCm: zod.number().nullable(),
   armCm: zod.number().nullable(),
   waistCm: zod.number().nullable(),
   legCm: zod.number().nullable(),
@@ -236,7 +236,7 @@ export type BodyWeightWeekResponse = zod.input<typeof BodyWeightWeekResponse>;
 export type BodyWeightWeekResponseOutput = zod.output<typeof BodyWeightWeekResponse>;
 
 export const LastBodyMeasuresResponse = zod.object({
-  neck: zod.union([zod.null(), BodyMeasureValueResponse]),
+  chest: zod.union([zod.null(), BodyMeasureValueResponse]),
   arm: zod.union([zod.null(), BodyMeasureValueResponse]),
   waist: zod.union([zod.null(), BodyMeasureValueResponse]),
   leg: zod.union([zod.null(), BodyMeasureValueResponse]),

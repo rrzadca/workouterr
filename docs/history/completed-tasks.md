@@ -770,7 +770,7 @@ account), whose `activities.csv` lists every activity; the API reads only what t
 - [x] **72. Chart of the weight and the measures.** The Measures page shows how the weight and the measures change over
       time, on one line chart drawn with Apache ECharts (https://echarts.apache.org/). Today it shows only the week's
       average, the last value of each measure and the last five entries, though every entry is stored. The weight and
-      the four measures (neck, arm, waist and leg) share the chart and one axis: each line is the change in % since its
+      the four measures (chest, in place of task 71's neck, arm, waist and leg) share the chart and one axis: each line is the change in % since its
       first value in the period shown, so it starts at 0% and small changes stay visible, whatever the unit. Tapping a
       date shows the real values in kg and cm beside the changes. The weight's line looks clearly different: a colour
       family of its own, e.g. red for the weight and blues and greens for the measures, and a thicker line, for a

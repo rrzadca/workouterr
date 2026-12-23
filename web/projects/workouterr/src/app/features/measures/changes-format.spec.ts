@@ -10,7 +10,7 @@ import {
   pointsAt,
 } from './changes-format';
 
-const empty: BodyChartResponse = { weight: [], neck: [], arm: [], waist: [], leg: [] };
+const empty: BodyChartResponse = { weight: [], chest: [], arm: [], waist: [], leg: [] };
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
 const chart: BodyChartResponse = {
   ...empty,
@@ -51,7 +51,7 @@ describe('pointsAt', () => {
   it("gives each line's last point up to the date, and none for a line that hasn't started", () => {
     expect(pointsAt(chart, '2026-12-12')).toEqual([
       { name: 'weight', point: chart.weight[1] },
-      { name: 'neck', point: null },
+      { name: 'chest', point: null },
       { name: 'arm', point: null },
       { name: 'waist', point: chart.waist[0] },
       { name: 'leg', point: null },
@@ -61,7 +61,7 @@ describe('pointsAt', () => {
 
 describe('changeAxis', () => {
   const axisFor = (...changes: number[]) =>
-    changeAxis({ ...empty, neck: changes.map((change) => point('2026-12-05', 40, change)) });
+    changeAxis({ ...empty, chest: changes.map((change) => point('2026-12-05', 40, change)) });
 
   it('covers at least -2% to +2%', () => {
     expect(axisFor(0, 0.1)).toEqual({ min: -2, max: 2, interval: 1 });

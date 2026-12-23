@@ -12,14 +12,14 @@ const measuresId = '5c1d0a2e-0000-4000-8000-0000000000a1';
 
 const empty: BodyOverviewResponse = {
   weightWeek: null,
-  lastMeasures: { neck: null, arm: null, waist: null, leg: null },
+  lastMeasures: { chest: null, arm: null, waist: null, leg: null },
   recentWeights: [],
   recentMeasures: [],
 };
 const filled: BodyOverviewResponse = {
   weightWeek: { from: '2026-12-14', to: '2026-12-20', averageKg: 82, entryCount: 3, changeKg: -0.4 },
   lastMeasures: {
-    neck: { cm: 38.5, date: '2026-11-20' },
+    chest: { cm: 103.5, date: '2026-11-20' },
     arm: { cm: 36, date: '2026-12-15' },
     waist: { cm: 86.5, date: '2026-12-15' },
     leg: null,
@@ -28,12 +28,12 @@ const filled: BodyOverviewResponse = {
     { id: weightId, date: '2026-12-16', weightKg: 81.85 },
     { id: '5c1d0a2e-0000-4000-8000-000000000002', date: '2025-12-30', weightKg: 84 },
   ],
-  recentMeasures: [{ id: measuresId, date: '2026-12-15', neckCm: null, armCm: 36, waistCm: 86.5, legCm: null }],
+  recentMeasures: [{ id: measuresId, date: '2026-12-15', chestCm: null, armCm: 36, waistCm: 86.5, legCm: null }],
 };
 
 const chartOf = (weightKg: number): BodyChartResponse => ({
   weight: [{ date: '2026-12-19', value: weightKg, changePercent: 0 }],
-  neck: [],
+  chest: [],
   arm: [],
   waist: [],
   leg: [],
@@ -106,7 +106,7 @@ describe('Measures', () => {
       [...tile.children].map((part) => part.textContent?.trim()),
     );
     expect(values).toEqual([
-      ['Neck', '38.5 cm', 'Nov 20'],
+      ['Chest', '103.5 cm', 'Nov 20'],
       ['Arm', '36 cm', 'Dec 15'],
       ['Waist', '86.5 cm', 'Dec 15'],
       ['Leg', '–'],
@@ -161,7 +161,7 @@ describe('Measures', () => {
 
     expect(weightCard()).toContain("No weight yet. Add one to see your week's average.");
     expect(weightCard()).toContain('Add weight');
-    expect(measuresCard()).toContain('No measures yet. Add your neck, arm, waist or leg.');
+    expect(measuresCard()).toContain('No measures yet. Add your chest, arm, waist or leg.');
     expect(measuresCard()).toContain('Add measures');
     expect(element.querySelectorAll('li')).toHaveLength(0);
   });

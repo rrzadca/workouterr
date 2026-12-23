@@ -481,7 +481,7 @@
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
     "names": {
-      "neck": "Szyja",
+      "chest": "Klatka piersiowa",
       "arm": "Ramię",
       "waist": "Talia",
       "leg": "Noga"
@@ -510,7 +510,7 @@
       "title": "Pomiary",
       "add": "Dodaj pomiary",
       "recent": "Ostatnio dodane pomiary",
-      "none": "Nie ma jeszcze pomiarów. Dodaj szyję, ramię, talię lub nogę."
+      "none": "Nie ma jeszcze pomiarów. Dodaj klatkę piersiową, ramię, talię lub nogę."
     },
     "changes": {
       "title": "Zmiany w czasie",
@@ -540,13 +540,13 @@
       "weight": "Waga (kg)",
       "weightInvalid": "Wpisz wagę od {{min}} do {{max}} kg, z najwyżej 2 miejscami po przecinku.",
       "fields": {
-        "neck": "Szyja (cm)",
+        "chest": "Klatka piersiowa (cm)",
         "arm": "Ramię (cm)",
         "waist": "Talia (cm)",
         "leg": "Noga (cm)"
       },
       "hints": {
-        "neck": "Tuż pod krtanią.",
+        "chest": "Na wysokości sutków, po wydechu, z opuszczonymi rękami.",
         "arm": "Górna część ramienia, rozluźniona, w najszerszym miejscu. Zawsze ta sama strona.",
         "waist": "Na wysokości pępka.",
         "leg": "Udo, w najszerszym miejscu. Zawsze ta sama strona."

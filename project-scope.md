@@ -380,12 +380,13 @@ the app with a demo account.
 
 Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in the sidebar.
 
-- Two kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals) and **measures**: neck,
+- Two kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals) and **measures**: chest,
   arm, waist and leg (10–250 cm, at most 1 decimal), at least one of the four
   - The date is today at first; any earlier one can be picked, no later one. A date, not a moment: it can't move to
     another week when the user travels
-  - Neck: just below the larynx. Arm: the upper arm, relaxed, at its widest. Waist: at the navel. Leg: the thigh, at its
-    widest. Arm and leg always on the same side, one value each
+  - Chest: at nipple height, after breathing out, arms down. Arm: the upper arm, relaxed, at its widest. Waist: at the
+    navel. Leg: the thigh, at its widest. Arm and leg always on the same side, one value each
+  - The chest replaced the neck at task 72 (2026-12-23); the neck values stored since task 71 were deleted
 - **The week's average weight**, with the number of entries it comes from: a single weighing swings with water and
   meals
   - The week is the week card's: Monday to Sunday, on the device's date
@@ -577,7 +578,8 @@ and analysing one's own data.
     operation may be removed together with the app feature that calls it, once every old build that calls it is
     checked to handle the route's 404 (first used by task 60, 2026-12-21)
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
-    `426 Upgrade Required` and the app shows "new version, reload"
+    `426 Upgrade Required` and the app shows "new version, reload" (first used by task 72, 2026-12-23: the chest
+    replaced the neck in the body measures, so builds before 0.0.1 are turned away)
   - No service worker: every load gets the newest build (index.html is never cached), and an open tab keeps its
     build until it is reloaded. The service worker the offline support installed is retired by a worker that
     unregisters itself, and the app deletes the IndexedDB data it left on the device
@@ -765,7 +767,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     - Logs: every line carries IDs, counts or names only; the framework's request lines are off (Warning), the
       browser reports its page path without the query, and an unhandled exception names the route's pattern, not the
       path (a path can hold a token). Npgsql leaves the rows' values out of its errors (no `Include Error
-      Detail`)
+Detail`)
     - Alerts: the uptime check's email stays the only one (no error alerts, as above); it watches the production
       `/api/health`
 

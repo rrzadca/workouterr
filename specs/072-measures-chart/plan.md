@@ -59,7 +59,7 @@ A throwaway page with ECharts 6.1.0, five lines and twelve weeks, outside the re
 - `GET /api/body/chart?today=2026-12-23&period=THREE_MONTHS` (`GetBodyChart`): login needed, demos included.
   - `period`: `THREE_MONTHS`, `ONE_YEAR` or `ALL`. Bound as a string and read with `WireNames.TryParse`, with a document
     transformer that shows the enum, like the exercises' muscle groups. Unknown, or a missing parameter: 400.
-  - Answers `weight`, `neck`, `arm`, `waist` and `leg`, each a list of `date`, `value` and `changePercent`.
+  - Answers `weight`, `chest`, `arm`, `waist` and `leg`, each a list of `date`, `value` and `changePercent`.
 - **Start**: the Monday of the week that holds `today.AddMonths(-3)` or `AddYears(-1)`. .NET already uses the month's last
   day when the day doesn't exist (AC-9). Near year 1 it stops at the first date instead of failing.
 - **End**: the current week's Sunday, for both kinds (AC-10).
@@ -140,8 +140,11 @@ Each step ends with every check passing.
 
 ## Deploy and risks
 
-- **Nothing to migrate or configure.** The endpoint is new, so an old tab doesn't notice, and going back to the old images
-  needs no step.
+- **The chest replaces the neck** (added after the build, see the spec's decisions): stored neck values are deleted for
+  good, and the previous image can't run on the new schema. Between the migration and the new API's start, the Measures
+  page and the export fail for a moment.
+- **Going back** to the old images needs the migration reverted first; the neck values don't come back.
+- **An old tab** gets a 426 and the "new version" dialog.
 - **An old tab after a later deploy**: the ECharts file has a hash in its name, and a deploy removes the old one. A tab
   that opens Measures only then gets a 404 for it (see Decisions, Q2).
 - **173 kB more on the first visit to Measures**, cached for a year after that. The initial load is unchanged.

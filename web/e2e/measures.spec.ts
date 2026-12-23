@@ -11,7 +11,7 @@ interface Words {
   weight: string;
   addMeasures: string;
   waist: string;
-  neck: string;
+  chest: string;
   save: string;
   page: string;
   date: string;
@@ -59,12 +59,12 @@ async function addWeight(page: Page, words: Words, weight: string, date = daysAg
 async function addMeasures(
   page: Page,
   words: Words,
-  { neck, waist }: { neck: string; waist: string },
+  { chest, waist }: { chest: string; waist: string },
   date = daysAgo(0),
 ) {
   await page.getByRole('button', { name: words.addMeasures }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(words.neck).fill(neck);
+  await dialog.getByLabel(words.chest).fill(chest);
   await dialog.getByLabel(words.waist).fill(waist);
   await dialog.getByLabel(words.date).fill(date);
   await dialog.getByRole('button', { name: words.save }).click();
@@ -77,7 +77,7 @@ test("shows the week's average and the last measures, in English and the light t
     addWeight: 'Add weight',
     weight: 'Weight (kg)',
     addMeasures: 'Add measures',
-    neck: 'Neck (cm)',
+    chest: 'Chest (cm)',
     waist: 'Waist (cm)',
     save: 'Save',
     date: 'Date',
@@ -93,13 +93,13 @@ test("shows the week's average and the last measures, in English and the light t
 
   await addWeight(page, words, '82.2');
   await addWeight(page, words, '82.3');
-  await addMeasures(page, words, { neck: '38.5', waist: '86' });
+  await addMeasures(page, words, { chest: '103.5', waist: '86' });
 
   // 82.25, rounded away from zero.
   await expect(weightCard).toContainText('This week');
   await expect(weightCard).toContainText('82.3 kg');
   await expect(weightCard).toContainText('from 2 entries');
-  await expect(measuresCard.getByRole('definition').filter({ hasText: '38.5 cm' })).toBeVisible();
+  await expect(measuresCard.getByRole('definition').filter({ hasText: '103.5 cm' })).toBeVisible();
   await expect(measuresCard.getByRole('definition').filter({ hasText: '86 cm' })).toBeVisible();
 
   // A mistyped entry goes, and the average with it.
@@ -111,11 +111,11 @@ test("shows the week's average and the last measures, in English and the light t
   // Task 72, AC-26
   const card = 'Changes over time';
   await addWeight(page, words, '83', daysAgo(7));
-  await addMeasures(page, words, { neck: '38.5', waist: '88' }, daysAgo(7));
+  await addMeasures(page, words, { chest: '103.5', waist: '88' }, daysAgo(7));
   // (82.2 - 83) / 83 and (86 - 88) / 88.
   await expect(chartRow(page, card, 'Weight')).toContainText(/This week\s*82\.2 kg\s*-1\.0%/);
   await expect(chartRow(page, card, 'Waist')).toContainText(/86 cm\s*-2\.3%/);
-  await expect(chartRow(page, card, 'Neck')).toContainText(/38\.5 cm\s*0\.0%/);
+  await expect(chartRow(page, card, 'Chest')).toContainText(/103\.5 cm\s*0\.0%/);
   await expect(chartRow(page, card, 'Arm')).toContainText('–');
   await expect.poll(() => drawnColours(page)).toContain('rgb(184, 50, 95)');
   expect(await drawnColours(page)).toContain('rgb(94, 165, 41)');
@@ -188,7 +188,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
     addWeight: 'Dodaj wagę',
     weight: 'Waga (kg)',
     addMeasures: 'Dodaj pomiary',
-    neck: 'Szyja (cm)',
+    chest: 'Klatka piersiowa (cm)',
     waist: 'Talia (cm)',
     save: 'Zapisz',
     date: 'Data',
@@ -205,7 +205,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
 
   await addWeight(page, words, '82,4');
   await addWeight(page, words, '81,85');
-  await addMeasures(page, words, { neck: '38,5', waist: '86,5' });
+  await addMeasures(page, words, { chest: '103,5', waist: '86,5' });
 
   const weightCard = page.getByRole('region', { name: 'Waga' });
   await expect(weightCard).toContainText('Ten tydzień');
@@ -214,13 +214,13 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(weightCard).toContainText('z 2 wpisów');
   await expect(weightCard.getByRole('listitem').filter({ hasText: '81,85 kg' })).toBeVisible();
   const measuresCard = page.getByRole('region', { name: words.page });
-  await expect(measuresCard.getByRole('definition').filter({ hasText: '38,5 cm' })).toBeVisible();
+  await expect(measuresCard.getByRole('definition').filter({ hasText: '103,5 cm' })).toBeVisible();
   await expect(measuresCard.getByRole('definition').filter({ hasText: '86,5 cm' })).toBeVisible();
 
   // Task 72, AC-26
   const card = 'Zmiany w czasie';
   await addWeight(page, words, '83', daysAgo(7));
-  await addMeasures(page, words, { neck: '38,5', waist: '88' }, daysAgo(7));
+  await addMeasures(page, words, { chest: '103,5', waist: '88' }, daysAgo(7));
   // (82.1 - 83) / 83 and (86.5 - 88) / 88.
   await expect(chartRow(page, card, 'Waga')).toContainText(/Ten tydzień\s*82,1 kg\s*-1,1%/);
   await expect(chartRow(page, card, 'Talia')).toContainText(/86,5 cm\s*-1,7%/);

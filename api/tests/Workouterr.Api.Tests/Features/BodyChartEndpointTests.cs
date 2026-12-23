@@ -26,13 +26,13 @@ public class BodyChartEndpointTests(ApiFactory factory)
         using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "2026-12-15", 82m);
         await AddWeightAsync(client, "2026-12-01", 80m);
-        await AddMeasuresAsync(client, "2026-12-12", new { neckCm = 41m, armCm = 38m, waistCm = 84m, legCm = 60m });
-        await AddMeasuresAsync(client, "2026-12-05", new { neckCm = 40m, armCm = 40m, waistCm = 80m, legCm = 60m });
+        await AddMeasuresAsync(client, "2026-12-12", new { chestCm = 41m, armCm = 38m, waistCm = 84m, legCm = 60m });
+        await AddMeasuresAsync(client, "2026-12-05", new { chestCm = 40m, armCm = 40m, waistCm = 80m, legCm = 60m });
 
         var chart = await GetChartAsync(client, Wednesday, ThreeMonths);
 
         Assert.Equal([Point("2026-12-05", 80m, 0m), Point("2026-12-19", 82m, 2.5m)], chart.Weight);
-        Assert.Equal([Point("2026-12-05", 40m, 0m), Point("2026-12-12", 41m, 2.5m)], chart.Neck);
+        Assert.Equal([Point("2026-12-05", 40m, 0m), Point("2026-12-12", 41m, 2.5m)], chart.Chest);
         Assert.Equal([Point("2026-12-05", 40m, 0m), Point("2026-12-12", 38m, -5m)], chart.Arm);
         Assert.Equal([Point("2026-12-05", 80m, 0m), Point("2026-12-12", 84m, 5m)], chart.Waist);
         Assert.Equal([Point("2026-12-05", 60m, 0m), Point("2026-12-12", 60m, 0m)], chart.Leg);
@@ -43,12 +43,12 @@ public class BodyChartEndpointTests(ApiFactory factory)
     public async Task TwoEntriesOnOneDate_GiveOnePoint_FromTheOneAddedLater()
     {
         using var client = await factory.LogInNewUserAsync();
-        await AddMeasuresAsync(client, Wednesday, new { neckCm = 40m, waistCm = 88m });
+        await AddMeasuresAsync(client, Wednesday, new { chestCm = 40m, waistCm = 88m });
         await AddMeasuresAsync(client, Wednesday, new { waistCm = 86m });
 
         var chart = await GetChartAsync(client, Wednesday, ThreeMonths);
 
-        Assert.Equal([Point(Wednesday, 40m, 0m)], chart.Neck);
+        Assert.Equal([Point(Wednesday, 40m, 0m)], chart.Chest);
         Assert.Equal([Point(Wednesday, 86m, 0m)], chart.Waist);
     }
 
@@ -114,7 +114,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
         {
             var chart = await GetChartAsync(client, today, period);
             Assert.All(
-                [chart.Weight, chart.Neck, chart.Arm, chart.Waist, chart.Leg], line => Assert.Empty(line));
+                [chart.Weight, chart.Chest, chart.Arm, chart.Waist, chart.Leg], line => Assert.Empty(line));
         }
     }
 

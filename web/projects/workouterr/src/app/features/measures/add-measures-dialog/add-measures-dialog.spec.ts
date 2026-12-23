@@ -20,7 +20,7 @@ describe('AddMeasuresDialog', () => {
     httpTesting.verify();
   });
 
-  const measures = { neckCm: null, armCm: null, waistCm: null, legCm: null };
+  const measures = { chestCm: null, armCm: null, waistCm: null, legCm: null };
   const saved = { id: '5c1d0a2e-0000-4000-8000-000000000001', date: '2026-12-17', ...measures };
 
   // Task 71, AC-23
@@ -40,7 +40,7 @@ describe('AddMeasuresDialog', () => {
   it('sends all four, with the picked date', async () => {
     const dialog = await openDialog(EmptyPage, AddMeasuresDialog);
 
-    await dialog.type('Neck (cm)', '38.5');
+    await dialog.type('Chest (cm)', '103.5');
     await dialog.type('Arm (cm)', '36');
     await dialog.type('Waist (cm)', '86.5');
     await dialog.type('Leg (cm)', '58,5');
@@ -49,7 +49,7 @@ describe('AddMeasuresDialog', () => {
 
     expect(httpTesting.expectOne('/api/body/measures').request.body).toEqual({
       date: '2026-12-10',
-      neckCm: 38.5,
+      chestCm: 103.5,
       armCm: 36,
       waistCm: 86.5,
       legCm: 58.5,
@@ -65,7 +65,7 @@ describe('AddMeasuresDialog', () => {
     expect(dialog.alert()).toBe('Enter at least one measure.');
     expect(dialog.closedWith).toEqual([]);
 
-    await dialog.type('Neck (cm)', '38');
+    await dialog.type('Chest (cm)', '38');
     expect(dialog.alert()).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe('AddMeasuresDialog', () => {
     await openDialog(EmptyPage, AddMeasuresDialog);
 
     for (const hint of [
-      'Just below the larynx.',
+      'At nipple height, after breathing out, arms down.',
       'Upper arm, relaxed, at its widest. Always the same side.',
       'At the navel.',
       'Thigh, at its widest. Always the same side.',
@@ -86,25 +86,25 @@ describe('AddMeasuresDialog', () => {
   it.each(['9.9', '250.1', '86.55', 'x'])('refuses "%s" on its own field', async (typed) => {
     const dialog = await openDialog(EmptyPage, AddMeasuresDialog);
 
-    await dialog.type('Neck (cm)', '38');
+    await dialog.type('Chest (cm)', '38');
     await dialog.type('Leg (cm)', typed);
     await dialog.clickButton('Save');
 
     expect(await dialog.fieldError('Leg (cm)')).toBe('Enter a value from 10 to 250 cm, with at most 1 decimal.');
-    expect(await dialog.fieldError('Neck (cm)')).toBeNull();
+    expect(await dialog.fieldError('Chest (cm)')).toBeNull();
   });
 
   // AC-24
   it('stays open with the typed values when the save fails', async () => {
     const dialog = await openDialog(EmptyPage, AddMeasuresDialog);
-    await dialog.type('Neck (cm)', '38,5');
+    await dialog.type('Chest (cm)', '103,5');
     await dialog.clickButton('Save');
 
     httpTesting.expectOne('/api/body/measures').error(new ProgressEvent('error'));
     await dialog.settle();
 
     expect(dialog.alert()).toContain("Couldn't reach Workouterr.");
-    expect(await dialog.typed('Neck (cm)')).toBe('38,5');
+    expect(await dialog.typed('Chest (cm)')).toBe('103,5');
     expect(dialog.closedWith).toEqual([]);
   });
 });

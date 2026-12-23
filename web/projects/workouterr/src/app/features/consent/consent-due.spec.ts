@@ -17,6 +17,8 @@ describe('isConsentDue', () => {
     expect(isConsentDue({ ...user, acceptedTermsVersion: '2026-12-21' })).toBe(true);
     // Task 71: so do the texts that name body measures those who accepted spec 063's.
     expect(isConsentDue({ ...user, acceptedTermsVersion: '2026-12-22' })).toBe(true);
+    // Task 72: and the texts that name the chest instead of the neck those who accepted task 71's.
+    expect(isConsentDue({ ...user, acceptedTermsVersion: '2026-12-23' })).toBe(true);
   });
 
   it("doesn't ask an account that accepted the version the app shows, or a newer one", () => {

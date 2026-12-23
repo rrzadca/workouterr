@@ -5195,7 +5195,7 @@
             "type": "string",
             "format": "date"
           },
-          "neckCm": {
+          "chestCm": {
             "multipleOf": 0.1,
             "maximum": 250,
             "minimum": 10,
@@ -5292,7 +5292,7 @@
       "BodyChartResponse": {
         "required": [
           "weight",
-          "neck",
+          "chest",
           "arm",
           "waist",
           "leg"
@@ -5305,7 +5305,7 @@
               "$ref": "#/components/schemas/BodyChartPointResponse"
             }
           },
-          "neck": {
+          "chest": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BodyChartPointResponse"
@@ -5335,7 +5335,7 @@
         "required": [
           "id",
           "date",
-          "neckCm",
+          "chestCm",
           "armCm",
           "waistCm",
           "legCm"
@@ -5350,7 +5350,7 @@
             "type": "string",
             "format": "date"
           },
-          "neckCm": {
+          "chestCm": {
             "type": [
               "null",
               "number"
@@ -6324,14 +6324,14 @@
       },
       "LastBodyMeasuresResponse": {
         "required": [
-          "neck",
+          "chest",
           "arm",
           "waist",
           "leg"
         ],
         "type": "object",
         "properties": {
-          "neck": {
+          "chest": {
             "oneOf": [
               {
                 "type": "null"

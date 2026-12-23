@@ -81,7 +81,7 @@ public class DemoAccountTests(ApiFactory factory)
                 $"/api/body/chart?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken);
             Assert.InRange(chart!.Weight.Count, 12, 13);
             Assert.All(
-                [chart.Neck, chart.Arm, chart.Waist, chart.Leg],
+                [chart.Chest, chart.Arm, chart.Waist, chart.Leg],
                 line => Assert.Equal(template.BodyMeasures.Count, line.Count));
 
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);

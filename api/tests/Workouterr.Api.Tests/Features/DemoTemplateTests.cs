@@ -191,10 +191,10 @@ public class DemoTemplateTests
         Assert.Equal(12, account.BodyMeasures.Count);
         Assert.Equal(
             template.BodyMeasures.Select(measures => (
-                UserId, today.AddDays(-measures.DaysAgo), (decimal?)measures.NeckCm, (decimal?)measures.ArmCm,
+                UserId, today.AddDays(-measures.DaysAgo), (decimal?)measures.ChestCm, (decimal?)measures.ArmCm,
                 (decimal?)measures.WaistCm, (decimal?)measures.LegCm)),
             account.BodyMeasures.Select(measures => (
-                measures.UserId, measures.Date, measures.NeckCm, measures.ArmCm, measures.WaistCm, measures.LegCm)));
+                measures.UserId, measures.Date, measures.ChestCm, measures.ArmCm, measures.WaistCm, measures.LegCm)));
         Assert.All(account.BodyWeights, weight => Assert.True(weight.Date < today));
         // The page lists the entries added last: each is as old as its date, and PostgreSQL takes only UTC.
         var addedAt = account.BodyWeights.Select(weight => weight.AddedAt).ToList();

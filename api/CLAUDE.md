@@ -100,7 +100,7 @@ the Features section below.
 - Every route sits under `/api`, so the dev proxy and Caddy forward it to the API.
 - Database names are snake_case (`EFCore.NamingConventions`); tables EF or Identity name explicitly get a snake_case
   name in `AppDbContext`. Migrations live in `Infrastructure/Persistence/Migrations`, are generated and never edited
-  by hand.
+  by hand, except where the generated one would corrupt data (`ReplaceNeckWithChest`: EF had guessed a rename).
 
 ## Features
 

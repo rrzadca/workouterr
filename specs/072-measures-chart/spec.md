@@ -32,7 +32,7 @@ Kilograms and centimetres can't share an axis, so each line is the change in % s
 **The chart**
 
 - A third card, "Changes over time" ("Zmiany w czasie"), sits under the other two, over the page's whole width.
-- It has up to five lines: weight, neck, arm, waist and leg. Each starts at 0% at its first value in the period shown,
+- It has up to five lines: weight, chest, arm, waist and leg. Each starts at 0% at its first value in the period shown,
   and every later point is the change since that value.
 - The weight's line follows each week's average, the same number the Weight card shows. It is drawn at the week's
   Saturday, the day the owner takes the measures, so both stand on one date.
@@ -93,18 +93,18 @@ depends on the day the demo is created, like every date in the template.
 | 68, 66, 64 | 84.8, 84.9, 84.5 | 40, 38, 36 | 83.8, 83.5, 83.7 |
 | 61, 59, 57 | 84.6, 84.3, 84.5 | 33, 31, 29 | 83.4, 83.5, 83.2 |
 
-| Days ago | Neck, cm | Arm, cm | Waist, cm | Leg, cm |
-| -------: | -------: | ------: | --------: | ------: |
-|       79 |     39.5 |      35 |      91.5 |      57 |
-|       72 |     39.5 |      35 |        91 |      57 |
-|       65 |       39 |      35 |        91 |    57.5 |
-|       58 |       39 |      35 |      90.5 |    57.5 |
-|       51 |       39 |    35.5 |        90 |    57.5 |
-|       44 |       39 |    35.5 |      89.5 |    57.5 |
-|       37 |       39 |    35.5 |        89 |      58 |
-|       30 |     38.5 |    35.5 |      88.5 |      58 |
-|       16 |     38.5 |      36 |      87.5 |      58 |
-|        9 |     38.5 |      36 |        87 |    58.5 |
+| Days ago | Chest, cm | Arm, cm | Waist, cm | Leg, cm |
+| -------: | --------: | ------: | --------: | ------: |
+|       79 |       102 |      35 |      91.5 |      57 |
+|       72 |       102 |      35 |        91 |      57 |
+|       65 |       102 |      35 |        91 |    57.5 |
+|       58 |     102.5 |      35 |      90.5 |    57.5 |
+|       51 |     102.5 |    35.5 |        90 |    57.5 |
+|       44 |     102.5 |    35.5 |      89.5 |    57.5 |
+|       37 |       103 |    35.5 |        89 |      58 |
+|       30 |       103 |    35.5 |      88.5 |      58 |
+|       16 |     103.5 |      36 |      87.5 |      58 |
+|        9 |     103.5 |      36 |        87 |    58.5 |
 
 ## Acceptance criteria
 
@@ -195,7 +195,7 @@ depends on the day the demo is created, like every date in the template.
 | Line   | Token            | Light     | Dark      | Reads as           | Marker   |
 | ------ | ---------------- | --------- | --------- | ------------------ | -------- |
 | Weight | `--chart-weight` | `#b8325f` | `#d24d75` | rose, thicker line | circle   |
-| Neck   | `--chart-neck`   | `#3c41ae` | `#5863d3` | indigo             | square   |
+| Chest  | `--chart-chest`  | `#3c41ae` | `#5863d3` | indigo             | square   |
 | Arm    | `--chart-arm`    | `#2098db` | `#20a7ba` | sky blue / cyan    | triangle |
 | Waist  | `--chart-waist`  | `#5ea529` | `#20b339` | bright green       | diamond  |
 | Leg    | `--chart-leg`    | `#455c01` | `#3b793f` | olive / dark green | pin      |
@@ -229,6 +229,13 @@ depends on the day the demo is created, like every date in the template.
   would get a few points at the right edge). The cost: with little data, two periods can look the same.
 - 2026-12-23 (plan, Q2): a message with "Reload the page" when the drawing's code can't be loaded, as in a tab left open
   across a deploy. Rejected: the rows alone, under an empty space.
+- 2026-12-23 (after the build): the chest replaces the neck everywhere, the demo's entries included (task 71's two sets
+  now read 103 and 103.5 cm). The neck was live for a day, so this breaks the contract and changes the schema:
+  - The migration drops `neck_cm`, deletes the entries that held only a neck, and adds `chest_cm`.
+  - The web build is 0.0.1 and `Clients:MinimumVersion` turns older ones away with a 426.
+  - The legal texts name the chest, so `legalVersion` moves and every account is asked again. This replaces the
+    decision above that they stay.
+  - Rejected: keeping the neck hidden in the API (an unused field for good).
 
 ## Open questions
 

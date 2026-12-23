@@ -2,7 +2,7 @@ import type { BodyMeasuresResponse } from '@workouterr/api-client';
 
 // The four measures, in the order the page and the form show them. Each is one field of the API's answers, by its name
 // (the last values) or with `Cm` (an entry).
-export const measureNames = ['neck', 'arm', 'waist', 'leg'] as const;
+export const measureNames = ['chest', 'arm', 'waist', 'leg'] as const;
 export type MeasureName = (typeof measureNames)[number];
 
 export function valueIn(entry: Omit<BodyMeasuresResponse, 'id' | 'date'>, name: MeasureName) {

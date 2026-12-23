@@ -99,7 +99,7 @@
   --status-info: var(--blue-500);
   /* The lines of the Measures chart (task 72): lines and markers only, never text or a border. */
   --chart-weight: #b8325f;
-  --chart-neck: #3c41ae;
+  --chart-chest: #3c41ae;
   --chart-arm: #2098db;
   --chart-waist: #5ea529;
   --chart-leg: #455c01;
@@ -159,7 +159,7 @@
   --status-warn-soft: rgba(242, 174, 46, 0.16);
   --status-info: #5aa0e6;
   --chart-weight: #d24d75;
-  --chart-neck: #5863d3;
+  --chart-chest: #5863d3;
   --chart-arm: #20a7ba;
   --chart-waist: #20b339;
   --chart-leg: #3b793f;
@@ -285,7 +285,7 @@
   --color-status-warn-soft: var(--status-warn-soft);
   --color-status-info: var(--status-info);
   --color-chart-weight: var(--chart-weight);
-  --color-chart-neck: var(--chart-neck);
+  --color-chart-chest: var(--chart-chest);
   --color-chart-arm: var(--chart-arm);
   --color-chart-waist: var(--chart-waist);
   --color-chart-leg: var(--chart-leg);

@@ -350,7 +350,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             measuresEntity.Property(measures => measures.Id).ValueGeneratedNever();
             foreach (var measure in new[]
                      {
-                         nameof(Features.Body.BodyMeasures.NeckCm), nameof(Features.Body.BodyMeasures.ArmCm),
+                         nameof(Features.Body.BodyMeasures.ChestCm), nameof(Features.Body.BodyMeasures.ArmCm),
                          nameof(Features.Body.BodyMeasures.WaistCm), nameof(Features.Body.BodyMeasures.LegCm),
                      })
             {

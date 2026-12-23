@@ -8,7 +8,7 @@ import { configureMeasuresTests, screenOf } from '../measures.testing';
 import { ChangesCard } from './changes-card';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
-const empty: BodyChartResponse = { weight: [], neck: [], arm: [], waist: [], leg: [] };
+const empty: BodyChartResponse = { weight: [], chest: [], arm: [], waist: [], leg: [] };
 // Today is Thursday 17 December 2026, so the weight's last point is ahead of it.
 const chart: BodyChartResponse = {
   ...empty,
@@ -95,14 +95,14 @@ describe('ChangesCard', () => {
 
     expect(rows()).toEqual([
       ['Weight', 'This week', '81.6 kg', '-1.7%'],
-      ['Neck', '–'],
+      ['Chest', '–'],
       ['Arm', 'Dec 5', '36 cm', '+2.9%'],
       ['Waist', 'Dec 15', '86.5 cm', '0.0%'],
       ['Leg', '–'],
     ]);
     const markers = [...element.querySelectorAll('li svg')];
     expect(markers.map((marker) => /text-chart-\w+/.exec(marker.getAttribute('class')!)?.[0])).toEqual(
-      ['weight', 'neck', 'arm', 'waist', 'leg'].map((name) => `text-chart-${name}`),
+      ['weight', 'chest', 'arm', 'waist', 'leg'].map((name) => `text-chart-${name}`),
     );
     expect(new Set(markers.map((marker) => marker.querySelector('path')?.getAttribute('d'))).size).toBe(5);
 

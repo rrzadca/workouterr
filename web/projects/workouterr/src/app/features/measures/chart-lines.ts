@@ -17,7 +17,7 @@ export const chartLines: Record<ChartLineName, { token: string; colourClass: str
       width: 3.5,
     },
     // A square.
-    neck: { token: '--chart-neck', colourClass: 'text-chart-neck', marker: 'M0.5 0.5H9.5V9.5H0.5Z', width: 1.75 },
+    chest: { token: '--chart-chest', colourClass: 'text-chart-chest', marker: 'M0.5 0.5H9.5V9.5H0.5Z', width: 1.75 },
     // A triangle.
     arm: { token: '--chart-arm', colourClass: 'text-chart-arm', marker: 'M5 0L10 9.5H0Z', width: 1.75 },
     // A diamond.

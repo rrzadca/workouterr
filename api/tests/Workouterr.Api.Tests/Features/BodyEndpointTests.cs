@@ -68,13 +68,13 @@ public partial class BodyEndpointTests(ApiFactory factory)
 
     // AC-3
     [Theory]
-    [InlineData("""{ "neckCm": 38.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }""", null)]
-    [InlineData("""{ "neckCm": 10 }""", null)]
+    [InlineData("""{ "chestCm": 103.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }""", null)]
+    [InlineData("""{ "chestCm": 10 }""", null)]
     [InlineData("""{ "armCm": 250 }""", null)]
     [InlineData("""{ "waistCm": 86.5 }""", null)]
-    [InlineData("""{ "legCm": 58, "neckCm": null }""", null)]
-    [InlineData("{}", "NeckCm")]
-    [InlineData("""{ "neckCm": 9.9, "armCm": 36 }""", "NeckCm")]
+    [InlineData("""{ "legCm": 58, "chestCm": null }""", null)]
+    [InlineData("{}", "ChestCm")]
+    [InlineData("""{ "chestCm": 9.9, "armCm": 36 }""", "ChestCm")]
     [InlineData("""{ "armCm": 250.1 }""", "ArmCm")]
     [InlineData("""{ "waistCm": 86.55 }""", "WaistCm")]
     [InlineData("""{ "legCm": 0 }""", "LegCm")]
@@ -93,8 +93,8 @@ public partial class BodyEndpointTests(ApiFactory factory)
             var added = (await response.Content.ReadFromJsonAsync<BodyMeasuresResponse>(CancellationToken))!;
             decimal? Sent(string name) => body[name]?.GetValue<decimal>();
             Assert.Equal(
-                (Sent("neckCm"), Sent("armCm"), Sent("waistCm"), Sent("legCm")),
-                (added.NeckCm, added.ArmCm, added.WaistCm, added.LegCm));
+                (Sent("chestCm"), Sent("armCm"), Sent("waistCm"), Sent("legCm")),
+                (added.ChestCm, added.ArmCm, added.WaistCm, added.LegCm));
         }
         Assert.Equal(refusedField is null ? 1 : 0, await CountEntriesAsync(user.Id));
     }
@@ -225,7 +225,7 @@ public partial class BodyEndpointTests(ApiFactory factory)
     public async Task LastMeasures_AreEachMeasuresOwnLatest()
     {
         using var client = await factory.LogInNewUserAsync();
-        await AddMeasuresAsync(client, "2026-11-20", new { neckCm = 38.5m, armCm = 35.5m, waistCm = 88m });
+        await AddMeasuresAsync(client, "2026-11-20", new { chestCm = 103.5m, armCm = 35.5m, waistCm = 88m });
         // The later date, though the entry above it in time was added before the one below.
         await AddMeasuresAsync(client, Wednesday, new { waistCm = 87m });
         // The same date again: the one added later wins.
@@ -235,7 +235,7 @@ public partial class BodyEndpointTests(ApiFactory factory)
 
         var last = (await GetOverviewAsync(client, Wednesday)).LastMeasures;
 
-        Assert.Equal(new BodyMeasureValueResponse(38.5m, new DateOnly(2026, 11, 20)), last.Neck);
+        Assert.Equal(new BodyMeasureValueResponse(103.5m, new DateOnly(2026, 11, 20)), last.Chest);
         Assert.Equal(new BodyMeasureValueResponse(35.5m, new DateOnly(2026, 11, 20)), last.Arm);
         Assert.Equal(new BodyMeasureValueResponse(86.5m, new DateOnly(2026, 12, 2)), last.Waist);
         Assert.Null(last.Leg);

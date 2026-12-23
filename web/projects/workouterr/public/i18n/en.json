@@ -481,7 +481,7 @@
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
     "names": {
-      "neck": "Neck",
+      "chest": "Chest",
       "arm": "Arm",
       "waist": "Waist",
       "leg": "Leg"
@@ -510,7 +510,7 @@
       "title": "Measures",
       "add": "Add measures",
       "recent": "Last added measures",
-      "none": "No measures yet. Add your neck, arm, waist or leg."
+      "none": "No measures yet. Add your chest, arm, waist or leg."
     },
     "changes": {
       "title": "Changes over time",
@@ -540,13 +540,13 @@
       "weight": "Weight (kg)",
       "weightInvalid": "Enter a weight from {{min}} to {{max}} kg, with at most 2 decimals.",
       "fields": {
-        "neck": "Neck (cm)",
+        "chest": "Chest (cm)",
         "arm": "Arm (cm)",
         "waist": "Waist (cm)",
         "leg": "Leg (cm)"
       },
       "hints": {
-        "neck": "Just below the larynx.",
+        "chest": "At nipple height, after breathing out, arms down.",
         "arm": "Upper arm, relaxed, at its widest. Always the same side.",
         "waist": "At the navel.",
         "leg": "Thigh, at its widest. Always the same side."

@@ -111,4 +111,4 @@ export class ChangesCard {
   }
 }
 
-const emptyChart: BodyChartResponse = { weight: [], neck: [], arm: [], waist: [], leg: [] };
+const emptyChart: BodyChartResponse = { weight: [], chest: [], arm: [], waist: [], leg: [] };

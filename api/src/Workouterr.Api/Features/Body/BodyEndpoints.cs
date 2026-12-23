@@ -86,7 +86,7 @@ public static class BodyEndpoints
         return TypedResults.Ok(new BodyOverviewResponse(
             await FindWeightWeekAsync(database, userId, today, cancellationToken),
             new LastBodyMeasuresResponse(
-                LastValue(measures, entry => entry.NeckCm),
+                LastValue(measures, entry => entry.ChestCm),
                 LastValue(measures, entry => entry.ArmCm),
                 LastValue(measures, entry => entry.WaistCm),
                 LastValue(measures, entry => entry.LegCm)),
@@ -135,7 +135,7 @@ public static class BodyEndpoints
 
         return TypedResults.Ok(new BodyChartResponse(
             Line(BodyChartLine.Weight, weights),
-            MeasureLine(entry => entry.NeckCm),
+            MeasureLine(entry => entry.ChestCm),
             MeasureLine(entry => entry.ArmCm),
             MeasureLine(entry => entry.WaistCm),
             MeasureLine(entry => entry.LegCm)));
@@ -190,7 +190,7 @@ public static class BodyEndpoints
             Id = Guid.CreateVersion7(now),
             UserId = user.UserId(),
             Date = request.Date,
-            NeckCm = request.NeckCm,
+            ChestCm = request.ChestCm,
             ArmCm = request.ArmCm,
             WaistCm = request.WaistCm,
             LegCm = request.LegCm,

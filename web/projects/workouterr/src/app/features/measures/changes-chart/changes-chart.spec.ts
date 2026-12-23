@@ -9,7 +9,7 @@ import { ChangesChart } from './changes-chart';
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
 const chart: BodyChartResponse = {
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
-  neck: [],
+  chest: [],
   arm: [point('2026-12-05', 35, 0), point('2026-12-12', 36, 2.9)],
   waist: [point('2026-12-12', 86.5, 0)],
   leg: [],

@@ -3,8 +3,8 @@ namespace Workouterr.Api.Infrastructure.Compatibility;
 /// <summary>
 /// Reads the build version the app sends with every request and answers 426 Upgrade Required to a build older than
 /// the configured minimum (<c>Clients:MinimumVersion</c>), so a tablet still running an old build reloads instead of
-/// breaking. API changes stay backward compatible, so no minimum is configured and every version gets through; it is
-/// set only if a breaking change is ever unavoidable.
+/// breaking. API changes stay backward compatible, so the minimum moves only with an unavoidable breaking change, together
+/// with the version in <c>web/package.json</c>: 0.0.1 since the chest replaced the neck in the body measures (task 72).
 /// </summary>
 public class ClientVersionCheck(RequestDelegate next, IConfiguration configuration)
 {
