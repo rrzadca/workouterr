@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 80). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 81). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -97,3 +97,25 @@ New tasks go below, under the milestone they build.
       Done when: component tests cover a mouse moving between dates, leaving and clicking, and a finger's tap opening
       and closing the box as before; and end-to-end tests see the box follow the mouse and close on leaving, and open by
       touch, on the Measures and Progress pages.
+
+## Sidebar
+
+- [ ] **80. Sidebar stays closed.** On the owner's computer: when they close the sidebar (narrow it to icons), leave
+      the app and open it again, it should still be narrow (2026-12-23).
+      The app is already meant to do this: `SidebarState` keeps the narrow sidebar in
+      `localStorage['workouterr.sidebar']` and reads it on load, and component tests cover both. So start by
+      reproducing it on that computer, and note there: the browser, how the app was left (tab closed, browser quit,
+      logged out), for how long, the address it was opened at, and whether the key is still stored.
+      Suspects, none confirmed: a browser set to clear site data on quit, or a private window; Safari deleting a
+      site's storage after 7 days of use without a visit to it; another address (localhost and the server each have
+      their own storage).
+      Decide first, if the browser loses the stored value, and record in the scope: where the choice is kept
+      (recommended: on the account, with this device's copy read first, as the theme does; it reverses the scope's
+      "depends on the screen", and one device's choice would then reach the others).
+      In portrait nothing changes: the sidebar is a panel over the page and always starts closed.
+      Scope: Sidebar navigation in iPad landscape (a computer's wide window gets the same layout).
+      Design: no new look.
+      Spec: `specs/080-sidebar-state/`.
+      Done when: the cause is written in the spec; a test that fails without the fix covers it; an end-to-end test
+      closes the sidebar, opens the app again in a new page and finds it closed, and the same after widening it; and
+      the owner sees it stay closed on their computer.
