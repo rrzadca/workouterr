@@ -142,6 +142,7 @@ test("shows the week's average and the last measures, in English and the light t
 });
 
 // Task 72, AC-24: ECharts is a file of its own, held back here until the page has been measured without it.
+// The route finds it by name: `namedChunks` (angular.json) names it on CI, where Angular doesn't prebundle packages.
 test("the page doesn't jump when the drawing arrives", async ({ page, user }) => {
   await logIn(page, user);
   await page.evaluate(
