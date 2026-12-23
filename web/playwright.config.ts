@@ -16,6 +16,9 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   // A test that fails now and then is a bug to fix, not to retry.
   retries: 0,
+  // Twice the default: the longest tests walk through many screens and take up to 30 s on the CI runner. A missing
+  // element still fails its own `expect` after 5 s.
+  timeout: 60_000,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: appUrl,
