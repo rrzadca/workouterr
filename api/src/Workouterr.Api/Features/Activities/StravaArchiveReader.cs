@@ -4,9 +4,9 @@ namespace Workouterr.Api.Features.Activities;
 
 /// <summary>
 /// Reads Strava's <c>activities.csv</c> (English or Polish) into rows, or refuses the whole file: pure, no database.
-/// It reads only the kept fields (<see cref="StravaArchiveLanguage.Columns"/>), so a column Strava adds later breaks
-/// nothing. Numbers come from the columns Strava writes with a dot whatever the language, and parse with the invariant
-/// culture; an empty optional cell is null, any other cell that doesn't parse refuses the file with its row.
+/// It reads only the fields of <see cref="StravaArchiveField"/>, so a column Strava adds later breaks nothing.
+/// Numbers come from the columns Strava writes with a dot whatever the language, and parse with the invariant culture;
+/// an empty optional cell is null, any other cell that doesn't parse refuses the file with its row.
 /// </summary>
 public static class StravaArchiveReader
 {
@@ -50,37 +50,48 @@ public static class StravaArchiveReader
         }
     }
 
-    // Each kept field's column index, or null when one of the headers is missing.
+    // Each field's column index, or null when a required header is missing. A missing optional one is left out.
     private static Dictionary<StravaArchiveField, int>? ColumnIndexes(
         StravaArchiveLanguage language, IReadOnlyList<string> header)
     {
         var indexes = new Dictionary<StravaArchiveField, int>();
         foreach (var (field, column) in language.Columns)
         {
-            var index = header.Select((name, position) => (name, position))
-                .Where(cell => cell.name == column.Header)
-                .Select(cell => cell.position)
-                .Skip(column.Occurrence - 1)
-                .DefaultIfEmpty(-1)
-                .First();
-            if (index < 0)
+            if (IndexOf(column, header) is not { } index)
             {
                 return null;
             }
             indexes[field] = index;
         }
+        foreach (var (field, column) in language.OptionalColumns)
+        {
+            if (IndexOf(column, header) is { } index)
+            {
+                indexes[field] = index;
+            }
+        }
         return indexes;
     }
+
+    private static int? IndexOf(StravaArchiveColumn column, IReadOnlyList<string> header) =>
+        header.Select((name, position) => (name, position))
+            .Where(cell => cell.name == column.Header)
+            .Select(cell => (int?)cell.position)
+            .Skip(column.Occurrence - 1)
+            .FirstOrDefault();
 
     private static StravaArchiveRow? ReadRow(
         IReadOnlyList<string> fields, Dictionary<StravaArchiveField, int> columns, StravaArchiveLanguage language,
         TimeZoneInfo timeZone, StravaSportTypes sportTypes)
     {
-        if (columns.Values.Any(index => index >= fields.Count))
+        if (language.Columns.Keys.Any(field => columns[field] >= fields.Count))
         {
             return null;
         }
         string Cell(StravaArchiveField field) => fields[columns[field]];
+        // Empty when the file has no such column, or the row ends before it.
+        string OptionalCell(StravaArchiveField field) =>
+            columns.TryGetValue(field, out var index) && index < fields.Count ? fields[index] : "";
 
         if (!long.TryParse(Cell(StravaArchiveField.Id), NumberStyles.None, CultureInfo.InvariantCulture, out var id)
             || language.ParseStart(Cell(StravaArchiveField.Start)) is not { } startedAt
@@ -101,7 +112,11 @@ public static class StravaArchiveReader
             id.ToString(CultureInfo.InvariantCulture),
             Cell(StravaArchiveField.Name),
             sport,
-            sportTypes.TypeOf(language, sport),
+            ArchiveRideTypes.TypeOf(
+                sportTypes.TypeOf(language, sport),
+                // Strava keeps a space typed after the bike's name.
+                OptionalCell(StravaArchiveField.Bike).Trim(),
+                OptionalCell(StravaArchiveField.Tags).Split('|')),
             startedAt,
             timeZone.Id,
             // Not ConvertTimeFromUtc: for the UTC zone it returns a Utc DateTime, which the local column refuses.
@@ -166,7 +181,8 @@ public record StravaArchiveReading(
 /// <summary>One activity of the archive, as it is stored.</summary>
 /// <param name="SourceId">Strava's activity ID, as text.</param>
 /// <param name="Sport">The sport's name as the file writes it, in the archive's language.</param>
-/// <param name="SportType">Strava's key for it (<see cref="StravaSportTypes"/>), null when the name is unknown.</param>
+/// <param name="SportType">Strava's key for it (<see cref="StravaSportTypes"/>), a ride's by its bike or tags
+/// (<see cref="ArchiveRideTypes"/>); null when the name is unknown.</param>
 /// <param name="StartedAt">In UTC, as the file writes it.</param>
 /// <param name="TimeZone">The importing device's IANA zone: the file has none.</param>
 /// <param name="LocalStartedAt">The start on <paramref name="TimeZone"/>'s clock, which dates the activity.</param>

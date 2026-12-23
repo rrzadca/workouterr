@@ -14,6 +14,7 @@ using Microsoft.Net.Http.Headers;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Auth;
 using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Progress;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
@@ -202,6 +203,49 @@ public class StravaArchiveImportTests(ApiFactory factory)
 
         Assert.Equal((0, 0, 0), (answer.LastImport!.Added, answer.LastImport.Updated, answer.LastImport.Removed));
         Assert.Equal(ArchiveSamples.RowCount, answer.ActivityCount);
+    }
+
+    // Task 77, AC-6 and AC-7: an import from before the bikes were read, then the owner's file once more.
+    [Fact]
+    public async Task Reimport_WithTheBikes_MovesTheRidesToTheirKinds_AndKeepsTheTotal()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-ride-types@example.com");
+        // Six rides of 34.709 km in the week of 14 December.
+        var csv = PolishRides(
+            ("8001", "Jazda", "Szosa", "riding"),
+            ("8002", "Jazda", "Gravel", "riding"),
+            ("8003", "Jazda", "Revolt", "riding|offroad"),
+            ("8004", "Jazda", "Góral ", "riding"),
+            ("8005", "Jazda na rowerze elektrycznym", "Elektryk", "offroad|e_riding"),
+            ("8006", "Jazda wirtualna", "Gravel", "riding|virtual"));
+        await ImportAsync(client, WithoutColumns(csv, "Sprzęt do aktywności fizycznej", "Oznaczenie"));
+        var chartBefore = await GetBikeChartAsync(client);
+        Assert.Equal([("EBikeRide", 34.7m), ("Ride", 138.8m), ("VirtualRide", 34.7m)], Kilometers(chartBefore));
+
+        var second = await ImportAsync(client, csv);
+
+        Assert.Equal((0, 4, 0), (second.LastImport!.Added, second.LastImport.Updated, second.LastImport.Removed));
+        Assert.Equal(6, second.ActivityCount);
+        Assert.Equal(
+            [
+                ("8001", "Ride"), ("8002", "GravelRide"), ("8003", "GravelRide"), ("8004", "MountainBikeRide"),
+                ("8005", "EMountainBikeRide"), ("8006", "VirtualRide"),
+            ],
+            (await StoredAsync(user.Id)).OrderBy(activity => activity.SourceId, StringComparer.Ordinal)
+                .Select(activity => (activity.SourceId, activity.SportType!)));
+        var chartAfter = await GetBikeChartAsync(client);
+        Assert.Equal(
+            [
+                ("EMountainBikeRide", 34.7m), ("GravelRide", 69.4m), ("MountainBikeRide", 34.7m), ("Ride", 34.7m),
+                ("VirtualRide", 34.7m),
+            ],
+            Kilometers(chartAfter));
+        Assert.Equal(208.3m, Assert.Single(chartAfter.Totals!).Kilometers);
+        Assert.Equal(chartBefore.Totals, chartAfter.Totals);
+
+        var third = await ImportAsync(client, csv);
+
+        Assert.Equal((0, 0, 0), (third.LastImport!.Added, third.LastImport.Updated, third.LastImport.Removed));
     }
 
     public static TheoryData<string, StravaArchiveImportFailure, int?> Refusals => new()
@@ -458,6 +502,37 @@ public class StravaArchiveImportTests(ApiFactory factory)
             changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", row.Sport);
             return ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
         }));
+
+    // The same, once per (ID, sport, bike, tags), all on the sample's date.
+    private static string PolishRides(params (string Id, string Sport, string Bike, string Tags)[] rides) =>
+        ArchiveSamples.WithRows(ArchiveSamples.Polish, first => rides.Select(ride =>
+        {
+            var header = ArchiveSamples.PolishHeader;
+            var changed = ArchiveSamples.Set(header, first, "Identyfikator aktywności", ride.Id);
+            changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", ride.Sport);
+            changed = ArchiveSamples.Set(header, changed, "Sprzęt do aktywności fizycznej", ride.Bike);
+            return ArchiveSamples.Set(header, changed, "Oznaczenie", ride.Tags);
+        }));
+
+    private static string WithoutColumns(string csv, params string[] columns)
+    {
+        var records = CsvRecords.Read(csv).ToList();
+        var header = records[0].Fields;
+        return ArchiveSamples.Csv(records.Select(record => record.Fields.Where((_, index) => !columns.Contains(header[index]))));
+    }
+
+    private static async Task<DistanceChartResponse> GetBikeChartAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync(
+            "/api/progress/distances/bike?today=2026-12-19&period=THREE_MONTHS", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<DistanceChartResponse>(CancellationToken))!;
+    }
+
+    // Each line's km of its only week, by sport type.
+    private static List<(string SportType, decimal Kilometers)> Kilometers(DistanceChartResponse chart) =>
+        [.. chart.Lines.OrderBy(line => line.SportType, StringComparer.Ordinal)
+            .Select(line => (line.SportType, Assert.Single(line.Points).Kilometers))];
 
     private static async Task<Guid> SaveFinishedSessionAsync(HttpClient client, DateTimeOffset startedAt)
     {

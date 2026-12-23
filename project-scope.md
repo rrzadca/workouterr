@@ -377,7 +377,8 @@ the app with a demo account.
     it says so
 - **Distance charts** (task 75, 2026-12-23), under the volume chart, from the stored activities (Strava archive, Garmin):
   - "Bike distances": a line each for ride, gravel ride, mountain bike ride, e-mountain bike ride, virtual ride and e-bike
-    ride. "Walking and running distances": a line each for walks, hikes and runs; trail and virtual runs count as runs.
+    ride. "Ride" holds the road rides, and those on bikes the archive import doesn't know (Strava, Archive import).
+    "Walking and running distances": a line each for walks, hikes and runs; trail and virtual runs count as runs.
     Handcycle, velomobile and every other sport, and an activity without a sport type, are on neither
   - A point is a sport's total distance in a week (Monday to Sunday) for 3 months, and in a calendar month for 1 year,
     by each activity's local start date. The first week or month of the period is whole; the current one is the last
@@ -537,8 +538,13 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Kept per activity: its Strava ID, name, sport (as written, and Strava's sport type when the name is known; an
     unknown name is kept with no type), start (UTC, as the file writes it), the importing device's time zone and the
     local start worked out from them, distance in metres, moving and elapsed time, elevation gain, average and max
-    heart rate, calories and the commute flag. Descriptions, private notes, gear, weather, power and file names are
-    never stored. An activity recorded abroad may land on a neighbouring day; accepted
+    heart rate, calories and the commute flag. Descriptions, private notes, gear, tags, weather, power and file names
+    are never stored. An activity recorded abroad may land on a neighbouring day; accepted
+  - The kind of a ride (task 77, 2026-12-23): the archive calls every ride that is neither virtual nor on an e-bike a
+    "Ride", so the bike it was ridden on decides, wherever that was: a gravel bike's ride is a gravel ride, a mountain
+    bike's a mountain bike ride. The bikes are the owner's, a list in the code by their names in Strava; a ride on any
+    other bike, or on none, stays a ride. An e-bike ride tagged both `offroad` and `e_riding` is an e-mountain bike ride.
+    The bike and the tags are read for this only, and a file without them is imported all the same
   - Workouterr's own uploads are left out and never stored: an activity whose ID one of the user's uploads recorded,
     or a Weight Training activity starting within 60 seconds of one of the user's finished sessions (a disconnect
     deletes the upload rows). So is an activity already stored from Garmin (task 65; see Garmin)

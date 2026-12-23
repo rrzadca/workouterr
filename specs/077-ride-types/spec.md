@@ -1,6 +1,6 @@
 ---
 task: 77
-status: approved
+status: done
 ---
 
 # 77. Gravel, road and MTB rides on their own lines

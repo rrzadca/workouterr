@@ -26,7 +26,11 @@ Loaded when you work on this folder. The conventions every feature shares are in
     which occurrence (Strava repeats headers: the second block is written with a dot whatever the language, so
     distance and max heart rate read the second copy), and month tables in code (not `CultureInfo`, which follows the
     host's ICU). The first header cell picks the language; a missing kept header is `UNKNOWN_LANGUAGE`, extra columns
-    are ignored. Dates in the file are UTC.
+    are ignored. Dates in the file are UTC. `OptionalColumns` (the bike and the tags) may be missing, or beyond the end
+    of a short row.
+  - `ArchiveRideTypes` (task 77): a `Ride`'s sport type by its bike, an `EBikeRide`'s by its tags; the bike and the tags
+    are never stored. `Activity.Sport` keeps the archive's own name ("Jazda") beside the new type. A new bike is a line in
+    its list and another import, which updates the stored rides.
   - `strava-sport-types.json` (embedded, read strictly): every `sport_type` of Strava's API reference with the name
     each language's archive writes. A Polish name is filled only once seen in a real archive; an English name not
     yet checked against one is Strava's English UI name. `NameOf` reads it the other way, for the demo's activities.
