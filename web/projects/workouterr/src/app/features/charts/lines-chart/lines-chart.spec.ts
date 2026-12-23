@@ -1,11 +1,12 @@
 import { Component, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import type { BodyChartResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
+import { ChartCard } from '../chart-card/chart-card';
 import { changeScale, distanceScale } from '../chart-format';
 import { barLook, lineLooks } from '../line-looks';
 import { LinesChart } from './lines-chart';
@@ -110,6 +111,8 @@ describe('LinesChart', () => {
     fixture.componentRef.setInput('language', 'en');
     const picked: string[] = [];
     fixture.componentInstance.datePicked.subscribe((date) => picked.push(date));
+    const hovered: (string | null)[] = [];
+    fixture.componentInstance.dateHovered.subscribe((date) => hovered.push(date));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const svg = () => element.querySelector('svg')!;
@@ -118,6 +121,7 @@ describe('LinesChart', () => {
       theme,
       element,
       picked,
+      hovered,
       svg,
       strokes: () => new Set([...svg().querySelectorAll('path')].map((path) => path.getAttribute('stroke'))),
       labels: () => [...svg().querySelectorAll('text')].map((text) => text.textContent),
@@ -295,6 +299,136 @@ describe('LinesChart', () => {
     fixture.componentRef.setInput('markedDate', '2026-12-12');
     await fixture.whenStable();
     expect(element.querySelectorAll('svg path').length).toBeGreaterThan(pathsBefore);
+  });
+
+  // Task 79
+  describe('with a pointer', () => {
+    // Where the first, the middle and the last date are.
+    const [first, middle, last] = [70, 310, 590];
+
+    // A real pointer moves over what is drawn, and its events bubble to the chart; leaving doesn't bubble.
+    function pointer(element: HTMLElement, pointerType: string) {
+      const send = (type: string, x: number, sentAs = pointerType) =>
+        element
+          .querySelector('svg')!
+          .dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 90, pointerType: sentAs }));
+      const leave = () => element.dispatchEvent(new PointerEvent('pointerleave', { pointerType }));
+      return {
+        move: (x: number) => send('pointermove', x),
+        leave,
+        click: (x: number) => {
+          send('pointerdown', x);
+          send('pointerup', x);
+          send('click', x);
+        },
+        // The finger is gone once it lifts, before the click.
+        tap: (x: number, clickSentAs = pointerType) => {
+          send('pointerdown', x);
+          send('pointermove', x);
+          send('pointerup', x);
+          leave();
+          send('click', x, clickSentAs);
+        },
+      };
+    }
+
+    // AC-1 and AC-3
+    it('follows a mouse to the nearest date, until it leaves', async () => {
+      const { element, hovered, picked } = await render();
+      const mouse = pointer(element, 'mouse');
+
+      for (const x of [first, middle, last]) {
+        mouse.move(x);
+      }
+      mouse.leave();
+
+      expect(hovered).toEqual(['2026-12-05', '2026-12-12', '2026-12-19', null]);
+      expect(picked).toEqual([]);
+    });
+
+    // AC-4
+    it("ignores a mouse's click, once or twice", async () => {
+      const { element, hovered, picked } = await render();
+      const mouse = pointer(element, 'mouse');
+
+      mouse.move(middle);
+      mouse.click(middle);
+      mouse.click(middle);
+
+      expect(picked).toEqual([]);
+      expect(hovered).toEqual(['2026-12-12']);
+    });
+
+    // AC-5 and AC-6. After a tap WebKit can call the click a mouse's.
+    it.each([
+      { pointerType: 'touch', clickSentAs: 'touch' },
+      { pointerType: 'touch', clickSentAs: 'mouse' },
+      { pointerType: 'pen', clickSentAs: 'pen' },
+      { pointerType: 'pen', clickSentAs: 'mouse' },
+    ])('takes a tap of a $pointerType, its click sent as $clickSentAs', async ({ pointerType, clickSentAs }) => {
+      const { element, hovered, picked } = await render();
+      // A mouse's press before it must not count for the tap.
+      pointer(element, 'mouse').click(first);
+
+      pointer(element, pointerType).tap(last, clickSentAs);
+      pointer(element, pointerType).tap(last, clickSentAs);
+
+      expect(picked).toEqual(['2026-12-19', '2026-12-19']);
+      expect(hovered).toEqual([]);
+    });
+
+    // AC-6
+    it('ignores a pen that hovers', async () => {
+      const { element, hovered, picked } = await render();
+      const pen = pointer(element, 'pen');
+
+      pen.move(first);
+      pen.move(last);
+      pen.leave();
+
+      expect(hovered).toEqual([]);
+      expect(picked).toEqual([]);
+    });
+
+    // AC-2: with the card, which keeps the marked date.
+    it('is drawn again only when the nearest date changes', async () => {
+      TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+      setReducedMotion(true);
+      const fixture = TestBed.createComponent(ChartCard);
+      const inputs = {
+        titleId: 'title',
+        texts: { title: 'Changes', subtitle: '', lineColumn: 'Line' },
+        chart,
+        lines,
+        scale: changeScale,
+        describePoint: (_id: string, { date }: ChartPoint) => ({ value: '', date }),
+        failed: false,
+        loading: false,
+        hasLines: true,
+        period: 'ONE_YEAR',
+        today: Date.UTC(2026, 11, 17),
+      };
+      for (const [name, value] of Object.entries(inputs)) {
+        fixture.componentRef.setInput(name, value);
+      }
+      await fixture.whenStable();
+      await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Complete);
+      await fixture.whenStable();
+      const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('app-lines-chart')!;
+      const drawing = getInstanceByDom(element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
+      const draw = vi.spyOn(drawing, 'setOption');
+      const mouse = pointer(element, 'mouse');
+
+      for (const x of [middle - 5, middle, middle + 5]) {
+        mouse.move(x);
+        await fixture.whenStable();
+      }
+      expect(draw).toHaveBeenCalledTimes(1);
+
+      mouse.move(last);
+      await fixture.whenStable();
+      expect(draw).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('follows the size of its place', async () => {

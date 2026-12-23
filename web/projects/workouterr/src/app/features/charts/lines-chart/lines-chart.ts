@@ -40,11 +40,18 @@ const barWidth = '60%';
 const mostBarWidth = 40;
 
 // The drawing of a chart of lines: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
-// apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Its content is
-// the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from screen
-// readers, which get the card's table.
+// apart from the app. It draws what it is given and turns a tap or a hover into a date; the texts are the card's. Its
+// content is the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from
+// screen readers, which get the card's table.
 @Component({
-  host: { 'aria-hidden': 'true', class: 'relative block h-full w-full', '(click)': 'pickDateAt($event)' },
+  host: {
+    'aria-hidden': 'true',
+    class: 'relative block h-full w-full',
+    '(pointermove)': 'hoverAt($event)',
+    '(pointerleave)': 'stopHovering($event)',
+    '(pointerdown)': 'pressedWith = $event.pointerType',
+    '(click)': 'pickDateAt($event)',
+  },
   selector: 'app-lines-chart',
   templateUrl: './lines-chart.html',
 })
@@ -54,6 +61,10 @@ export class LinesChart<Point extends ChartPoint> {
 
   // One for the component's life: made on the first render, updated with `setOption`.
   private drawing: ECharts | null = null;
+
+  // What pressed the drawing, until the click that follows. The click's own type can't be trusted: after a finger's tap
+  // WebKit can call it a mouse's.
+  protected pressedWith: string | null = null;
 
   // ECharts empties its element, so the box is beside it, not in it.
   private readonly drawnLines = viewChild.required<ElementRef<HTMLElement>>('drawnLines');
@@ -68,6 +79,8 @@ export class LinesChart<Point extends ChartPoint> {
   readonly language = input.required<string>();
   // The date with a point nearest to a tap.
   readonly datePicked = output<string>();
+  // The date with a point nearest to a mouse over the drawing; null once it leaves.
+  readonly dateHovered = output<string | null>();
 
   private readonly dates = computed(() => chartDates(this.chart()));
 
@@ -90,14 +103,35 @@ export class LinesChart<Point extends ChartPoint> {
     });
   }
 
-  // Anywhere on the chart, not only on a point, which is all ECharts' own click events tell of.
-  protected pickDateAt(tap: MouseEvent) {
-    const x = tap.clientX - this.element.getBoundingClientRect().left;
-    const time = this.drawing?.convertFromPixel({ xAxisIndex: 0 }, x);
-    const date = time === undefined ? null : nearestDate(this.dates(), Number(time));
-    if (date !== null) {
+  // Only a mouse (or a trackpad) hovers: a finger and a pen tap. The event tells which it is, not the device, as an iPad
+  // can have a trackpad.
+  protected hoverAt(move: PointerEvent) {
+    if (move.pointerType === 'mouse') {
+      this.dateHovered.emit(this.dateAt(move));
+    }
+  }
+
+  protected stopHovering(leave: PointerEvent) {
+    if (leave.pointerType === 'mouse') {
+      this.dateHovered.emit(null);
+    }
+  }
+
+  // A mouse's click does nothing, as hovering already shows the date.
+  protected pickDateAt(click: MouseEvent) {
+    const isTap = this.pressedWith !== 'mouse';
+    this.pressedWith = null;
+    const date = this.dateAt(click);
+    if (isTap && date !== null) {
       this.datePicked.emit(date);
     }
+  }
+
+  // Anywhere on the chart, not only on a point, which is all ECharts' own events tell of.
+  private dateAt(pointer: MouseEvent) {
+    const x = pointer.clientX - this.element.getBoundingClientRect().left;
+    const time = this.drawing?.convertFromPixel({ xAxisIndex: 0 }, x);
+    return time === undefined ? null : nearestDate(this.dates(), Number(time));
   }
 
   // The observer also reports the first size, which the drawing already has: resizing to it would end the animation.

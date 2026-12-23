@@ -6,13 +6,17 @@ The chart of lines over a period, shared by the Measures (task 72) and Progress 
 request, keeps the last answer while another period loads, and gives the lines, their scale and the texts of a point.
 
 - `ChartCard` is the whole card: the period's switch, the legend, the messages, the screen readers' table and the box at
-  the tapped date. What a page projects into it shows when there is no line at all (`hasLines`). It forgets the tapped
-  date when another period is picked, and ignores taps while its points load. `isTall` makes room for seven rows in the
+  the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`). It forgets the marked
+  date when another period is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
 - `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,
   only the parts used), so the library stays out of the first load. It draws the lines and places the box (content
   projection, `boxLeft`). Its lines can change while it is on screen, so it replaces the series (`replaceMerge`): merged,
   a line taken away would stay drawn.
+- A mouse or a trackpad opens the box by hovering, a finger or a pen by tapping (task 79). `LinesChart` tells them apart by
+  the event's `pointerType` (`dateHovered`, `datePicked`), and for a click by its press's (`pointerdown`): after a tap,
+  WebKit can call the click a mouse's. A mouse's click does nothing. `ChartCard` keeps one marked date for both, so a
+  hover takes over a tapped box. In end-to-end tests use `tapChart` and `hoverChart`: Playwright's `click` is a mouse's.
 - A line with `isBars` (the total of all rides, task 76) is drawn as bars behind the others, and is a line like them in
   the legend, the box and the table; the page puts it first and gives it `barLook`. With bars the date axis gets half a
   week or month of room at each end (`dateAxis`), so the end bars are whole; `containShape` is off, or ECharts would add
@@ -24,9 +28,10 @@ request, keeps the last answer while another period loads, and gives the lines, 
   change or null, and whether points are months. `chart-format.ts` has the three: `changeScale` (%, Measures and "Volume"),
   `distanceScale` (km from 0) and `ftpScale` (watts around the results, at least 40 W). Without a change, the box and the table have no such column. Months need `isMonthly`:
   it keeps the labels of the date axis 28 days apart, or ECharts writes one month several times.
-- `formatMarkedDate` names the tapped point in the box's heading when it stands for a week or a month, not a date.
+- `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.
 - `chart-format.ts` has the pure parts (nearest date, axes, texts).
 - The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
-- Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs ECharts.
+- Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs
+  ECharts.

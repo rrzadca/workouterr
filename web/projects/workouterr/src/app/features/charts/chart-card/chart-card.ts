@@ -27,15 +27,15 @@ export interface PointTexts {
   readonly value: string;
   readonly date: string;
   // The point stands for more than its day (a week's average), so the box always writes its date. Else only when it is
-  // earlier than the tapped one, which is the box's heading.
+  // earlier than the marked one, which is the box's heading.
   readonly isAlwaysDated?: boolean;
 }
 
 // A card with a chart, a line for each thing followed: the period's switch, the drawing (`LinesChart`,
-// loaded apart from the app) and under it the legend. A tap marks the nearest date and opens a box there with the real
-// values. Screen readers get a table of every point instead of the drawing and its box. The page gives it the points,
-// the lines, its words and how a point is written; the card's content is what it shows while there is nothing to chart
-// (`hasLines`).
+// loaded apart from the app) and under it the legend. A tap or a mouse over it marks the nearest date and opens a box
+// there with the real values. Screen readers get a table of every point instead of the drawing and its box. The page
+// gives it the points, the lines, its words and how a point is written; the card's content is what it shows while there
+// is nothing to chart (`hasLines`).
 @Component({
   host: { class: 'block' },
   imports: [
@@ -74,7 +74,7 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly period = input.required<ChartPeriod>();
   // As `localDay` gives it.
   readonly today = input.required<number>();
-  // How the box's heading writes the tapped date, for points that stand for a week or a month; else as a date.
+  // How the box's heading writes the marked date, for points that stand for a week or a month; else as a date.
   readonly formatMarkedDate = input<((date: string) => string) | null>(null);
   // A higher drawing, for a box with more rows.
   readonly isTall = input(false);
@@ -84,7 +84,7 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   // Of the drawing, and of what stands in its place.
   protected readonly heightClass = computed(() => (this.isTall() ? 'h-72' : 'h-64'));
   protected readonly dates = computed(() => chartDates(this.chart() ?? {}));
-  // The tapped date, until the chart no longer has it (an entry deleted); null for none.
+  // The tapped or hovered date, until the chart no longer has it (an entry deleted); null for none.
   protected readonly markedDate = linkedSignal<string[], string | null>({
     source: this.dates,
     computation: (dates, previous) => dates.find((date) => date === previous?.value) ?? null,
@@ -143,6 +143,14 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   protected pickDate(date: string) {
     if (!this.loading()) {
       this.markedDate.update((markedDate) => (markedDate === date ? null : date));
+    }
+  }
+
+  // Takes over the box a tap left open, so there is only ever one. Null, once the mouse leaves, closes it, also while other
+  // points load. The same date again changes nothing, so the chart isn't drawn again.
+  protected hoverDate(date: string | null) {
+    if (date === null || !this.loading()) {
+      this.markedDate.set(date);
     }
   }
 

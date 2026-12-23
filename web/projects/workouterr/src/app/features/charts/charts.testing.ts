@@ -15,6 +15,7 @@ export class FakeLinesChart {
   readonly markedDate = input<string | null>();
   readonly language = input<string>();
   readonly datePicked = output<string>();
+  readonly dateHovered = output<string | null>();
 }
 
 // The drawing's deferred block stays a placeholder until the spec renders it, and then holds the fake.
