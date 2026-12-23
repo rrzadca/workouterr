@@ -1,6 +1,6 @@
 ---
 task: 76
-status: approved
+status: done
 ---
 
 # 76. Chart and measures improvements

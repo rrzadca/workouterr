@@ -7,12 +7,17 @@ request, keeps the last answer while another period loads, and gives the lines, 
 
 - `ChartCard` is the whole card: the period's switch, the legend, the messages, the screen readers' table and the box at
   the tapped date. What a page projects into it shows when there is no line at all (`hasLines`). It forgets the tapped
-  date when another period is picked, and ignores taps while its points load. `isTall` makes room for six rows in the
+  date when another period is picked, and ignores taps while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
 - `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,
   only the parts used), so the library stays out of the first load. It draws the lines and places the box (content
   projection, `boxLeft`). Its lines can change while it is on screen, so it replaces the series (`replaceMerge`): merged,
   a line taken away would stay drawn.
+- A line with `isBars` (the total of all rides, task 76) is drawn as bars behind the others, and is a line like them in
+  the legend, the box and the table; the page puts it first and gives it `barLook`. With bars the date axis gets half a
+  week or month of room at each end (`dateAxis`), so the end bars are whole; `containShape` is off, or ECharts would add
+  its own room to it.
+- The periods are `ChartCard`'s own two, not all of the API's: `ALL` stays there for old tabs (task 76).
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
   change or null, and whether points are months. `chart-format.ts` has the two: `changeScale` (%, Measures and "Volume")
   and `distanceScale` (km from 0). Without a change, the box and the table have no such column. Months need `isMonthly`:

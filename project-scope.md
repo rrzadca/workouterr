@@ -362,9 +362,15 @@ the app with a demo account.
     volume is 0 has no point
   - The lines show the change in percent since each line's first point in the period, rounded to one decimal, halves
     away from zero, so exercises of very different volumes share one axis
-  - Periods: 3 months (at first), 1 year, All. A period starts on the Monday of the week it reaches back to
-  - A tap marks the nearest date and opens a box with the volume (kg) and change of every line started by then, from its
-    last point up to that date, which it names when it is earlier; the same date again closes it, as does another period
+  - Periods: 3 months (at first) and 1 year. A period starts on the Monday of the week it reaches back to
+  - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
+    in the export. The API still answers it, for tabs left open
+  - A tap marks the nearest date and opens a box with what was lifted and the change of every line started by then, from
+    its last point up to that date, which it names when it is earlier; the same date again closes it, as does another
+    period
+  - What was lifted (task 76) is the day's heaviest weight and the number of sets done with it, "60 kg × 3 sets", not the
+    volume. Only logged sets with at least 1 rep count, all sessions of the date together. Accepted: the reps don't show,
+    so on a rep ladder the change moves while the weight and the sets stay the same
   - The lines are by name; each takes its colour and marker from its place in that list, so adding or renaming an
     exercise can move them
   - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period
@@ -373,13 +379,16 @@ the app with a demo account.
   - "Bike distances": a line each for ride, gravel ride, mountain bike ride, e-mountain bike ride, virtual ride and e-bike
     ride. "Walking and running distances": a line each for walks, hikes and runs; trail and virtual runs count as runs.
     Handcycle, velomobile and every other sport, and an activity without a sport type, are on neither
-  - A point is a sport's total distance in a week (Monday to Sunday) for 3 months, and in a calendar month for 1 year and
-    All, by each activity's local start date. The first week or month of the period is whole; the current one is the last
+  - A point is a sport's total distance in a week (Monday to Sunday) for 3 months, and in a calendar month for 1 year,
+    by each activity's local start date. The first week or month of the period is whole; the current one is the last
     point, with what is in it so far, and later activities wait
   - A week or month without the sport is 0 km. The points start with the period, or with the first distance ever on that
     chart when it is later
   - Metres are added exactly, then rounded to 0.1 km, halves away from zero; a distance above 0 is at least 0.1 km. The
     axis is in km from 0, with no change in %
+  - Behind the lines of the bike chart stand bars (task 76): the distance of all its rides together in the same week or
+    month, "All rides", first in the legend and the box, in a neutral colour. It is added up from exact metres and
+    rounded once, so it can differ by 0.1 km from the sum of the lines. Walks and runs have no such total
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
     ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
   - A tap marks the nearest week or month and opens a box named after it ("This week", "Dec 14 – 20", "November 2026"),
@@ -396,8 +405,9 @@ the app with a demo account.
     Rep-max table: only the rep counts logged, each with the heaviest set of exactly that many reps, fewest reps
     first (a heavier set with fewer reps fills no row)
   - Each record shows the date of the session that first set it: a later equal set doesn't move it
-  - The progress page shows a "Personal records" list with every exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT + TIME), archived
-    ones too, by name
+  - No page shows them since task 76 (2026-12-23), which took the "Personal records" list off the Progress page. The API
+    still answers every exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT +
+    TIME), for tabs left open
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
 
@@ -412,17 +422,17 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - Chest: at nipple height, after breathing out, arms down. Arm: the upper arm, relaxed, at its widest. Waist: at the
     navel. Leg: the thigh, at its widest. Arm and leg always on the same side, one value each
   - The chest replaced the neck at task 72 (2026-12-23); the neck values stored since task 71 were deleted
-- **The week's average weight**, with the number of entries it comes from: a single weighing swings with water and
-  meals
+- **The week's average weight**: a single weighing swings with water and meals
   - The week is the week card's: Monday to Sunday, on the device's date
   - The plain mean of the week's entries, worked out in the API from exact decimals and rounded to one decimal, halves
     away from zero. Two weights on one day are two entries, and both count
   - A week with no weight yet shows the last week that has one, labelled with its dates
-  - The difference from the week right before the one shown, in a neutral colour (the app doesn't know the user's goal);
-    none when that week has no weight
+  - The number of entries and the difference from the week before show nowhere since task 76; the API still answers them
 - **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
   later
-- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average and the last measures, with both Add buttons. A
+- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average and the last measures, with both Add buttons.
+  Five equal tiles (task 76), the weight first: the name, the value and its date, for the weight its week. All in one
+  row on the iPad; on a phone the weight has a row, and the measures go two by two under it. A
   tap on the weight opens the last five added weights, and on any measure the last five added measures entries, whole.
   Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
   - The list stays open after a delete and closes with its last entry. A measure never taken is a dash, with nothing to
@@ -435,8 +445,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
     one added later wins, measure by measure
   - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
-  - Periods: 3 months (shown at first), 1 year, All. A period starts on the Monday of the week that holds the same day 3
-    months or a year ago. An entry after the current week's Sunday waits for its own week
+  - Periods: 3 months (shown at first) and 1 year ("All" left at task 76: Progress). A period starts on the Monday of the
+    week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits for its own week
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference

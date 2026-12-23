@@ -130,6 +130,21 @@ describe('dateAxis', () => {
     expect(dateAxis(['2026-12-05'])).toEqual({ min: day('2026-12-02'), max: day('2026-12-08'), isLong: false });
   });
 
+  // Task 76, AC-8
+  it('has room at each end for half a bar, around a single date too', () => {
+    const halfWeek = 3.5 * 86_400_000;
+    expect(dateAxis(['2026-12-07', '2026-12-14'], halfWeek)).toEqual({
+      min: day('2026-12-07') - halfWeek,
+      max: day('2026-12-14') + halfWeek,
+      isLong: false,
+    });
+    expect(dateAxis(['2026-12-07'], halfWeek)).toEqual({
+      min: day('2026-12-07') - halfWeek,
+      max: day('2026-12-07') + halfWeek,
+      isLong: false,
+    });
+  });
+
   it('is long past a year', () => {
     expect(dateAxis(['2025-12-19', '2026-12-19']).isLong).toBe(false);
     expect(dateAxis(['2024-12-19', '2026-12-19']).isLong).toBe(true);

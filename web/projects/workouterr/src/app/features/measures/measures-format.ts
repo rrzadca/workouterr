@@ -9,7 +9,7 @@ export function valueIn(entry: Omit<BodyMeasuresResponse, 'id' | 'date'>, name: 
   return entry[`${name}Cm`];
 }
 
-// An average or a difference of averages: always with the one decimal the API rounds it to ("82.0").
+// A week's average: always with the one decimal the API rounds it to ("82.0").
 export function formatAverage(value: number, language: string) {
   return new Intl.NumberFormat(language, {
     minimumFractionDigits: 1,

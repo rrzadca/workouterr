@@ -4,7 +4,7 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard } from '@rrzadca/radinf-ui/card';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { ChartPeriod } from '@workouterr/api-client';
+import type { ChartPeriod } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatIsoDate } from '../../../core/utils/week';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
@@ -54,7 +54,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   protected readonly reloadPage = inject(reloadPage);
   protected readonly language = inject(LanguageService).language;
 
-  protected readonly periods = ChartPeriod.options;
+  // Not every period of the API's: `ALL` stays there for tabs left open since before task 76.
+  protected readonly periods: readonly ChartPeriod[] = ['THREE_MONTHS', 'ONE_YEAR'];
 
   // Unique on the page: the card is named by its title.
   readonly titleId = input.required<string>();

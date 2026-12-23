@@ -6045,6 +6045,15 @@
             "items": {
               "$ref": "#/components/schemas/DistanceLineResponse"
             }
+          },
+          "totals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DistancePointResponse"
+            }
           }
         }
       },
@@ -8716,6 +8725,20 @@
           "changePercent": {
             "type": "number",
             "format": "double"
+          },
+          "topWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "topWeightSets": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       }

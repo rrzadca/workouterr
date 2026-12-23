@@ -115,20 +115,18 @@ describe('Measures', () => {
   it("shows the week's average and the last measures in one card, without a list of entries", async () => {
     const { element, latestCard } = await render(filled);
 
-    // One decimal even when it is a zero.
-    expect(latestCard()).toContain('This week');
-    expect(latestCard()).toContain('82.0 kg');
-    expect(latestCard()).toContain('from 3 entries');
-    expect(latestCard()).toContain('0.4 kg less than the week before');
-    const values = [...element.querySelectorAll('[data-tile]:not([data-tile="weight"])')].map((tile) =>
+    // The average has one decimal even when it is a zero. Task 76, AC-10: the same three lines in every tile.
+    const values = [...element.querySelectorAll('[data-tile]')].map((tile) =>
       [...tile.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
     );
     expect(values).toEqual([
+      ['Weight', '82.0 kg', 'This week'],
       ['Chest', '103.5 cm', 'Nov 20'],
       ['Arm', '36 cm', 'Dec 15'],
       ['Waist', '86.5 cm', 'Dec 15'],
       ['Leg', '–'],
     ]);
+    expect(latestCard()).not.toMatch(/entries|the week before/);
     expect(element.textContent).not.toContain('81.85 kg');
     expect(element.textContent).not.toContain('No measures yet');
   });
@@ -189,17 +187,6 @@ describe('Measures', () => {
 
     expect(latestCard()).toMatch(/Dec 7\s*–\s*13/);
     expect(latestCard()).not.toContain('This week');
-    expect(latestCard()).toContain('from 1 entry');
-    expect(latestCard()).not.toContain('the week before');
-  });
-
-  it.each([
-    { changeKg: 0.5, text: '0.5 kg more than the week before' },
-    { changeKg: 0, text: 'The same as the week before' },
-  ])('writes a difference of $changeKg', async ({ changeKg, text }) => {
-    const { latestCard } = await render({ ...filled, weightWeek: { ...filled.weightWeek!, changeKg } });
-
-    expect(latestCard()).toContain(text);
   });
 
   it('writes in Polish with decimal commas', async () => {
@@ -207,8 +194,7 @@ describe('Measures', () => {
     const { latestCard } = await render(filled);
 
     expect(latestCard()).toContain('82,0 kg');
-    expect(latestCard()).toContain('z 3 wpisów');
-    expect(latestCard()).toContain('0,4 kg mniej niż tydzień wcześniej');
+    expect(latestCard()).toContain('Ten tydzień');
     expect(latestCard()).toContain('86,5 cm');
   });
 

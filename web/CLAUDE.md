@@ -149,7 +149,9 @@ other pages' notes are in the Pages section below.
   family's `testing` entry point (`@rrzadca/radinf-ui/button/testing`) on `TestbedHarnessEnvironment`; dialogs
   render outside the component, so find them with `documentRootLoader(fixture)`.
   Specs that reach `AccountSettingsService` also import `TranslocoTestingModule` (for `LanguageService`) and stub
-  `matchMedia` (for `ThemeService`).
+  `matchMedia` (for `ThemeService`). A spec that writes sets builds the format with `valueFormatFor`
+  (`session/services/session-format.testing.ts`, the real translation files in either language; `*.testing.ts` files stay
+  out of the app's build).
 - End-to-end tests (`e2e/`, Playwright on WebKit, every test on an iPad viewport in landscape and in portrait: the
   `ipad-landscape` and `ipad-portrait` projects): `scripts/e2e.sh` starts an empty
   PostgreSQL and a Mailpit of their own (`../deploy/compose.e2e.yaml`, PostgreSQL on port 5433 in memory, removed
@@ -227,10 +229,9 @@ other pages' notes are in the Pages section below.
   the same way: `distance-lines.ts` has each chart's address and its lines, by sport type, in the legend's order, each
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the period picked, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
-  nothing (`display: contents`, so no gap). `RecordsCard` lists every exercise's best record from `GET /api/progress/records`, by name;
-  `records-format.ts` writes them with the session screen's `formatSet`, each dated by the session that set it. Specs
-  build that format with `valueFormatFor` (`session/services/session-format.testing.ts`, the real translation files in
-  either language; `*.testing.ts` files stay out of the app's build). Online only.
+  nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
+  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. A volume point is written as
+  its heaviest weight × sets, not its volume. No personal records since task 76. Online only.
 
 ## Commands
 

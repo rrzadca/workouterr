@@ -18,9 +18,9 @@ the Features section below.
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
-  `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume and the change since the
-  first), and `DistanceChartRules.Lines` (activities' metres by sport and date, a step and a period → a line per sport
-  with the km of every week or month, 0 included); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
+  `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume, the change since the
+  first, its heaviest weight and the sets done with it), and `DistanceChartRules.Chart` (activities' metres by sport and
+  date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
@@ -135,14 +135,16 @@ the Features section below.
   and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
   call, so a history edit shows at once. Archived exercises too; another user's exercise is 404. The app stopped using
-  the first at task 74; it stays for older clients.
+  the first at task 74 and the second at task 76, like the charts' period `ALL`; they stay for older clients.
   `GET /api/progress/volumes?today=&period=` (`GetVolumeChart`) answers a line for every exercise with
   `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
   `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
   date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
   `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
   `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
-  points are weeks or months. `BikeLines` and `OnFootLines` are the one place that puts a sport type on a line. The query
+  points are weeks or months. `BikeLines` and `OnFootLines` are the one place that puts a sport type on a line. The answer
+  sends `totals`, all rides together, for the bike chart only (null on foot); like a volume point's `topWeight` and
+  `topWeightSets`, it is optional in the document, as it was added at task 76. The query
   reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the
   period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
   answer megabytes.

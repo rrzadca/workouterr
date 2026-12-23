@@ -1,5 +1,5 @@
 {
-  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. Points oldest first. C# only (the chart is online, from the API).",
+  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. topWeight is the heaviest weight of the date's logged sets with at least 1 rep, and topWeightSets how many of those sets had it. Points oldest first. C# only (the chart is online, from the API).",
   "cases": [
     {
       "description": "No days: no points",
@@ -28,7 +28,9 @@
         {
           "date": "2026-12-01",
           "volume": 600,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 1
         }
       ]
     },
@@ -162,32 +164,44 @@
         {
           "date": "2026-11-27",
           "volume": 1080,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 3
         },
         {
           "date": "2026-12-01",
           "volume": 1440,
-          "changePercent": 33.3
+          "changePercent": 33.3,
+          "topWeight": 60,
+          "topWeightSets": 3
         },
         {
           "date": "2026-12-06",
           "volume": 1800,
-          "changePercent": 66.7
+          "changePercent": 66.7,
+          "topWeight": 60,
+          "topWeightSets": 3
         },
         {
           "date": "2026-12-11",
           "volume": 1125,
-          "changePercent": 4.2
+          "changePercent": 4.2,
+          "topWeight": 62.5,
+          "topWeightSets": 3
         },
         {
           "date": "2026-12-15",
           "volume": 1500,
-          "changePercent": 38.9
+          "changePercent": 38.9,
+          "topWeight": 62.5,
+          "topWeightSets": 3
         },
         {
           "date": "2026-12-20",
           "volume": 1875,
-          "changePercent": 73.6
+          "changePercent": 73.6,
+          "topWeight": 62.5,
+          "topWeightSets": 3
         }
       ]
     },
@@ -231,17 +245,23 @@
         {
           "date": "2026-12-01",
           "volume": 500,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 50,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 400,
-          "changePercent": -20
+          "changePercent": -20,
+          "topWeight": 40,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-05",
           "volume": 500,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 50,
+          "topWeightSets": 1
         }
       ]
     },
@@ -285,17 +305,23 @@
         {
           "date": "2026-12-01",
           "volume": 500,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 50,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 550,
-          "changePercent": 10
+          "changePercent": 10,
+          "topWeight": 55,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-05",
           "volume": 600,
-          "changePercent": 20
+          "changePercent": 20,
+          "topWeight": 60,
+          "topWeightSets": 1
         }
       ]
     },
@@ -329,7 +355,9 @@
         {
           "date": "2026-12-01",
           "volume": 125.5,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 22.25,
+          "topWeightSets": 1
         }
       ]
     },
@@ -373,12 +401,16 @@
         {
           "date": "2026-12-01",
           "volume": 500,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 40,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 600,
-          "changePercent": 20
+          "changePercent": 20,
+          "topWeight": 60,
+          "topWeightSets": 1
         }
       ]
     },
@@ -427,12 +459,16 @@
         {
           "date": "2026-12-01",
           "volume": 600,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 660,
-          "changePercent": 10
+          "changePercent": 10,
+          "topWeight": 60,
+          "topWeightSets": 1
         }
       ]
     },
@@ -461,7 +497,9 @@
         {
           "date": "2026-12-01",
           "volume": 600,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 1
         }
       ]
     },
@@ -505,12 +543,16 @@
         {
           "date": "2026-12-03",
           "volume": 50,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 5,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-05",
           "volume": 75,
-          "changePercent": 50
+          "changePercent": 50,
+          "topWeight": 7.5,
+          "topWeightSets": 1
         }
       ]
     },
@@ -554,12 +596,16 @@
         {
           "date": "2026-12-01",
           "volume": 50,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 5,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-05",
           "volume": 60,
-          "changePercent": 20
+          "changePercent": 20,
+          "topWeight": 5,
+          "topWeightSets": 1
         }
       ]
     },
@@ -625,12 +671,16 @@
         {
           "date": "2026-12-01",
           "volume": 1000,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 100,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 1000.5,
-          "changePercent": 0.1
+          "changePercent": 0.1,
+          "topWeight": 66.7,
+          "topWeightSets": 1
         }
       ]
     },
@@ -664,12 +714,156 @@
         {
           "date": "2026-12-01",
           "volume": 1000,
-          "changePercent": 0
+          "changePercent": 0,
+          "topWeight": 100,
+          "topWeightSets": 1
         },
         {
           "date": "2026-12-03",
           "volume": 999.5,
-          "changePercent": -0.1
+          "changePercent": -0.1,
+          "topWeight": 99.95,
+          "topWeightSets": 1
+        }
+      ]
+    },
+    {
+      "description": "The heaviest weight done and its number of sets: not the lighter set, the failed attempt or a set not logged",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              },
+              {
+                "logged": false,
+                "weight": 60,
+                "reps": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1460,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 2
+        }
+      ]
+    },
+    {
+      "description": "Sets at the heaviest weight count together over two sessions of one date, whatever their reps",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 5
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 4
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1437.5,
+          "changePercent": 0,
+          "topWeight": 62.5,
+          "topWeightSets": 3
+        }
+      ]
+    },
+    {
+      "description": "The heaviest weight is of its own day, also when it falls",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 12
+              },
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 600,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 1
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 1200,
+          "changePercent": 100,
+          "topWeight": 50,
+          "topWeightSets": 2
         }
       ]
     }

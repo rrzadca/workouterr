@@ -97,8 +97,8 @@ test("shows the week's average and the last measures, in English and the light t
   await addMeasures(page, words, { chest: '103.5', waist: '86' });
 
   // 82.25, rounded away from zero.
-  const weightTile = tile(page, 'Latest', /^This week/);
-  await expect(weightTile).toHaveAccessibleName(/82\.3 kg from 2 entries/);
+  const weightTile = tile(page, 'Latest', /^Weight/);
+  await expect(weightTile).toHaveAccessibleName(/^Weight 82\.3 kg This week$/);
   await expect(tile(page, 'Latest', /^Chest 103\.5 cm/)).toBeVisible();
   await expect(tile(page, 'Latest', /^Waist 86 cm/)).toBeVisible();
   // Never taken: a dash, and nothing to tap.
@@ -114,7 +114,7 @@ test("shows the week's average and the last measures, in English and the light t
   await expect(weights.getByRole('listitem')).toHaveCount(1);
   await expect(weights).toContainText('82.2 kg');
   await weights.getByRole('button', { name: words.close }).click();
-  await expect(weightTile).toHaveAccessibleName(/82\.2 kg from 1 entry/);
+  await expect(weightTile).toHaveAccessibleName(/^Weight 82\.2 kg This week$/);
 
   await tile(page, 'Latest', /^Waist/).click();
   const measures = page.getByRole('dialog', { name: 'Last added measures' });
@@ -155,7 +155,7 @@ test("shows the week's average and the last measures, in English and the light t
   }
 
   await tapChart(page, 'last');
-  await page.getByRole('radio', { name: 'All' }).check();
+  await page.getByRole('radio', { name: '1 year' }).check();
   await expect(chartBox(page)).toHaveCount(0);
 });
 
@@ -219,6 +219,22 @@ test('the card holds its values and buttons without cutting or breaking them', a
         buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => button.textContent),
       );
     expect(cut).toEqual([]);
+    // Task 76, AC-10: five equal tiles in one row; on a phone the weight's row, then the measures two by two.
+    const [weight, ...measures] = await card
+      .locator('button[data-tile]')
+      .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
+    expect(measures).toHaveLength(4);
+    const rows = new Set(measures.map(({ top }) => Math.round(top)));
+    const widths = new Set(measures.map(({ width }) => Math.round(width)));
+    expect(widths.size).toBe(1);
+    if (viewport === phone) {
+      expect(rows.size).toBe(2);
+      expect(weight.bottom).toBeLessThan(measures[0].top);
+      expect(weight.right).toBeCloseTo(measures[1].right, 0);
+    } else {
+      expect([...rows]).toEqual([Math.round(weight.top)]);
+      expect(Math.abs(weight.width - measures[0].width)).toBeLessThan(1);
+    }
     for (const text of ['102,5 kg', '103,5 cm', 'Dodaj wagę', 'Dodaj pomiary']) {
       const lines = await card.getByText(text, { exact: true }).evaluate((element) => {
         const range = document.createRange();
@@ -319,8 +335,8 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
 
   const latest = 'Ostatnie wyniki';
   // 82.125
-  const weightTile = tile(page, latest, /^Ten tydzień/);
-  await expect(weightTile).toHaveAccessibleName(/82,1 kg z 2 wpisów/);
+  const weightTile = tile(page, latest, /^Waga/);
+  await expect(weightTile).toHaveAccessibleName(/^Waga 82,1 kg Ten tydzień$/);
   await expect(tile(page, latest, /^Klatka piersiowa 103,5 cm/)).toBeVisible();
   await expect(tile(page, latest, /^Talia 86,5 cm/)).toBeVisible();
 
@@ -354,5 +370,5 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(weights.getByRole('listitem')).toHaveCount(2);
   await weights.getByRole('button', { name: words.close }).click();
   // 81.85, rounded away from zero.
-  await expect(weightTile).toHaveAccessibleName(/81,9 kg z 1 wpisu/);
+  await expect(weightTile).toHaveAccessibleName(/^Waga 81,9 kg Ten tydzień$/);
 });

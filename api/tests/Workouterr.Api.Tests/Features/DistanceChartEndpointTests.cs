@@ -181,6 +181,44 @@ public class DistanceChartEndpointTests(ApiFactory factory)
         Assert.Equal((Point("2025-10-01", 1m), Point("2026-11-01", 4m)), (allPoints[0], allPoints[^1]));
     }
 
+    // Task 76, AC-4
+    [Theory]
+    [InlineData(ThreeMonths)]
+    [InlineData(OneYear)]
+    [InlineData(All)]
+    public async Task TheTotals_AddEveryKindOfRide_OnTheDatesOfTheLines(string period)
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        var (otherId, _) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2026-10-06T10:00", 7000m),
+            NewActivity(userId, "Ride", "2026-11-17T10:00", 10040m),
+            NewActivity(userId, "VirtualRide", "2026-11-17T12:00", 10040m),
+            NewActivity(userId, "Walk", "2026-11-17T14:00", 3000m),
+            NewActivity(userId, "Run", "2026-11-17T16:00", 5000m),
+            NewActivity(otherId, "Ride", "2026-11-17T10:00", 90000m));
+
+        var chart = await GetChartAsync(client, Bike, period);
+
+        Assert.All(chart.Lines, line => Assert.Equal(
+            line.Points.Select(point => point.Date), chart.Totals!.Select(point => point.Date)));
+        Assert.Equal((7m, 20.1m), (chart.Totals![0].Kilometers, chart.Totals[^1].Kilometers));
+        Assert.Equal(27.1m, chart.Totals.Sum(point => point.Kilometers));
+    }
+
+    // Task 76, AC-4
+    [Fact]
+    public async Task ThereAreNoTotals_WithoutARideInThePeriod_NorForWalksAndRuns()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2024-05-01T10:00", 12000m),
+            NewActivity(userId, "Run", "2026-11-17T10:00", 5000m));
+
+        Assert.Empty((await GetChartAsync(client, Bike, ThreeMonths)).Totals!);
+        Assert.Null((await GetChartAsync(client, OnFoot, ThreeMonths)).Totals);
+    }
+
     // AC-12: the names are the wire's, not C#'s, and not numbers.
     [Theory]
     [InlineData("?today=2026-11-18&period=TWO_WEEKS")]

@@ -14,7 +14,6 @@ import {
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
-import { pluralKey } from '../../core/utils/plural';
 import { formatIsoDate, isoDate, weekTitle } from '../../core/utils/week';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
@@ -164,21 +163,11 @@ export class Measures {
     return { id, parts, entry: parts.join(', '), date: this.entryDate(date) };
   }
 
-  private weekView({ from, averageKg, entryCount, changeKg }: BodyWeightWeekResponse): WeekView {
+  private weekView({ from, averageKg }: BodyWeightWeekResponse): WeekView {
     const language = this.languages.language();
     return {
       title: weekTitle(Date.parse(from), this.today(), language),
       average: this.transloco.translate('measures.kilograms', { value: formatAverage(averageKg, language) }),
-      count: this.transloco.translate(pluralKey('measures.weight.entryCount', entryCount, language), {
-        count: entryCount,
-      }),
-      change:
-        changeKg === null
-          ? null
-          : this.transloco.translate(
-              `measures.weight.change.${changeKg < 0 ? 'less' : changeKg > 0 ? 'more' : 'same'}`,
-              { value: formatAverage(Math.abs(changeKg), language) },
-            ),
     };
   }
 

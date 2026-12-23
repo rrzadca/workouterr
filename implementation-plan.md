@@ -55,7 +55,7 @@ New tasks go below, under the milestone they build.
 
 From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
 
-- [ ] **76. Chart and measures improvements.** On the volume chart, the tapped box shows weight × sets in place of the
+- [x] **76. Chart and measures improvements.** On the volume chart, the tapped box shows weight × sets in place of the
       volume. The bike chart gets bars with the total distance of all rides. The "Personal records" card leaves the
       Progress page. On the Measures page, the weight's tile looks like the measures' tiles. Every chart loses the period
       "All".

@@ -9,7 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { LineChart, type LineSeriesOption } from 'echarts/charts';
+import { BarChart, type BarSeriesOption, LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
   GridComponent,
   type GridComponentOption,
@@ -25,13 +25,19 @@ import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../c
 
 // Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
 // Content-Security-Policy blocks.
-use([LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
+use([BarChart, LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
 
-type LinesOption = ComposeOption<LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
+type LinesOption = ComposeOption<BarSeriesOption | LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
 // Between two labels of the date axis: with months, the shortest month, or one month would be named more than once.
 const leastLabelStep = dayMs;
 const leastMonthStep = 28 * dayMs;
+// Half of what a bar stands for, a week or the longest month: the room the axis has at each end for the end bars.
+const halfWeek = 3.5 * dayMs;
+const halfMonth = 15.5 * dayMs;
+// Of the room between two points, and in pixels, so a single bar isn't as wide as the chart.
+const barWidth = '60%';
+const mostBarWidth = 40;
 
 // The drawing of a chart of lines: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
 // apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Its content is
@@ -118,7 +124,8 @@ export class LinesChart<Point extends ChartPoint> {
     const language = this.language();
     const markedDate = this.markedDate();
     const scale = this.scale();
-    const { min, max, isLong } = dateAxis(dates);
+    const hasBars = this.lines().some(({ isBars }) => isBars);
+    const { min, max, isLong } = dateAxis(dates, hasBars ? (scale.isMonthly ? halfMonth : halfWeek) : 0);
     const styles = getComputedStyle(this.element);
     const colour = (token: string) => styles.getPropertyValue(token).trim();
     const axisLabel = { color: colour('--text-muted'), fontFamily: styles.fontFamily, fontSize: 13 };
@@ -134,12 +141,16 @@ export class LinesChart<Point extends ChartPoint> {
         type: 'time',
         min,
         max,
+        // The room for the bars is `dateAxis`'s: ECharts would add its own to it.
+        containShape: false,
         minInterval: scale.isMonthly ? leastMonthStep : leastLabelStep,
         axisLine: { onZero: false, lineStyle: { color: colour('--border-strong') } },
         axisTick: { show: false },
         axisLabel: {
           ...axisLabel,
           hideOverlap: true,
+          // With room at the ends, they are no point's date.
+          ...(hasBars ? { showMinLabel: false, showMaxLabel: false } : {}),
           formatter: (time: number) => formatAxisDate(time, isLong || scale.isMonthly, language),
         },
         splitLine: { show: false },
@@ -152,21 +163,30 @@ export class LinesChart<Point extends ChartPoint> {
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
       series: [
-        ...this.lines().map(({ id, token, marker, width }): LineSeriesOption => ({
-          id,
-          type: 'line',
-          data: (chart[id] ?? []).map((point) => [Date.parse(point.date), scale.height(point)]),
-          color: colour(token),
-          lineStyle: { width },
-          symbol: `path://${marker}`,
-          // Smaller when a year of weeks stands side by side.
-          symbolSize: dates.length > 30 ? 6 : 9,
-          symbolKeepAspect: true,
-          showAllSymbol: true,
-          // The markers at the ends of the axis are whole.
-          clip: false,
-          silent: true,
-        })),
+        ...this.lines().map(({ id, token, marker, width, isBars }): BarSeriesOption | LineSeriesOption => {
+          const drawn = {
+            id,
+            data: (chart[id] ?? []).map((point) => [Date.parse(point.date), scale.height(point)]),
+            color: colour(token),
+            silent: true,
+          };
+          if (isBars) {
+            // Under every line, whose `z` is higher.
+            return { ...drawn, type: 'bar', barWidth, barMaxWidth: mostBarWidth, z: 1 };
+          }
+          return {
+            ...drawn,
+            type: 'line',
+            lineStyle: { width },
+            symbol: `path://${marker}`,
+            // Smaller when a year of weeks stands side by side.
+            symbolSize: dates.length > 30 ? 6 : 9,
+            symbolKeepAspect: true,
+            showAllSymbol: true,
+            // The markers at the ends of the axis are whole.
+            clip: false,
+          };
+        }),
         {
           id: 'marked',
           type: 'line',

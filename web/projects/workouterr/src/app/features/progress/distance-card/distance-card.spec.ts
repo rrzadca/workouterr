@@ -4,7 +4,7 @@ import type { DistanceChartResponse, DistanceStep } from '@workouterr/api-client
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
-import { lineLooks } from '../../charts/line-looks';
+import { barLook, lineLooks } from '../../charts/line-looks';
 import { DistanceCard } from './distance-card';
 
 const line = (sportType: string, ...points: [string, number][]) => ({
@@ -20,6 +20,16 @@ const rides = answer(
   line('Ride', ['2026-11-30', 78.4], ['2026-12-07', 0], ['2026-12-14', 64]),
 );
 const ridesByMonth = answer('MONTH', line('Ride', ['2026-11-01', 210.3], ['2026-12-01', 1240]));
+
+// As the API adds them up: from exact metres, so not always the sum of the lines.
+const ridesWithTotals: DistanceChartResponse = {
+  ...rides,
+  totals: [
+    { date: '2026-11-30', kilometers: 78.4 },
+    { date: '2026-12-07', kilometers: 20.6 },
+    { date: '2026-12-14', kilometers: 64 },
+  ],
+};
 
 describe('DistanceCard', () => {
   let httpTesting: HttpTestingController;
@@ -166,7 +176,7 @@ describe('DistanceCard', () => {
     const { box, draw, tap, periods, untilAsked, settle, tableRows } = await render(rides);
     const drawing = await draw();
     await tap(drawing, '2026-12-07');
-    expect(periods().map((period) => period.checked)).toEqual([true, false, false]);
+    expect(periods().map((period) => period.checked)).toEqual([true, false]);
 
     periods()[1].click();
     await untilAsked();
@@ -183,6 +193,57 @@ describe('DistanceCard', () => {
     expect(box()).toEqual({ heading: 'This month', rows: [['Ride', '1240 km']] });
   });
 
+  // Task 76, AC-7
+  it('has the total of all rides as bars behind the lines, first in the legend, the box and the table', async () => {
+    const { legend, markers, box, tableRows, draw, tap, fixture } = await render(ridesWithTotals);
+
+    expect(legend()).toEqual(['All rides', 'Ride', 'Gravel Ride', 'Virtual Ride']);
+    expect(markers()[0]).toBe(barLook.marker);
+    const drawing = await draw();
+    expect(drawing.lines()!.map(({ label, isBars }) => [label, !!isBars])).toEqual([
+      ['All rides', true],
+      ['Ride', false],
+      ['Gravel Ride', false],
+      ['Virtual Ride', false],
+    ]);
+    await tap(drawing, '2026-12-07');
+    expect(box()!.rows).toEqual([
+      ['All rides', '20.6 km'],
+      ['Ride', '0 km'],
+      ['Virtual Ride', '20.5 km'],
+    ]);
+    expect(tableRows().slice(0, 4)).toEqual([
+      ['All rides', 'Nov 30 – Dec 6', '78.4 km'],
+      ['All rides', 'Dec 7 – 13', '20.6 km'],
+      ['All rides', 'This week', '64 km'],
+      ['Ride', 'Nov 30 – Dec 6', '78.4 km'],
+    ]);
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(legend()[0]).toBe('Wszystkie jazdy');
+  });
+
+  // Task 76, AC-7: null as the API sends it, and left out by one from before the totals.
+  it.each([
+    { chartName: 'onFoot', response: { ...answer('WEEK', line('Walk', ['2026-12-14', 3])), totals: null } },
+    { chartName: 'bike', response: answer('WEEK', line('Ride', ['2026-12-14', 3])) },
+  ] as const)('has no bars on the $chartName chart without totals', async ({ chartName, response }) => {
+    const { legend, tableRows, draw } = await render(response, chartName);
+
+    expect(legend()).toHaveLength(1);
+    expect(tableRows()).toHaveLength(1);
+    expect((await draw()).lines()!.some(({ isBars }) => isBars)).toBe(false);
+  });
+
+  // Task 76, AC-7
+  it('keeps "All rides" in the legend of a period without any', async () => {
+    const { text, legend } = await render({ ...answer('WEEK', line('Ride')), totals: [] });
+
+    expect(text()).toContain('Nothing in this period.');
+    expect(legend()).toEqual(['All rides', 'Ride']);
+  });
+
   // AC-16
   it('shows one line with one point', async () => {
     const { legend, tableRows } = await render(answer('WEEK', line('Ride', ['2026-12-14', 0.1])));
@@ -197,7 +258,7 @@ describe('DistanceCard', () => {
 
     expect(text()).toContain('Nothing in this period.');
     expect(legend()).toEqual(['Ride']);
-    expect(periods()).toHaveLength(3);
+    expect(periods()).toHaveLength(2);
   });
 
   // AC-16

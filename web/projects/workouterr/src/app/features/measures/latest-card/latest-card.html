@@ -29,70 +29,55 @@
       </div>
     </div>
 
-    <!-- The weight beside the measures in landscape, where the sidebar leaves the tiles little room; above them in
-      portrait and on a phone. -->
-    <div class="grid gap-3 landscape:grid-cols-[192px_minmax(0,1fr)] landscape:gap-2 phone:grid-cols-1 phone:gap-3">
+    <!-- One row of equal tiles; on a phone the weight has the first row, and the measures go two by two under it. The
+      weight's sentence has a row of its own, as a tile's width is too narrow for it. -->
+    <ul
+      class="grid gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3"
+      [class]="week() ? 'grid-cols-5' : 'grid-cols-4'"
+    >
       @if (week(); as week) {
-        <app-latest-tile-button
-          [tile]="'weight'"
-          [label]="week.title ?? t('measures.weight.thisWeek')"
-          (tapped)="tileTapped.emit('weight')"
-        >
-          <span class="flex flex-wrap items-baseline gap-x-2.5">
-            <span
-              class="font-mono text-metric font-semibold whitespace-nowrap text-text-strong tabular-nums [word-spacing:-0.3em]"
-            >
-              {{ week.average }}
-            </span>
-            <span class="text-label text-text-muted">{{ week.count }}</span>
-          </span>
-          @if (week.change; as change) {
-            <span class="text-label text-text-default">{{ change }}</span>
-          }
-        </app-latest-tile-button>
+        <li class="flex phone:col-span-2">
+          <app-latest-tile-button
+            tile="weight"
+            [label]="t('measures.weight.title')"
+            [value]="week.average"
+            [date]="week.title ?? t('measures.weight.thisWeek')"
+            (tapped)="tileTapped.emit('weight')"
+          />
+        </li>
       } @else {
-        <p class="py-4 text-text-muted">{{ t('measures.weight.none') }}</p>
+        <li class="col-span-full py-4 text-text-muted">{{ t('measures.weight.none') }}</li>
       }
 
-      @if (lastValues().length > 0) {
-        <ul class="grid grid-cols-4 gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3">
-          @for (last of lastValues(); track last.name) {
-            <li class="flex">
-              @if (last.value) {
-                <app-latest-tile-button
-                  [tile]="last.name"
-                  [label]="t('measures.names.' + last.name)"
-                  (tapped)="tileTapped.emit(last.name)"
-                >
-                  <span
-                    data-part="value"
-                    class="font-mono text-title-3 font-semibold whitespace-nowrap text-text-strong tabular-nums [word-spacing:-0.3em] landscape:text-body-lg phone:text-title-3"
-                  >
-                    {{ last.value }}
-                  </span>
-                  <span data-part="date" class="text-caption text-text-muted">{{ last.date }}</span>
-                </app-latest-tile-button>
-              } @else {
-                <div
-                  class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken p-3 landscape:px-2 phone:px-3"
-                  [attr.data-tile]="last.name"
-                >
-                  <span data-part="name" class="text-label font-medium text-text-muted">
-                    {{ t('measures.names.' + last.name) }}
-                  </span>
-                  <span
-                    data-part="value"
-                    class="font-mono text-title-3 font-semibold text-text-muted landscape:text-body-lg phone:text-title-3"
-                    >{{ '–' }}</span
-                  >
-                </div>
-              }
-            </li>
+      @for (last of lastValues(); track last.name) {
+        <li class="flex">
+          @if (last.value !== null && last.date !== null) {
+            <app-latest-tile-button
+              [tile]="last.name"
+              [label]="t('measures.names.' + last.name)"
+              [value]="last.value"
+              [date]="last.date"
+              (tapped)="tileTapped.emit(last.name)"
+            />
+          } @else {
+            <div
+              class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 phone:px-3"
+              [attr.data-tile]="last.name"
+            >
+              <span data-part="name" class="text-label font-medium text-text-muted">
+                {{ t('measures.names.' + last.name) }}
+              </span>
+              <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
+                '–'
+              }}</span>
+            </div>
           }
-        </ul>
-      } @else {
-        <p class="py-4 text-text-muted">{{ t('measures.body.none') }}</p>
+        </li>
+      } @empty {
+        <li class="py-4 text-text-muted phone:col-span-2" [class]="week() ? 'col-span-4' : 'col-span-full'">
+          {{ t('measures.body.none') }}
+        </li>
       }
-    </div>
+    </ul>
   </rad-card>
 </section>

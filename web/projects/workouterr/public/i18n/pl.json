@@ -478,8 +478,7 @@
     "periods": {
       "label": "Okres",
       "THREE_MONTHS": "3 miesiące",
-      "ONE_YEAR": "1 rok",
-      "ALL": "Wszystko"
+      "ONE_YEAR": "1 rok"
     },
     "loading": "Wczytywanie wykresu…",
     "loadFailed": "Nie udało się wczytać wykresu.",
@@ -514,19 +513,6 @@
       "title": "Waga",
       "add": "Dodaj wagę",
       "thisWeek": "Ten tydzień",
-      "entryCount": {
-        "zero": "z {{count}} wpisów",
-        "one": "z {{count}} wpisu",
-        "two": "z {{count}} wpisów",
-        "few": "z {{count}} wpisów",
-        "many": "z {{count}} wpisów",
-        "other": "z {{count}} wpisów"
-      },
-      "change": {
-        "less": "{{value}} kg mniej niż tydzień wcześniej",
-        "more": "{{value}} kg więcej niż tydzień wcześniej",
-        "same": "Tyle samo co tydzień wcześniej"
-      },
       "recent": "Ostatnio dodane wagi",
       "none": "Nie ma jeszcze wagi. Dodaj ją, aby zobaczyć średnią z tygodnia."
     },
@@ -575,28 +561,29 @@
   "progress": {
     "title": "Postęp",
     "archived": "{{name}} (zarchiwizowane)",
-    "loading": "Wczytywanie postępów…",
-    "tryAgain": "Spróbuj ponownie",
     "volume": {
       "title": "Objętość",
       "subtitle": "Ciężar × powtórzenia, od pierwszego dnia w okresie. Ze wszystkich rutyn.",
       "line": "Ćwiczenie",
       "none": "Nie ma tu jeszcze żadnego ćwiczenia. Włącz „Pokazuj w postępach” w ćwiczeniu, żeby dodać jego linię.",
-      "chooseExercises": "Przejdź do ćwiczeń"
+      "chooseExercises": "Przejdź do ćwiczeń",
+      "weightSets": {
+        "zero": "{{weight}} × {{count}} serii",
+        "one": "{{weight}} × {{count}} seria",
+        "two": "{{weight}} × {{count}} serie",
+        "few": "{{weight}} × {{count}} serie",
+        "many": "{{weight}} × {{count}} serii",
+        "other": "{{weight}} × {{count}} serii"
+      }
     },
     "distances": {
       "bikeTitle": "Dystanse rowerowe",
       "onFootTitle": "Dystanse spacerów i biegów",
       "subtitle": "Suma z każdego tygodnia, a dla dłuższego okresu z każdego miesiąca.",
       "line": "Sport",
+      "allRides": "Wszystkie jazdy",
       "thisWeek": "Ten tydzień",
       "thisMonth": "Ten miesiąc"
-    },
-    "personalRecords": {
-      "title": "Rekordy osobiste",
-      "subtitle": "Przeliczane z historii po każdej edycji",
-      "none": "Nie ma jeszcze rekordów. Pojawią się tutaj, gdy zakończysz trening.",
-      "loadFailed": "Nie udało się wczytać rekordów osobistych."
     }
   },
   "settings": {

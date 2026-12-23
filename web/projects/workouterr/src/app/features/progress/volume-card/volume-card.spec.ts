@@ -9,18 +9,29 @@ import { configurePageTests, screenOf } from '../../../core/testing/page.testing
 import { VolumeCard } from './volume-card';
 
 const idOf = (number: number) => `0c1d2e3f-0000-4000-8000-00000000000${number}`;
-const line = (number: number, name: string, points: [string, number, number][] = [], isArchived = false) => ({
+const line = (
+  number: number,
+  name: string,
+  points: [string, number, number, number, number][] = [],
+  isArchived = false,
+) => ({
   exerciseId: idOf(number),
   name,
   isArchived,
-  points: points.map(([date, volume, changePercent]) => ({ date, volume, changePercent })),
+  points: points.map(([date, volume, changePercent, topWeight, topWeightSets]) => ({
+    date,
+    volume,
+    changePercent,
+    topWeight,
+    topWeightSets,
+  })),
 });
 const squat = line(1, 'Squat', [
-  ['2026-12-05', 1080, 0],
-  ['2026-12-12', 1440, 33.3],
+  ['2026-12-05', 1080, 0, 60, 3],
+  ['2026-12-12', 1460, 35.2, 60, 2],
 ]);
-const bench = line(2, 'Bench press', [['2025-12-30', 612.5, 0]]);
-const oldPress = line(3, 'Press', [['2026-12-15', 500, 0]], true);
+const bench = line(2, 'Bench press', [['2025-12-30', 612.5, 0, 62.5, 1]]);
+const oldPress = line(3, 'Press', [['2026-12-15', 500, 0, 10, 5]], true);
 const neverDone = line(4, 'Curl');
 
 describe('VolumeCard', () => {
@@ -111,8 +122,8 @@ describe('VolumeCard', () => {
     }
   });
 
-  // AC-22
-  it("shows each started line's volume and change at a tapped date, with its own date when earlier", async () => {
+  // AC-22; task 76, AC-6
+  it("shows each started line's weight × sets and change at a tapped date, with its own date when earlier", async () => {
     const { fixture, box, draw } = await render(squat, neverDone, oldPress, bench);
     const drawing = await draw();
     expect(box()).toBeNull();
@@ -122,8 +133,8 @@ describe('VolumeCard', () => {
     expect(box()).toEqual({
       heading: 'Dec 12',
       rows: [
-        ['Bench press', 'Dec 30, 2025', '612.5 kg', '0.0%'],
-        ['Squat', '1440 kg', '+33.3%'],
+        ['Bench press', 'Dec 30, 2025', '62.5 kg × 1 set', '0.0%'],
+        ['Squat', '60 kg × 2 sets', '+35.2%'],
       ],
     });
 
@@ -139,7 +150,7 @@ describe('VolumeCard', () => {
     drawing.datePicked.emit('2026-12-12');
     await fixture.whenStable();
     expect(box()).not.toBeNull();
-    expect(periods().map((period) => period.checked)).toEqual([true, false, false]);
+    expect(periods().map((period) => period.checked)).toEqual([true, false]);
 
     periods()[1].click();
     await untilAsked();
@@ -147,9 +158,9 @@ describe('VolumeCard', () => {
     expect(legend()).toEqual(['Squat']);
     expect(tableRows()).toHaveLength(2);
 
-    expectChart('ONE_YEAR').flush(answer(line(1, 'Squat', [['2026-01-05', 900, 0]])));
+    expectChart('ONE_YEAR').flush(answer(line(1, 'Squat', [['2026-01-05', 900, 0, 45, 2]])));
     await settle();
-    expect(tableRows()).toEqual([['Squat', 'Jan 5', '900 kg', '0.0%']]);
+    expect(tableRows()).toEqual([['Squat', 'Jan 5', '45 kg × 2 sets', '0.0%']]);
   });
 
   // AC-23
@@ -171,17 +182,27 @@ describe('VolumeCard', () => {
     expect(text()).toContain('Nothing in this period.');
     expect(element.querySelector('a')).toBeNull();
     expect(legend()).toEqual(['Curl']);
-    expect(periods()).toHaveLength(3);
+    expect(periods()).toHaveLength(2);
   });
 
   // AC-23
   it('shows a single point at 0%', async () => {
     const { tableRows } = await render(oldPress);
 
-    expect(tableRows()).toEqual([['Press (archived)', 'Dec 15', '500 kg', '0.0%']]);
+    expect(tableRows()).toEqual([['Press (archived)', 'Dec 15', '10 kg × 5 sets', '0.0%']]);
   });
 
-  // AC-25
+  // Task 76: an API from before the weights, during a deploy.
+  it('has a dash for a point without its weight', async () => {
+    const { tableRows } = await render({
+      ...oldPress,
+      points: [{ date: '2026-12-15', volume: 500, changePercent: 0 }],
+    });
+
+    expect(tableRows()).toEqual([['Press (archived)', 'Dec 15', '–', '0.0%']]);
+  });
+
+  // AC-25; task 76, AC-6
   it('gives screen readers a table of every point, in the language on screen', async () => {
     const { element, fixture, tableRows, legend } = await render(squat, oldPress, bench);
 
@@ -192,15 +213,20 @@ describe('VolumeCard', () => {
       'Change',
     ]);
     expect(tableRows()).toEqual([
-      ['Bench press', 'Dec 30, 2025', '612.5 kg', '0.0%'],
-      ['Press (archived)', 'Dec 15', '500 kg', '0.0%'],
-      ['Squat', 'Dec 5', '1080 kg', '0.0%'],
-      ['Squat', 'Dec 12', '1440 kg', '+33.3%'],
+      ['Bench press', 'Dec 30, 2025', '62.5 kg × 1 set', '0.0%'],
+      ['Press (archived)', 'Dec 15', '10 kg × 5 sets', '0.0%'],
+      ['Squat', 'Dec 5', '60 kg × 3 sets', '0.0%'],
+      ['Squat', 'Dec 12', '60 kg × 2 sets', '+35.2%'],
     ]);
 
     await TestBed.inject(LanguageService).use('pl');
     await fixture.whenStable();
-    expect(tableRows()[0]).toEqual(['Bench press', '30 gru 2025', '612,5 kg', '0,0%']);
+    expect(tableRows().map((row) => row[2])).toEqual([
+      '62,5 kg × 1 seria',
+      '10 kg × 5 serii',
+      '60 kg × 3 serie',
+      '60 kg × 2 serie',
+    ]);
     expect(legend()[1]).toBe('Press (zarchiwizowane)');
   });
 

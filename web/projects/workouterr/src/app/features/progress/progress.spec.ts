@@ -1,61 +1,14 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type {
-  DistanceChartResponse,
-  ExerciseResponse,
-  PersonalRecordResponse,
-  RecordResponse,
-  VolumeChartResponse,
-} from '@workouterr/api-client';
+import type { DistanceChartResponse, VolumeChartResponse } from '@workouterr/api-client';
 import { configurePageTests, screenOf, thursday } from '../../core/testing/page.testing';
 import { Progress } from './progress';
 
-const squat: ExerciseResponse = {
-  id: '0c1d2e3f-0000-4000-8000-000000000001',
-  name: 'Squat',
-  description: null,
-  metrics: 'WEIGHT_REPS',
-  weightStep: 2.5,
-  timeStepSeconds: null,
-  perSide: false,
-  muscleGroups: ['LEGS'],
-  isArchived: false,
-  isUsed: true,
-};
-const plank: ExerciseResponse = {
-  ...squat,
-  id: '0c1d2e3f-0000-4000-8000-000000000002',
-  name: 'Plank',
-  metrics: 'TIME',
-  weightStep: null,
-  timeStepSeconds: 5,
-  muscleGroups: ['CORE'],
-};
-const oldPullUp: ExerciseResponse = {
-  ...squat,
-  id: '0c1d2e3f-0000-4000-8000-000000000004',
-  name: 'Pull-up',
-  metrics: 'REPS',
-  weightStep: null,
-  muscleGroups: ['BACK'],
-  isArchived: true,
-};
-
-const record = (values: Partial<RecordResponse>): RecordResponse => ({
-  sessionId: '5e5e5e5e-0000-4000-8000-000000000002',
-  startedAt: '2026-11-09T17:00:00Z',
-  timeZone: 'Europe/Warsaw',
-  weight: null,
-  reps: null,
-  timeSeconds: null,
-  ...values,
-});
-const squatRecord: PersonalRecordResponse = { exerciseId: squat.id, record: record({ weight: 72.5, reps: 3 }) };
 const squatVolumes: VolumeChartResponse = {
   lines: [
     {
-      exerciseId: squat.id,
+      exerciseId: '0c1d2e3f-0000-4000-8000-000000000001',
       name: 'Squat',
       isArchived: false,
       points: [{ date: '2026-12-05', volume: 1080, changePercent: 0 }],
@@ -94,8 +47,6 @@ describe('Progress', () => {
     expectDistances('bike', today).flush(bike);
     expectDistances('on-foot', today).flush(onFoot);
   }
-  const expectRecords = () => httpTesting.expectOne('/api/progress/records');
-  const expectExercises = (archived: boolean) => httpTesting.expectOne(`/api/exercises?archived=${archived}`);
   const serverError = { status: 500, statusText: 'Server Error' };
 
   function open() {
@@ -108,46 +59,29 @@ describe('Progress', () => {
       );
     const rows = (title: string, selector: string) =>
       [...(card(title)?.querySelectorAll(selector) ?? [])].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
-    return { ...screenOf(fixture), element, card, rows };
+    const titles = () => [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
+    return { ...screenOf(fixture), card, rows, titles };
   }
 
-  it('shows the volume chart, and every best record by name, archived exercises too', async () => {
-    const { element, settle, rows } = open();
+  // Task 76, AC-9: `verify` finds any request for the records or the exercises.
+  it('shows the volume chart alone without any distance, and asks for no records', async () => {
+    const { settle, rows, titles } = open();
     expectChart().flush(squatVolumes);
     answerDistances();
-    expectExercises(false).flush([squat, plank]);
-    expectExercises(true).flush([oldPullUp]);
-    expectRecords().flush([
-      squatRecord,
-      { exerciseId: plank.id, record: record({ timeSeconds: 75 }) },
-      { exerciseId: oldPullUp.id, record: record({ reps: 12 }) },
-    ]);
     await settle();
 
-    expect([...element.querySelectorAll('h2')].map((title) => title.textContent?.trim())).toEqual([
-      'Volume',
-      'Personal records',
-    ]);
+    expect(titles()).toEqual(['Volume']);
     expect(rows('Volume', 'li')).toEqual(['Squat']);
-    expect(rows('Personal records', 'li')).toEqual([
-      'Plank 1:15 Nov 9, 2026',
-      'Pull-up (archived) 12 reps Nov 9, 2026',
-      'Squat 72.5 kg × 3 Nov 9, 2026',
-    ]);
   });
 
   // Task 75, AC-13 and AC-16
-  it('shows the distances of rides and of walks and runs between the two, and neither without any', async () => {
-    const { element, settle, rows } = open();
-    const titles = () => [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
+  it('shows the distances of rides and of walks and runs under it', async () => {
+    const { settle, rows, titles } = open();
     expectChart().flush(squatVolumes);
     answerDistances(distancesOf('Ride'), distancesOf('Run', 'Walk'));
-    expectExercises(false).flush([squat]);
-    expectExercises(true).flush([]);
-    expectRecords().flush([squatRecord]);
     await settle();
 
-    expect(titles()).toEqual(['Volume', 'Bike distances', 'Walking and running distances', 'Personal records']);
+    expect(titles()).toEqual(['Volume', 'Bike distances', 'Walking and running distances']);
     expect(rows('Bike distances', 'li')).toEqual(['Ride']);
     expect(rows('Walking and running distances', 'li')).toEqual(['Walk', 'Run']);
   });
@@ -169,13 +103,10 @@ describe('Progress', () => {
           expectDistances(chart).flush(answers[chart]);
         }
       }
-      expectExercises(false).flush([squat]);
-      expectExercises(true).flush([]);
-      expectRecords().flush([squatRecord]);
       await settle();
 
       expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
-      for (const shown of ['Volume', other, 'Personal records']) {
+      for (const shown of ['Volume', other]) {
         expect(card(shown)?.querySelector('[role="alert"]')).toBeNull();
         expect(rows(shown, 'li')).toHaveLength(1);
       }
@@ -195,9 +126,6 @@ describe('Progress', () => {
     const { settle, card, untilAsked } = open();
     expectChart().flush(squatVolumes);
     answerDistances(distancesOf('Ride'), distancesOf('Walk'));
-    expectExercises(false).flush([squat]);
-    expectExercises(true).flush([]);
-    expectRecords().flush([squatRecord]);
     await settle();
     const checked = (title: string) =>
       [...card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) => radio.checked);
@@ -208,35 +136,21 @@ describe('Progress', () => {
     expectDistances('bike', '2026-12-17', 'ONE_YEAR').flush(distancesOf('Ride'));
     await settle();
 
-    expect(checked('Bike distances')).toEqual([false, true, false]);
-    expect(checked('Volume')).toEqual([true, false, false]);
-    expect(checked('Walking and running distances')).toEqual([true, false, false]);
-  });
-
-  it('says when there are no personal records yet', async () => {
-    const { settle, card } = open();
-    expectChart().flush({ lines: [] });
-    answerDistances();
-    expectExercises(false).flush([squat]);
-    expectExercises(true).flush([]);
-    expectRecords().flush([]);
-    await settle();
-
-    expect(card('Personal records')?.textContent).toContain('No records yet.');
+    expect(checked('Bike distances')).toEqual([false, true]);
+    expect(checked('Volume')).toEqual([true, false]);
+    expect(checked('Walking and running distances')).toEqual([true, false]);
   });
 
   // AC-24
   it("says so on the chart's card alone when it can't be loaded, and asks only for it again", async () => {
     const { settle, rows, card, clickButton, untilAsked } = open();
     expectChart().flush(null, serverError);
-    answerDistances();
-    expectExercises(false).flush([squat]);
-    expectExercises(true).flush([]);
-    expectRecords().flush([squatRecord]);
+    answerDistances(distancesOf('Ride'));
     await settle();
 
     expect(card('Volume')?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
-    expect(rows('Personal records', 'li')).toHaveLength(1);
+    expect(card('Bike distances')?.querySelector('[role="alert"]')).toBeNull();
+    expect(rows('Bike distances', 'li')).toEqual(['Ride']);
 
     // The page isn't stable until the chart is answered, which the harness would wait for.
     void clickButton('Try again');
@@ -248,48 +162,10 @@ describe('Progress', () => {
     expect(rows('Volume', 'li')).toEqual(['Squat']);
   });
 
-  // AC-24
-  it.each(['records', 'exercises'])(
-    "says so on the records' card alone when its %s can't be loaded, and asks only for them again",
-    async (failing) => {
-      const { settle, rows, card, clickButton, untilAsked } = open();
-      expectChart().flush(squatVolumes);
-      answerDistances();
-      expectExercises(true).flush([]);
-      if (failing === 'records') {
-        expectExercises(false).flush([squat]);
-        expectRecords().flush(null, serverError);
-      } else {
-        expectExercises(false).flush(null, serverError);
-        expectRecords().flush([squatRecord]);
-      }
-      await settle();
-
-      expect(card('Personal records')?.querySelector('[role="alert"]')?.textContent).toContain(
-        "Couldn't load your personal records.",
-      );
-      expect(rows('Volume', 'li')).toEqual(['Squat']);
-
-      void clickButton('Try again');
-      await untilAsked();
-      await untilAsked();
-      if (failing === 'records') {
-        expectRecords().flush([squatRecord]);
-      } else {
-        expectExercises(false).flush([squat]);
-      }
-      await settle();
-      expect(rows('Personal records', 'li')).toEqual(['Squat 72.5 kg × 3 Nov 9, 2026']);
-    },
-  );
-
   it('moves on to a new day when the page is shown again', async () => {
     const { settle, untilAsked } = open();
     expectChart().flush(squatVolumes);
     answerDistances();
-    expectExercises(false).flush([squat]);
-    expectExercises(true).flush([]);
-    expectRecords().flush([]);
     await settle();
 
     vi.setSystemTime(thursday.getTime() + 86_400_000);

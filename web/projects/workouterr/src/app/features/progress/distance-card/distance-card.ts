@@ -7,12 +7,16 @@ import { isoDate, monthTitle, weekTitle } from '../../../core/utils/week';
 import { formatKilometers } from '../../activities/activity-format';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { distanceScale } from '../../charts/chart-format';
+import type { ChartLine } from '../../charts/chart-line';
+import { barLook } from '../../charts/line-looks';
 import { type DistanceChartName, distanceCharts } from './distance-lines';
 
 const lineWidth = 2;
+// Among the lines' IDs, which are sport types.
+const totalId = 'total';
 
 // The distances of the rides, or of the walks and runs (project scope, Progress), a line for each sport, on the shared
-// `ChartCard`, from `GET /api/progress/distances/…`. A point is a whole week or month, and is named as one. The card
+// `ChartCard`, and for the rides the total of them all as bars, from `GET /api/progress/distances/…`. A point is a whole week or month, and is named as one. The card
 // isn't there for a user who never had a distance in any of its sports: it leaves no gap, as its host has no box.
 @Component({
   host: { class: 'contents' },
@@ -68,18 +72,34 @@ export class DistanceCard {
   );
   // Until the first answer there may be some, so the card keeps its place for them.
   protected readonly hasLines = computed(() => this.lastAnswer() === null || this.knownLines().length > 0);
-  protected readonly lines = computed(() => {
+  // Null without bars: on the chart of walks and runs, and from an API that doesn't have the totals yet.
+  private readonly total = computed(() => {
+    const nameKey = this.distanceChart().totalKey;
+    const points = this.lastAnswer()?.totals;
+    return nameKey && points ? { nameKey, points } : null;
+  });
+  protected readonly lines = computed((): ChartLine[] => {
     // Read for the language: the names follow a switch.
     this.languages.language();
-    return this.knownLines().map(({ sportType, look }) => ({
+    const total = this.total();
+    const lines = this.knownLines().map(({ sportType, look }) => ({
       id: sportType,
-      label: this.transloco.translate(`sports.${sportType}`),
+      label: this.transloco.translate<string>(`sports.${sportType}`),
       width: lineWidth,
       ...look,
     }));
+    return total
+      ? [{ id: totalId, label: this.transloco.translate(total.nameKey), width: 0, isBars: true, ...barLook }, ...lines]
+      : lines;
   });
-  protected readonly chart = computed(
-    () =>
-      this.lastAnswer() && Object.fromEntries(this.knownLines().map(({ sportType, points }) => [sportType, points])),
-  );
+  protected readonly chart = computed(() => {
+    const total = this.total();
+    return (
+      this.lastAnswer() &&
+      Object.fromEntries([
+        ...(total ? [[totalId, total.points] as const] : []),
+        ...this.knownLines().map(({ sportType, points }) => [sportType, points] as const),
+      ])
+    );
+  });
 }
