@@ -11,4 +11,6 @@ export const legalDetails = {
 // pages. The one copy of the current version (spec 061, decision Q1): an account whose accepted version
 // (`acceptedTermsVersion`, stored by the API) is older is asked again after login (`isConsentDue`). A change to either
 // text gets a new date, the day it is deployed; git history keeps every earlier version.
+// The API refuses a date more than one day ahead of today in UTC (`AcceptTerms`), and nobody gets past the consent page
+// until it accepts it: a second change on the same day can take tomorrow's date, a third has to wait.
 export const legalVersion = '2026-12-24';

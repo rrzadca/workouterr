@@ -67,11 +67,16 @@ public record BodyMeasuresResponse(
 /// <param name="WeightWeek">Null until a weight is added.</param>
 /// <param name="RecentWeights">The entries added last, the latest first.</param>
 /// <param name="RecentMeasures">As <paramref name="RecentWeights"/>.</param>
+/// <param name="LatestFtp">The FTP of the latest date with a result; null until one is added. Optional, like
+/// <paramref name="RecentFtp"/>, as it was added later.</param>
+/// <param name="RecentFtp">As <paramref name="RecentWeights"/>.</param>
 public record BodyOverviewResponse(
     BodyWeightWeekResponse? WeightWeek,
     LastBodyMeasuresResponse LastMeasures,
     List<BodyWeightResponse> RecentWeights,
-    List<BodyMeasuresResponse> RecentMeasures);
+    List<BodyMeasuresResponse> RecentMeasures,
+    FtpPointResponse? LatestFtp = null,
+    List<FtpResultResponse>? RecentFtp = null);
 
 /// <summary>The current week's average weight, or the last week's that has one.</summary>
 /// <param name="From">The week's Monday.</param>

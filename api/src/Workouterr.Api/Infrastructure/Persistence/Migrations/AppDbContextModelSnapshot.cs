@@ -465,6 +465,37 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("body_weights", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Body.FtpResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Watts")
+                        .HasColumnType("integer")
+                        .HasColumnName("watts");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ftp_results");
+
+                    b.HasIndex("UserId", "Date")
+                        .HasDatabaseName("ix_ftp_results_user_id_date");
+
+                    b.ToTable("ftp_results", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1262,6 +1293,16 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_body_weights_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Body.FtpResult", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ftp_results_users_user_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Exercises.Exercise", b =>

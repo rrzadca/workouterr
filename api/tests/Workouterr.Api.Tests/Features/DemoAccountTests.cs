@@ -16,6 +16,7 @@ using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Tests.Features;
 
@@ -78,6 +79,14 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Equal(new BodyMeasureValueResponse(86.5m, today.AddDays(-2)), body.LastMeasures.Waist);
             Assert.NotNull(body.WeightWeek!.ChangeKg);
 
+            // Task 78, AC-10: the four results, the latest in a week with weights.
+            Assert.Equal((260, today.AddDays(-20)), (body.LatestFtp!.Watts, body.LatestFtp.Date));
+            Assert.InRange(body.LatestFtp.WattsPerKilogram!.Value, 3.1m, 3.2m);
+            Assert.Equal([260, 251, 244, 236], body.RecentFtp!.Select(result => result.Watts));
+            var ftpChart = await client.GetFromJsonAsync<FtpChartResponse>(
+                $"/api/body/ftp/chart?today={today:yyyy-MM-dd}&period=ONE_YEAR", CancellationToken);
+            Assert.Equal([236, 244, 251, 260], ftpChart!.Points.Select(point => point.Watts));
+
             // Task 72, AC-25: every line of the chart, over the whole template.
             var chart = await client.GetFromJsonAsync<BodyChartResponse>(
                 $"/api/body/chart?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken);
@@ -99,22 +108,37 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Contains(volumes.Lines, line => line.Points.Select(point => (point.Volume, point.ChangePercent))
                 .SequenceEqual([(1080m, 0m), (1440m, 33.3m), (1800m, 66.7m), (1125m, 4.2m), (1500m, 38.9m), (1875m, 73.6m)]));
 
-            // Task 75, AC-20: the rides on one distance chart, the runs and walks on the other. The first ride and the
-            // first run are each alone in their week, whatever today is.
-            async Task<Dictionary<string, List<decimal>>> DistancesAsync(string chart) =>
+            // Task 75, AC-20: the rides on one distance chart, the runs and walks on the other. Task 78, AC-27: enough of
+            // them for a full line at both periods.
+            async Task<Dictionary<string, List<DistancePointResponse>>> DistancesAsync(string chart, string period) =>
                 (await client.GetFromJsonAsync<DistanceChartResponse>(
-                    $"/api/progress/distances/{chart}?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken))!
-                .Lines.ToDictionary(
-                    line => line.SportType, line => line.Points.Select(point => point.Kilometers).ToList());
-            var rides = await DistancesAsync("bike");
-            var onFoot = await DistancesAsync("on-foot");
-            Assert.Equal(["Ride"], rides.Keys);
-            Assert.Equal(["Run", "Walk"], onFoot.Keys.Order());
-            Assert.Equal((42.6m, 5.2m), (rides["Ride"][0], onFoot["Run"][0]));
-            Assert.All(rides.Concat(onFoot), line => Assert.Equal(
-                template.Activities.Where(activity => activity.SportType == line.Key)
-                    .Sum(activity => activity.DistanceMeters) / 1000,
-                line.Value.Sum()));
+                    $"/api/progress/distances/{chart}?today={today:yyyy-MM-dd}&period={period}", CancellationToken))!
+                .Lines.ToDictionary(line => line.SportType, line => line.Points.ToList());
+            var firstMonday = BodyWeek.Of(today.AddMonths(-3)).Monday;
+            foreach (var (period, firstDay) in new[]
+            {
+                ("THREE_MONTHS", firstMonday),
+                ("ONE_YEAR", new DateOnly(today.Year, today.Month, 1).AddMonths(-12)),
+            })
+            {
+                var rides = await DistancesAsync("bike", period);
+                var onFoot = await DistancesAsync("on-foot", period);
+                Assert.Equal(["Ride"], rides.Keys);
+                Assert.Equal(["Run", "Walk"], onFoot.Keys.Order());
+                Assert.All(rides.Concat(onFoot), line =>
+                {
+                    Assert.Equal(
+                        template.Activities
+                            .Where(activity => activity.SportType == line.Key
+                                && today.AddDays(-activity.DaysAgo) >= firstDay)
+                            .Sum(activity => activity.DistanceMeters) / 1000,
+                        line.Value.Sum(point => point.Kilometers));
+                    if (period == "ONE_YEAR")
+                    {
+                        Assert.True(line.Value.Count(point => point.Kilometers > 0) >= 11);
+                    }
+                });
+            }
 
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);

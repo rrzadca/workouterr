@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { boxRow, chartBox, drawnColours, expectBoxInsideCard, phone, resizeTo, tapChart } from './charts';
+import {
+  boxRow,
+  chartBox,
+  drawnColours,
+  expectBoxInsideCard,
+  expectNoSidewaysScroll,
+  phone,
+  resizeTo,
+  tapChart,
+} from './charts';
 import { expect, logIn, openFromSidebar, test } from './fixtures';
 
 // Plan task 71's "done when": a new user opens Measures from the sidebar, adds two weights and a set of measures, and
@@ -60,7 +69,11 @@ async function addMeasures(
 }
 
 // Entries made with the page's login, for a test that isn't about adding them.
-async function addThroughApi(page: Page, kind: 'weights' | 'measures', entries: Record<string, string | number>[]) {
+async function addThroughApi(
+  page: Page,
+  kind: 'weights' | 'measures' | 'ftp',
+  entries: Record<string, string | number>[],
+) {
   for (const data of entries) {
     const response = await page.request.post(`/api/body/${kind}`, {
       data,
@@ -155,7 +168,7 @@ test("shows the week's average and the last measures, in English and the light t
   }
 
   await tapChart(page, 'last');
-  await page.getByRole('radio', { name: '1 year' }).check();
+  await page.getByRole('radio', { name: '3 months' }).check();
   await expect(chartBox(page)).toHaveCount(0);
 });
 
@@ -205,6 +218,7 @@ test('the card holds its values and buttons without cutting or breaking them', a
   await addThroughApi(page, 'measures', [
     { date: daysAgo(0), chestCm: 103.5, armCm: 100.5, waistCm: 100.5, legCm: 100.5 },
   ]);
+  await addThroughApi(page, 'ftp', [{ date: daysAgo(0), watts: 365 }]);
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'Polski' }).check();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
@@ -212,30 +226,38 @@ test('the card holds its values and buttons without cutting or breaking them', a
   const card = page.getByRole('region', { name: 'Ostatnie wyniki' });
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
+    await resizeTo(page, viewport, 'FTP');
     const cut = await card
       .getByRole('button')
       .evaluateAll((buttons) =>
         buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => button.textContent),
       );
     expect(cut).toEqual([]);
-    // Task 76, AC-10: five equal tiles in one row; on a phone the weight's row, then the measures two by two.
-    const [weight, ...measures] = await card
+    // Task 76, AC-10, and task 78, AC-19: six equal tiles, in one row in landscape and three a row in portrait; on a
+    // phone the weight's row, then the measures two by two, then the FTP's row.
+    const tiles = await card
       .locator('button[data-tile]')
       .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
-    expect(measures).toHaveLength(4);
-    const rows = new Set(measures.map(({ top }) => Math.round(top)));
-    const widths = new Set(measures.map(({ width }) => Math.round(width)));
-    expect(widths.size).toBe(1);
-    if (viewport === phone) {
-      expect(rows.size).toBe(2);
-      expect(weight.bottom).toBeLessThan(measures[0].top);
-      expect(weight.right).toBeCloseTo(measures[1].right, 0);
-    } else {
-      expect([...rows]).toEqual([Math.round(weight.top)]);
-      expect(Math.abs(weight.width - measures[0].width)).toBeLessThan(1);
+    expect(tiles).toHaveLength(6);
+    const rows: DOMRect[][] = [];
+    for (const tile of tiles) {
+      const row = rows.find(([first]) => Math.abs(first.top - tile.top) < 1);
+      if (row) {
+        row.push(tile);
+      } else {
+        rows.push([tile]);
+      }
     }
-    for (const text of ['102,5 kg', '103,5 cm', 'Dodaj wagę', 'Dodaj pomiary']) {
+    const isPortrait = viewport.height > viewport.width;
+    expect(rows.map((row) => row.length)).toEqual(viewport === phone ? [1, 2, 2, 1] : isPortrait ? [3, 3] : [6]);
+    const [cardLeft, cardRight] = [tiles[0].left, Math.max(...tiles.map(({ right }) => right))];
+    for (const row of rows) {
+      const widths = row.map(({ width }) => width);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+      expect(row[0].left).toBeCloseTo(cardLeft, 0);
+      expect(row.at(-1)!.right).toBeCloseTo(cardRight, 0);
+    }
+    for (const text of ['102,5 kg', '103,5 cm', '365 W', '3,56 W/kg', 'Dodaj wagę', 'Dodaj pomiary', 'Dodaj FTP']) {
       const lines = await card.getByText(text, { exact: true }).evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -243,11 +265,12 @@ test('the card holds its values and buttons without cutting or breaking them', a
       });
       expect(lines, text).toBe(1);
     }
-    const [cardEdges, lastButton] = [
-      await card.boundingBox(),
-      await card.getByRole('button', { name: 'Dodaj pomiary' }).boundingBox(),
-    ];
-    expect(lastButton!.x + lastButton!.width).toBeLessThan(cardEdges!.x + cardEdges!.width);
+    const cardEdges = (await card.boundingBox())!;
+    for (const name of ['Dodaj pomiary', 'Dodaj FTP']) {
+      const button = (await card.getByRole('button', { name }).boundingBox())!;
+      expect(button.x + button.width).toBeLessThan(cardEdges.x + cardEdges.width);
+    }
+    await expectNoSidewaysScroll(page, 'Ostatnie wyniki');
   }
 });
 
@@ -372,3 +395,97 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   // 81.85, rounded away from zero.
   await expect(weightTile).toHaveAccessibleName(/^Waga 81,9 kg Ten tydzień$/);
 });
+
+// Task 78, AC-20: a result is added, seen on the tile and the chart, and deleted, on the iPad and on a phone.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    add: 'Add FTP',
+    save: 'Save',
+    date: 'Date',
+    latest: 'Latest',
+    list: 'Last added FTP results',
+    delete: 'Delete',
+    all: 'All',
+    perKilogram: '3.31 W/kg',
+    colour: 'rgb(148, 77, 211)',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    add: 'Dodaj FTP',
+    save: 'Zapisz',
+    date: 'Data',
+    latest: 'Ostatnie wyniki',
+    list: 'Ostatnio dodane wyniki FTP',
+    delete: 'Usuń',
+    all: 'Wszystko',
+    perKilogram: '3,31 W/kg',
+    colour: 'rgb(185, 116, 253)',
+  },
+] as const) {
+  test(`an FTP result is added, charted and deleted, ${words.title}`, async ({ page, user }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 80 }]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await page.goto('/measures');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    const ftpTile = tile(page, words.latest, /^FTP/);
+    const card = page.getByRole('region', { name: 'FTP', exact: true });
+    const addFtp = page.getByRole('button', { name: words.add });
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.setViewportSize(viewport);
+      await expect(addFtp).toBeVisible();
+      await expect(ftpTile).toHaveCount(0);
+      await expect(card).toHaveCount(0);
+
+      // The older one is before the last year, so only All has it.
+      for (const [watts, date] of [
+        ['240', daysAgo(400)],
+        ['265', daysAgo(0)],
+      ]) {
+        await addFtp.click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('FTP (W)').fill(watts);
+        await dialog.getByLabel(words.date).fill(date);
+        await dialog.getByRole('button', { name: words.save }).click();
+        await expect(dialog).toBeHidden();
+      }
+      await expect(ftpTile).toContainText(/265 W\s*3[.,]31 W\/kg/);
+      await expect(card.locator('tbody tr')).toHaveCount(1);
+      await expect.poll(() => drawnColours(page, 'FTP')).toContain(words.colour);
+      await resizeTo(page, viewport, 'FTP');
+      await tapChart(page, 'last', 'FTP');
+      await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`265 W · ${words.perKilogram}`);
+      await expect(chartBox(page, 'FTP')).not.toContainText('%');
+      await expectBoxInsideCard(page, 'FTP');
+
+      await card.getByRole('radio', { name: words.all }).check();
+      await expect(card.locator('tbody tr')).toHaveCount(2);
+      await tapChart(page, 'first', 'FTP');
+      await expect(boxRow(page, 'FTP', 'FTP')).toContainText('240 W');
+      await expect(boxRow(page, 'FTP', 'FTP')).not.toContainText('W/kg');
+      await expectBoxInsideCard(page, 'FTP');
+      await expectNoSidewaysScroll(page, 'FTP');
+
+      await ftpTile.click();
+      const list = page.getByRole('dialog', { name: words.list });
+      for (const watts of ['265 W', '240 W']) {
+        await list.getByRole('button', { name: new RegExp(`^${words.delete} ${watts}`) }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: words.delete }).click();
+        await expect(page.getByRole('alertdialog')).toBeHidden();
+      }
+      await expect(list).toBeHidden();
+      await expect(addFtp).toBeFocused();
+    }
+  });
+}

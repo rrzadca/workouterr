@@ -25,6 +25,7 @@ namespace Workouterr.Api.Features.Export;
 /// <param name="BodyWeights">Every body weight, oldest first. Optional, as <paramref name="Activities"/> is.</param>
 /// <param name="BodyMeasures">Every entry of body measures, oldest first. Optional, as <paramref name="Activities"/>
 /// is.</param>
+/// <param name="FtpResults">Every FTP result, oldest first. Optional, as <paramref name="Activities"/> is.</param>
 public record DataExport(
     int FormatVersion,
     DateTimeOffset ExportedAt,
@@ -36,7 +37,8 @@ public record DataExport(
     List<SessionResponse> Sessions,
     List<ActivityResponse>? Activities = null,
     List<BodyWeightResponse>? BodyWeights = null,
-    List<BodyMeasuresResponse>? BodyMeasures = null)
+    List<BodyMeasuresResponse>? BodyMeasures = null,
+    List<FtpResultResponse>? FtpResults = null)
 {
     public const int CurrentFormatVersion = 1;
 }

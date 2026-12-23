@@ -23,7 +23,8 @@ the Features section below.
   date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
-  chart's points with their changes) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  chart's points with their changes), `FtpRules.Points` (FTP results in the order added and body weights → a point per
+  date with its watts and W/kg) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
   prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
@@ -135,7 +136,7 @@ the Features section below.
   and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
   call, so a history edit shows at once. Archived exercises too; another user's exercise is 404. The app stopped using
-  the first at task 74 and the second at task 76, like the charts' period `ALL`; they stay for older clients.
+  the first at task 74 and the second at task 76, like the period `ALL` of every chart but the FTP's; they stay for older clients.
   `GET /api/progress/volumes?today=&period=` (`GetVolumeChart`) answers a line for every exercise with
   `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
   `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
@@ -165,13 +166,17 @@ the Features section below.
   future everywhere on Earth (`LatestDate.OnEarth`, UTC+14); the app's form refuses one after the device's today. The limits are `double`
   constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
   nullable with `[Required]`, so a missing one is a 400 that names the field.
+  FTP (task 78, `FtpEndpoints`, `/api/body/ftp`): `FtpResult`, whole watts, the third kind of entry. The overview's
+  `latestFtp` and `recentFtp` are optional in the document, as they were added later. `GET /api/body/ftp/chart`
+  (`GetFtpChart`) picks the results of the period but reads the weights from the first one, as a test's W/kg can come
+  from a week long before it. The tile and the chart both ask `FtpRules.Points`, so they can't disagree.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
   by a change that isn't backward compatible), the email, the settings and every exercise, routine, plan and session
   (the one in progress too) in the types their endpoints answer with, and the stored activities (`activities`,
   `ActivityResponse`, each with its source, oldest first; optional, added to format 1), like the body weights and
-  measures (`bodyWeights`, `bodyMeasures`, by date). `DataExportSchemaTransformer` adds it to the
+  measures and FTP results (`bodyWeights`, `bodyMeasures`, `ftpResults`, by date). `DataExportSchemaTransformer` adds it to the
   document's components, its properties pointing at those types' components. `sets.csv` (`SetsCsv`): one row per
   logged set, RFC 4180, UTF-8 without a BOM, invariant numbers (a weight keeps its stored places, `62.50`) and times
   on the session's own clock with its offset. .NET 10's async ZIP still writes synchronously when an entry closes, so

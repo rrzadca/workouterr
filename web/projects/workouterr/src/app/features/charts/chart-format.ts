@@ -7,6 +7,8 @@ import type { ChartPoint, ChartPoints, ChartScale, ValueAxis } from './chart-lin
 
 // The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
 const leastChangeShown = 2;
+// The FTP axis covers at least this many watts, so a rise of 2 W doesn't look like a cliff.
+const leastWattsShown = 40;
 const mostSteps = 6;
 const longSpanDays = 366;
 // Between the vertical line and the box beside it, in pixels.
@@ -20,6 +22,10 @@ export interface ChangePoint extends ChartPoint {
 
 export interface DistancePoint extends ChartPoint {
   readonly kilometers: number;
+}
+
+export interface FtpPoint extends ChartPoint {
+  readonly watts: number;
 }
 
 // Every date with a point, once, oldest first.
@@ -71,6 +77,19 @@ export function distanceAxis(chart: ChartPoints<string, DistancePoint>) {
   return axisInSteps((interval) => ({ min: 0, max: (Math.floor(longest / interval) + 1) * interval }));
 }
 
+// The FTP axis: around the results, not from 0, where a rise of 10 W would be a flat line. A narrower range than the least
+// shown is widened evenly on both sides; both ends are whole steps.
+export function ftpAxis(chart: ChartPoints<string, FtpPoint>) {
+  const watts = everyPoint(chart).map((point) => point.watts);
+  const lowest = Math.min(...watts);
+  const highest = Math.max(...watts);
+  const room = Math.max(0, leastWattsShown - (highest - lowest)) / 2;
+  return axisInSteps((interval) => ({
+    min: Math.floor((lowest - room) / interval) * interval,
+    max: Math.ceil((highest + room) / interval) * interval,
+  }));
+}
+
 // An axis worked out here because ECharts puts a label at each end as well as on its own steps, which can be side by
 // side. The step is the smallest of 1, 2, 5, 10, 20, 50, … that needs few enough labels.
 function axisInSteps(endsFor: (interval: number) => Pick<ValueAxis, 'min' | 'max'>): ValueAxis {
@@ -109,6 +128,11 @@ export function formatAxisDistance(kilometers: number, language: string) {
   return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilometer', useGrouping: false }).format(kilometers);
 }
 
+// A label of the FTP axis ("250 W"), the same in every language: `Intl` has no watts.
+export function formatAxisWatts(watts: number) {
+  return `${watts} W`;
+}
+
 // A label of the date axis: "Dec 5", or "Dec 2026" on a long one.
 export function formatAxisDate(time: number, isLong: boolean, language: string) {
   return new Intl.DateTimeFormat(language, {
@@ -137,6 +161,15 @@ export function distanceScale(isMonthly: boolean): ChartScale<DistancePoint> {
     isMonthly,
   };
 }
+
+// The FTP in watts, at the dates of the tests.
+export const ftpScale: ChartScale<FtpPoint> = {
+  height: ({ watts }) => watts,
+  axis: ftpAxis,
+  formatAxisLabel: formatAxisWatts,
+  formatChange: null,
+  isMonthly: false,
+};
 
 function everyPoint<Point extends ChartPoint>(chart: ChartPoints<string, Point>) {
   return Object.values(chart).flat();

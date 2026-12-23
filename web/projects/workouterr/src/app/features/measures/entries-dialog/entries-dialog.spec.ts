@@ -43,6 +43,7 @@ describe('EntriesDialog', () => {
   it.each([
     { kind: 'weights', title: 'Last added weights' },
     { kind: 'measures', title: 'Last added measures' },
+    { kind: 'ftp', title: 'Last added FTP results' },
   ] as const)('is titled "$title" for $kind', async ({ kind, title }) => {
     const { dialog } = await open(kind);
 

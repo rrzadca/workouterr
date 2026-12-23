@@ -15,8 +15,10 @@
         <app-latest-card
           [week]="view.week"
           [lastValues]="view.lastValues"
+          [ftp]="view.latestFtp"
           (addWeight)="addWeight()"
           (addMeasures)="addMeasures()"
+          (addFtp)="addFtp()"
           (tileTapped)="openEntries($event)"
         />
 
@@ -30,6 +32,10 @@
           (periodPicked)="period.set($event)"
           (retry)="chart.reload()"
         />
+
+        @if (view.latestFtp) {
+          <app-ftp-card [today]="today()" [revision]="revision()" />
+        }
       </div>
     } @else {
       <div class="flex justify-center p-gutter-section">

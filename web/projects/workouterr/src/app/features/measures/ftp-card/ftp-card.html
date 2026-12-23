@@ -1,0 +1,21 @@
+<app-chart-card
+  *transloco="let t"
+  titleId="measures-ftp"
+  [texts]="{
+    title: t('measures.ftp.title'),
+    subtitle: t('measures.ftp.subtitle'),
+    lineColumn: t('measures.ftp.line'),
+  }"
+  [chart]="chart()"
+  [lines]="lines()"
+  [scale]="scale"
+  [describePoint]="describePoint"
+  [failed]="!!results.error()"
+  [loading]="results.isLoading()"
+  [hasLines]="true"
+  [periods]="periods"
+  [period]="period()"
+  [today]="today()"
+  (periodPicked)="period.set($event)"
+  (retry)="results.reload()"
+/>

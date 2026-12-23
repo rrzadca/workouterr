@@ -14,14 +14,16 @@ Loaded when you work on this folder. The conventions every feature shares are in
   work from the visitor's first session. Its activities (task 70: rides, runs and walks, dated like the sessions) carry
   `STRAVA_ARCHIVE` and the source IDs `demo-1`, `demo-2`, …; the template holds the sport type, and
   `StravaSportTypes.NameOf` gives the sport's name, so a new sport there needs its Polish name in
-  `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week has days with a session,
+  `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week of the last four has days with a session,
   with an activity, with both and with neither: a test holds it. Its body weights and measures (task 71) are dated the
   same way, each stored as if added on its own day: twelve weeks, for the Measures chart (task 72); every full week has
-  three weights and one set of measures. `progressExercises` (task 74) names the starter exercises on the volume chart,
-  two of each routine (its activities are on the distance charts, task 75, with the first ride and the first run each
-  alone in their week); the builder refuses an unknown one or one without a volume. The template is
+  three weights and one set of measures. Its four FTP results (task 78) go back 340 days, the latest in a week with
+  weights. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
+  day, each of the eleven full months before has a ride, a run and a walk, and each full week of the last twelve a ride
+  and a run; a test tries every day of a leap year and a common one. `progressExercises` (task 74) names the starter exercises on the volume chart,
+  two of each routine; the builder refuses an unknown one or one without a volume. The template is
   `demo-template.json` (embedded; texts in every language, `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds
-  in every language and its routines, plan, weights and measures pass the requests' limits. A demo user can't change its
+  in every language and its routines, plan, weights, measures and FTP results pass the requests' limits. A demo user can't change its
   email or password or delete itself: the `/api/account` group's `DemoUsersRejected` filter answers 403 (theme,
   language, display name, export and the rest work). `LoginCookieEvents` rejects an expired demo's login, so it ends on
   time though `ExpiredDemoUsersJob` (`expired-demo-users`) deletes it only at its next run. `SmtpEmailSender` skips any

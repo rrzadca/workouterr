@@ -4,19 +4,23 @@ Loaded when you work on this folder. The conventions every feature shares are in
 
 - Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
   after every add or delete, so the average is always the API's. It owns the data and the texts: `LatestCard` only shows
-  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the same for the weight and the measures
+  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the same for every kind
   since task 76), and `EntriesDialog` (the last added
   entries of a kind, each with Delete) gets its entries as a signal, so the open list follows the next answer. The page
   keeps the last overview (`lastOverview`), so a delete after midnight doesn't empty the list; it closes the list when
   no entry is left or the load fails, and then sets the focus itself, as Safari doesn't focus a tapped button. It sends
   this device's date (`today`), read again on `visibilitychange` and after a change, so a page left open moves on to the
   new week.
-- `AddWeightDialog`, `AddMeasuresDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true;
-  `EntryDateField` is the date in both forms, a Signal Forms control over a native `<input type="date">` that shows its
+- `AddWeightDialog`, `AddMeasuresDialog`, `AddFtpDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true;
+  `EntryDateField` is the date in every form, a Signal Forms control over a native `<input type="date">` that shows its
   own error.
 - The chart (task 72) has its own request, `GET /api/body/chart`, also made again after a change; `Measures` keeps the
   last answer (`lastChart`), so the old lines stay while another period loads, when a tap on them does nothing.
   `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
   each with its look and width.
+- The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
+  `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
+  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All". The Latest card's columns
+  depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks the rows and that no value is cut.
 - Specs use `core/testing/page.testing.ts`, shared with the Progress page's: `untilAsked` waits for a request the page
   makes, as the harnesses wait for a stable page, which it isn't until the overview is answered.

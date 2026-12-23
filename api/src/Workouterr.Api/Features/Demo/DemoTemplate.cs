@@ -13,7 +13,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <summary>
 /// What every demo account starts with besides the starter exercises, read once from <c>demo-template.json</c>
 /// (embedded): routines made of starter exercises, a plan rotating them, the days of the session history, the
-/// activities beside it, and body weights and measures. Texts are in every language; the history's sets are worked out by
+/// activities beside it, body weights and measures, and FTP results. Texts are in every language; the history's sets are worked out by
 /// <see cref="DemoAccountBuilder"/>, so the file holds only each routine entry's first target.
 /// <c>DemoTemplateTests</c> checks it against the API's limits.
 /// </summary>
@@ -24,6 +24,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <param name="Activities">Rides, runs and walks, oldest first.</param>
 /// <param name="BodyWeights">Oldest first.</param>
 /// <param name="BodyMeasures">Oldest first.</param>
+/// <param name="FtpResults">Oldest first.</param>
 public record DemoTemplate(
     TranslatedText DisplayName,
     List<DemoRoutine> Routines,
@@ -32,7 +33,8 @@ public record DemoTemplate(
     List<DemoSession> Sessions,
     List<DemoActivity> Activities,
     List<DemoBodyWeight> BodyWeights,
-    List<DemoBodyMeasures> BodyMeasures)
+    List<DemoBodyMeasures> BodyMeasures,
+    List<DemoFtpResult> FtpResults)
 {
     private const string ResourceName = "demo-template.json";
 
@@ -124,6 +126,13 @@ public record DemoBodyMeasures(int DaysAgo, decimal ChestCm, decimal ArmCm, deci
         new(today.AddDays(-DaysAgo), ChestCm, ArmCm, WaistCm, LegCm);
 }
 
+/// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
+public record DemoFtpResult(int DaysAgo, int Watts)
+{
+    /// <summary>As <see cref="DemoBodyWeight.ToRequest"/>.</summary>
+    public AddFtpResultRequest ToRequest(DateOnly today) => new(today.AddDays(-DaysAgo), Watts);
+}
+
 /// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>
 /// <param name="ProgressExercises">The user's own exercises to turn <see cref="Exercise.ShowInProgress"/> on for.</param>
 public record DemoAccount(
@@ -133,7 +142,8 @@ public record DemoAccount(
     List<Session> Sessions,
     List<Activity> Activities,
     List<BodyWeight> BodyWeights,
-    List<BodyMeasures> BodyMeasures);
+    List<BodyMeasures> BodyMeasures,
+    List<FtpResult> FtpResults);
 
 /// <summary>The template's exercise names, mapped to the user's copies of the starter exercises.</summary>
 public static class DemoExercises

@@ -10,8 +10,8 @@ export interface ChartPoint {
 // Each line's points, oldest first, by the line's ID.
 export type ChartPoints<Id extends string, Point extends ChartPoint> = Readonly<Record<Id, readonly Point[]>>;
 
-// What the points of a chart measure, and so its axes and texts: a change in % (`changeScale`) or a distance
-// (`distanceScale`).
+// What the points of a chart measure, and so its axes and texts: a change in % (`changeScale`), a distance
+// (`distanceScale`) or an FTP (`ftpScale`).
 export interface ChartScale<Point extends ChartPoint> {
   // How high the point is drawn.
   readonly height: (point: Point) => number;

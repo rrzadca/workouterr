@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–77 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–78 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -952,3 +952,29 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Scope: Progress (Distance charts); Strava → Archive import; Garmin → Sport.
       Spec: `specs/077-ride-types/`.
       Done when: set by its spec.
+
+## FTP
+
+- [x] **78. FTP on the Measures page.** FTP (functional threshold power) is the power in watts a rider can hold for
+      about an hour. The owner does an FTP test from time to time (2026-12-23) and wants to save each result and see
+      the progress on a chart.
+      A third kind of entry beside the weight and the measures: a date and the FTP in whole watts, added and deleted
+      like them. A new table (one migration), new optional fields in the body overview and new endpoints through the
+      `api-change` skill, chart points test-first through the `domain-rule` skill. The export and the demo data get it
+      too.
+      Decide first, and record in the scope: where the progress shows (recommended: a chart of its own on the Measures
+      page, in watts, as the chart there shows changes in % and a rising FTP is a different story from a waist);
+      its periods (tests are rare, so 3 months often holds one point or none; recommended: 1 year at first, and whether
+      this chart alone gets "All" back, which task 76 took off every chart); what is entered (recommended: the final
+      FTP, not the test's average power with the app taking 95% or 75% of it); the limits (recommended: 50–600 W); and
+      where the latest value stands (recommended: a sixth tile on the Latest card, with its date).
+      Decide too: whether W/kg shows beside the watts, from the average weight of the test's week (recommended: not
+      now); and whether the privacy policy and the consent text, which name body measures, must name FTP.
+      Scope: Body measures; Progress (the periods); Accounts (consent, export, demo accounts).
+      Design: not in the mockups; built from the Latest card and the shared chart card (`docs/design/README.md`).
+      Spec: `specs/078-ftp/`.
+      Done when: domain tests cover the chart's points (none, one, two on one date, the period's edges); API tests cover
+      adding, the limits, a future date, deleting, the export, and that a user never sees another's; component tests
+      cover the tile, the form, the list and the chart with several tests, one and none; and an end-to-end test adds an
+      FTP result, sees it on the tile and the chart, and deletes it, in both themes and languages, on an iPad-sized and
+      a phone-sized viewport.

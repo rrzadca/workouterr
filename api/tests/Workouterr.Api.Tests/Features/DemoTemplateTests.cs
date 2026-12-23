@@ -5,13 +5,14 @@ using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Users;
+using Workouterr.Domain.Body;
 using Workouterr.Domain.Exercises;
 
 namespace Workouterr.Api.Tests.Features;
 
 /// <summary>The demo template against the API's rules: it must parse strictly, build for every language (its exercises
 /// are starter ones, its targets and ladders fit them, its days are in the past, its activities' values are possible),
-/// and its routines, plan, body weights and measures must pass the same limits as ones sent to the API. No database:
+/// and its routines, plan, body weights, measures and FTP results must pass the same limits as ones sent to the API. No database:
 /// <see cref="DemoAccountBuilder"/> is a pure function.</summary>
 public class DemoTemplateTests
 {
@@ -88,7 +89,7 @@ public class DemoTemplateTests
 
         var activities = Build(template, language).Activities;
 
-        Assert.Equal(12, activities.Count);
+        Assert.Equal(62, activities.Count);
         Assert.Equal(
             template.Activities.Select(activity => (
                 activity.Name.In(language), sportNames[activity.SportType], (string?)activity.SportType,
@@ -153,6 +154,49 @@ public class DemoTemplateTests
         Assert.Contains(entries, entry => !entry.IsSession);
         Assert.All(entries.Zip(entries.Skip(1)), pair => Assert.True(pair.First.EndedAt < pair.Second.StartedAt));
         Assert.True(entries[^1].IsSession);
+    }
+
+    public static TheoryData<int> CreationYears => new() { 2027, 2028 };
+
+    // Task 78, AC-27: every creation day of a common year and of a leap one, so the distance charts are full at both
+    // periods whenever a visitor comes.
+    [Theory]
+    [MemberData(nameof(CreationYears))]
+    public void EveryMonthHasEachSport_AndEveryWeekARideAndARun(int year)
+    {
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+
+        var gaps = new List<string>();
+        for (var today = new DateOnly(year, 1, 1); today.Year == year; today = today.AddDays(1))
+        {
+            var dates = template.Activities.ToLookup(
+                activity => activity.SportType, activity => today.AddDays(-activity.DaysAgo));
+            void Check(string sport, DateOnly first, DateOnly next)
+            {
+                if (!dates[sport].Any(date => date >= first && date < next))
+                {
+                    gaps.Add($"Created on {today:O}: no {sport} from {first:O} to {next:O}");
+                }
+            }
+
+            var currentMonth = new DateOnly(today.Year, today.Month, 1);
+            for (var monthsBefore = 1; monthsBefore <= 11; monthsBefore++)
+            {
+                var month = currentMonth.AddMonths(-monthsBefore);
+                Check("Ride", month, month.AddMonths(1));
+                Check("Run", month, month.AddMonths(1));
+                Check("Walk", month, month.AddMonths(1));
+            }
+            var currentMonday = BodyWeek.Of(today).Monday;
+            for (var weeksBefore = 1; weeksBefore <= 12; weeksBefore++)
+            {
+                var monday = currentMonday.AddDays(-7 * weeksBefore);
+                Check("Ride", monday, monday.AddDays(7));
+                Check("Run", monday, monday.AddDays(7));
+            }
+        }
+
+        Assert.Empty(gaps);
     }
 
     // Task 70, AC-6: 14 hours ahead of UTC and 11 behind, so the visitor's date is not the server's.
@@ -244,6 +288,29 @@ public class DemoTemplateTests
         }
     }
 
+    // Task 78, AC-10
+    [Theory]
+    [InlineData(Language.English)]
+    [InlineData(Language.Polish)]
+    public void TheFtpResults_AreFour_Rising_OverThePastYear(Language language)
+    {
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+        var today = DateOnly.FromDateTime(Now.Date);
+
+        var results = Build(template, language).FtpResults;
+
+        Assert.Equal(4, results.Count);
+        Assert.Equal(
+            template.FtpResults.Select(result => (UserId, today.AddDays(-result.DaysAgo), result.Watts)),
+            results.Select(result => (result.UserId, result.Date, result.Watts)));
+        Assert.All(results.Zip(results.Skip(1)), pair => Assert.True(
+            pair.First.Date < pair.Second.Date && pair.First.Watts < pair.Second.Watts
+            && pair.First.AddedAt < pair.Second.AddedAt));
+        Assert.All(results, result => Assert.True(
+            result.Date > today.AddYears(-1) && result.Date < today && result.AddedAt < Now
+            && result.AddedAt.Offset == TimeSpan.Zero));
+    }
+
     // Each entry breaks one rule; the valid template it starts from is the last case.
     public static TheoryData<string> BrokenTemplates => new()
     {
@@ -270,8 +337,8 @@ public class DemoTemplateTests
         Broken(template => template["activities"]![0]!["distanceMeters"] = 0),
         Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 0),
         Broken(template => template["activities"]![0]!["elapsedTimeSeconds"] = 0),
-        Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 7271),
-        Broken(template => template["activities"]![0]!["averageHeartRate"] = 172),
+        Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 100_000),
+        Broken(template => template["activities"]![0]!["averageHeartRate"] = 250),
         Broken(template => template["activities"]![0]!["daysAgo"] = 0),
         Broken(template => template["activities"]![0]!["daysAgo"] = -1),
         Broken(template => template["activities"]![0]!.AsObject().Remove("commute")),
@@ -282,6 +349,10 @@ public class DemoTemplateTests
         Broken(template => template["bodyMeasures"]![0]!["daysAgo"] = 0),
         Broken(template => template["bodyMeasures"]![0]!["waistCm"] = 250.1),
         Broken(template => template["bodyMeasures"]![0]!.AsObject().Remove("legCm")),
+        // Task 78
+        Broken(template => template["ftpResults"]![0]!["daysAgo"] = 0),
+        Broken(template => template["ftpResults"]![0]!["watts"] = 49),
+        Broken(template => template["ftpResults"]![0]!["watts"] = 601),
     };
 
     [Theory]
@@ -335,7 +406,8 @@ public class DemoTemplateTests
                 .Concat(routineRequests.SelectMany(request => request.Entries))
                 .Append(template.Plan.ToRequest(language, routineIds))
                 .Concat(template.BodyWeights.Select(weight => weight.ToRequest(DateOnly.FromDateTime(Now.Date))))
-                .Concat(template.BodyMeasures.Select(measures => measures.ToRequest(DateOnly.FromDateTime(Now.Date))));
+                .Concat(template.BodyMeasures.Select(measures => measures.ToRequest(DateOnly.FromDateTime(Now.Date))))
+                .Concat(template.FtpResults.Select(result => result.ToRequest(DateOnly.FromDateTime(Now.Date))));
             foreach (var request in requests)
             {
                 var results = new List<ValidationResult>();

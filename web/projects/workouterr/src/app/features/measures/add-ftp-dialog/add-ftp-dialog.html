@@ -1,0 +1,28 @@
+<ng-container *transloco="let t">
+  <h2 radDialogTitle>{{ t('measures.ftp.add') }}</h2>
+
+  <form [formRoot]="ftpForm" class="flex flex-col gap-4">
+    <rad-form-field
+      [label]="t('measures.form.ftp')"
+      [hint]="t('measures.form.ftpHint')"
+      [error]="wattsInvalid() ? t('measures.form.ftpInvalid', limits) : undefined"
+    >
+      <rad-form-input-text size="lg" inputmode="numeric" autocomplete="off" [formField]="ftpForm.watts" />
+    </rad-form-field>
+    <app-entry-date-field [formField]="ftpForm.date" />
+
+    @if (errorKind(); as errorKind) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t('measures.' + errorKind) }}
+      </p>
+    }
+
+    <rad-dialog-footer>
+      <rad-button size="lg" (click)="cancel()">{{ t('measures.form.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="lg" [loading]="ftpForm().submitting()">
+        {{ t('measures.form.save') }}
+      </rad-button>
+    </rad-dialog-footer>
+  </form>
+</ng-container>

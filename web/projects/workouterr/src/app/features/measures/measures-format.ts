@@ -11,9 +11,18 @@ export function valueIn(entry: Omit<BodyMeasuresResponse, 'id' | 'date'>, name: 
 
 // A week's average: always with the one decimal the API rounds it to ("82.0").
 export function formatAverage(value: number, language: string) {
+  return formatWithDecimals(value, 1, language);
+}
+
+// Watts per kilogram: always with the two decimals the API rounds them to ("3.20").
+export function formatWattsPerKilogram(value: number, language: string) {
+  return formatWithDecimals(value, 2, language);
+}
+
+function formatWithDecimals(value: number, decimals: number, language: string) {
   return new Intl.NumberFormat(language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
     useGrouping: false,
   }).format(value);
 }

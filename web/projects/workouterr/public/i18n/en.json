@@ -478,7 +478,8 @@
     "periods": {
       "label": "Period",
       "THREE_MONTHS": "3 months",
-      "ONE_YEAR": "1 year"
+      "ONE_YEAR": "1 year",
+      "ALL": "All"
     },
     "loading": "Loading the chart…",
     "loadFailed": "Couldn't load the chart.",
@@ -503,6 +504,8 @@
     "delete": "Delete {{entry}}, {{date}}",
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
+    "watts": "{{value}} W",
+    "wattsPerKilogram": "{{value}} W/kg",
     "names": {
       "chest": "Chest",
       "arm": "Arm",
@@ -521,6 +524,13 @@
       "recent": "Last added measures",
       "none": "No measures yet. Add your chest, arm, waist or leg."
     },
+    "ftp": {
+      "title": "FTP",
+      "subtitle": "The power you can hold for about an hour, in watts.",
+      "add": "Add FTP",
+      "recent": "Last added FTP results",
+      "line": "Result"
+    },
     "changes": {
       "title": "Changes over time",
       "subtitle": "Since the first value in the period. The weight is each week's average.",
@@ -530,6 +540,9 @@
     "form": {
       "weight": "Weight (kg)",
       "weightInvalid": "Enter a weight from {{min}} to {{max}} kg, with at most 2 decimals.",
+      "ftp": "FTP (W)",
+      "ftpHint": "Your final FTP, not the test's average power.",
+      "ftpInvalid": "Enter a whole number from {{min}} to {{max}} W.",
       "fields": {
         "chest": "Chest (cm)",
         "arm": "Arm (cm)",

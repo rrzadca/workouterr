@@ -8,6 +8,7 @@ import { formatKilometers } from '../../activities/activity-format';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { distanceScale } from '../../charts/chart-format';
 import type { ChartLine } from '../../charts/chart-line';
+import { firstPeriod } from '../../charts/chart-periods';
 import { barLook } from '../../charts/line-looks';
 import { type DistanceChartName, distanceCharts } from './distance-lines';
 
@@ -48,7 +49,7 @@ export class DistanceCard {
   readonly today = input.required<number>();
 
   protected readonly distanceChart = computed(() => distanceCharts[this.chartName()]);
-  protected readonly period = signal<ChartPeriod>('THREE_MONTHS');
+  protected readonly period = signal<ChartPeriod>(firstPeriod);
   protected readonly distances = httpResource(
     () => ({ url: this.distanceChart().url, params: { today: isoDate(this.today()), period: this.period() } }),
     { parse: DistanceChartResponse.parse },

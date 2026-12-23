@@ -11,6 +11,7 @@ import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from '../chart-line';
 import { LinesChart } from '../lines-chart/lines-chart';
 import { chartDates, pointsAt } from '../chart-format';
+import { usualPeriods } from '../chart-periods';
 import { LineMarker } from '../line-marker/line-marker';
 
 // A page's own words on its card, already translated.
@@ -54,9 +55,6 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   protected readonly reloadPage = inject(reloadPage);
   protected readonly language = inject(LanguageService).language;
 
-  // Not every period of the API's: `ALL` stays there for tabs left open since before task 76.
-  protected readonly periods: readonly ChartPeriod[] = ['THREE_MONTHS', 'ONE_YEAR'];
-
   // Unique on the page: the card is named by its title.
   readonly titleId = input.required<string>();
   readonly texts = input.required<ChartTexts>();
@@ -71,6 +69,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly loading = input.required<boolean>();
   // Whether there is anything to chart, in this period or another.
   readonly hasLines = input.required<boolean>();
+  // Those the switch offers.
+  readonly periods = input(usualPeriods);
   readonly period = input.required<ChartPeriod>();
   // As `localDay` gives it.
   readonly today = input.required<number>();
