@@ -45,25 +45,9 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures page,
-Progress charts, Chart improvements, FTP and Chart details on hover) are in `docs/history/completed-tasks.md`. When
-every task of a milestone is ticked, move the milestone there.
+Tasks 1–79 and 81 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+page, Progress charts, Chart improvements, FTP, Chart details on hover and Security headers) are in
+`docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone
+there.
 
 New tasks go below, under the milestone they build.
-
-## Security headers
-
-- [ ] **81. Permissions-Policy header.** Turn off the browser features the app never uses, so no script in the page
-      can ask for them (2026-12-23). In the `header` block of `deploy/Caddyfile`, beside the other security headers and
-      with its reason in the comment above:
-      `Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"`
-      Extra hardening only: Chromium enforces it; Safari, so the iPad, is expected to ignore it.
-      Watch for: only these five. The session screen needs the screen wake lock and the rest timer's sound, so
-      `screen-wake-lock` and `autoplay` stay out of the list.
-      Record the header in the scope, and add it to the `curl` check in `docs/server-setup.md` (section 13: six lines
-      instead of five).
-      Scope: Operations → Production hardening.
-      Spec: `specs/081-permissions-policy/`.
-      Done when: the local stack sends the header on the app's pages and on `/api` responses; in Chromium the console
-      shows no warning about it, and a live session still keeps the screen awake and plays the rest sound; and after
-      the deploy the `curl` check shows it on the server.

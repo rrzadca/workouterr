@@ -826,11 +826,14 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - No backups (cancelled in milestone 3, 2026-12-16): losing the server means losing the data. The data export is
     the manual fallback
   - Production hardening (task 57, 2026-12-16), the checklist the launch waits for:
-    - Security headers, set by Caddy on every response (the API's too): a Content-Security-Policy allowing only the
-      app's own origin (`style-src 'unsafe-inline'`, as Angular adds component styles as `<style>` elements; a nonce
-      would need index.html rendered per request), `frame-ancestors 'none'`, `nosniff`,
-      `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, no `Server` header, and HSTS for a
-      year on the public domain (never on localhost, where it would push every local dev server to HTTPS). Checked
+    - Security headers, set by Caddy on the app's and the API's responses (not on Caddy's own empty errors): a
+      Content-Security-Policy allowing only the app's own origin (`style-src 'unsafe-inline'`, as Angular adds
+      component styles as `<style>` elements; a nonce would need index.html rendered per request),
+      `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`,
+      a `Permissions-Policy` turning off the camera, the microphone, the location, payments and USB, which the app
+      never uses (task 81, 2026-12-23; the wake lock and sound stay out of it, as the session screen needs them;
+      Chromium enforces it, Safari is expected to ignore it), no `Server` header, and HSTS for a year on the public
+      domain (never on localhost, where it would push every local dev server to HTTPS). Checked
       on the local stack in WebKit and Chromium: no violation but zod's eval probe (it tries `new Function` once per
       load, is refused and falls back; a console line only, nothing breaks or is reported)
     - Dependencies: the newest patch and minor versions within the pinned majors (.NET 10 LTS SDK and packages,
