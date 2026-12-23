@@ -584,6 +584,14 @@
       "none": "No exercise is shown here yet. Turn on “Show in progress” in an exercise to add its line.",
       "chooseExercises": "Go to Exercises"
     },
+    "distances": {
+      "bikeTitle": "Bike distances",
+      "onFootTitle": "Walking and running distances",
+      "subtitle": "The total of each week, or of each month over a longer period.",
+      "line": "Sport",
+      "thisWeek": "This week",
+      "thisMonth": "This month"
+    },
     "personalRecords": {
       "title": "Personal records",
       "subtitle": "Recalculated from your history after every edit",

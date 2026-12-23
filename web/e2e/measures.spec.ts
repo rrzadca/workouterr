@@ -271,7 +271,7 @@ test("the page doesn't jump when the drawing arrives", async ({ page, user }) =>
   let release = () => undefined as void;
   const released = new Promise<void>((resolve) => (release = resolve));
   let held = 0;
-  await page.route(/echarts|changes-chart/, async (route) => {
+  await page.route(/echarts|lines-chart/, async (route) => {
     held++;
     await released;
     await route.continue();
@@ -282,7 +282,7 @@ test("the page doesn't jump when the drawing arrives", async ({ page, user }) =>
   // The legend doesn't need the drawing.
   await expect(card.getByRole('listitem').filter({ hasText: 'Weight' })).toBeVisible();
   await expect.poll(() => held).toBeGreaterThan(0);
-  await expect(page.locator('app-changes-chart')).toHaveCount(0);
+  await expect(page.locator('app-lines-chart')).toHaveCount(0);
   const before = await card.boundingBox();
 
   release();

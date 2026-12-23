@@ -1,8 +1,8 @@
 import { dayMs } from '../../core/utils/week';
-import type { ChartPoint, ChartPoints } from './chart-line';
+import type { ChartPoint, ChartPoints, ChartScale, ValueAxis } from './chart-line';
 
-// What a chart of changes works out in the browser: which points a tap shows and where, and where the axes end. The
-// points themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
+// What a chart works out in the browser: which points a tap shows and where, and where the axes end. The points
+// themselves, the totals, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
 // text; times are midnight UTC of a date, as in `week.ts`.
 
 // The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
@@ -13,6 +13,14 @@ const longSpanDays = 366;
 const boxGap = 12;
 // Either side of a single date, which has no span of its own.
 const singleDateMargin = 3 * dayMs;
+
+export interface ChangePoint extends ChartPoint {
+  readonly changePercent: number;
+}
+
+export interface DistancePoint extends ChartPoint {
+  readonly kilometers: number;
+}
 
 // Every date with a point, once, oldest first.
 export function chartDates(chart: ChartPoints<string, ChartPoint>) {
@@ -46,17 +54,29 @@ export function boxLeft(lineX: number, boxWidth: number, chartWidth: number) {
   return Math.max(0, Math.min(beside, chartWidth - boxWidth));
 }
 
-// The change axis: its ends, and the step between its labels. Worked out here because ECharts puts a label at each end
-// as well as on its own steps, which can be side by side. The step is the smallest of 1, 2, 5, 10, 20, 50, … that
-// needs few enough labels, and both ends are whole steps.
-export function changeAxis(chart: ChartPoints<string, ChartPoint>) {
+// The change axis: both ends are whole steps.
+export function changeAxis(chart: ChartPoints<string, ChangePoint>) {
   const changes = everyPoint(chart).map(({ changePercent }) => changePercent);
   const lowest = Math.min(-leastChangeShown, ...changes);
   const highest = Math.max(leastChangeShown, ...changes);
+  return axisInSteps((interval) => ({
+    min: Math.floor(lowest / interval) * interval,
+    max: Math.ceil(highest / interval) * interval,
+  }));
+}
+
+// The distance axis: from 0 to the first whole step above the longest one.
+export function distanceAxis(chart: ChartPoints<string, DistancePoint>) {
+  const longest = Math.max(0, ...everyPoint(chart).map(({ kilometers }) => kilometers));
+  return axisInSteps((interval) => ({ min: 0, max: (Math.floor(longest / interval) + 1) * interval }));
+}
+
+// An axis worked out here because ECharts puts a label at each end as well as on its own steps, which can be side by
+// side. The step is the smallest of 1, 2, 5, 10, 20, 50, … that needs few enough labels.
+function axisInSteps(endsFor: (interval: number) => Pick<ValueAxis, 'min' | 'max'>): ValueAxis {
   for (let magnitude = 1; ; magnitude *= 10) {
     for (const interval of [magnitude, 2 * magnitude, 5 * magnitude]) {
-      const min = Math.floor(lowest / interval) * interval;
-      const max = Math.ceil(highest / interval) * interval;
+      const { min, max } = endsFor(interval);
       if ((max - min) / interval <= mostSteps) {
         return { min, max, interval };
       }
@@ -84,6 +104,11 @@ export function formatAxisChange(changePercent: number, language: string) {
   return percentFormat(language, 0).format(changePercent);
 }
 
+// A label of the distance axis ("50 km").
+export function formatAxisDistance(kilometers: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilometer', useGrouping: false }).format(kilometers);
+}
+
 // A label of the date axis: "Dec 5", or "Dec 2026" on a long one.
 export function formatAxisDate(time: number, isLong: boolean, language: string) {
   return new Intl.DateTimeFormat(language, {
@@ -93,7 +118,27 @@ export function formatAxisDate(time: number, isLong: boolean, language: string) 
   }).format(time);
 }
 
-function everyPoint(chart: ChartPoints<string, ChartPoint>) {
+// How far each point is from its line's first one, in percent, as the API gives it.
+export const changeScale: ChartScale<ChangePoint> = {
+  height: ({ changePercent }) => changePercent,
+  axis: changeAxis,
+  formatAxisLabel: formatAxisChange,
+  formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
+  isMonthly: false,
+};
+
+// Kilometres from 0, of a week or of a month a point.
+export function distanceScale(isMonthly: boolean): ChartScale<DistancePoint> {
+  return {
+    height: ({ kilometers }) => kilometers,
+    axis: distanceAxis,
+    formatAxisLabel: formatAxisDistance,
+    formatChange: null,
+    isMonthly,
+  };
+}
+
+function everyPoint<Point extends ChartPoint>(chart: ChartPoints<string, Point>) {
   return Object.values(chart).flat();
 }
 

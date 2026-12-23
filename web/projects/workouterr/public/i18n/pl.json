@@ -584,6 +584,14 @@
       "none": "Nie ma tu jeszcze żadnego ćwiczenia. Włącz „Pokazuj w postępach” w ćwiczeniu, żeby dodać jego linię.",
       "chooseExercises": "Przejdź do ćwiczeń"
     },
+    "distances": {
+      "bikeTitle": "Dystanse rowerowe",
+      "onFootTitle": "Dystanse spacerów i biegów",
+      "subtitle": "Suma z każdego tygodnia, a dla dłuższego okresu z każdego miesiąca.",
+      "line": "Sport",
+      "thisWeek": "Ten tydzień",
+      "thisMonth": "Ten miesiąc"
+    },
     "personalRecords": {
       "title": "Rekordy osobiste",
       "subtitle": "Przeliczane z historii po każdej edycji",

@@ -520,6 +520,35 @@ export const DeleteAccountRequest = zod.object({
 export type DeleteAccountRequest = zod.input<typeof DeleteAccountRequest>;
 export type DeleteAccountRequestOutput = zod.output<typeof DeleteAccountRequest>;
 
+export const DistanceStep = zod.enum(['WEEK', 'MONTH']);
+
+export type DistanceStep = zod.input<typeof DistanceStep>;
+export type DistanceStepOutput = zod.output<typeof DistanceStep>;
+
+export const DistancePointResponse = zod.object({
+  date: zod.iso.date(),
+  kilometers: zod.number(),
+});
+
+export type DistancePointResponse = zod.input<typeof DistancePointResponse>;
+export type DistancePointResponseOutput = zod.output<typeof DistancePointResponse>;
+
+export const DistanceLineResponse = zod.object({
+  sportType: zod.string(),
+  points: zod.array(DistancePointResponse),
+});
+
+export type DistanceLineResponse = zod.input<typeof DistanceLineResponse>;
+export type DistanceLineResponseOutput = zod.output<typeof DistanceLineResponse>;
+
+export const DistanceChartResponse = zod.object({
+  step: DistanceStep,
+  lines: zod.array(DistanceLineResponse),
+});
+
+export type DistanceChartResponse = zod.input<typeof DistanceChartResponse>;
+export type DistanceChartResponseOutput = zod.output<typeof DistanceChartResponse>;
+
 export const RoutineReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -1912,6 +1941,34 @@ export const GetVolumeChartHeader = zod.object({
 });
 
 export const GetVolumeChartResponse = VolumeChartResponse;
+
+export const GetBikeDistanceChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod,
+});
+
+export const GetBikeDistanceChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetBikeDistanceChartResponse = DistanceChartResponse;
+
+export const GetOnFootDistanceChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod,
+});
+
+export const GetOnFootDistanceChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetOnFootDistanceChartResponse = DistanceChartResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

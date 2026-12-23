@@ -4,12 +4,14 @@ import {
   changeAxis,
   chartDates,
   dateAxis,
+  distanceAxis,
   formatAxisChange,
   formatAxisDate,
+  formatAxisDistance,
   formatChange,
   nearestDate,
   pointsAt,
-} from './changes-format';
+} from './chart-format';
 
 const empty: BodyChartResponse = { weight: [], chest: [], arm: [], waist: [], leg: [] };
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -93,6 +95,29 @@ describe('changeAxis', () => {
     { changes: [0, 2400], axis: { min: -500, max: 2500, interval: 500 } },
   ])('ends on whole steps for $changes', ({ changes, axis }) => {
     expect(axisFor(...changes)).toEqual(axis);
+  });
+});
+
+// Task 75, AC-15
+describe('distanceAxis', () => {
+  it.each([
+    { longest: 0, axis: { min: 0, max: 1, interval: 1 } },
+    { longest: 0.1, axis: { min: 0, max: 1, interval: 1 } },
+    // A whole step itself: the axis ends on the next, so the point isn't at the edge.
+    { longest: 50, axis: { min: 0, max: 60, interval: 10 } },
+    { longest: 64, axis: { min: 0, max: 80, interval: 20 } },
+    { longest: 1240, axis: { min: 0, max: 1500, interval: 500 } },
+  ])('goes from 0 to a whole step above $longest km', ({ longest, axis }) => {
+    const chart = {
+      Ride: [{ date: '2026-12-07', kilometers: 0 }],
+      Walk: [{ date: '2026-12-07', kilometers: longest }],
+    };
+    expect(distanceAxis(chart)).toEqual(axis);
+  });
+
+  it('has its labels in km', () => {
+    expect([0, 1500].map((kilometers) => formatAxisDistance(kilometers, 'en'))).toEqual(['0 km', '1500 km']);
+    expect(formatAxisDistance(1500, 'pl')).toBe('1500 km');
   });
 });
 

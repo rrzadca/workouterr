@@ -2,7 +2,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import type { BodyChartPeriod, BodyChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import { FakeChangesChart, useFakeChangesChart } from '../../charts/charts.testing';
+import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { ChangesCard } from './changes-card';
 
@@ -25,7 +25,7 @@ describe('ChangesCard', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: reloadPage, useValue: reloadPageSpy }],
     });
-    await useFakeChangesChart();
+    await useFakeLinesChart();
   });
 
   afterEach(() => vi.useRealTimers());
@@ -59,8 +59,8 @@ describe('ChangesCard', () => {
     const drawing = async (state: DeferBlockState) => {
       await (await fixture.getDeferBlocks())[0].render(state);
       await fixture.whenStable();
-      return fixture.debugElement.query((node) => node.componentInstance instanceof FakeChangesChart)
-        ?.componentInstance as FakeChangesChart;
+      return fixture.debugElement.query((node) => node.componentInstance instanceof FakeLinesChart)
+        ?.componentInstance as FakeLinesChart;
     };
     return {
       ...screenOf(fixture),
@@ -72,11 +72,11 @@ describe('ChangesCard', () => {
       legend: () => [...element.querySelectorAll('li')].map((line) => line.textContent?.trim()),
       // The box at the tapped date: its heading and its rows; null while there is none.
       box() {
-        const box = element.querySelector('app-changes-chart [data-testid="changes-box"]');
+        const box = element.querySelector('app-lines-chart [data-testid="chart-box"]');
         return (
           box && {
             heading: box.querySelector('[data-part="heading"]')?.textContent?.trim(),
-            rows: cells('[data-testid="changes-box"] [data-row]', '[data-part]').map((row) =>
+            rows: cells('[data-testid="chart-box"] [data-row]', '[data-part]').map((row) =>
               row.map((part) => part?.replace(/\s/g, ' ')),
             ),
           }
@@ -122,7 +122,7 @@ describe('ChangesCard', () => {
         ['Arm', 'Dec 5', '36 cm', '+2.9%'],
       ],
     });
-    expect(element.querySelectorAll('[data-testid="changes-box"] svg')).toHaveLength(2);
+    expect(element.querySelectorAll('[data-testid="chart-box"] svg')).toHaveLength(2);
 
     // Another date: the box moves there. A value of that very date has no date of its own.
     shown.datePicked.emit('2026-12-15');

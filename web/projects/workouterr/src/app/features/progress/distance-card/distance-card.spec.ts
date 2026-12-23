@@ -1,0 +1,237 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
+import type { DistanceChartResponse, DistanceStep } from '@workouterr/api-client';
+import { LanguageService } from '../../../core/i18n/language';
+import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
+import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
+import { lineLooks } from '../../charts/line-looks';
+import { DistanceCard } from './distance-card';
+
+const line = (sportType: string, ...points: [string, number][]) => ({
+  sportType,
+  points: points.map(([date, kilometers]) => ({ date, kilometers })),
+});
+const answer = (step: DistanceStep, ...lines: ReturnType<typeof line>[]): DistanceChartResponse => ({ step, lines });
+// Today is Thursday 17 December 2026: the weeks of November 30, December 7 and this one.
+const rides = answer(
+  'WEEK',
+  line('VirtualRide', ['2026-11-30', 0], ['2026-12-07', 20.5], ['2026-12-14', 0]),
+  line('GravelRide'),
+  line('Ride', ['2026-11-30', 78.4], ['2026-12-07', 0], ['2026-12-14', 64]),
+);
+const ridesByMonth = answer('MONTH', line('Ride', ['2026-11-01', 210.3], ['2026-12-01', 1240]));
+
+describe('DistanceCard', () => {
+  let httpTesting: HttpTestingController;
+
+  beforeEach(async () => {
+    configurePageTests();
+    await useFakeLinesChart();
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
+    vi.useRealTimers();
+  });
+
+  const expectChart = (chart = 'bike', period = 'THREE_MONTHS') =>
+    httpTesting.expectOne(`/api/progress/distances/${chart}?today=2026-12-17&period=${period}`);
+
+  async function render(response: DistanceChartResponse, chartName: 'bike' | 'onFoot' = 'bike') {
+    const fixture = TestBed.createComponent(DistanceCard);
+    fixture.componentRef.setInput('chartName', chartName);
+    fixture.componentRef.setInput('today', Date.UTC(2026, 11, 17));
+    fixture.detectChanges();
+    expectChart(chartName === 'bike' ? 'bike' : 'on-foot').flush(response);
+    const screen = screenOf(fixture);
+    await screen.settle();
+    const element = fixture.nativeElement as HTMLElement;
+    const clean = (text: string | null | undefined) => text?.replace(/\s+/g, ' ').trim();
+    const cells = (selector: string, cell: string) =>
+      [...element.querySelectorAll(selector)].map((row) =>
+        [...row.querySelectorAll(cell)].map((part) => clean(part.textContent)),
+      );
+    return {
+      ...screen,
+      fixture,
+      element,
+      text: () => clean(element.textContent),
+      title: () => clean(element.querySelector('h2')?.textContent),
+      legend: () => [...element.querySelectorAll('li')].map((item) => clean(item.textContent)),
+      markers: () => [...element.querySelectorAll('li svg path')].map((path) => path.getAttribute('d')),
+      box() {
+        const box = element.querySelector('app-lines-chart [data-testid="chart-box"]');
+        return (
+          box && {
+            heading: clean(box.querySelector('[data-part="heading"]')?.textContent),
+            rows: cells('[data-testid="chart-box"] [data-row]', '[data-part]'),
+          }
+        );
+      },
+      tableRows: () => cells('tbody tr', 'th, td'),
+      periods: () => [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')],
+      async draw() {
+        await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Complete);
+        await fixture.whenStable();
+        return fixture.debugElement.query((node) => node.componentInstance instanceof FakeLinesChart)
+          .componentInstance as FakeLinesChart;
+      },
+      async tap(drawing: FakeLinesChart, date: string) {
+        drawing.datePicked.emit(date);
+        await fixture.whenStable();
+      },
+    };
+  }
+
+  // AC-13
+  it('has a line for every kind of ride, always in the same look, one without a distance in the period too', async () => {
+    const { title, legend, markers, draw } = await render(rides);
+
+    expect(title()).toBe('Bike distances');
+    expect(legend()).toEqual(['Ride', 'Gravel Ride', 'Virtual Ride']);
+    const { circle, square, pin } = lineLooks;
+    expect(markers()).toEqual([circle.marker, square.marker, pin.marker]);
+    const drawing = await draw();
+    expect(drawing.lines()!.map(({ id, token }) => [id, token])).toEqual([
+      ['Ride', circle.token],
+      ['GravelRide', square.token],
+      ['VirtualRide', pin.token],
+    ]);
+  });
+
+  // AC-13
+  it('has all six kinds of rides, and the walks, hikes and runs, in the order of the legend', async () => {
+    const all = ['EBikeRide', 'VirtualRide', 'EMountainBikeRide', 'MountainBikeRide', 'GravelRide', 'Ride'];
+    const bike = await render(answer('WEEK', ...all.map((sport) => line(sport, ['2026-12-14', 1]))));
+    expect(bike.legend()).toEqual([
+      'Ride',
+      'Gravel Ride',
+      'Mountain Bike Ride',
+      'E-Mountain Bike Ride',
+      'Virtual Ride',
+      'E-Bike Ride',
+    ]);
+    expect(bike.markers()).toEqual(Object.values(lineLooks).map(({ marker }) => marker));
+
+    const onFoot = await render(
+      answer('WEEK', ...['Run', 'Walk', 'Hike'].map((sport) => line(sport, ['2026-12-14', 1]))),
+      'onFoot',
+    );
+    expect(onFoot.title()).toBe('Walking and running distances');
+    expect(onFoot.legend()).toEqual(['Walk', 'Hike', 'Run']);
+  });
+
+  // AC-13: a line the API learnt after this build.
+  it('leaves out a line it does not know', async () => {
+    const { legend, tableRows, draw } = await render(
+      answer('WEEK', line('Unicycle', ['2026-12-07', 900]), line('Ride', ['2026-12-14', 5])),
+    );
+
+    expect(legend()).toEqual(['Ride']);
+    expect(tableRows()).toHaveLength(1);
+    expect(Object.keys((await draw()).chart()!)).toEqual(['Ride']);
+  });
+
+  // AC-14
+  it("shows a tapped week's distances, 0 too, without a change", async () => {
+    const { box, draw, tap } = await render(rides);
+    const drawing = await draw();
+    expect(box()).toBeNull();
+
+    await tap(drawing, '2026-12-07');
+    expect(box()).toEqual({
+      heading: 'Dec 7 – 13',
+      rows: [
+        ['Ride', '0 km'],
+        ['Virtual Ride', '20.5 km'],
+      ],
+    });
+
+    await tap(drawing, '2026-12-14');
+    expect(box()).toEqual({
+      heading: 'This week',
+      rows: [
+        ['Ride', '64 km'],
+        ['Virtual Ride', '0 km'],
+      ],
+    });
+
+    await tap(drawing, '2026-12-14');
+    expect(box()).toBeNull();
+  });
+
+  // AC-14
+  it('closes the box for another period, and names weeks as weeks until its months come', async () => {
+    const { box, draw, tap, periods, untilAsked, settle, tableRows } = await render(rides);
+    const drawing = await draw();
+    await tap(drawing, '2026-12-07');
+    expect(periods().map((period) => period.checked)).toEqual([true, false, false]);
+
+    periods()[1].click();
+    await untilAsked();
+    expect(box()).toBeNull();
+    expect(tableRows()[0]).toEqual(['Ride', 'Nov 30 – Dec 6', '78.4 km']);
+    expect(drawing.scale()!.isMonthly).toBe(false);
+
+    expectChart('bike', 'ONE_YEAR').flush(ridesByMonth);
+    await settle();
+    expect(drawing.scale()!.isMonthly).toBe(true);
+    await tap(drawing, '2026-11-01');
+    expect(box()).toEqual({ heading: 'November 2026', rows: [['Ride', '210.3 km']] });
+    await tap(drawing, '2026-12-01');
+    expect(box()).toEqual({ heading: 'This month', rows: [['Ride', '1240 km']] });
+  });
+
+  // AC-16
+  it('shows one line with one point', async () => {
+    const { legend, tableRows } = await render(answer('WEEK', line('Ride', ['2026-12-14', 0.1])));
+
+    expect(legend()).toEqual(['Ride']);
+    expect(tableRows()).toEqual([['Ride', 'This week', '0.1 km']]);
+  });
+
+  // AC-16
+  it('says so when the period has nothing, with the switch and the legend', async () => {
+    const { text, legend, periods } = await render(answer('WEEK', line('Ride')));
+
+    expect(text()).toContain('Nothing in this period.');
+    expect(legend()).toEqual(['Ride']);
+    expect(periods()).toHaveLength(3);
+  });
+
+  // AC-16
+  it("isn't there without any of its sports", async () => {
+    for (const response of [answer('WEEK'), answer('WEEK', line('Unicycle', ['2026-12-14', 5]))]) {
+      const { element } = await render(response);
+
+      expect(element.children).toHaveLength(0);
+      expect(element.classList).toContain('contents');
+    }
+  });
+
+  // AC-18
+  it('gives screen readers a table of every point, without a change, in the language on screen', async () => {
+    const { element, fixture, tableRows, legend } = await render(rides);
+
+    expect([...element.querySelectorAll('thead th')].map((heading) => heading.textContent?.trim())).toEqual([
+      'Sport',
+      'Date',
+      'Value',
+    ]);
+    expect(tableRows()).toEqual([
+      ['Ride', 'Nov 30 – Dec 6', '78.4 km'],
+      ['Ride', 'Dec 7 – 13', '0 km'],
+      ['Ride', 'This week', '64 km'],
+      ['Virtual Ride', 'Nov 30 – Dec 6', '0 km'],
+      ['Virtual Ride', 'Dec 7 – 13', '20.5 km'],
+      ['Virtual Ride', 'This week', '0 km'],
+    ]);
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(legend()).toEqual(['Jazda', 'Jazda gravelowa', 'Jazda wirtualna']);
+    expect(tableRows()[0]).toEqual(['Jazda', '30 lis–6 gru', '78,4 km']);
+    expect(tableRows()[2]).toEqual(['Jazda', 'Ten tydzień', '64 km']);
+  });
+});

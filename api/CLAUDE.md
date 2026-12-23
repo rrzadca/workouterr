@@ -19,7 +19,8 @@ the Features section below.
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
   `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume and the change since the
-  first); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
+  first), and `DistanceChartRules.Lines` (activities' metres by sport and date, a step and a period → a line per sport
+  with the km of every week or month, 0 included); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
@@ -139,10 +140,16 @@ the Features section below.
   `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
   `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
   date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
+  `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
+  `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
+  points are weeks or months. `BikeLines` and `OnFootLines` are the one place that puts a sport type on a line. The query
+  reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the
+  period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
+  answer megabytes.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.
-- Charts over a period (`Infrastructure/Charts/`): `ChartPeriod` with its first Monday, its 400 and `DescribePeriod`,
+- Charts over a period (`Infrastructure/Charts/`): `ChartPeriod` with the day it reaches back to and its first Monday, its 400 and `DescribePeriod`,
   which documents the query parameter as the enum. The Measures chart keeps the schema name it was published with,
   `BodyChartPeriod`; a new chart uses `ChartPeriod`.
 - Body measures (`Features/Body/`, `/api/body`, demos included): `BodyWeight` and `BodyMeasures`, each with a calendar
@@ -153,7 +160,7 @@ the Features section below.
   `BodyWeek`. `GET /api/body/chart?today=&period=` (`GetBodyChart`) answers the chart's five lines
   (`BodyChartRules.Points`): entries from the Monday of the week 3 months or a year back (`ChartPeriods.FirstMondayOf`) to the current
   Sunday, read in the order they were added, which the rule needs. A POST refuses a date only when it is in the
-  future everywhere on Earth (UTC+14); the app's form refuses one after the device's today. The limits are `double`
+  future everywhere on Earth (`LatestDate.OnEarth`, UTC+14); the app's form refuses one after the device's today. The limits are `double`
   constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
   nullable with `[Required]`, so a missing one is a 400 that names the field.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed

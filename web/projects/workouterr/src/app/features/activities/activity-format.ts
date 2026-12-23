@@ -12,7 +12,11 @@ export function formatDistance(meters: number | null, format: ExerciseViewFormat
   if (!meters) {
     return null;
   }
-  const kilometers = Math.max(1, Math.round(meters / 100)) / 10;
+  return formatKilometers(Math.max(1, Math.round(meters / 100)) / 10, format);
+}
+
+// Kilometres already rounded, as the distance charts get them, 0 included.
+export function formatKilometers(kilometers: number, format: Pick<ExerciseViewFormat, 'language' | 'translate'>) {
   return format.translate('activities.distance', { value: formatDecimal(kilometers, format.language) });
 }
 
