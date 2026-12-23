@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 81). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 82). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -119,3 +119,20 @@ New tasks go below, under the milestone they build.
       Done when: the cause is written in the spec; a test that fails without the fix covers it; an end-to-end test
       closes the sidebar, opens the app again in a new page and finds it closed, and the same after widening it; and
       the owner sees it stay closed on their computer.
+
+## Security headers
+
+- [ ] **81. Permissions-Policy header.** Turn off the browser features the app never uses, so no script in the page
+      can ask for them (2026-12-23). In the `header` block of `deploy/Caddyfile`, beside the other security headers and
+      with its reason in the comment above:
+      `Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"`
+      Extra hardening only: Chromium enforces it; Safari, so the iPad, is expected to ignore it.
+      Watch for: only these five. The session screen needs the screen wake lock and the rest timer's sound, so
+      `screen-wake-lock` and `autoplay` stay out of the list.
+      Record the header in the scope, and add it to the `curl` check in `docs/server-setup.md` (section 13: six lines
+      instead of five).
+      Scope: Operations → Production hardening.
+      Spec: `specs/081-permissions-policy/`.
+      Done when: the local stack sends the header on the app's pages and on `/api` responses; in Chromium the console
+      shows no warning about it, and a live session still keeps the screen awake and plays the rest sound; and after
+      the deploy the `curl` check shows it on the server.
