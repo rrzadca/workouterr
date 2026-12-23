@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–73 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–75 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -846,3 +846,77 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       Measures page, changed to the one card, add weights and measures, see the week's average and the last measures,
       open both lists and delete a mistyped entry, in both themes and languages, on an iPad-sized and a phone-sized
       viewport.
+
+## Progress charts
+
+- [x] **74. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
+      page loses its exercise select and shows one line chart instead, the volume of every exercise with the option on,
+      a line each, drawn as on the Measures page (tasks 72 and 73): periods, one line of markers and names as the
+      legend, a tap showing a small box with the real values at that date, a table for screen readers, no list of values
+      under the chart.
+      The option is a new column on the exercise (a migration, off for existing exercises) and an optional field of the
+      exercise request and response, through the `api-change` skill; a request without it keeps the stored value, as
+      with the Strava exercise type, so an older client never clears it. It can be changed at any time, and the export
+      holds it. The chart's points come from a new endpoint, worked out in C# from the logged sets of finished sessions
+      (Σ weight × reps, as today's volume), test-first through the `domain-rule` skill.
+      `ChangesChart` and `ChangesCard` are tied to the five body lines (`chart-lines.ts`, `BodyChartResponse`): make the
+      drawing take any list of lines (name, colour, marker, points, axis format) and move it out of `measures/`, so both
+      pages share it. It stays the only file that imports ECharts, in its `@defer` block. The Measures page looks and
+      works as before.
+      Decide first, and record in the scope: what an exercise without a volume does, as only WEIGHT + REPS has one
+      (recommended: the option is offered for WEIGHT + REPS only; otherwise a volume needs a definition for REPS, TIME
+      and WEIGHT + TIME); whether a line shows kg or the change in % since its first value in the period, as Measures
+      does (recommended: %, with kg in the tapped box, as a leg press would flatten a lateral raise), and then what a
+      first volume of 0 kg does; whether a point is a session or a week's total; how many exercises can be on at once
+      and the colours and markers of that many lines, in both themes (recommended: a limit of about 8, enforced by the
+      API).
+      Decide too: what goes with the select. It also picks the top set bars and the rep-max table, which no other page
+      shows (recommended: both go, the "Personal records" list with every exercise's best stays, and
+      `GET /api/progress/exercises/{id}` stays in the API for older clients). Whether an archived exercise with the
+      option on keeps its line; what the page says when no exercise has it on, as for everyone right after the deploy
+      (recommended: a message with a link to Exercises); and which of the demo template's exercises have it on.
+      Scope: Exercises; Progress (replaces the per-exercise chart); Accounts (Export all data, Demo accounts); the
+      Charts line of the tech stack ("The progress page's bars stay plain HTML").
+      Design: `screens/ProgressScreen.jsx` for the page, but its select and bars are replaced by the Measures chart; the
+      option from the editor's existing fields.
+      Spec: `specs/074-exercise-volume-chart/`.
+      Done when: domain tests cover the points against hand-computed ones (several exercises, one twice in a session, a
+      failed attempt, a first volume of 0, one point, none); API tests cover the option (saved, kept when left out,
+      refused where not allowed, the limit), the points (only exercises with it on, only finished sessions, the
+      period's edges) and that a user never sees another's; component tests cover the editor's option and the page with
+      several lines, one and none; the Measures tests pass with unchanged expectations; the initial bundle stays within
+      its budget; and an end-to-end test turns the option on for two exercises, sees both lines and the real values
+      after a tap, turns one off and sees it gone, in both themes and languages, on an iPad-sized and a phone-sized
+      viewport.
+
+- [x] **75. Distance charts of rides and of walks and runs.** Two more charts on the Progress page, under the volume
+      chart, from the stored activities (Strava archive, Garmin) and drawn with task 74's shared chart, with the same
+      legend line and tapped box and no list of values under it.
+      **Bike distances**: a line each for ride, gravel ride, MTB ride, e-MTB ride and virtual ride (`Ride`,
+      `GravelRide`, `MountainBikeRide`, `EMountainBikeRide`, `VirtualRide`).
+      **Walking and running distances**: a line each for walks, treks and runs (`Walk`, `Hike`, `Run`).
+      The API adds up the distances per sport and period of time, on the activities' stored local start dates, and gives
+      them in km from exact decimals: a new endpoint through the `api-change` skill, its rules test-first through the
+      `domain-rule` skill. No schema change. The axis shows km from 0, not a change in %, as every line has one unit.
+      Check first: a Polish archive's name for a gravel, MTB or e-MTB ride isn't in `strava-sport-types.json` yet, so
+      such a ride was imported with no sport type and would be missing from its line. If the owner's archive has any,
+      add their names as written there; importing the archive again then gives those activities their type.
+      Decide first, and record in the scope: what a point is (recommended: the total of a week, Monday to Sunday, for 3
+      months, and of a month for 1 year and All) and whether a week or month without that sport is a 0 (recommended:
+      yes, as a joined line would hide the break); whether the current, unfinished one shows; whether each chart has its
+      own period switch or the page has one for all three.
+      Decide too: where the sports that are close to these go (recommended: `TrailRun` and `VirtualRun` count as runs;
+      `EBikeRide`, `Handcycle` and `Velomobile` are left out); whether a line without any distance in the period is
+      hidden, with its name in the legend; the rounding of km; the colours and markers, in both themes; the names in
+      both languages; what a user without activities sees (recommended: neither chart); and whether the demo's
+      activities, only rides, runs and walks over a few weeks, need more sports.
+      Scope: Progress; Strava → Activities in the history and Garmin → Sport (where the types come from); Accounts (Demo
+      accounts).
+      Design: not in the mockups; built from the Measures chart and the existing cards (`docs/design/README.md`).
+      Spec: `specs/075-distance-charts/`.
+      Done when: domain tests cover the totals against hand-computed ones (two activities in one week, an empty week, a
+      year's edge, rounding, none); API tests cover each sport on its own line, a sport that has none, an activity
+      without a distance, one near midnight counted on its local date, both sources, the period's edges, and that a user
+      never sees another's; component tests cover both charts with several lines, one and none, and one chart failing to
+      load while the others still show; and an end-to-end test sees the demo's rides on one chart and its walks and runs
+      on the other, with the km after a tap, in both themes and languages, on an iPad-sized and a phone-sized viewport.

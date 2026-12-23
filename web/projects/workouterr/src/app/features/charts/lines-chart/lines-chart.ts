@@ -20,33 +20,29 @@ import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
-import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
-import {
-  boxLeft,
-  changeAxis,
-  chartDates,
-  dateAxis,
-  formatAxisChange,
-  formatAxisDate,
-  nearestDate,
-} from '../changes-format';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from '../chart-line';
+import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../chart-format';
 
 // Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
 // Content-Security-Policy blocks.
 use([LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
 
-type ChangesOption = ComposeOption<LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
+type LinesOption = ComposeOption<LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
-// The drawing of a chart of changes: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
+// Between two labels of the date axis: with months, the shortest month, or one month would be named more than once.
+const leastLabelStep = dayMs;
+const leastMonthStep = 28 * dayMs;
+
+// The drawing of a chart of lines: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
 // apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Its content is
 // the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from screen
 // readers, which get the card's table.
 @Component({
   host: { 'aria-hidden': 'true', class: 'relative block h-full w-full', '(click)': 'pickDateAt($event)' },
-  selector: 'app-changes-chart',
-  templateUrl: './changes-chart.html',
+  selector: 'app-lines-chart',
+  templateUrl: './lines-chart.html',
 })
-export class ChangesChart {
+export class LinesChart<Point extends ChartPoint> {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly themes = inject(ThemeService);
 
@@ -57,7 +53,8 @@ export class ChangesChart {
   private readonly drawnLines = viewChild.required<ElementRef<HTMLElement>>('drawnLines');
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
 
-  readonly chart = input.required<ChartPoints<string, ChartPoint>>();
+  readonly chart = input.required<ChartPoints<string, Point>>();
+  readonly scale = input.required<ChartScale<Point>>();
   // In the order they are drawn, a later one over the earlier.
   readonly lines = input.required<readonly ChartLine[]>();
   // The date the vertical line stands at; null for none.
@@ -115,12 +112,12 @@ export class ChangesChart {
     }
   }
 
-  private option(): ChangesOption {
+  private option(): LinesOption {
     const chart = this.chart();
     const dates = this.dates();
     const language = this.language();
     const markedDate = this.markedDate();
-    const changes = changeAxis(chart);
+    const scale = this.scale();
     const { min, max, isLong } = dateAxis(dates);
     const styles = getComputedStyle(this.element);
     const colour = (token: string) => styles.getPropertyValue(token).trim();
@@ -137,20 +134,20 @@ export class ChangesChart {
         type: 'time',
         min,
         max,
-        minInterval: dayMs,
+        minInterval: scale.isMonthly ? leastMonthStep : leastLabelStep,
         axisLine: { onZero: false, lineStyle: { color: colour('--border-strong') } },
         axisTick: { show: false },
         axisLabel: {
           ...axisLabel,
           hideOverlap: true,
-          formatter: (time: number) => formatAxisDate(time, isLong, language),
+          formatter: (time: number) => formatAxisDate(time, isLong || scale.isMonthly, language),
         },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
-        ...changes,
-        axisLabel: { ...axisLabel, formatter: (change: number) => formatAxisChange(change, language) },
+        ...scale.axis(chart),
+        axisLabel: { ...axisLabel, formatter: (height: number) => scale.formatAxisLabel(height, language) },
         splitLine: { lineStyle: { color: colour('--border-hairline') } },
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
@@ -158,7 +155,7 @@ export class ChangesChart {
         ...this.lines().map(({ id, token, marker, width }): LineSeriesOption => ({
           id,
           type: 'line',
-          data: (chart[id] ?? []).map(({ date, changePercent }) => [Date.parse(date), changePercent]),
+          data: (chart[id] ?? []).map((point) => [Date.parse(point.date), scale.height(point)]),
           color: colour(token),
           lineStyle: { width },
           symbol: `path://${marker}`,

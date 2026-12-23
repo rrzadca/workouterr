@@ -129,7 +129,7 @@ other pages' notes are in the Pages section below.
 - Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, durations, `parseWeight`,
   `formatDaysAgo`), `sent-as.ts` (a number field typed as text, checked with the request's zod schema),
   `search.ts` (`matchesSearch`, case and accents ignored), `plural.ts` (a count's translation key),
-  `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles, `isoDate`);
+  `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles and the months', `isoDate`);
   `core/api/request-error.ts` (`unreachable` / `serverError` messages, `isFieldRejected` for a 400's fields,
   `conflictProblem` for a 409's list).
 - Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
@@ -219,11 +219,15 @@ other pages' notes are in the Pages section below.
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of two cards that load, fail and
+- Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of cards that load, fail and
   retry apart. It owns `today`, read again on `visibilitychange`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
   language on screen, each with the look (`lineLooks`) of its place in that list. It keeps the last answer while another
-  period loads. `RecordsCard` lists every exercise's best record from `GET /api/progress/records`, by name;
+  period loads. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
+  the same way: `distance-lines.ts` has each chart's address and its lines, by sport type, in the legend's order, each
+  with a fixed look. Whether points are weeks or months is the answer's `step`, not the period picked, as the old weeks
+  stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
+  nothing (`display: contents`, so no gap). `RecordsCard` lists every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet`, each dated by the session that set it. Specs
   build that format with `valueFormatFor` (`session/services/session-format.testing.ts`, the real translation files in
   either language; `*.testing.ts` files stay out of the app's build). Online only.

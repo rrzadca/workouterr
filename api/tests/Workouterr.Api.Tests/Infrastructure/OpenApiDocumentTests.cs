@@ -77,6 +77,8 @@ public class OpenApiDocumentTests(ApiFactory factory)
     [Theory]
     [InlineData("/api/body/chart", "BodyChartPeriod")]
     [InlineData("/api/progress/volumes", "ChartPeriod")]
+    [InlineData("/api/progress/distances/bike", "ChartPeriod")]
+    [InlineData("/api/progress/distances/on-foot", "ChartPeriod")]
     public async Task AChart_TakesAPeriodByItsWireName(string path, string schemaName)
     {
         using var document = await GetDocumentAsync();

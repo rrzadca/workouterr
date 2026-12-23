@@ -18,11 +18,10 @@ public static class ChartPeriods
 {
     public const string Parameter = "period";
 
-    /// <summary>The period's first day: the Monday of the week holding the same day 3 months or a year ago (the month's
-    /// last day when it has no such day), so the first week is whole. It stops at the first date .NET can hold, which is
-    /// also where <see cref="ChartPeriod.All"/> starts.</summary>
+    /// <summary>The day the period reaches back to: the same day 3 months or a year ago (the month's last day when it has
+    /// no such day). Null for <see cref="ChartPeriod.All"/>, and before the first date .NET can hold.</summary>
     /// <param name="today">The date on the user's device.</param>
-    public static DateOnly FirstMondayOf(ChartPeriod period, DateOnly today)
+    public static DateOnly? ReachesBackTo(ChartPeriod period, DateOnly today)
     {
         var months = period switch
         {
@@ -31,10 +30,14 @@ public static class ChartPeriods
             ChartPeriod.All => (int?)null,
             _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Unknown period."),
         };
-        return months is { } back && today >= DateOnly.MinValue.AddMonths(back)
-            ? BodyWeek.Of(today.AddMonths(-back)).Monday
-            : DateOnly.MinValue;
+        return months is { } back && today >= DateOnly.MinValue.AddMonths(back) ? today.AddMonths(-back) : null;
     }
+
+    /// <summary>The period's first day on a chart of days: the Monday of the week holding the day it reaches back to, so
+    /// the first week is whole; the first date .NET can hold when it has no start.</summary>
+    /// <param name="today">The date on the user's device.</param>
+    public static DateOnly FirstMondayOf(ChartPeriod period, DateOnly today) =>
+        ReachesBackTo(period, today) is { } day ? BodyWeek.Of(day).Monday : DateOnly.MinValue;
 
     /// <summary>The 400 to a period that isn't one, by its wire name.</summary>
     public static Dictionary<string, string[]> UnknownPeriod(string periodName) => new()

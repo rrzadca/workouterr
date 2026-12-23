@@ -1,26 +1,31 @@
 import { expect, type Page } from '@playwright/test';
 
-// Steps shared by the tests of the pages with a chart of changes (Measures, Progress).
+// Steps shared by the tests of the pages with a chart (Measures, Progress). A page with several names the card.
 
 export const phone = { width: 390, height: 844 };
 
-// The box at the tapped date, hidden from screen readers and so from roles, and its row of one line.
-export function chartBox(page: Page) {
-  return page.getByTestId('changes-box');
+// The drawing of the card with this title; without one, the page's only drawing.
+function drawingOf(page: Page, card?: string) {
+  return (card === undefined ? page : page.getByRole('region', { name: card })).locator('app-lines-chart');
 }
-export function boxRow(page: Page, line: string) {
-  return chartBox(page).locator('[data-row]').filter({ hasText: line });
+
+// The box at the tapped date, hidden from screen readers and so from roles, and its row of one line.
+export function chartBox(page: Page, card?: string) {
+  return drawingOf(page, card).getByTestId('chart-box');
+}
+export function boxRow(page: Page, line: string, card?: string) {
+  return chartBox(page, card).locator('[data-row]').filter({ hasText: line });
 }
 
 export async function expectBoxInsideCard(page: Page, card: string) {
   const edges = await page.getByRole('region', { name: card }).boundingBox();
-  const box = await chartBox(page).boundingBox();
+  const box = await chartBox(page, card).boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(edges!.x);
   expect(box!.x + box!.width).toBeLessThanOrEqual(edges!.x + edges!.width);
   expect(box!.y).toBeGreaterThanOrEqual(edges!.y);
   expect(box!.y + box!.height).toBeLessThanOrEqual(edges!.y + edges!.height);
   // Nor over the legend, under the drawing.
-  const drawing = await page.locator('app-changes-chart').boundingBox();
+  const drawing = await drawingOf(page, card).boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(drawing!.y + drawing!.height);
 }
 
@@ -37,11 +42,11 @@ export async function expectNoSidewaysScroll(page: Page, card: string) {
 }
 
 // The drawing follows the size of the page.
-export async function resizeTo(page: Page, viewport: { width: number; height: number }) {
+export async function resizeTo(page: Page, viewport: { width: number; height: number }, card?: string) {
   await page.setViewportSize(viewport);
   await expect
     .poll(async () => {
-      const drawing = page.locator('app-changes-chart');
+      const drawing = drawingOf(page, card);
       const [place, drawn] = [await drawing.boundingBox(), await drawing.locator('svg').first().boundingBox()];
       return Math.abs(place!.width - drawn!.width);
     })
@@ -49,16 +54,16 @@ export async function resizeTo(page: Page, viewport: { width: number; height: nu
 }
 
 // Taps the drawing at its left or right end, where the first and the last date are.
-export async function tapChart(page: Page, end: 'first' | 'last') {
-  const drawing = page.locator('app-changes-chart');
+export async function tapChart(page: Page, end: 'first' | 'last', card?: string) {
+  const drawing = drawingOf(page, card);
   await drawing.scrollIntoViewIfNeeded();
   const { width, height } = (await drawing.boundingBox())!;
   await drawing.click({ position: { x: end === 'first' ? 45 : width - 20, y: height / 3 } });
 }
 
 // The colours of the drawn lines and markers.
-export function drawnColours(page: Page) {
-  return page
-    .locator('app-changes-chart [data-testid="drawn-lines"] svg path')
+export function drawnColours(page: Page, card?: string) {
+  return drawingOf(page, card)
+    .locator('[data-testid="drawn-lines"] svg path')
     .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
 }

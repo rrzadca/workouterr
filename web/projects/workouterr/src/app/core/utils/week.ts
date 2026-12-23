@@ -29,6 +29,15 @@ export function weekTitle(monday: number, today: number, language: string) {
   }).formatRange(monday, sunday);
 }
 
+// The title of the month starting on `firstDay`: null on the current month (its card says "This month"), else its name
+// and year ("November 2026", "listopad 2026").
+export function monthTitle(firstDay: number, today: number, language: string) {
+  const monthOf = (day: number) => isoDate(day).slice(0, 7);
+  return monthOf(firstDay) === monthOf(today)
+    ? null
+    : new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(firstDay);
+}
+
 // The day as the API takes and gives dates: `2026-12-22`.
 export function isoDate(day: number) {
   return new Date(day).toISOString().slice(0, 10);

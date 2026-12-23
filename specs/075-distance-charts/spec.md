@@ -1,6 +1,6 @@
 ---
 task: 75
-status: approved
+status: done
 ---
 
 # 75. Distance charts of rides and of walks and runs

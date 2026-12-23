@@ -12,6 +12,7 @@ import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
+import { changeScale } from '../../charts/chart-format';
 import { lineLooks } from '../../charts/line-looks';
 
 const looks = Object.values(lineLooks);
@@ -28,6 +29,8 @@ const lineWidth = 2;
 export class VolumeCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+
+  protected readonly scale = changeScale;
 
   protected readonly describePoint = (_exerciseId: string, { date, volume }: VolumePointResponse): PointTexts => {
     const language = this.languages.language();

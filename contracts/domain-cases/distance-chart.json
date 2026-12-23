@@ -1,0 +1,727 @@
+{
+  "description": "The lines of one distance chart of the Progress page (project-scope.md, Progress): a line per sport, which share their first point. input.distances holds the activities' exact metres, above 0, by sport and by the local date the activity started on, in any order, from the user's whole history. input.step is what a point stands for: WEEK (Monday to Sunday, dated on its Monday) or MONTH (dated on its 1st). input.from is the day the period reaches back to, whose week or month is taken whole; null for no start. The points run from the later of that and the first distance of any sport, to the week or month of input.today, one each, 0 without the sport. Distances after it are dropped first. A sport with distances only before the period is a line without points; one with none is no line. kilometers is the sum of the metres, rounded once to one decimal, a half away from zero, and at least 0.1 when above 0. Points oldest first; expected lines by sport, though the rule promises no order. C# only (the chart is online, from the API).",
+  "cases": [
+    {
+      "description": "No distances: no lines",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": []
+      },
+      "expected": []
+    },
+    {
+      "description": "The spec's worked example: two rides in a week added before rounding, an empty week at 0, the current week so far",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-14",
+            "meters": 58340
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-06",
+            "meters": 35800
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-21",
+            "meters": 5600
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-01",
+            "meters": 42600
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-20",
+            "meters": 5610
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-11-30",
+              "kilometers": 78.4
+            },
+            {
+              "date": "2026-12-07",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-14",
+              "kilometers": 64
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 5.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A total halfway between two tenths of a km is rounded away from zero",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Run",
+            "date": "2026-12-21",
+            "meters": 6100
+          },
+          {
+            "sport": "Run",
+            "date": "2026-12-22",
+            "meters": 6150
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Run",
+          "points": [
+            {
+              "date": "2026-12-21",
+              "kilometers": 12.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Exact metres are added before rounding: three of 0.04 km are 0.1 km, not 0",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Walk",
+            "date": "2026-12-21",
+            "meters": 40
+          },
+          {
+            "sport": "Walk",
+            "date": "2026-12-22",
+            "meters": 40
+          },
+          {
+            "sport": "Walk",
+            "date": "2026-12-23",
+            "meters": 40.5
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Walk",
+          "points": [
+            {
+              "date": "2026-12-21",
+              "kilometers": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A total above 0 that would round to 0 is 0.1 km",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Walk",
+            "date": "2026-12-21",
+            "meters": 20
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Walk",
+          "points": [
+            {
+              "date": "2026-12-21",
+              "kilometers": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A week over New Year is one point, dated on its Monday",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-10-06",
+        "today": "2027-01-06",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-31",
+            "meters": 20000
+          },
+          {
+            "sport": "Ride",
+            "date": "2027-01-01",
+            "meters": 30000
+          },
+          {
+            "sport": "Ride",
+            "date": "2027-01-04",
+            "meters": 10000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-28",
+              "kilometers": 50
+            },
+            {
+              "date": "2027-01-04",
+              "kilometers": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "December and January are two months, dated on the 1st",
+      "input": {
+        "step": "MONTH",
+        "from": "2026-01-06",
+        "today": "2027-01-06",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-31",
+            "meters": 20000
+          },
+          {
+            "sport": "Ride",
+            "date": "2027-01-01",
+            "meters": 30000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "kilometers": 20
+            },
+            {
+              "date": "2027-01-01",
+              "kilometers": 30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A month without the sport between two with it is 0",
+      "input": {
+        "step": "MONTH",
+        "from": "2025-12-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Hike",
+            "date": "2026-10-31",
+            "meters": 12000
+          },
+          {
+            "sport": "Hike",
+            "date": "2026-12-01",
+            "meters": 8000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Hike",
+          "points": [
+            {
+              "date": "2026-10-01",
+              "kilometers": 12
+            },
+            {
+              "date": "2026-11-01",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-01",
+              "kilometers": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Every line of the chart starts at the first distance of any of them",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-09-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Walk",
+            "date": "2026-12-10",
+            "meters": 3000
+          },
+          {
+            "sport": "Run",
+            "date": "2026-12-22",
+            "meters": 5000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Run",
+          "points": [
+            {
+              "date": "2026-12-07",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-14",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 5
+            }
+          ]
+        },
+        {
+          "sport": "Walk",
+          "points": [
+            {
+              "date": "2026-12-07",
+              "kilometers": 3
+            },
+            {
+              "date": "2026-12-14",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "With a distance before the period, the points start at the period's first whole week, though it is empty",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-09",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-06",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-22",
+            "meters": 7000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-07",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-14",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The period's first week is whole: its Monday counts, before the day the period reaches back to",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-16",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-13",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-14",
+            "meters": 7000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-14",
+              "kilometers": 7
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The period's first month is whole: its 1st counts, before the day the period reaches back to",
+      "input": {
+        "step": "MONTH",
+        "from": "2026-11-23",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-10-31",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-11-01",
+            "meters": 7000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-11-01",
+              "kilometers": 7
+            },
+            {
+              "date": "2026-12-01",
+              "kilometers": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Without a start (All), the points run from the first distance ever",
+      "input": {
+        "step": "MONTH",
+        "from": null,
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Run",
+            "date": "2026-09-30",
+            "meters": 4000
+          },
+          {
+            "sport": "Run",
+            "date": "2026-12-02",
+            "meters": 6000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Run",
+          "points": [
+            {
+              "date": "2026-09-01",
+              "kilometers": 4
+            },
+            {
+              "date": "2026-10-01",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-11-01",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-01",
+              "kilometers": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A sport with distances only before the period is a line without points",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-16",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Hike",
+            "date": "2026-05-01",
+            "meters": 12000
+          },
+          {
+            "sport": "Walk",
+            "date": "2026-12-22",
+            "meters": 3000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Hike",
+          "points": []
+        },
+        {
+          "sport": "Walk",
+          "points": [
+            {
+              "date": "2026-12-14",
+              "kilometers": 0
+            },
+            {
+              "date": "2026-12-21",
+              "kilometers": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Distances only before the period: lines without points",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-16",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Hike",
+            "date": "2026-05-01",
+            "meters": 12000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Hike",
+          "points": []
+        }
+      ]
+    },
+    {
+      "description": "A distance later in the current week counts",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-16",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-27",
+            "meters": 9000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-21",
+              "kilometers": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A distance after the current week waits, and is no line by itself",
+      "input": {
+        "step": "WEEK",
+        "from": "2026-12-16",
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-22",
+            "meters": 9000
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-12-28",
+            "meters": 5000
+          },
+          {
+            "sport": "Run",
+            "date": "2026-12-28",
+            "meters": 5000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-21",
+              "kilometers": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A distance after the current month waits",
+      "input": {
+        "step": "MONTH",
+        "from": null,
+        "today": "2026-12-23",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2026-12-31",
+            "meters": 9000
+          },
+          {
+            "sport": "Ride",
+            "date": "2027-01-01",
+            "meters": 5000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "kilometers": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The first date there is",
+      "input": {
+        "step": "WEEK",
+        "from": null,
+        "today": "0001-01-01",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "0001-01-01",
+            "meters": 9000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "0001-01-01",
+              "kilometers": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The last date there is, by weeks",
+      "input": {
+        "step": "WEEK",
+        "from": null,
+        "today": "9999-12-31",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "9999-12-26",
+            "meters": 9000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "9999-12-20",
+              "kilometers": 9
+            },
+            {
+              "date": "9999-12-27",
+              "kilometers": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The last date there is, by months",
+      "input": {
+        "step": "MONTH",
+        "from": null,
+        "today": "9999-12-31",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "9999-11-30",
+            "meters": 9000
+          }
+        ]
+      },
+      "expected": [
+        {
+          "sport": "Ride",
+          "points": [
+            {
+              "date": "9999-11-01",
+              "kilometers": 9
+            },
+            {
+              "date": "9999-12-01",
+              "kilometers": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

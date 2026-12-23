@@ -5,9 +5,12 @@ import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import { ChangesChart } from './changes-chart';
+import type { ChartPoint, ChartPoints } from '../chart-line';
+import { changeScale, distanceScale } from '../chart-format';
+import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
+const distance = (date: string, kilometers: number) => ({ date, kilometers });
 const chart: BodyChartResponse = {
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   chest: [],
@@ -35,18 +38,19 @@ class FakeResizeObserver {
 
 // Gives the drawing a box, as `ChartCard` does.
 @Component({
-  imports: [ChangesChart],
-  template: `<app-changes-chart [chart]="chart" [lines]="lines" [markedDate]="markedDate()" language="en"
-    ><p>Box</p></app-changes-chart
+  imports: [LinesChart],
+  template: `<app-lines-chart [chart]="chart" [scale]="scale" [lines]="lines" [markedDate]="markedDate()" language="en"
+    ><p>Box</p></app-lines-chart
   >`,
 })
 class BoxHost {
   readonly chart = chart;
+  readonly scale = changeScale;
   readonly lines = lines;
   readonly markedDate = signal<string | null>('2026-12-05');
 }
 
-describe('ChangesChart', () => {
+describe('LinesChart', () => {
   const colours = {
     light: { circle: '#b8325f', triangle: '#2098db', diamond: '#5ea529' },
     dark: { circle: '#d24d75', triangle: '#20a7ba', diamond: '#20b339' },
@@ -87,12 +91,16 @@ describe('ChangesChart', () => {
     })) as unknown as typeof window.matchMedia;
   }
 
-  async function render(reducedMotion = true) {
+  async function render(
+    reducedMotion = true,
+    drawn: { chart: ChartPoints<string, ChartPoint>; scale: unknown } = { chart, scale: changeScale },
+  ) {
     setReducedMotion(reducedMotion);
     // As the app does: the service puts the theme on <html>.
     const theme = TestBed.inject(ThemeService);
-    const fixture = TestBed.createComponent(ChangesChart);
-    fixture.componentRef.setInput('chart', chart);
+    const fixture = TestBed.createComponent(LinesChart);
+    fixture.componentRef.setInput('chart', drawn.chart);
+    fixture.componentRef.setInput('scale', drawn.scale);
     fixture.componentRef.setInput('lines', lines);
     fixture.componentRef.setInput('markedDate', null);
     fixture.componentRef.setInput('language', 'en');
@@ -132,6 +140,32 @@ describe('ChangesChart', () => {
 
     expect(labels().some((label) => /^\d+ gru$/.test(label!))).toBe(true);
     expect(labels().some((label) => /Dec/.test(label!))).toBe(false);
+  });
+
+  // Task 75, AC-15
+  it('draws distances on an axis in km from 0', async () => {
+    const { labels } = await render(true, {
+      chart: {
+        weight: [distance('2026-12-07', 0), distance('2026-12-14', 64)],
+      },
+      scale: distanceScale(false),
+    });
+
+    expect(labels()).toEqual(expect.arrayContaining(['0 km', '20 km', '80 km']));
+    expect(labels().some((label) => label!.includes('%'))).toBe(false);
+  });
+
+  // Task 75, AC-15
+  it.each([
+    { dates: ['2026-11-01', '2026-12-01'], months: ['Nov 2026', 'Dec 2026'] },
+    { dates: ['2026-12-01'], months: ['Dec 2026'] },
+  ])('names each of the months $dates once', async ({ dates, months }) => {
+    const { labels } = await render(true, {
+      chart: { weight: dates.map((date) => distance(date, 50)) },
+      scale: distanceScale(true),
+    });
+
+    expect(labels().filter((label) => /\d{4}$/.test(label!))).toEqual(months);
   });
 
   // AC-22

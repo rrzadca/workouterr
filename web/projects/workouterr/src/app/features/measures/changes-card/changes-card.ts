@@ -5,6 +5,7 @@ import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
 import { formatIsoDate, mondayOf, weekTitle } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
+import { changeScale } from '../../charts/chart-format';
 import { type ChartLineName, chartLineNames, chartLines } from '../chart-lines';
 import { formatAverage } from '../measures-format';
 
@@ -17,6 +18,8 @@ import { formatAverage } from '../measures-format';
 export class ChangesCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+
+  protected readonly scale = changeScale;
 
   // The weight's point stands for its whole week, so it has the week's title in place of a date.
   protected readonly describePoint = (name: ChartLineName, { date, value }: BodyChartPointResponse): PointTexts => {

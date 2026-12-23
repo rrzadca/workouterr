@@ -34,7 +34,7 @@ the app with a demo account.
     of activities: rides, runs and walks (task 70), twelve weeks of weights and of body measures (tasks 71 and 72)) in
     the chosen language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
-    on the volume chart, two of each routine (task 74)
+    on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -369,6 +369,22 @@ the app with a demo account.
     exercise can move them
   - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period
     it says so
+- **Distance charts** (task 75, 2026-12-23), under the volume chart, from the stored activities (Strava archive, Garmin):
+  - "Bike distances": a line each for ride, gravel ride, mountain bike ride, e-mountain bike ride, virtual ride and e-bike
+    ride. "Walking and running distances": a line each for walks, hikes and runs; trail and virtual runs count as runs.
+    Handcycle, velomobile and every other sport, and an activity without a sport type, are on neither
+  - A point is a sport's total distance in a week (Monday to Sunday) for 3 months, and in a calendar month for 1 year and
+    All, by each activity's local start date. The first week or month of the period is whole; the current one is the last
+    point, with what is in it so far, and later activities wait
+  - A week or month without the sport is 0 km. The points start with the period, or with the first distance ever on that
+    chart when it is later
+  - Metres are added exactly, then rounded to 0.1 km, halves away from zero; a distance above 0 is at least 0.1 km. The
+    axis is in km from 0, with no change in %
+  - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
+    ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
+  - A tap marks the nearest week or month and opens a box named after it ("This week", "Dec 14 – 20", "November 2026"),
+    with the km of every line
+  - Each chart has its own period (3 months at first), and isn't shown to a user without any distance in its sports
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
@@ -499,6 +515,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
   local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute
   badge, and the source. A value that is missing or 0 is left out
+  - The sport also decides the activity's line on the distance charts (Progress)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
   request (Settings → My account → Download or delete your account). It is the user's own file, not data read through
   Strava's API, so its activities may be stored and analysed, which the API Policy forbids for API data
@@ -544,7 +561,8 @@ and analysing one's own data.
   zone), distance, moving time (the timer's when Garmin gives none), elapsed time, elevation gain, average and max heart
   rate and calories. Descriptions, places, power and the rest are never stored
 - **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
-  shows as a ride), and one with neither shows as a readable form of Garmin's key, in English
+  shows as a ride), and one with neither shows as a readable form of Garmin's key, in English. The app's sport also
+  decides the activity's line on the distance charts (Progress); one without a match is on none
 - **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
   first stays, and neither source deletes the other's
 - **Strength training** recorded on the watch that overlaps a finished session is left out: the session is in the week
@@ -660,7 +678,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     third-party CDNs
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
-  code the Content-Security-Policy blocks. The Progress page's volume chart uses the same component (task 74)
+  code the Content-Security-Policy blocks. The Progress page's volume chart (task 74) and distance
+  charts (task 75) use the same component
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
 - Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal

@@ -1,4 +1,4 @@
-import { isoDate, mondayOf, weekTitle } from './week';
+import { isoDate, mondayOf, monthTitle, weekTitle } from './week';
 
 // Days as `localDay` gives them: midnight UTC of the date.
 const date = (year: number, month: number, day: number) => Date.UTC(year, month - 1, day);
@@ -35,6 +35,17 @@ describe('weekTitle', () => {
 
   it('adds the year to a week of an earlier year', () => {
     expect(titles(date(2025, 12, 15))).toEqual([englishRange('Dec 15', '21, 2025'), '15–21 gru 2025']);
+  });
+});
+
+describe('monthTitle', () => {
+  const today = date(2026, 12, 17);
+
+  it('is null on the current month, else its name and year', () => {
+    expect(monthTitle(date(2026, 12, 1), today, 'en')).toBeNull();
+    expect(monthTitle(date(2026, 11, 1), today, 'en')).toBe('November 2026');
+    expect(monthTitle(date(2026, 11, 1), today, 'pl')).toBe('listopad 2026');
+    expect(monthTitle(date(2025, 12, 1), today, 'en')).toBe('December 2025');
   });
 });
 

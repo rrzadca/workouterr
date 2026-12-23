@@ -99,6 +99,23 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Contains(volumes.Lines, line => line.Points.Select(point => (point.Volume, point.ChangePercent))
                 .SequenceEqual([(1080m, 0m), (1440m, 33.3m), (1800m, 66.7m), (1125m, 4.2m), (1500m, 38.9m), (1875m, 73.6m)]));
 
+            // Task 75, AC-20: the rides on one distance chart, the runs and walks on the other. The first ride and the
+            // first run are each alone in their week, whatever today is.
+            async Task<Dictionary<string, List<decimal>>> DistancesAsync(string chart) =>
+                (await client.GetFromJsonAsync<DistanceChartResponse>(
+                    $"/api/progress/distances/{chart}?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken))!
+                .Lines.ToDictionary(
+                    line => line.SportType, line => line.Points.Select(point => point.Kilometers).ToList());
+            var rides = await DistancesAsync("bike");
+            var onFoot = await DistancesAsync("on-foot");
+            Assert.Equal(["Ride"], rides.Keys);
+            Assert.Equal(["Run", "Walk"], onFoot.Keys.Order());
+            Assert.Equal((42.6m, 5.2m), (rides["Ride"][0], onFoot["Run"][0]));
+            Assert.All(rides.Concat(onFoot), line => Assert.Equal(
+                template.Activities.Where(activity => activity.SportType == line.Key)
+                    .Sum(activity => activity.DistanceMeters) / 1000,
+                line.Value.Sum()));
+
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);
             Assert.Equal(language, settings.Language);

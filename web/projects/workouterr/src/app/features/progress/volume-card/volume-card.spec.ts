@@ -3,7 +3,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { VolumeChartResponse, VolumeLineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
-import { FakeChangesChart, useFakeChangesChart } from '../../charts/charts.testing';
+import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
 import { lineLooks } from '../../charts/line-looks';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { VolumeCard } from './volume-card';
@@ -31,7 +31,7 @@ describe('VolumeCard', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([])],
     });
-    await useFakeChangesChart();
+    await useFakeLinesChart();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
@@ -66,11 +66,11 @@ describe('VolumeCard', () => {
       legend: () => [...element.querySelectorAll('li')].map((item) => clean(item.textContent)),
       markers: () => [...element.querySelectorAll('li svg path')].map((path) => path.getAttribute('d')),
       box() {
-        const box = element.querySelector('app-changes-chart [data-testid="changes-box"]');
+        const box = element.querySelector('app-lines-chart [data-testid="chart-box"]');
         return (
           box && {
             heading: clean(box.querySelector('[data-part="heading"]')?.textContent),
-            rows: cells('[data-testid="changes-box"] [data-row]', '[data-part]'),
+            rows: cells('[data-testid="chart-box"] [data-row]', '[data-part]'),
           }
         );
       },
@@ -79,8 +79,8 @@ describe('VolumeCard', () => {
       async draw() {
         await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Complete);
         await fixture.whenStable();
-        return fixture.debugElement.query((node) => node.componentInstance instanceof FakeChangesChart)
-          .componentInstance as FakeChangesChart;
+        return fixture.debugElement.query((node) => node.componentInstance instanceof FakeLinesChart)
+          .componentInstance as FakeLinesChart;
       },
     };
   }

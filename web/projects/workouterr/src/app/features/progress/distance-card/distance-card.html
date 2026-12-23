@@ -1,0 +1,24 @@
+@if (hasLines()) {
+  <app-chart-card
+    *transloco="let t"
+    [titleId]="distanceChart().titleId"
+    [texts]="{
+      title: t(distanceChart().titleKey),
+      subtitle: t('progress.distances.subtitle'),
+      lineColumn: t('progress.distances.line'),
+    }"
+    [chart]="chart()"
+    [lines]="lines()"
+    [scale]="scale()"
+    [describePoint]="describePoint"
+    [formatMarkedDate]="titleOf"
+    [failed]="!!distances.error()"
+    [loading]="distances.isLoading()"
+    [hasLines]="true"
+    [period]="period()"
+    [today]="today()"
+    [isTall]="true"
+    (periodPicked)="period.set($event)"
+    (retry)="distances.reload()"
+  />
+}

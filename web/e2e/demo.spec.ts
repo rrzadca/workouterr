@@ -1,3 +1,13 @@
+import {
+  boxRow,
+  chartBox,
+  drawnColours,
+  expectBoxInsideCard,
+  expectNoSidewaysScroll,
+  phone,
+  resizeTo,
+  tapChart,
+} from './charts';
 import { expect, openFromSidebar, test } from './fixtures';
 
 // The login page's "Demo" button, end to end: a visitor lands in a demo account whose plan suggests the next routine
@@ -63,3 +73,62 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
   await expect(edit).toBeHidden();
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
 });
+
+// Plan task 75's "done when": the template's rides are on one distance chart and its walks and runs on the other, with
+// the km of the tapped week. The first ride and the first run are each alone in their week, whatever today is.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: 'English',
+    colorScheme: 'light',
+    home: 'Home',
+    bike: { card: 'Bike distances', legend: ['Ride'], line: 'Ride', firstWeek: '42.6 km' },
+    onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run', firstWeek: '5.2 km' },
+    // Of the first line, in the theme.
+    colour: 'rgb(184, 50, 95)',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: 'Polski',
+    colorScheme: 'dark',
+    home: 'Start',
+    bike: { card: 'Dystanse rowerowe', legend: ['Jazda'], line: 'Jazda', firstWeek: '42,6 km' },
+    onFoot: {
+      card: 'Dystanse spacerów i biegów',
+      legend: ['Spacer', 'Bieganie'],
+      line: 'Bieganie',
+      firstWeek: '5,2 km',
+    },
+    colour: 'rgb(210, 77, 117)',
+  },
+] as const) {
+  test(`the demo charts its rides, and its walks and runs, ${words.title}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Try the demo' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: words.language }).check();
+    await dialog.getByRole('button', { name: 'Start the demo' }).click();
+    await expect(page.getByRole('heading', { name: words.home, exact: true })).toBeVisible();
+
+    await page.goto('/progress');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    for (const { card, legend } of [words.bike, words.onFoot]) {
+      await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText([...legend]);
+      await expect.poll(() => drawnColours(page, card)).toContain(words.colour);
+    }
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      for (const { card, line, firstWeek } of [words.bike, words.onFoot]) {
+        await resizeTo(page, viewport, card);
+        await tapChart(page, 'first', card);
+        await expect(boxRow(page, line, card)).toContainText(firstWeek);
+        await expect(chartBox(page, card)).not.toContainText('%');
+        await expectBoxInsideCard(page, card);
+        await expectNoSidewaysScroll(page, card);
+        await tapChart(page, 'first', card);
+        await expect(chartBox(page, card)).toHaveCount(0);
+      }
+    }
+  });
+}

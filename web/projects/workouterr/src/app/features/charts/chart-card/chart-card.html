@@ -35,10 +35,11 @@
     } @else if (chart(); as chart) {
       @if (dates().length > 0) {
         <!-- The same height whatever is in it, so the page doesn't jump when the drawing arrives. -->
-        <div [class]="heightClass()" data-testid="changes-drawing">
+        <div [class]="heightClass()" data-testid="chart-drawing">
           @defer (on immediate) {
-            <app-changes-chart
+            <app-lines-chart
               [chart]="chart"
+              [scale]="scale()"
               [lines]="lines()"
               [markedDate]="markedDate()"
               [language]="language()"
@@ -46,7 +47,7 @@
             >
               @if (box(); as box) {
                 <div
-                  data-testid="changes-box"
+                  data-testid="chart-box"
                   class="rounded-md border border-border-hairline bg-surface-raised px-3 py-2 text-caption shadow-popover"
                 >
                   <p data-part="heading" class="font-semibold text-text-strong">{{ box.heading }}</p>
@@ -66,17 +67,19 @@
                       >
                         {{ row.value }}
                       </span>
-                      <span
-                        data-part="change"
-                        class="min-w-12 text-right font-mono whitespace-nowrap text-text-default tabular-nums"
-                      >
-                        {{ row.change }}
-                      </span>
+                      @if (row.change; as change) {
+                        <span
+                          data-part="change"
+                          class="min-w-12 text-right font-mono whitespace-nowrap text-text-default tabular-nums"
+                        >
+                          {{ change }}
+                        </span>
+                      }
                     </div>
                   }
                 </div>
               }
-            </app-changes-chart>
+            </app-lines-chart>
           } @placeholder {
             <div class="h-full rounded-lg bg-surface-sunken"></div>
           } @error {
@@ -102,7 +105,7 @@
               <thead>
                 <tr>
                   <th scope="col">{{ texts().lineColumn }}</th>
-                  @for (column of ['date', 'value', 'change']; track column) {
+                  @for (column of tableColumns(); track column) {
                     <th scope="col">{{ t('charts.columns.' + column) }}</th>
                   }
                 </tr>
@@ -113,7 +116,9 @@
                     <th scope="row">{{ row.label }}</th>
                     <td>{{ row.date }}</td>
                     <td>{{ row.value }}</td>
-                    <td>{{ row.change }}</td>
+                    @if (row.change; as change) {
+                      <td>{{ change }}</td>
+                    }
                   </tr>
                 }
               </tbody>

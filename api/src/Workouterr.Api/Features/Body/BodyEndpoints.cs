@@ -6,6 +6,7 @@ using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Charts;
 using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Body;
@@ -17,9 +18,6 @@ public static class BodyEndpoints
 
     // How the document has named the chart's period since task 72.
     private const string PeriodSchemaName = "BodyChartPeriod";
-
-    // The furthest time zone ahead of UTC (Kiritimati).
-    private static readonly TimeSpan FurthestAhead = TimeSpan.FromHours(14);
 
     public static void MapBodyEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -238,7 +236,7 @@ public static class BodyEndpoints
     // The request has no time zone, so a date is refused only when it is in the future everywhere on Earth; the app's
     // form refuses one after the device's today.
     private static bool IsAfterToday(DateOnly date, DateTimeOffset now) =>
-        date > DateOnly.FromDateTime(now.UtcDateTime + FurthestAhead);
+        date > LatestDate.OnEarth(now);
 
     private static ValidationProblem DateRefused() => TypedResults.ValidationProblem(new Dictionary<string, string[]>
     {
