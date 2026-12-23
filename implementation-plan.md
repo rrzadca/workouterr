@@ -51,28 +51,6 @@ every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
 
-## Sidebar
-
-- [ ] **80. Sidebar stays closed.** On the owner's computer: when they close the sidebar (narrow it to icons), leave
-      the app and open it again, it should still be narrow (2026-12-23).
-      The app is already meant to do this: `SidebarState` keeps the narrow sidebar in
-      `localStorage['workouterr.sidebar']` and reads it on load, and component tests cover both. So start by
-      reproducing it on that computer, and note there: the browser, how the app was left (tab closed, browser quit,
-      logged out), for how long, the address it was opened at, and whether the key is still stored.
-      Suspects, none confirmed: a browser set to clear site data on quit, or a private window; Safari deleting a
-      site's storage after 7 days of use without a visit to it; another address (localhost and the server each have
-      their own storage).
-      Decide first, if the browser loses the stored value, and record in the scope: where the choice is kept
-      (recommended: on the account, with this device's copy read first, as the theme does; it reverses the scope's
-      "depends on the screen", and one device's choice would then reach the others).
-      In portrait nothing changes: the sidebar is a panel over the page and always starts closed.
-      Scope: Sidebar navigation in iPad landscape (a computer's wide window gets the same layout).
-      Design: no new look.
-      Spec: `specs/080-sidebar-state/`.
-      Done when: the cause is written in the spec; a test that fails without the fix covers it; an end-to-end test
-      closes the sidebar, opens the app again in a new page and finds it closed, and the same after widening it; and
-      the owner sees it stay closed on their computer.
-
 ## Security headers
 
 - [ ] **81. Permissions-Policy header.** Turn off the browser features the app never uses, so no script in the page
