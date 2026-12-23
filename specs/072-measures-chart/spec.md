@@ -43,6 +43,8 @@ Kilograms and centimetres can't share an axis, so each line is the change in % s
 - The dates are spaced by real time: three weeks without an entry are three times as wide as one.
 - The weight's line is a thicker rose one. The measures are thinner, in blues and greens, each with its own marker shape,
   so colour is never the only difference.
+- The horizontal axis runs from the first point to the last one, not over the whole period, so two weeks of entries fill the
+  card.
 - The vertical axis always covers at least −2% to +2%, so a change of 0.1% doesn't look like a cliff.
 
 **The period**
@@ -69,6 +71,7 @@ Kilograms and centimetres can't share an axis, so each line is the change in % s
 
 - After an entry is added or deleted, the chart follows, like the cards.
 - If the chart's data can't be loaded, its card says so with "Try again"; the other two cards still work.
+- If the drawing's own code can't be loaded, "Couldn't draw the chart." and "Reload the page" take its place; the rows stay.
 - A screen reader gets a table of the same points, with dates, real values and changes, instead of the drawing.
 - The chart follows a change of theme or language at once, and doesn't animate under reduced motion.
 - A new demo account has twelve weeks of weights and of measures: three weights and one set of measures a week.
@@ -146,7 +149,8 @@ depends on the day the demo is created, like every date in the template.
 - **AC-18** Given an entry added or deleted, then the chart asks again and follows. _(web unit test)_
 - **AC-19** Given one entry, nothing in the period, or nothing at all, then the card shows what Behaviour says for each.
   _(web unit test)_
-- **AC-20** Given a failed load, then only the chart's card says so, and "Try again" asks again. _(web unit test)_
+- **AC-20** Given a failed load, then only the chart's card says so, and "Try again" asks again. Given the drawing's
+  code fails to load, then the message and "Reload the page" show in its place and the rows stay. _(web unit test)_
 - **AC-21** The table for screen readers has every point of the period, in the language on screen; the drawing is hidden
   from them. _(web unit test)_
 - **AC-22** Given a change of theme, then the lines take the new theme's colours without a reload; under reduced motion
@@ -221,6 +225,10 @@ depends on the day the demo is created, like every date in the template.
   sets of today; twelve weeks of weights with five sets of measures. Only new demos get them.
 - 2026-12-23, Q13: the axis covers at least −2% to +2% (2% is about 1.6 kg at 82 kg). Rejected: always fitting the data,
   noise included.
+- 2026-12-23 (plan, Q1): the horizontal axis covers the data, not the period. Rejected: the whole period (a new user
+  would get a few points at the right edge). The cost: with little data, two periods can look the same.
+- 2026-12-23 (plan, Q2): a message with "Reload the page" when the drawing's code can't be loaded, as in a tab left open
+  across a deploy. Rejected: the rows alone, under an empty space.
 
 ## Open questions
 
