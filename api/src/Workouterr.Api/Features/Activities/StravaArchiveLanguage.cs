@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Workouterr.Api.Features.Activities;
 
-/// <summary>A field the import keeps from a row of <c>activities.csv</c>.</summary>
+/// <summary>A field the import reads from a row of <c>activities.csv</c>. All are stored but the last two, which only
+/// decide a ride's kind (<see cref="ArchiveRideTypes"/>).</summary>
 public enum StravaArchiveField
 {
     Id,
@@ -18,6 +19,8 @@ public enum StravaArchiveField
     AverageHeartRate,
     Calories,
     Commute,
+    Bike,
+    Tags,
 }
 
 /// <summary>Which column holds a field: its header, and which of the columns with that header (from 1). Strava writes
@@ -58,6 +61,11 @@ public sealed partial class StravaArchiveLanguage
             [StravaArchiveField.Calories] = new("Calories"),
             [StravaArchiveField.Commute] = new("Commute"),
         },
+        new Dictionary<StravaArchiveField, StravaArchiveColumn>
+        {
+            [StravaArchiveField.Bike] = new("Activity Gear"),
+            [StravaArchiveField.Tags] = new("Tags"),
+        },
         EnglishDate(),
         ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         sportType => sportType.English);
@@ -80,6 +88,11 @@ public sealed partial class StravaArchiveLanguage
             [StravaArchiveField.Calories] = new("Kilokalorie"),
             [StravaArchiveField.Commute] = new("Aktywność w ramach dojazdu"),
         },
+        new Dictionary<StravaArchiveField, StravaArchiveColumn>
+        {
+            [StravaArchiveField.Bike] = new("Sprzęt do aktywności fizycznej"),
+            [StravaArchiveField.Tags] = new("Oznaczenie"),
+        },
         PolishDate(),
         ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],
         sportType => sportType.Polish);
@@ -90,11 +103,13 @@ public sealed partial class StravaArchiveLanguage
     private readonly string[] months;
 
     private StravaArchiveLanguage(
-        string code, IReadOnlyDictionary<StravaArchiveField, StravaArchiveColumn> columns, Regex datePattern,
-        string[] months, Func<StravaSportType, string?> sportName)
+        string code, IReadOnlyDictionary<StravaArchiveField, StravaArchiveColumn> columns,
+        IReadOnlyDictionary<StravaArchiveField, StravaArchiveColumn> optionalColumns, Regex datePattern, string[] months,
+        Func<StravaSportType, string?> sportName)
     {
         Code = code;
         Columns = columns;
+        OptionalColumns = optionalColumns;
         this.datePattern = datePattern;
         this.months = months;
         SportName = sportName;
@@ -103,7 +118,12 @@ public sealed partial class StravaArchiveLanguage
     /// <summary>"en" or "pl", for the log.</summary>
     public string Code { get; }
 
+    /// <summary>The columns a file must have: without one it is refused.</summary>
     public IReadOnlyDictionary<StravaArchiveField, StravaArchiveColumn> Columns { get; }
+
+    /// <summary>The columns read when the file has them. The English headers come from the sample built by hand, not yet
+    /// from a real archive.</summary>
+    public IReadOnlyDictionary<StravaArchiveField, StravaArchiveColumn> OptionalColumns { get; }
 
     /// <summary>The name this language's archive writes for a sport type, if known.</summary>
     public Func<StravaSportType, string?> SportName { get; }

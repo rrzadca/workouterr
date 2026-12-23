@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–75 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–77 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -920,3 +920,35 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       never sees another's; component tests cover both charts with several lines, one and none, and one chart failing to
       load while the others still show; and an end-to-end test sees the demo's rides on one chart and its walks and runs
       on the other, with the km after a tap, in both themes and languages, on an iPad-sized and a phone-sized viewport.
+
+## Chart improvements
+
+From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
+
+- [x] **76. Chart and measures improvements.** On the volume chart, the tapped box shows weight × sets in place of the
+      volume. The bike chart gets bars with the total distance of all rides. The "Personal records" card leaves the
+      Progress page. On the Measures page, the weight's tile looks like the measures' tiles. Every chart loses the period
+      "All".
+      Scope: Progress; Body measures (the Latest card).
+      Design: not in the mockups; built from the existing chart and tiles (`docs/design/README.md`).
+      Spec: `specs/076-chart-improvements/`.
+      Done when: domain and API tests cover the sets behind a point and the totals of all rides; component tests cover
+      both boxes, the bars and the five tiles; the records card is gone; and the end-to-end tests of both pages pass, in
+      both themes and languages, on an iPad-sized and a phone-sized viewport.
+
+- [x] **77. Gravel, road and MTB rides on their own lines.** The bike chart has lines for gravel and MTB rides, but the
+      owner sees only ride, virtual ride and e-bike ride: every other ride in the imported Strava archive is a plain
+      "Jazda", which imports as `Ride`. Those three are also the only ride types of Strava's older, coarser list, so the
+      archive probably never says gravel or MTB (not confirmed by Strava's documentation).
+      The owner (2026-12-23) recorded every ride on a Garmin Edge, with a profile per bike set to its type: gravel, MTB,
+      e-MTB, and the road bike as a plain ride, as far as they remember. So Garmin's types are the likely source.
+      Check first: what Strava itself shows for a few known gravel and MTB rides, what the archive's rows hold for them,
+      and which type Garmin Connect has for the same rides (its list goes back to April 2024).
+      Decide first, and record in the scope: where a past ride's type comes from (recommended: Garmin's, matched by
+      start time; what is older than Garmin's list needs another source, or stays a ride. Otherwise the
+      bike named in the archive, which today is never stored; or set by hand in the app), and whether a new import may
+      overwrite it. Decide too: whether road rides get a line of their own. Strava has no such type, and Garmin's
+      `road_biking` becomes a `Ride` here, so today "Ride" holds the road rides.
+      Scope: Progress (Distance charts); Strava → Archive import; Garmin → Sport.
+      Spec: `specs/077-ride-types/`.
+      Done when: set by its spec.

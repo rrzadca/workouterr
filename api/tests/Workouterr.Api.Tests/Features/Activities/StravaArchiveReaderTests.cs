@@ -207,5 +207,75 @@ public class StravaArchiveReaderTests
         Assert.Equal(16, reading.Row);
     }
 
+    // Task 77, AC-1 and AC-5: the kind comes from the bike, the sport stays as the file writes it.
+    [Theory]
+    [InlineData("Gravel", "GravelRide")]
+    [InlineData("Góral ", "MountainBikeRide")]
+    [InlineData("Szosa", "Ride")]
+    [InlineData("", "Ride")]
+    public void Read_ARide_GetsTheKindOfItsBike_InBothLanguages(string bike, string expected)
+    {
+        var polish = Read(ArchiveSamples.WithCell(ArchiveSamples.Polish, "Sprzęt do aktywności fizycznej", bike));
+        var english = Read(ArchiveSamples.WithCell(ArchiveSamples.English, "Activity Gear", bike));
+
+        Assert.Equal(ArchiveSamples.FirstRide("Aktywność 1", "Jazda") with { SportType = expected }, polish.Rows.Single());
+        Assert.Equal(ArchiveSamples.FirstRide("Activity 1", "Ride") with { SportType = expected }, english.Rows.Single());
+    }
+
+    // Task 77, AC-4 and AC-5
+    [Theory]
+    [InlineData("offroad|e_riding", "EMountainBikeRide")]
+    [InlineData("with_kid|offroad|e_riding", "EMountainBikeRide")]
+    [InlineData("e_riding", "EBikeRide")]
+    [InlineData("", "EBikeRide")]
+    public void Read_AnEBikeRide_GetsItsKindFromTheTags_InBothLanguages(string tags, string expected)
+    {
+        var polish = Read(EBikeRide(ArchiveSamples.Polish, "Rodzaj aktywności", "Jazda na rowerze elektrycznym", "Oznaczenie"));
+        var english = Read(EBikeRide(ArchiveSamples.English, "Activity Type", "E-Bike Ride", "Tags"));
+
+        Assert.Equal(expected, polish.Rows.Single().SportType);
+        Assert.Equal("Jazda na rowerze elektrycznym", polish.Rows.Single().Sport);
+        Assert.Equal(expected, english.Rows.Single().SportType);
+
+        string EBikeRide(string sample, string sportColumn, string sport, string tagsColumn) =>
+            ArchiveSamples.WithCell(ArchiveSamples.WithCell(sample, sportColumn, sport), tagsColumn, tags);
+    }
+
+    // Task 77, AC-5: neither column is required, as an older archive may not have them.
+    [Theory]
+    [InlineData("Sprzęt do aktywności fizycznej", "Ride", "EMountainBikeRide")]
+    [InlineData("Oznaczenie", "GravelRide", "EBikeRide")]
+    public void Read_WithoutTheBikesOrTheTags_ReadsTheRest(string missingColumn, string ride, string eBikeRide)
+    {
+        var records = CsvRecords.Read(RideAndEBikeRide()).ToList();
+        var missing = records[0].Fields.ToList().IndexOf(missingColumn);
+
+        var reading = Read(ArchiveSamples.Csv(records.Select(record => record.Fields.Where((_, index) => index != missing))));
+
+        Assert.Equal([ride, eBikeRide], reading.Rows.Select(row => row.SportType));
+    }
+
+    // Task 77, AC-5: the tags are the last column.
+    [Fact]
+    public void Read_ARowTooShortForTheTags_IsReadWithoutThem()
+    {
+        var records = CsvRecords.Read(RideAndEBikeRide()).ToList();
+
+        var reading = Read(ArchiveSamples.Csv(
+            [records[0].Fields, .. records.Skip(1).Select(record => record.Fields.SkipLast(1))]));
+
+        Assert.Null(reading.Failure);
+        Assert.Equal(["GravelRide", "EBikeRide"], reading.Rows.Select(row => row.SportType));
+    }
+
+    private static string RideAndEBikeRide() => ArchiveSamples.WithRows(ArchiveSamples.Polish, first =>
+    {
+        var header = ArchiveSamples.PolishHeader;
+        var ride = ArchiveSamples.Set(header, first, "Sprzęt do aktywności fizycznej", "Gravel");
+        var eBikeRide = ArchiveSamples.Set(header, ride, "Identyfikator aktywności", "1000000099");
+        eBikeRide = ArchiveSamples.Set(header, eBikeRide, "Rodzaj aktywności", "Jazda na rowerze elektrycznym");
+        return [ride, ArchiveSamples.Set(header, eBikeRide, "Oznaczenie", "offroad|e_riding")];
+    });
+
     private static StravaArchiveReading Read(string text) => StravaArchiveReader.Read(text, Warsaw, SportTypes);
 }
