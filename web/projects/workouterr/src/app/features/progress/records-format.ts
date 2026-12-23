@@ -1,13 +1,8 @@
-import type {
-  ExerciseRecordsResponse,
-  ExerciseResponse,
-  PersonalRecordResponse,
-  RecordResponse,
-} from '@workouterr/api-client';
+import type { ExerciseResponse, PersonalRecordResponse, RecordResponse } from '@workouterr/api-client';
 import { sessionDate } from '../history/history-format';
-import { formatSet, formatWeight, type ValueFormat } from '../session/services/session-format';
+import { formatSet, type ValueFormat } from '../session/services/session-format';
 
-// How the progress page shows personal records (docs/design/screens/ProgressScreen.jsx, records cards). The records
+// How the progress page shows personal records. The records
 // are the API's (project scope, Progress → Personal records): this only writes them. Each date is the one of the
 // session that first set the record, on the clock of the time zone it was done in.
 
@@ -17,31 +12,12 @@ export interface RecordView {
   readonly date: string;
 }
 
-export interface RepMaxRow {
-  readonly reps: number;
-  // The best weight for that many reps: `80 kg`, `20 kg/side`.
-  readonly weightText: string;
-  readonly date: string;
-}
-
-// One exercise's records: the best one (null until a set counts) and, for WEIGHT_REPS, the rep-max table.
-export function exerciseRecords(records: ExerciseRecordsResponse, format: ValueFormat) {
-  return {
-    best: records.best ? recordView(records.best, format) : null,
-    repMaxes: records.repMaxes.map((repMax): RepMaxRow => ({
-      reps: repMax.reps ?? 0,
-      weightText: formatWeight(repMax, format),
-      date: dateOf(repMax, format),
-    })),
-  };
-}
-
 export interface PersonalRecordRow extends RecordView {
   readonly exercise: ExerciseResponse;
 }
 
 // Every exercise's best record, by exercise name in the language on screen. A record of an exercise not in the list
-// is left out (the list is the exercises loaded for the picker, which has every exercise used in a session).
+// is left out: it was added after the list loaded.
 export function personalRecordRows(
   records: readonly PersonalRecordResponse[],
   exercises: readonly ExerciseResponse[],

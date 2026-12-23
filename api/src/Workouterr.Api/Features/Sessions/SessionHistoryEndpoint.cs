@@ -36,10 +36,8 @@ public static class SessionHistoryEndpoint
     /// <param name="from">The range's first date, included; left out, the range has no start.</param>
     /// <param name="to">The range's last date, included; left out, the range has no end.</param>
     /// <remarks>A session counts on the date where it started, in its own time zone (project-scope.md, Session
-    /// tracking). The query narrows the rows by UTC, a day wider on each side than the range (every UTC offset is
-    /// within a day), and the local dates are worked out here with .NET's time zone data, the data that accepted the
-    /// zone when the session was saved. PostgreSQL's <c>AT TIME ZONE</c> would use its own, and fail the whole list on
-    /// a zone it doesn't know.</remarks>
+    /// tracking). The query narrows the rows by UTC, a day wider on each side than the range, and
+    /// <see cref="SessionDates"/> works out the local dates.</remarks>
     private static async Task<Results<Ok<List<SessionSummaryResponse>>, ValidationProblem>> ListSessions(
         ClaimsPrincipal user, AppDbContext database, [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
     {
@@ -56,7 +54,7 @@ public static class SessionHistoryEndpoint
             .Where(session => session.UserId == userId && session.FinishedAt != null);
         if (from is { } first)
         {
-            var earliest = new DateTimeOffset(first.AddDays(-1), TimeOnly.MinValue, TimeSpan.Zero);
+            var earliest = SessionDates.EarliestStart(first);
             query = query.Where(session => session.StartedAt >= earliest);
         }
         if (to is { } last)
@@ -86,15 +84,12 @@ public static class SessionHistoryEndpoint
         {
             summaries.RemoveAll(summary =>
             {
-                var date = LocalStartDate(summary);
+                var date = SessionDates.LocalStartDate(summary.StartedAt, summary.TimeZone);
                 return date < from || date > to;
             });
         }
         return TypedResults.Ok(summaries);
     }
-
-    private static DateOnly LocalStartDate(SessionSummaryResponse summary) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(summary.StartedAt, summary.TimeZone).DateTime);
 
     /// <summary>The user's session with its exercises and sets in order; another user's is 404, like a missing one.</summary>
     private static async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> GetSession(

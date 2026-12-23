@@ -52,7 +52,7 @@ New tasks go below, under the milestone they build.
 
 ## Progress charts
 
-- [ ] **74. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
+- [x] **74. Volume chart of the chosen exercises.** The exercise editor gets an option "Show in progress". The Progress
       page loses its exercise select and shows one line chart instead, the volume of every exercise with the option on,
       a line each, drawn as on the Measures page (tasks 72 and 73): periods, one line of markers and names as the
       legend, a tap showing a small box with the real values at that date, a table for screen readers, no list of values

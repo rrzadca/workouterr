@@ -38,6 +38,10 @@ public partial class DemoAccountService(
         var account = DemoAccountBuilder.Build(
             template, starterExercises.All, sportTypes, exercises, user.Id, language, timeProvider.GetUtcNow(),
             timeZone);
+        foreach (var exercise in account.ProgressExercises)
+        {
+            exercise.ShowInProgress = true;
+        }
         database.Routines.AddRange(account.Routines);
         database.Plans.Add(account.Plan);
         database.Sessions.AddRange(account.Sessions);

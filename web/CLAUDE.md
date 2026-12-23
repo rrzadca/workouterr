@@ -219,18 +219,14 @@ other pages' notes are in the Pages section below.
   plan" open `PlanEditorDialog` (the routines in order through a select of the active routines, archive and restore;
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
-- Progress (`src/app/features/progress/`, `/progress`): the chart of one exercise, picked from the exercises the API
-  marks `isUsed` (active and archived, by name), from `GET /api/progress/exercises/{id}`; WEIGHT_REPS switches between
-  the top set and the volume (the radio group stand-in, `offersVolume`); WEIGHT_TIME charts its top set alone.
-  `progress-format.ts` picks each bar's value and writes its date (the session's own clock) and value with the session
-  screen's `formatSet`; specs build that format with `valueFormatFor` (`session/services/session-format.testing.ts`,
-  the real translation files in either language; `*.testing.ts` files stay out of the app's build). `ProgressChart`
-  draws the bars (`docs/design/components/workout/VolumeChart.js`): each is a button, and the tapped one's session
-  shows under the chart (the latest until then); bars keep a 44 px width and the row scrolls sideways, newest first in a reversed row
-  so it opens on the newest. Below it, two records cards: the exercise's (best record tile, and for WEIGHT_REPS the
-  rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
-  `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
-  that set it. Online only.
+- Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of two cards that load, fail and
+  retry apart. It owns `today`, read again on `visibilitychange`. `VolumeCard` draws `GET /api/progress/volumes` on the
+  shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
+  language on screen, each with the look (`lineLooks`) of its place in that list. It keeps the last answer while another
+  period loads. `RecordsCard` lists every exercise's best record from `GET /api/progress/records`, by name;
+  `records-format.ts` writes them with the session screen's `formatSet`, each dated by the session that set it. Specs
+  build that format with `valueFormatFor` (`session/services/session-format.testing.ts`, the real translation files in
+  either language; `*.testing.ts` files stay out of the app's build). Online only.
 
 ## Commands
 

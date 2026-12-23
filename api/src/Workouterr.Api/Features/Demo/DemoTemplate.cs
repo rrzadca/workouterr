@@ -18,6 +18,8 @@ namespace Workouterr.Api.Features.Demo;
 /// <c>DemoTemplateTests</c> checks it against the API's limits.
 /// </summary>
 /// <param name="DisplayName">The demo user's display name: the sidebar shows it, as the address is a placeholder.</param>
+/// <param name="ProgressExercises">The starter exercises shown in progress (the volume chart's lines), by English name:
+/// two of each routine, with different ladders, so no two lines lie on each other.</param>
 /// <param name="Sessions">One finished session per item, done for the plan's routines in turn, oldest first.</param>
 /// <param name="Activities">Rides, runs and walks, oldest first.</param>
 /// <param name="BodyWeights">Oldest first.</param>
@@ -26,6 +28,7 @@ public record DemoTemplate(
     TranslatedText DisplayName,
     List<DemoRoutine> Routines,
     DemoPlan Plan,
+    List<string> ProgressExercises,
     List<DemoSession> Sessions,
     List<DemoActivity> Activities,
     List<DemoBodyWeight> BodyWeights,
@@ -122,9 +125,11 @@ public record DemoBodyMeasures(int DaysAgo, decimal ChestCm, decimal ArmCm, deci
 }
 
 /// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>
+/// <param name="ProgressExercises">The user's own exercises to turn <see cref="Exercise.ShowInProgress"/> on for.</param>
 public record DemoAccount(
     List<Routine> Routines,
     Plan Plan,
+    List<Exercise> ProgressExercises,
     List<Session> Sessions,
     List<Activity> Activities,
     List<BodyWeight> BodyWeights,

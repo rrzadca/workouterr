@@ -1,6 +1,6 @@
 ---
 task: 74
-status: approved
+status: done
 ---
 
 # 74. Volume chart of the chosen exercises

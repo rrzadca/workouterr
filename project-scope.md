@@ -33,7 +33,8 @@ the app with a demo account.
   - The new user gets a copy of a demo template (exercises, routines, a training plan, and a few weeks of sessions and
     of activities: rides, runs and walks (task 70), twelve weeks of weights and of body measures (tasks 71 and 72)) in
     the chosen language. History dates are generated relative to the
-    creation day, so it looks recent and prefill and progression work from the first session
+    creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
+    on the volume chart, two of each routine (task 74)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -65,7 +66,7 @@ the app with a demo account.
 - Export all data (exercises, routines, training plans, sessions, activities, body measures) as a ZIP download, streamed
   by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
-    format version: the email, the settings, every exercise, routine and plan (archived ones too; routines and plans
+    format version: the email, the settings, every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
     with their current entries), every session, the one in progress too, and the imported and Garmin activities in
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
     Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1)
@@ -113,6 +114,12 @@ the app with a demo account.
   ladder, so the time step is used only by the +/- buttons
 - **Per side** flag for exercises done one side at a time: the logged reps/time mean "each side", shown as
   "10/side"; the weight is the weight as logged
+- **Show in progress** (added 2026-12-23, task 74): an option of a WEIGHT + REPS exercise, off at first, that adds its
+  line to the volume chart (Progress). The other metrics have no volume, so they have no such option
+  - At most 6 exercises can have it on, archived ones included: the chart has six looks, and more lines can't be told
+    apart. The API refuses one more, and the form says so
+  - An archived exercise keeps it, and its line; restore it to turn the option off
+  - An update that leaves the option out (an older client) keeps the stored value
 - Bodyweight variants are separate exercises with no special logic: "Pull-up" = reps; "Weighted pull-up" =
   weight + reps, where weight is the added weight
 - Tracked metrics are fixed once the exercise has been used in a session (create a new exercise instead): the
@@ -348,17 +355,20 @@ the app with a demo account.
 
 ### Progress
 
-- Per-exercise progress over time (charts), from logged values, across all routines; one point per session:
-  - WEIGHT + REPS: top set weight (its reps in the tooltip), with a toggle to total volume (Σ weight × reps)
-  - REPS, TIME: best set
-  - WEIGHT + TIME: top set weight (its time in the tooltip); no volume toggle
-  - Finished sessions only. A set counts when it was logged with at least 1 rep or 1 s: a failed attempt (0) is
-    never the best set, and a session without a set that counts has no point. The top set is the heaviest, the
-    most reps (or the longest time) among sets equally heavy. An exercise twice in a session (e.g. an entry and an
-    extra) gives one point
-  - Values as logged: per side, and the added weight of weighted bodyweight exercises (like the Strava description)
-  - Every exercise used in a session can be charted, archived ones too. On the iPad the tooltip is a tap: tapping a
-    bar shows its session's date and value under the chart (the latest until then)
+- **Volume chart** (task 74, 2026-12-23; it replaced a chart of one picked exercise): one line for each exercise with
+  "Show in progress" on (Exercises), archived ones too, from logged values, across all routines, swaps and extras too
+  - A point is one day's volume: Σ weight × reps of the exercise's logged sets in the finished sessions started that
+    day, by the session's own clock. Per side: as logged; weighted bodyweight exercises: the added weight. A day whose
+    volume is 0 has no point
+  - The lines show the change in percent since each line's first point in the period, rounded to one decimal, halves
+    away from zero, so exercises of very different volumes share one axis
+  - Periods: 3 months (at first), 1 year, All. A period starts on the Monday of the week it reaches back to
+  - A tap marks the nearest date and opens a box with the volume (kg) and change of every line started by then, from its
+    last point up to that date, which it names when it is earlier; the same date again closes it, as does another period
+  - The lines are by name; each takes its colour and marker from its place in that list, so adding or renaming an
+    exercise can move them
+  - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period
+    it says so
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
@@ -370,8 +380,7 @@ the app with a demo account.
     Rep-max table: only the rep counts logged, each with the heaviest set of exactly that many reps, fewest reps
     first (a heavier set with fewer reps fills no row)
   - Each record shows the date of the session that first set it: a later equal set doesn't move it
-  - The progress page shows the chosen exercise's records beside its chart, and a "Personal records" list with every
-    exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT + TIME), archived
+  - The progress page shows a "Personal records" list with every exercise's best record (heaviest weight, most reps or longest set; heaviest weight for WEIGHT + TIME), archived
     ones too, by name
   - Records are recalculated from session history (not stored), so session edits and deletions are always
     reflected
@@ -651,7 +660,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     third-party CDNs
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
-  code the Content-Security-Policy blocks. The progress page's bars stay plain HTML
+  code the Content-Security-Policy blocks. The Progress page's volume chart uses the same component (task 74)
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
 - Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal

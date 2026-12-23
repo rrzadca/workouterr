@@ -502,6 +502,12 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("per_side");
 
+                    b.Property<bool>("ShowInProgress")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("show_in_progress");
+
                     b.Property<string>("StravaExerciseType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")

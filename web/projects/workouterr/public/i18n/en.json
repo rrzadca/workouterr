@@ -207,6 +207,9 @@
     "repsStep": "The reps step is always 1.",
     "perSide": "Per side",
     "perSideDescription": "Reps or time count for each side, e.g. 10/side.",
+    "showInProgress": "Show in progress",
+    "showInProgressDescription": "Adds a line with this exercise's volume to the chart on the Progress page.",
+    "showInProgressLimit": "At most {{max}} exercises can be shown in progress, archived ones included. Turn another one off first.",
     "muscleGroups": "Muscle groups",
     "muscleGroupsRequired": "Pick at least one muscle group.",
     "save": "Save",
@@ -471,6 +474,26 @@
     },
     "deletedElsewhere": "The session was deleted on another device."
   },
+  "charts": {
+    "periods": {
+      "label": "Period",
+      "THREE_MONTHS": "3 months",
+      "ONE_YEAR": "1 year",
+      "ALL": "All"
+    },
+    "loading": "Loading the chart…",
+    "loadFailed": "Couldn't load the chart.",
+    "noneInPeriod": "Nothing in this period.",
+    "drawFailed": "Couldn't draw the chart.",
+    "reload": "Reload the page",
+    "tryAgain": "Try again",
+    "table": "Every point of the chart",
+    "columns": {
+      "date": "Date",
+      "value": "Value",
+      "change": "Change"
+    }
+  },
   "measures": {
     "title": "Measures",
     "loading": "Loading your measures…",
@@ -515,25 +538,8 @@
     "changes": {
       "title": "Changes over time",
       "subtitle": "Since the first value in the period. The weight is each week's average.",
-      "periods": {
-        "label": "Period",
-        "THREE_MONTHS": "3 months",
-        "ONE_YEAR": "1 year",
-        "ALL": "All"
-      },
-      "loading": "Loading the chart…",
-      "loadFailed": "Couldn't load the chart.",
       "none": "Add a weight or measures, and this chart will show how they change.",
-      "noneInPeriod": "Nothing in this period.",
-      "drawFailed": "Couldn't draw the chart.",
-      "reload": "Reload the page",
-      "table": "Every point of the chart",
-      "columns": {
-        "line": "Measure",
-        "date": "Date",
-        "value": "Value",
-        "change": "Change"
-      }
+      "line": "Measure"
     },
     "form": {
       "weight": "Weight (kg)",
@@ -568,43 +574,15 @@
   },
   "progress": {
     "title": "Progress",
-    "exercise": "Exercise",
     "archived": "{{name}} (archived)",
     "loading": "Loading your progress…",
-    "loadFailed": "Couldn't load your exercises.",
-    "chartLoadFailed": "Couldn't load this exercise's progress.",
     "tryAgain": "Try again",
-    "noExercises": "Nothing to chart yet. Your progress shows up here once you finish a session.",
-    "noPoints": "No logged sets of this exercise yet.",
-    "modes": {
-      "label": "Chart",
-      "top": "Top set",
-      "volume": "Volume"
-    },
-    "subtitles": {
-      "top": "Heaviest set of each session",
-      "volume": "Volume: Σ weight × reps",
-      "best": "Best set of each session"
-    },
-    "acrossRoutines": "{{subtitle}} · from all routines",
-    "chart": "{{exercise}}, one bar per session",
-    "latest": "Latest ({{date}}):",
-    "chosen": "{{date}}:",
-    "records": {
-      "title": "Exercise records",
-      "subtitle": "From your logged sets, no estimated 1RM",
-      "best": {
-        "WEIGHT_REPS": "Heaviest weight",
-        "REPS": "Most reps",
-        "TIME": "Longest set",
-        "WEIGHT_TIME": "Heaviest weight"
-      },
-      "repMaxes": "Best weight for each rep count",
-      "columns": {
-        "reps": "Reps",
-        "weight": "Best weight",
-        "date": "Date"
-      }
+    "volume": {
+      "title": "Volume",
+      "subtitle": "Weight × reps, since the first day in the period. From all routines.",
+      "line": "Exercise",
+      "none": "No exercise is shown here yet. Turn on “Show in progress” in an exercise to add its line.",
+      "chooseExercises": "Go to Exercises"
     },
     "personalRecords": {
       "title": "Personal records",

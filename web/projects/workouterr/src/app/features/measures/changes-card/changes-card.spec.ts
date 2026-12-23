@@ -3,7 +3,9 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import type { BodyChartPeriod, BodyChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import { ChangesChart } from '../changes-chart/changes-chart';
+import { ChangesChart } from '../../charts/changes-chart/changes-chart';
+import { ChartCard } from '../../charts/chart-card/chart-card';
+import type { ChartLine } from '../../charts/chart-line';
 import { configureMeasuresTests, screenOf } from '../measures.testing';
 import { ChangesCard } from './changes-card';
 
@@ -21,6 +23,7 @@ const chart: BodyChartResponse = {
 @Component({ selector: 'app-changes-chart', template: '<ng-content />' })
 class FakeChangesChart {
   readonly chart = input<BodyChartResponse>();
+  readonly lines = input<readonly ChartLine[]>();
   readonly markedDate = input<string | null>();
   readonly language = input<string>();
   readonly datePicked = output<string>();
@@ -36,7 +39,7 @@ describe('ChangesCard', () => {
       deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [{ provide: reloadPage, useValue: reloadPageSpy }],
     });
-    TestBed.overrideComponent(ChangesCard, {
+    TestBed.overrideComponent(ChartCard, {
       remove: { imports: [ChangesChart] },
       add: { imports: [FakeChangesChart] },
     });
@@ -185,6 +188,7 @@ describe('ChangesCard', () => {
     expect(box()).toBeNull();
 
     fixture.componentRef.setInput('loading', false);
+    await fixture.whenStable();
     shown.datePicked.emit('2026-12-12');
     await fixture.whenStable();
     expect(box()).not.toBeNull();

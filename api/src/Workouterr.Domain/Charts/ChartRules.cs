@@ -57,7 +57,7 @@ public static class ChartRules
                     Reps: metrics.TracksReps() ? top.Reps : null,
                     TimeSeconds: metrics.TracksTime() ? top.TimeSeconds : null,
                     Volume: metrics == TrackedMetrics.WeightReps
-                        ? logged.Sum(set => Required(set.Weight) * Required(set.Reps))
+                        ? Volume.Of(logged)
                         : null))
                 .FirstOrDefault(),
             TrackedMetrics.Reps => Largest(logged.Select(set => Required(set.Reps))) is var reps and > 0

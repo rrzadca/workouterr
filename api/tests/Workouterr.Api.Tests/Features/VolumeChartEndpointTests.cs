@@ -1,0 +1,254 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using Workouterr.Api.Features.Exercises;
+using Workouterr.Api.Features.Progress;
+using Workouterr.Api.Features.Routines;
+using Workouterr.Api.Features.Sessions;
+using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Sessions;
+
+namespace Workouterr.Api.Tests.Features;
+
+/// <summary>The volume chart (task 74): which exercises have a line, and which sessions each period takes in. How the
+/// points are worked out is the domain's <c>volume-chart.json</c>.</summary>
+public class VolumeChartEndpointTests(ApiFactory factory)
+{
+    private const string ThreeMonths = "THREE_MONTHS";
+    private const string OneYear = "ONE_YEAR";
+    private const string All = "ALL";
+    private const string Warsaw = "Europe/Warsaw";
+
+    // Three months back is Tuesday 18 August 2026, a year back Tuesday 18 November 2025.
+    private const string Today = "2026-11-18";
+
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    // AC-13
+    [Fact]
+    public async Task OnlyTheChosenExercises_HaveALine_ArchivedOrWithoutPointsToo()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+        var curl = await CreateExerciseAsync(client, "Curl", showInProgress: false);
+        var oldPress = await CreateExerciseAsync(client, "Old press", showInProgress: true);
+        var neverDone = await CreateExerciseAsync(client, "Squat", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, bench, curl);
+        await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw,
+            InRoutine(routine, 0, Set(60m, 10), Set(70m, 5), Set(100m, 5, logged: false)),
+            InRoutine(routine, 1, Set(10m, 10)),
+            Extra(oldPress, Set(20.25m, 3)));
+        await FinishAsync(client, routine, "2026-11-04T18:00", Warsaw, InRoutine(routine, 0, Set(47.5m, 10)));
+        using var archived = await client.PostAsync($"/api/exercises/{oldPress}/archive", null, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, archived.StatusCode);
+
+        var lines = (await GetChartAsync(client, ThreeMonths)).Lines.OrderBy(line => line.Name).ToList();
+
+        Assert.Equal(
+            [(bench, "Bench press", false), (oldPress, "Old press", true), (neverDone, "Squat", false)],
+            lines.Select(line => (line.ExerciseId, line.Name, line.IsArchived)));
+        Assert.Equal([Point("2026-11-02", 950m, 0m), Point("2026-11-04", 475m, -50m)], lines[0].Points);
+        Assert.Equal([Point("2026-11-02", 60.75m, 0m)], lines[1].Points);
+        Assert.Empty(lines[2].Points);
+    }
+
+    // AC-14
+    [Fact]
+    public async Task EveryFinishedSession_Counts_WhateverTheRoutine_ButNotTheOneInProgress()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+        var curl = await CreateExerciseAsync(client, "Curl", showInProgress: false);
+        var push = await CreateRoutineAsync(client, bench);
+        var arms = await CreateRoutineAsync(client, curl);
+        await FinishAsync(client, push, "2026-11-02T18:00", Warsaw, InRoutine(push, 0, Set(50m, 10)));
+        // In place of the curl, and as an extra beside it.
+        await FinishAsync(client, arms, "2026-11-03T18:00", Warsaw,
+            InSession(bench, SessionExerciseKind.Swapped, arms.Entries[0].Id, Set(55m, 10)));
+        await FinishAsync(client, arms, "2026-11-04T18:00", Warsaw,
+            InRoutine(arms, 0, Set(10m, 10)), Extra(bench, Set(60m, 10)));
+        // Two sessions of one date are one point.
+        await FinishAsync(client, push, "2026-11-04T07:00", Warsaw, InRoutine(push, 0, Set(5m, 10)));
+        await SaveAsync(client, push, Guid.NewGuid(), "2026-11-05T18:00", Warsaw, finished: false, version: 0,
+            InRoutine(push, 0, Set(90m, 10)));
+
+        var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
+
+        Assert.Equal(
+            [Point("2026-11-02", 500m, 0m), Point("2026-11-03", 550m, 10m), Point("2026-11-04", 650m, 30m)],
+            line.Points);
+    }
+
+    // AC-15: UTC+14 and UTC−11, where half an hour either side of midnight is another date in UTC.
+    [Theory]
+    [InlineData(ThreeMonths, "2026-08-17", "Pacific/Kiritimati")]
+    [InlineData(ThreeMonths, "2026-08-17", "Pacific/Pago_Pago")]
+    [InlineData(OneYear, "2025-11-17", "Pacific/Kiritimati")]
+    [InlineData(OneYear, "2025-11-17", "Pacific/Pago_Pago")]
+    public async Task APeriod_StartsOnItsFirstMonday_ByTheSessionsOwnDate(
+        string period, string firstMonday, string timeZone)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, bench);
+        var sundayBefore = Date(firstMonday).AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await FinishAsync(client, routine, $"{sundayBefore}T23:30", timeZone, InRoutine(routine, 0, Set(100m, 10)));
+        await FinishAsync(client, routine, $"{firstMonday}T00:30", timeZone, InRoutine(routine, 0, Set(50m, 10)));
+        await FinishAsync(client, routine, "2026-11-10T18:00", timeZone, InRoutine(routine, 0, Set(55m, 10)));
+
+        var inPeriod = Assert.Single((await GetChartAsync(client, period)).Lines).Points;
+        var everything = Assert.Single((await GetChartAsync(client, All)).Lines).Points;
+
+        // The change counts from the first point inside.
+        Assert.Equal([Point(firstMonday, 500m, 0m), Point("2026-11-10", 550m, 10m)], inPeriod);
+        Assert.Equal(
+            [Point(sundayBefore, 1000m, 0m), Point(firstMonday, 500m, -50m), Point("2026-11-10", 550m, -45m)],
+            everything);
+    }
+
+    // AC-16
+    [Fact]
+    public async Task AnEditedOrDeletedSession_ChangesTheNextAnswer()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, bench);
+        var exercise = InRoutine(routine, 0, Set(60m, 10));
+        var id = await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw, exercise);
+        async Task<IReadOnlyList<VolumePointResponse>> PointsAsync() =>
+            Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines).Points;
+        Assert.Equal([Point("2026-11-02", 600m, 0m)], await PointsAsync());
+
+        await SaveAsync(client, routine, id, "2026-11-02T18:00", Warsaw, finished: true, version: 1,
+            exercise with { Sets = [exercise.Sets[0] with { Weight = 62.5m }] });
+        Assert.Equal([Point("2026-11-02", 625m, 0m)], await PointsAsync());
+
+        using var deleted = await client.DeleteAsync($"/api/sessions/{id}?version=2", CancellationToken);
+        Assert.True(deleted.IsSuccessStatusCode);
+        Assert.Empty(await PointsAsync());
+    }
+
+    // AC-17: the names are the wire's, not C#'s, and not numbers.
+    [Theory]
+    [InlineData("?today=2026-11-18&period=TWO_WEEKS")]
+    [InlineData("?today=2026-11-18&period=ThreeMonths")]
+    [InlineData("?today=2026-11-18&period=0")]
+    [InlineData("?today=2026-11-18")]
+    [InlineData("?period=ALL")]
+    [InlineData("?today=yesterday&period=ALL")]
+    public async Task AnUnknownPeriod_OrNoDate_Is400(string query)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        using var response = await client.GetAsync("/api/progress/volumes" + query, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // AC-17: the dates .NET can hold end here.
+    [Theory]
+    [InlineData(ThreeMonths)]
+    [InlineData(OneYear)]
+    [InlineData(All)]
+    public async Task TheFirstAndTheLastDate_AreAnswered(string period)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+
+        foreach (var today in new[] { "0001-01-01", "0001-04-05", "9999-12-31" })
+        {
+            Assert.Empty(Assert.Single((await GetChartAsync(client, period, today)).Lines).Points);
+        }
+    }
+
+    // AC-17
+    [Fact]
+    public async Task AnotherUsersExercises_AreNeverSeen_AndALoginIsRequired()
+    {
+        using var owner = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(owner, "Bench press", showInProgress: true);
+        var routine = await CreateRoutineAsync(owner, bench);
+        await FinishAsync(owner, routine, "2026-11-02T18:00", Warsaw, InRoutine(routine, 0, Set(60m, 10)));
+
+        Assert.Empty((await GetChartAsync(other, All)).Lines);
+        Assert.Single((await GetChartAsync(owner, All)).Lines);
+        using var loggedOut = await factory.CreateClient().GetAsync(
+            $"/api/progress/volumes?today={Today}&period={All}", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+    }
+
+    // Helpers
+
+    private static async Task<VolumeChartResponse> GetChartAsync(
+        HttpClient client, string period, string today = Today)
+    {
+        using var response = await client.GetAsync(
+            $"/api/progress/volumes?today={today}&period={period}", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<VolumeChartResponse>(CancellationToken))!;
+    }
+
+    private static async Task<Guid> CreateExerciseAsync(HttpClient client, string name, bool showInProgress)
+    {
+        using var response = await client.PostAsJsonAsync("/api/exercises",
+            new ExerciseRequest(name, TrackedMetrics.WeightReps, [MuscleGroup.Chest], WeightStep: 2.5m,
+                ShowInProgress: showInProgress),
+            CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<ExerciseResponse>(CancellationToken))!.Id;
+    }
+
+    private static async Task<RoutineResponse> CreateRoutineAsync(HttpClient client, params Guid[] exerciseIds)
+    {
+        using var response = await client.PostAsJsonAsync("/api/routines",
+            new RoutineRequest("Routine",
+                exerciseIds.Select(id => new RoutineEntryRequest(id, 3, RepLadder: [8, 10, 12])).ToList()),
+            CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<RoutineResponse>(CancellationToken))!;
+    }
+
+    private static SessionExerciseRequest InRoutine(
+        RoutineResponse routine, int position, params ExerciseSetRequest[] sets) =>
+        InSession(routine.Entries[position].ExerciseId, SessionExerciseKind.Routine, routine.Entries[position].Id, sets);
+
+    private static SessionExerciseRequest Extra(Guid exerciseId, params ExerciseSetRequest[] sets) =>
+        InSession(exerciseId, SessionExerciseKind.Extra, null, sets);
+
+    // The first set's values are the target: logging a set needs one.
+    private static SessionExerciseRequest InSession(
+        Guid exerciseId, SessionExerciseKind kind, Guid? routineEntryId, params ExerciseSetRequest[] sets) =>
+        new(Guid.NewGuid(), exerciseId, kind, [.. sets], routineEntryId, TargetWeight: sets[0].Weight,
+            TargetReps: sets[0].Reps);
+
+    private static ExerciseSetRequest Set(decimal weight, int reps, bool logged = true) =>
+        new(Guid.NewGuid(), weight, reps, LoggedAt: logged ? new DateTimeOffset(2026, 11, 2, 18, 0, 0, TimeSpan.Zero) : null);
+
+    private static async Task<Guid> FinishAsync(HttpClient client, RoutineResponse routine, string localStart,
+        string timeZone, params SessionExerciseRequest[] exercises)
+    {
+        var id = Guid.NewGuid();
+        await SaveAsync(client, routine, id, localStart, timeZone, finished: true, version: 0, exercises);
+        return id;
+    }
+
+    // `localStart`: on the time zone's own clock.
+    private static async Task SaveAsync(HttpClient client, RoutineResponse routine, Guid id, string localStart,
+        string timeZone, bool finished, int version, params SessionExerciseRequest[] exercises)
+    {
+        var startedAt = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.Parse(localStart, CultureInfo.InvariantCulture), TimeZoneInfo.FindSystemTimeZoneById(timeZone)));
+        using var response = await client.PutAsJsonAsync($"/api/sessions/{id}",
+            new SessionRequest(version, startedAt, timeZone, routine.Id, [.. exercises],
+                FinishedAt: finished ? startedAt.AddHours(1) : null),
+            CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static VolumePointResponse Point(string date, decimal volume, decimal changePercent) =>
+        new(Date(date), volume, changePercent);
+
+    private static DateOnly Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
+}

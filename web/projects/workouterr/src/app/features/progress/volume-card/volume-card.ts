@@ -1,0 +1,76 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import {
+  type ChartPeriod,
+  GetVolumeChartResponse,
+  type VolumeChartResponse,
+  type VolumePointResponse,
+} from '@workouterr/api-client';
+import { LanguageService } from '../../../core/i18n/language';
+import { formatDecimal } from '../../../core/utils/format';
+import { formatIsoDate, isoDate } from '../../../core/utils/week';
+import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
+import { lineLooks } from '../../charts/line-looks';
+
+const looks = Object.values(lineLooks);
+const lineWidth = 2;
+
+// The volume of every exercise shown in progress (project scope, Progress), a line each, on the shared `ChartCard`,
+// from `GET /api/progress/volumes`. The lines are by name, and each takes its look from its place in that list, so
+// adding or renaming an exercise can move the others' colours.
+@Component({
+  imports: [ChartCard, RouterLink, TranslocoDirective],
+  selector: 'app-volume-card',
+  templateUrl: './volume-card.html',
+})
+export class VolumeCard {
+  private readonly languages = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+
+  // As `localDay` gives it.
+  readonly today = input.required<number>();
+
+  protected readonly period = signal<ChartPeriod>('THREE_MONTHS');
+  protected readonly volumes = httpResource(
+    () => ({ url: '/api/progress/volumes', params: { today: isoDate(this.today()), period: this.period() } }),
+    { parse: GetVolumeChartResponse.parse },
+  );
+  // The lines last answered: a resource forgets its value when its request changes, and the old ones stay until the new
+  // ones come.
+  private readonly lastAnswer = linkedSignal<VolumeChartResponse | null, VolumeChartResponse | null>({
+    source: () => (this.volumes.hasValue() ? this.volumes.value() : null),
+    computation: (answer, previous) => answer ?? previous?.value ?? null,
+  });
+
+  // Until the first answer there may be some, so the card keeps its place for them.
+  protected readonly hasLines = computed(() => this.lastAnswer()?.lines.length !== 0);
+  protected readonly lines = computed(() => {
+    const language = this.languages.language();
+    return [...(this.lastAnswer()?.lines ?? [])]
+      .sort(
+        (first, second) =>
+          first.name.localeCompare(second.name, language) || first.exerciseId.localeCompare(second.exerciseId),
+      )
+      .map(({ exerciseId, name, isArchived }, index) => ({
+        name: exerciseId,
+        label: isArchived ? this.transloco.translate('progress.archived', { name }) : name,
+        width: lineWidth,
+        // The API keeps to as many lines as there are looks; two saves at once can end one over.
+        ...looks[index % looks.length],
+      }));
+  });
+  protected readonly chart = computed(() => {
+    const answer = this.lastAnswer();
+    return answer && Object.fromEntries(answer.lines.map(({ exerciseId, points }) => [exerciseId, points]));
+  });
+
+  protected readonly describePoint = (_exerciseId: string, { date, volume }: VolumePointResponse): PointTexts => {
+    const language = this.languages.language();
+    return {
+      value: this.transloco.translate('session.values.weight', { value: formatDecimal(volume, language) }),
+      date: formatIsoDate(date, this.today(), language),
+    };
+  };
+}

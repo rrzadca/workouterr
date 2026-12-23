@@ -33,7 +33,7 @@ public static class DemoAccountBuilder
     /// <param name="timeZone">The visitor's time zone: sessions and activities are stored with it, at the template's
     /// local times.</param>
     /// <exception cref="InvalidOperationException">The template breaks a rule its test checks (an unknown exercise or
-    /// routine, a target or ladder that doesn't fit the exercise, a day that isn't in the past, an activity with an
+    /// routine, an exercise without a volume shown in progress, a target or ladder that doesn't fit the exercise, a day that isn't in the past, an activity with an
     /// unknown sport or impossible values).</exception>
     public static DemoAccount Build(
         DemoTemplate template, IReadOnlyList<StarterExercise> starterExercises, StravaSportTypes sportTypes,
@@ -52,7 +52,8 @@ public static class DemoAccountBuilder
         var bodyMeasures = template.BodyMeasures
             .Select(measures => BuildBodyMeasures(measures, userId, today, now))
             .ToList();
-        return new DemoAccount(routines, plan, sessions, activities, bodyWeights, bodyMeasures);
+        var progressExercises = FindProgressExercises(template.ProgressExercises, exercises);
+        return new DemoAccount(routines, plan, progressExercises, sessions, activities, bodyWeights, bodyMeasures);
     }
 
     private static Routine BuildRoutine(
@@ -144,6 +145,24 @@ public static class DemoAccountBuilder
             Position = position,
         }).ToList();
         return plan;
+    }
+
+    // What the API checks when a user turns the option on.
+    private static List<Exercise> FindProgressExercises(
+        List<string> names, Dictionary<string, Exercise> exercises)
+    {
+        if (names.Count > Exercise.MaxShownInProgress || names.Distinct().Count() != names.Count)
+        {
+            throw new InvalidOperationException(
+                $"At most {Exercise.MaxShownInProgress} exercises can be shown in progress, each named once.");
+        }
+        return names.Select(name => exercises.GetValueOrDefault(name) switch
+        {
+            null => throw new InvalidOperationException($"Shown in progress: no starter exercise is named {name}."),
+            { Metrics: not TrackedMetrics.WeightReps } =>
+                throw new InvalidOperationException($"Shown in progress: {name} has no volume."),
+            var exercise => exercise,
+        }).ToList();
     }
 
     // The sessions oldest first, each for the plan's next entry. Each entry's target starts at the template's and moves

@@ -9,7 +9,6 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { BodyChartResponse } from '@workouterr/api-client';
 import { LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
   GridComponent,
@@ -21,7 +20,7 @@ import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
-import { chartLineNames, chartLines } from '../chart-lines';
+import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
 import {
   boxLeft,
   changeAxis,
@@ -38,7 +37,7 @@ use([LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
 
 type ChangesOption = ComposeOption<LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
-// The drawing of the Measures chart: the only file that imports ECharts, so `ChangesCard` loads it in a `@defer` block,
+// The drawing of a chart of changes: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
 // apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Its content is
 // the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from screen
 // readers, which get the card's table.
@@ -58,7 +57,9 @@ export class ChangesChart {
   private readonly drawnLines = viewChild.required<ElementRef<HTMLElement>>('drawnLines');
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
 
-  readonly chart = input.required<BodyChartResponse>();
+  readonly chart = input.required<ChartPoints<string, ChartPoint>>();
+  // In the order they are drawn, a later one over the earlier.
+  readonly lines = input.required<readonly ChartLine[]>();
   // The date the vertical line stands at; null for none.
   readonly markedDate = input.required<string | null>();
   readonly language = input.required<string>();
@@ -73,7 +74,8 @@ export class ChangesChart {
     afterRenderEffect(() => {
       this.themes.theme();
       this.drawing ??= init(this.drawnLines().nativeElement, null, { renderer: 'svg' });
-      this.drawing.setOption(this.option());
+      // A line that is gone goes; the others keep their drawing, so a change of theirs is animated.
+      this.drawing.setOption(this.option(), { replaceMerge: ['series'] });
       this.placeBox();
     });
 
@@ -153,24 +155,21 @@ export class ChangesChart {
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
       series: [
-        ...chartLineNames.map((name): LineSeriesOption => {
-          const { token, marker, width } = chartLines[name];
-          return {
-            id: name,
-            type: 'line',
-            data: chart[name].map(({ date, changePercent }) => [Date.parse(date), changePercent]),
-            color: colour(token),
-            lineStyle: { width },
-            symbol: `path://${marker}`,
-            // Smaller when a year of weeks stands side by side.
-            symbolSize: dates.length > 30 ? 6 : 9,
-            symbolKeepAspect: true,
-            showAllSymbol: true,
-            // The markers at the ends of the axis are whole.
-            clip: false,
-            silent: true,
-          };
-        }),
+        ...this.lines().map(({ name, token, marker, width }): LineSeriesOption => ({
+          id: name,
+          type: 'line',
+          data: (chart[name] ?? []).map(({ date, changePercent }) => [Date.parse(date), changePercent]),
+          color: colour(token),
+          lineStyle: { width },
+          symbol: `path://${marker}`,
+          // Smaller when a year of weeks stands side by side.
+          symbolSize: dates.length > 30 ? 6 : 9,
+          symbolKeepAspect: true,
+          showAllSymbol: true,
+          // The markers at the ends of the axis are whole.
+          clip: false,
+          silent: true,
+        })),
         {
           id: 'marked',
           type: 'line',

@@ -1,0 +1,52 @@
+import { expect, type Page } from '@playwright/test';
+
+// Steps shared by the tests of the pages with a chart of changes (Measures, Progress).
+
+export const phone = { width: 390, height: 844 };
+
+// The box at the tapped date, hidden from screen readers and so from roles, and its row of one line.
+export function chartBox(page: Page) {
+  return page.getByTestId('changes-box');
+}
+export function boxRow(page: Page, line: string) {
+  return chartBox(page).locator('[data-row]').filter({ hasText: line });
+}
+
+export async function expectBoxInsideCard(page: Page, card: string) {
+  const edges = await page.getByRole('region', { name: card }).boundingBox();
+  const box = await chartBox(page).boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(edges!.x);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(edges!.x + edges!.width);
+  expect(box!.y).toBeGreaterThanOrEqual(edges!.y);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(edges!.y + edges!.height);
+  // Nor over the legend, under the drawing.
+  const drawing = await page.locator('app-changes-chart').boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(drawing!.y + drawing!.height);
+}
+
+// The drawing follows the size of the page.
+export async function resizeTo(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(viewport);
+  await expect
+    .poll(async () => {
+      const drawing = page.locator('app-changes-chart');
+      const [place, drawn] = [await drawing.boundingBox(), await drawing.locator('svg').first().boundingBox()];
+      return Math.abs(place!.width - drawn!.width);
+    })
+    .toBeLessThan(1);
+}
+
+// Taps the drawing at its left or right end, where the first and the last date are.
+export async function tapChart(page: Page, end: 'first' | 'last') {
+  const drawing = page.locator('app-changes-chart');
+  await drawing.scrollIntoViewIfNeeded();
+  const { width, height } = (await drawing.boundingBox())!;
+  await drawing.click({ position: { x: end === 'first' ? 45 : width - 20, y: height / 3 } });
+}
+
+// The colours of the drawn lines and markers.
+export function drawnColours(page: Page) {
+  return page
+    .locator('app-changes-chart [data-testid="drawn-lines"] svg path')
+    .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
+}

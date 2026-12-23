@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import type { BodyChartResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
-import { chartLineNames, chartLines } from '../chart-lines';
-import { configureMeasuresTests } from '../measures.testing';
+import { chartLineNames, chartLines } from '../../measures/chart-lines';
+import { configureMeasuresTests } from '../../measures/measures.testing';
 import { ChangesChart } from './changes-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -15,6 +15,7 @@ const chart: BodyChartResponse = {
   waist: [point('2026-12-12', 86.5, 0)],
   leg: [],
 };
+const lines = chartLineNames.map((name) => ({ name, label: name, ...chartLines[name] }));
 const size = { width: 600, height: 256 };
 
 // The only spec that runs ECharts. jsdom has neither a layout nor a ResizeObserver.
@@ -32,15 +33,16 @@ class FakeResizeObserver {
   }
 }
 
-// Gives the drawing a box, as `ChangesCard` does.
+// Gives the drawing a box, as `ChartCard` does.
 @Component({
   imports: [ChangesChart],
-  template: `<app-changes-chart [chart]="chart" [markedDate]="markedDate()" language="en"
+  template: `<app-changes-chart [chart]="chart" [lines]="lines" [markedDate]="markedDate()" language="en"
     ><p>Box</p></app-changes-chart
   >`,
 })
 class BoxHost {
   readonly chart = chart;
+  readonly lines = lines;
   readonly markedDate = signal<string | null>('2026-12-05');
 }
 
@@ -91,6 +93,7 @@ describe('ChangesChart', () => {
     const theme = TestBed.inject(ThemeService);
     const fixture = TestBed.createComponent(ChangesChart);
     fixture.componentRef.setInput('chart', chart);
+    fixture.componentRef.setInput('lines', lines);
     fixture.componentRef.setInput('markedDate', null);
     fixture.componentRef.setInput('language', 'en');
     const picked: string[] = [];

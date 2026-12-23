@@ -37,6 +37,28 @@ public class ExerciseStorageTests(ApiFactory factory)
         Assert.False(loaded.IsArchived);
     }
 
+    // Task 74, AC-11: what the API from before the option inserts, and what the migration gave the stored rows.
+    [Fact]
+    public async Task ARowWrittenWithoutShowInProgress_HasItOff()
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync("exercise-progress-default@example.com");
+        var id = Guid.CreateVersion7();
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO exercises (id, user_id, name, metrics, weight_step, per_side, muscle_groups, is_archived)
+                VALUES ({id}, {user.Id}, 'Squat', 'WeightReps', 2.5, false, ARRAY['Legs'], false)
+                """,
+                TestContext.Current.CancellationToken);
+        }
+
+        var stored = await QueryAsync(exercises => exercises.SingleAsync(
+            exercise => exercise.Id == id, TestContext.Current.CancellationToken));
+
+        Assert.False(stored.ShowInProgress);
+    }
+
     [Fact]
     public async Task FilteringByMuscleGroup_MatchesExercisesThatHaveIt()
     {

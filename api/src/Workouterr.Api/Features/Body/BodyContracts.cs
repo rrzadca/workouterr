@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Body;
 
@@ -91,15 +90,6 @@ public record LastBodyMeasuresResponse(
     BodyMeasureValueResponse? Leg);
 
 public record BodyMeasureValueResponse(decimal Cm, DateOnly Date);
-
-/// <summary>The period the chart shows, back from today.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<BodyChartPeriod>))]
-public enum BodyChartPeriod
-{
-    [JsonStringEnumMemberName("THREE_MONTHS")] ThreeMonths,
-    [JsonStringEnumMemberName("ONE_YEAR")] OneYear,
-    [JsonStringEnumMemberName("ALL")] All,
-}
 
 /// <summary>The chart's five lines, each with its points oldest first; empty for one with no value in the
 /// period.</summary>

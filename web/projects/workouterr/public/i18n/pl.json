@@ -207,6 +207,9 @@
     "repsStep": "Krok powtórzeń jest zawsze 1.",
     "perSide": "Na stronę",
     "perSideDescription": "Powtórzenia lub czas liczone dla każdej strony, np. 10/stronę.",
+    "showInProgress": "Pokazuj w postępach",
+    "showInProgressDescription": "Dodaje linię z objętością tego ćwiczenia do wykresu na stronie Postęp.",
+    "showInProgressLimit": "W postępach można pokazywać najwyżej {{max}} ćwiczeń, licząc zarchiwizowane. Najpierw wyłącz inne.",
     "muscleGroups": "Partie mięśniowe",
     "muscleGroupsRequired": "Wybierz co najmniej jedną partię mięśniową.",
     "save": "Zapisz",
@@ -471,6 +474,26 @@
     },
     "deletedElsewhere": "Trening został usunięty na innym urządzeniu."
   },
+  "charts": {
+    "periods": {
+      "label": "Okres",
+      "THREE_MONTHS": "3 miesiące",
+      "ONE_YEAR": "1 rok",
+      "ALL": "Wszystko"
+    },
+    "loading": "Wczytywanie wykresu…",
+    "loadFailed": "Nie udało się wczytać wykresu.",
+    "noneInPeriod": "Brak wpisów w tym okresie.",
+    "drawFailed": "Nie udało się narysować wykresu.",
+    "reload": "Odśwież stronę",
+    "tryAgain": "Spróbuj ponownie",
+    "table": "Wszystkie punkty wykresu",
+    "columns": {
+      "date": "Data",
+      "value": "Wartość",
+      "change": "Zmiana"
+    }
+  },
   "measures": {
     "title": "Pomiary",
     "loading": "Wczytywanie pomiarów…",
@@ -515,25 +538,8 @@
     "changes": {
       "title": "Zmiany w czasie",
       "subtitle": "Od pierwszej wartości w okresie. Waga to średnia z każdego tygodnia.",
-      "periods": {
-        "label": "Okres",
-        "THREE_MONTHS": "3 miesiące",
-        "ONE_YEAR": "1 rok",
-        "ALL": "Wszystko"
-      },
-      "loading": "Wczytywanie wykresu…",
-      "loadFailed": "Nie udało się wczytać wykresu.",
       "none": "Dodaj wagę lub pomiary, a ten wykres pokaże, jak się zmieniają.",
-      "noneInPeriod": "Brak wpisów w tym okresie.",
-      "drawFailed": "Nie udało się narysować wykresu.",
-      "reload": "Odśwież stronę",
-      "table": "Wszystkie punkty wykresu",
-      "columns": {
-        "line": "Pomiar",
-        "date": "Data",
-        "value": "Wartość",
-        "change": "Zmiana"
-      }
+      "line": "Pomiar"
     },
     "form": {
       "weight": "Waga (kg)",
@@ -568,43 +574,15 @@
   },
   "progress": {
     "title": "Postęp",
-    "exercise": "Ćwiczenie",
     "archived": "{{name}} (zarchiwizowane)",
     "loading": "Wczytywanie postępów…",
-    "loadFailed": "Nie udało się wczytać ćwiczeń.",
-    "chartLoadFailed": "Nie udało się wczytać postępów tego ćwiczenia.",
     "tryAgain": "Spróbuj ponownie",
-    "noExercises": "Nie ma jeszcze czego pokazać. Postępy pojawią się tutaj, gdy zakończysz pierwszy trening.",
-    "noPoints": "Brak zapisanych serii tego ćwiczenia.",
-    "modes": {
-      "label": "Wykres",
-      "top": "Najcięższa seria",
-      "volume": "Objętość"
-    },
-    "subtitles": {
-      "top": "Najcięższa seria w każdym treningu",
-      "volume": "Objętość: Σ ciężar × powtórzenia",
-      "best": "Najlepsza seria w każdym treningu"
-    },
-    "acrossRoutines": "{{subtitle}} · ze wszystkich rutyn",
-    "chart": "{{exercise}}, jeden słupek na trening",
-    "latest": "Ostatnio ({{date}}):",
-    "chosen": "{{date}}:",
-    "records": {
-      "title": "Rekordy ćwiczenia",
-      "subtitle": "Liczone z zapisanych serii, bez szacowanego 1RM",
-      "best": {
-        "WEIGHT_REPS": "Najcięższy ciężar",
-        "REPS": "Najwięcej powtórzeń",
-        "TIME": "Najdłuższa seria",
-        "WEIGHT_TIME": "Najcięższy ciężar"
-      },
-      "repMaxes": "Najlepszy ciężar dla każdej liczby powtórzeń",
-      "columns": {
-        "reps": "Powtórzenia",
-        "weight": "Najlepszy ciężar",
-        "date": "Data"
-      }
+    "volume": {
+      "title": "Objętość",
+      "subtitle": "Ciężar × powtórzenia, od pierwszego dnia w okresie. Ze wszystkich rutyn.",
+      "line": "Ćwiczenie",
+      "none": "Nie ma tu jeszcze żadnego ćwiczenia. Włącz „Pokazuj w postępach” w ćwiczeniu, żeby dodać jego linię.",
+      "chooseExercises": "Przejdź do ćwiczeń"
     },
     "personalRecords": {
       "title": "Rekordy osobiste",

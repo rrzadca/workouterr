@@ -1,0 +1,26 @@
+using Workouterr.Domain.Charts;
+using Workouterr.Domain.Tests.DomainCases;
+
+namespace Workouterr.Domain.Tests.Charts;
+
+public record VolumeChartInput(IReadOnlyList<DaySets> Days);
+
+/// <summary>The volume chart's points (task 74, AC-1 to AC-6).</summary>
+public class VolumeChartTests
+{
+    private static readonly DomainCaseFile<VolumeChartInput, IReadOnlyList<VolumePoint>> CaseFile =
+        DomainCaseFile<VolumeChartInput, IReadOnlyList<VolumePoint>>.Load("volume-chart.json");
+
+    public static TheoryData<string> Cases => CaseFile.Descriptions();
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Gives_one_point_per_date_with_the_change_since_the_first(string description)
+    {
+        var @case = CaseFile.Case(description);
+
+        var points = VolumeChartRules.Points(@case.Input.Days);
+
+        Assert.Equal(@case.Expected, points);
+    }
+}

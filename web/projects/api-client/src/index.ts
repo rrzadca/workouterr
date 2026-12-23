@@ -294,6 +294,11 @@ export const ChangePasswordRequest = zod.object({
 export type ChangePasswordRequest = zod.input<typeof ChangePasswordRequest>;
 export type ChangePasswordRequestOutput = zod.output<typeof ChangePasswordRequest>;
 
+export const ChartPeriod = zod.enum(['THREE_MONTHS', 'ONE_YEAR', 'ALL']);
+
+export type ChartPeriod = zod.input<typeof ChartPeriod>;
+export type ChartPeriodOutput = zod.output<typeof ChartPeriod>;
+
 export const confirmEmailChangeRequestTokenMin = 1;
 export const confirmEmailChangeRequestTokenMax = 1024;
 
@@ -384,6 +389,7 @@ export const ExerciseResponse = zod.object({
   isArchived: zod.boolean(),
   isUsed: zod.boolean().nullish(),
   stravaExerciseType: zod.string().nullish(),
+  showInProgress: zod.boolean().nullish(),
 });
 
 export type ExerciseResponse = zod.input<typeof ExerciseResponse>;
@@ -649,6 +655,7 @@ export const ExerciseRequest = zod.object({
     .nullish(),
   timeStepSeconds: zod.int().min(exerciseRequestTimeStepSecondsMin).max(exerciseRequestTimeStepSecondsMax).nullish(),
   perSide: zod.boolean().default(exerciseRequestPerSideDefault),
+  showInProgress: zod.boolean().nullish(),
   stravaExerciseType: zod.string().max(exerciseRequestStravaExerciseTypeMax).nullish(),
 });
 
@@ -1260,6 +1267,32 @@ export const UpdateStravaConnectionRequest = zod.object({
 
 export type UpdateStravaConnectionRequest = zod.input<typeof UpdateStravaConnectionRequest>;
 export type UpdateStravaConnectionRequestOutput = zod.output<typeof UpdateStravaConnectionRequest>;
+
+export const VolumePointResponse = zod.object({
+  date: zod.iso.date(),
+  volume: zod.number(),
+  changePercent: zod.number(),
+});
+
+export type VolumePointResponse = zod.input<typeof VolumePointResponse>;
+export type VolumePointResponseOutput = zod.output<typeof VolumePointResponse>;
+
+export const VolumeLineResponse = zod.object({
+  exerciseId: zod.uuid(),
+  name: zod.string(),
+  isArchived: zod.boolean(),
+  points: zod.array(VolumePointResponse),
+});
+
+export type VolumeLineResponse = zod.input<typeof VolumeLineResponse>;
+export type VolumeLineResponseOutput = zod.output<typeof VolumeLineResponse>;
+
+export const VolumeChartResponse = zod.object({
+  lines: zod.array(VolumeLineResponse),
+});
+
+export type VolumeChartResponse = zod.input<typeof VolumeChartResponse>;
+export type VolumeChartResponseOutput = zod.output<typeof VolumeChartResponse>;
 export const GetHealthHeader = zod.object({
   'X-Client-Version': zod
     .string()
@@ -1865,6 +1898,20 @@ export const ListPersonalRecordsHeader = zod.object({
 
 export const ListPersonalRecordsResponseItem = PersonalRecordResponse;
 export const ListPersonalRecordsResponse = zod.array(ListPersonalRecordsResponseItem);
+
+export const GetVolumeChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod,
+});
+
+export const GetVolumeChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetVolumeChartResponse = VolumeChartResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

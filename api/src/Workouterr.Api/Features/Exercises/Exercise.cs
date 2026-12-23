@@ -15,6 +15,10 @@ public class Exercise
     /// <summary>Per user, archived ones included.</summary>
     public const int MaxPerUser = 500;
 
+    /// <summary>How many of a user's exercises can have <see cref="ShowInProgress"/>, archived ones included: as many as
+    /// the chart has colours that can be told apart.</summary>
+    public const int MaxShownInProgress = 6;
+
     // numeric(5, 2): room for the request's 100 kg limit, with at most 2 decimals.
     public const int WeightStepPrecision = 5;
     public const int WeightStepScale = 2;
@@ -48,6 +52,10 @@ public class Exercise
     /// <summary>The Strava exercise type an upload sends for it (<c>BARBELL_BENCH_PRESS</c>), one of
     /// <c>strava-exercise-types.json</c>; null when not linked.</summary>
     public string? StravaExerciseType { get; set; }
+
+    /// <summary>Whether the Progress page's volume chart has a line for it. Only for
+    /// <see cref="TrackedMetrics.WeightReps"/>, the only kind with a volume.</summary>
+    public bool ShowInProgress { get; set; }
 
     public bool IsArchived { get; set; }
 }

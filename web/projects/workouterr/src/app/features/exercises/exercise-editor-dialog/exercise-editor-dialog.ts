@@ -25,8 +25,9 @@ import {
   TrackedMetrics,
 } from '@workouterr/api-client';
 import { tracksTime, tracksWeight } from '@workouterr/domain';
+import * as zod from 'zod';
 import { LanguageService } from '../../../core/i18n/language';
-import { conflictProblem, isStatus, requestErrorKind } from '../../../core/api/request-error';
+import { conflictProblem, isFieldRejected, isStatus, requestErrorKind } from '../../../core/api/request-error';
 import { openBlockingRecordsDialog } from '../../../layout/blocking-records-dialog/blocking-records-dialog';
 import { closeAskingAboutChanges } from '../../../layout/discard-changes-dialog/discard-changes-dialog';
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../../core/utils/format';
@@ -50,6 +51,7 @@ interface ExerciseDraft {
   perSide: boolean;
   muscleGroups: MuscleGroup[];
   stravaExerciseType: string | null;
+  showInProgress: boolean;
 }
 
 // The request's own field schemas, applied to what will be sent: the texts trimmed (the API trims them too, and the
@@ -59,6 +61,9 @@ const NameText = sentAs(trim, requestFields.name);
 const DescriptionText = sentAs(trim, requestFields.description);
 const WeightStepText = sentAs(parseDecimal, requestFields.weightStep.unwrap().unwrap());
 const TimeStepText = sentAs(parseWholeNumber, requestFields.timeStepSeconds.unwrap().unwrap());
+
+// What the API adds to the refusal of one more exercise shown in progress: how many can be.
+const ShownInProgressProblem = zod.object({ maxShownInProgress: zod.int() });
 
 // A new exercise starts as weight + reps, the most common kind, with the mockup's steps for a barbell and a plank.
 const newExerciseDraft: ExerciseDraft = {
@@ -70,6 +75,7 @@ const newExerciseDraft: ExerciseDraft = {
   perSide: false,
   muscleGroups: [],
   stravaExerciseType: null,
+  showInProgress: false,
 };
 
 export interface ExerciseEditorDialogData {
@@ -123,6 +129,7 @@ export class ExerciseEditorDialog {
   protected readonly metricsLocked = this.exercise?.isUsed === true;
   protected readonly tracksWeight = tracksWeight;
   protected readonly tracksTime = tracksTime;
+  protected readonly hasVolume = hasVolume;
 
   protected readonly draft = signal<ExerciseDraft>(draftFrom(this.exercise));
   protected readonly exerciseForm = form(
@@ -187,8 +194,8 @@ export class ExerciseEditorDialog {
   });
   protected readonly stravaFamilies = this.stravaExerciseTypes.families;
 
-  // The last request's own error (a key under `exercises.`), cleared by the next one.
-  protected readonly requestErrorKey = signal<string | null>(null);
+  // The last request's own error (a key under `exercises.`, with what its text needs), cleared by the next one.
+  protected readonly requestError = signal<{ key: string; params?: Record<string, number> } | null>(null);
   protected readonly archiving = signal(false);
 
   // Any difference from the form as it opened is an unsaved change, so Cancel, Escape and the backdrop ask before
@@ -294,7 +301,7 @@ export class ExerciseEditorDialog {
   private async save() {
     const exercise = this.exercise;
     const request = requestFrom(this.draft());
-    this.requestErrorKey.set(null);
+    this.requestError.set(null);
     try {
       const saved = exercise
         ? await this.exerciseApi.update(exercise.id, request)
@@ -302,25 +309,36 @@ export class ExerciseEditorDialog {
       this.dialogRef.close(saved);
       this.toast.show(this.transloco.translate('exercises.saved'), { variant: 'success' });
     } catch (error) {
-      // Only a create answers 409 for the account's exercise limit.
-      const limitReached = !exercise && isStatus(error, HttpStatusCode.Conflict);
-      this.requestErrorKey.set(limitReached ? 'exercises.limitReached' : errorKey(error));
+      const maxShown = maxShownInProgress(error);
+      if (maxShown !== null) {
+        this.requestError.set({ key: 'exercises.showInProgressLimit', params: { max: maxShown } });
+      } else if (!exercise && isStatus(error, HttpStatusCode.Conflict)) {
+        // Only a create answers 409 for the account's exercise limit.
+        this.requestError.set({ key: 'exercises.limitReached' });
+      } else {
+        this.requestError.set(requestErrorOf(error));
+      }
     }
     return undefined;
   }
 
   // Archive and restore: one at a time, with the failure shown under the buttons.
   private async runAction(action: () => Promise<void>) {
-    this.requestErrorKey.set(null);
+    this.requestError.set(null);
     this.archiving.set(true);
     try {
       await action();
     } catch (error) {
-      this.requestErrorKey.set(errorKey(error));
+      this.requestError.set(requestErrorOf(error));
     } finally {
       this.archiving.set(false);
     }
   }
+}
+
+// Whether the exercise has a volume, which the Progress page's chart draws.
+function hasVolume(metrics: TrackedMetrics) {
+  return metrics === 'WEIGHT_REPS';
 }
 
 function draftFrom(exercise: ExerciseResponse | null): ExerciseDraft {
@@ -338,11 +356,12 @@ function draftFrom(exercise: ExerciseResponse | null): ExerciseDraft {
     perSide: exercise.perSide,
     muscleGroups: [...exercise.muscleGroups],
     stravaExerciseType: exercise.stravaExerciseType ?? null,
+    showInProgress: exercise.showInProgress ?? false,
   };
 }
 
-// What is sent: trimmed texts (an empty description is none), only the steps the metrics use, and the Strava link
-// (null clears it).
+// What is sent: trimmed texts (an empty description is none), only the steps the metrics use, the Strava link
+// (null clears it), and whether it is shown in progress, off for metrics without a volume.
 function requestFrom(draft: ExerciseDraft): ExerciseRequest {
   const description = draft.description.trim();
   return {
@@ -354,6 +373,7 @@ function requestFrom(draft: ExerciseDraft): ExerciseRequest {
     perSide: draft.perSide,
     muscleGroups: draft.muscleGroups,
     stravaExerciseType: draft.stravaExerciseType,
+    showInProgress: hasVolume(draft.metrics) && draft.showInProgress,
   };
 }
 
@@ -363,10 +383,19 @@ function shownError(field: { touched(): boolean; invalid(): boolean }, key: stri
 
 // A request's failure as a key under `exercises.`: the 404 every call on an exercise can answer, then the ones every
 // request has. A 409 means something different per call, so the caller checks it first.
-function errorKey(error: unknown) {
+function requestErrorOf(error: unknown) {
   if (isStatus(error, HttpStatusCode.NotFound)) {
-    return 'exercises.notFound';
+    return { key: 'exercises.notFound' };
   }
   const kind = requestErrorKind(error);
-  return kind ? `exercises.${kind}` : null;
+  return kind ? { key: `exercises.${kind}` } : null;
+}
+
+// The limit a refused "Show in progress" went over, which the API sends with the refusal; null for any other failure.
+function maxShownInProgress(error: unknown) {
+  if (!isStatus(error, HttpStatusCode.BadRequest) || !isFieldRejected(error, 'showInProgress')) {
+    return null;
+  }
+  const problem = ShownInProgressProblem.safeParse(error.error);
+  return problem.success ? problem.data.maxShownInProgress : null;
 }

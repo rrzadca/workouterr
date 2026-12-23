@@ -2,8 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Charts;
 using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Body;
@@ -15,7 +15,8 @@ public static class BodyEndpoints
     /// <summary>How many entries of each kind the page lists.</summary>
     private const int RecentCount = 5;
 
-    private const string PeriodParameter = "period";
+    // How the document has named the chart's period since task 72.
+    private const string PeriodSchemaName = "BodyChartPeriod";
 
     // The furthest time zone ahead of UTC (Kiritimati).
     private static readonly TimeSpan FurthestAhead = TimeSpan.FromHours(14);
@@ -35,16 +36,7 @@ public static class BodyEndpoints
         body.MapGet("/chart", GetBodyChart)
             .WithName("GetBodyChart")
             .ProducesValidationProblem()
-            // The handler binds the period as a string (see GetBodyChart); the document shows what it is.
-            .AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
-            {
-                var schema = await context.GetOrCreateSchemaAsync(
-                    typeof(BodyChartPeriod), cancellationToken: cancellationToken);
-                context.Document!.AddComponent(nameof(BodyChartPeriod), schema);
-                var parameter = (OpenApiParameter)operation.Parameters!.Single(
-                    parameter => parameter.Name == PeriodParameter);
-                parameter.Schema = new OpenApiSchemaReference(nameof(BodyChartPeriod), context.Document);
-            });
+            .DescribePeriod(PeriodSchemaName);
 
         body.MapPost("/weights", AddBodyWeight)
             .WithName("AddBodyWeight")
@@ -98,23 +90,19 @@ public static class BodyEndpoints
     /// The weight and the measures over time (project-scope.md, Body measures): each line's points in the period, worked
     /// out by <see cref="BodyChartRules"/> on every call.
     /// </summary>
-    /// <remarks>Query binding parses an enum by its C# name, so the period arrives as a string and is read by its wire
-    /// name, like in a JSON body.</remarks>
     /// <param name="today">As in <see cref="GetBodyOverview"/>.</param>
+    /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
     private static async Task<Results<Ok<BodyChartResponse>, ValidationProblem>> GetBodyChart(
-        [FromQuery] DateOnly today, [FromQuery(Name = PeriodParameter)] string periodName, ClaimsPrincipal user,
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
         AppDbContext database, CancellationToken cancellationToken)
     {
-        if (!WireNames.TryParse<BodyChartPeriod>(periodName, out var period))
+        if (!WireNames.TryParse<ChartPeriod>(periodName, out var period))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                [PeriodParameter] = [$"'{periodName}' is not a period."],
-            });
+            return TypedResults.ValidationProblem(ChartPeriods.UnknownPeriod(periodName));
         }
 
         var userId = user.UserId();
-        var firstMonday = FirstMondayOf(period, today);
+        var firstMonday = ChartPeriods.FirstMondayOf(period, today);
         // A later date (the user travelled back over midnight) waits for its own week, as on the Weight card.
         var currentSunday = BodyWeek.Of(today).Sunday;
         // In the order they were added, which decides between two measures of one date.
@@ -209,22 +197,6 @@ public static class BodyEndpoints
             .Where(measures => measures.Id == id && measures.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
         return deleted > 0 ? TypedResults.NoContent() : NotFound();
-    }
-
-    // The period's first day: the Monday of the week holding the same day 3 months or a year ago (the month's last day
-    // when it has no such day), so the first week is whole. It stops at the first date .NET can hold.
-    private static DateOnly FirstMondayOf(BodyChartPeriod period, DateOnly today)
-    {
-        var months = period switch
-        {
-            BodyChartPeriod.ThreeMonths => 3,
-            BodyChartPeriod.OneYear => 12,
-            BodyChartPeriod.All => (int?)null,
-            _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Unknown period."),
-        };
-        return months is { } back && today >= DateOnly.MinValue.AddMonths(back)
-            ? BodyWeek.Of(today.AddMonths(-back)).Monday
-            : DateOnly.MinValue;
     }
 
     // The week of the latest weight dated up to the current week's Sunday: the current week, or the last one before it

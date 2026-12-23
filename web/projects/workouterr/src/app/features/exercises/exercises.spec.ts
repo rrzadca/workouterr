@@ -9,6 +9,7 @@ import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
 import { RadFormInputCheckboxHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox/testing';
 import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
+import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
@@ -256,6 +257,7 @@ describe('Exercises', () => {
       perSide: false,
       muscleGroups: ['CHEST'],
       stravaExerciseType: null,
+      showInProgress: false,
     });
     create.flush({
       ...benchPress,
@@ -517,6 +519,56 @@ describe('Exercises', () => {
     expect(await dialog.getText()).toContain('Push day');
     expect(await dialog.getText()).toContain('Full body');
     expect(rowNames()).toContain('Bench press');
+  });
+
+  // Task 74, AC-19
+  it('offers to show a weight + reps exercise in progress, with the stored choice, and sends it', async () => {
+    const { openRow, editor, clickButton } = await render([{ ...benchPress, showInProgress: true }, plank]);
+    const shown = RadFormInputSwitchHarness.with({ label: 'Show in progress' });
+
+    await openRow('Bench press');
+    const option = await (await editor()).getHarness(shown);
+    expect(await option.isChecked()).toBe(true);
+    await clickButton('Save');
+    expect(httpTesting.expectOne({ method: 'PUT' }).request.body).toMatchObject({ showInProgress: true });
+  });
+
+  it.each(['Reps', 'Time', 'Weight + time'])('has no such choice for %s, and sends it off', async (metrics) => {
+    const { openRow, editor, clickButton } = await render([{ ...benchPress, showInProgress: true }]);
+    const shown = RadFormInputSwitchHarness.with({ label: 'Show in progress' });
+
+    await openRow('Bench press');
+    const radioGroup = await (await editor()).getHarness(RadFormInputRadioGroupHarness);
+    await radioGroup.checkRadio({ label: metrics });
+    expect(await (await editor()).getAllHarnesses(shown)).toHaveLength(0);
+    await clickButton('Save');
+
+    expect(httpTesting.expectOne({ method: 'PUT' }).request.body).toMatchObject({ showInProgress: false });
+  });
+
+  // Task 74, AC-20
+  it('says how many exercises can be shown in progress when one more is refused, and keeps the form', async () => {
+    const { openRow, editor, editorElement, field, clickButton, settle } = await render();
+
+    await openRow('Bench press');
+    await (await field('Name')).input.setValue('Incline press');
+    const option = await (await editor()).getHarness(RadFormInputSwitchHarness.with({ label: 'Show in progress' }));
+    expect(await option.isChecked()).toBe(false);
+    await option.check();
+    await clickButton('Save');
+    httpTesting
+      .expectOne({ method: 'PUT', url: `/api/exercises/${benchPress.id}` })
+      .flush(
+        { status: 400, errors: { ShowInProgress: ['Too many.'] }, maxShownInProgress: 6 },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await settle();
+
+    expect(editorElement()?.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'At most 6 exercises can be shown in progress, archived ones included. Turn another one off first.',
+    );
+    expect(await (await field('Name')).input.getValue()).toBe('Incline press');
+    expect(await option.isChecked()).toBe(true);
   });
 
   it('says a create went over the exercise limit', async () => {

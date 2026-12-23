@@ -15,11 +15,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   own error.
 - The chart (task 72) has its own request, `GET /api/body/chart`, also made again after a change; `Measures` keeps the
   last answer (`lastChart`), so the old lines stay while another period loads, when a tap on them does nothing.
-  `ChangesCard` holds the period's switch, the legend, the messages, the screen readers' table and the content of the
-  box at the tapped date, which `ChangesChart` only places (content projection, `boxLeft`); `ChangesChart`, in its
-  `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`, only the parts used), so the
-  library stays out of the first load. `chart-lines.ts` has each line's token, class and marker once, for the drawing,
-  the legend and the box (both through `LineMarker`); `changes-format.ts` the pure parts (nearest date, axes, texts).
+  `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
+  each with its look and width.
 - Specs share `measures.testing.ts`: `untilAsked` waits for a request the page makes, as the harnesses wait for a stable
-  page, which it isn't until the overview is answered. Specs keep the deferred block a placeholder
-  (`DeferBlockBehavior.Manual`); only `changes-chart.spec.ts` runs ECharts.
+  page, which it isn't until the overview is answered. The chart's and the Progress page's specs use it too.

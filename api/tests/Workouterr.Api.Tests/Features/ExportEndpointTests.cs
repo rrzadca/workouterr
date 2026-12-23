@@ -81,6 +81,8 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(["Bench press", "Dumbbell row", "Farmer's walk", "Plank"],
             export.Exercises.Select(exercise => exercise.Name));
         Assert.Equal([true, true, true, true], export.Exercises.Select(exercise => exercise.IsUsed));
+        // Task 74, AC-12
+        Assert.Equal([true, false, false, false], export.Exercises.Select(exercise => exercise.ShowInProgress));
         Assert.Equal(TrackedMetrics.WeightTime, export.Exercises[2].Metrics);
         AssertSameJson(gym.Push, Assert.Single(export.Routines));
         Assert.Equal([30, 45, 60], export.Routines[0].Entries[2].TimeLadder);
@@ -254,7 +256,8 @@ public class ExportEndpointTests(ApiFactory factory)
         await factory.CreateUserWithoutExercisesAsync(email);
         var client = await factory.LogInAsync(email);
         var bench = await PostAsync<ExerciseResponse>(client, "/api/exercises",
-            new ExerciseRequest("Bench press", TrackedMetrics.WeightReps, [MuscleGroup.Chest], WeightStep: 2.5m));
+            new ExerciseRequest("Bench press", TrackedMetrics.WeightReps, [MuscleGroup.Chest], WeightStep: 2.5m,
+                ShowInProgress: true));
         var row = await PostAsync<ExerciseResponse>(client, "/api/exercises",
             new ExerciseRequest("Dumbbell row", TrackedMetrics.WeightReps, [MuscleGroup.Back], WeightStep: 2.5m,
                 PerSide: true));

@@ -17,7 +17,9 @@ the Features section below.
   `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). `Plans/`:
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
-  sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first). `Records/`:
+  sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
+  `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume and the change since the
+  first); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
@@ -130,14 +132,25 @@ the Features section below.
   every routine, swaps and extras included) and its records (`RecordRules.Records` over the same sets), each point
   and record with its session's ID, start and time zone. `GET /api/progress/records` (`ListPersonalRecords`) answers
   the best record of every exercise that has one, in no order (the client sorts by name). Both are worked out on every
-  call, so a history edit shows at once. Archived exercises too; another user's exercise is 404.
+  call, so a history edit shows at once. Archived exercises too; another user's exercise is 404. The app stopped using
+  the first at task 74; it stays for older clients.
+  `GET /api/progress/volumes?today=&period=` (`GetVolumeChart`) answers a line for every exercise with
+  `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
+  `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
+  date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
+- Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
+  `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
+  `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.
+- Charts over a period (`Infrastructure/Charts/`): `ChartPeriod` with its first Monday, its 400 and `DescribePeriod`,
+  which documents the query parameter as the enum. The Measures chart keeps the schema name it was published with,
+  `BodyChartPeriod`; a new chart uses `ChartPeriod`.
 - Body measures (`Features/Body/`, `/api/body`, demos included): `BodyWeight` and `BodyMeasures`, each with a calendar
   `Date` (`DateOnly`, no time zone) and `AddedAt`, which orders the lists and decides between two entries of one date.
   `GET /api/body?today=` (`GetBodyOverview`) answers the whole page; `today` is the device's date, which the API can't
   know. The shown week is the week of the latest weight up to `today`'s Sunday, so "this week" and "the last week with a
   weight" are one rule; `BodyWeightWeek` holds the calculation (pure), on the domain's
   `BodyWeek`. `GET /api/body/chart?today=&period=` (`GetBodyChart`) answers the chart's five lines
-  (`BodyChartRules.Points`): entries from the Monday of the week 3 months or a year back (`FirstMondayOf`) to the current
+  (`BodyChartRules.Points`): entries from the Monday of the week 3 months or a year back (`ChartPeriods.FirstMondayOf`) to the current
   Sunday, read in the order they were added, which the rule needs. A POST refuses a date only when it is in the
   future everywhere on Earth (UTC+14); the app's form refuses one after the device's today. The limits are `double`
   constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
