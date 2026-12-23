@@ -8,12 +8,13 @@ export interface ChartPoint {
   readonly changePercent: number;
 }
 
-// Each line's points, oldest first, by the line's name (an exercise's is its ID).
-export type ChartPoints<Name extends string, Point extends ChartPoint> = Readonly<Record<Name, readonly Point[]>>;
+// Each line's points, oldest first, by the line's ID.
+export type ChartPoints<Id extends string, Point extends ChartPoint> = Readonly<Record<Id, readonly Point[]>>;
 
 // How a line is drawn and named. A page lists its lines in the order of the legend.
-export interface ChartLine<Name extends string = string> extends LineLook {
-  readonly name: Name;
+export interface ChartLine<Id extends string = string> extends LineLook {
+  // Tells the lines of a chart apart: an exercise's ID, or a body measure's name.
+  readonly id: Id;
   readonly label: string;
   // In pixels.
   readonly width: number;

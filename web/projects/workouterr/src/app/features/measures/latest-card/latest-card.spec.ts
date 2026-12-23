@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { configureMeasuresTests, screenOf } from '../measures.testing';
+import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { LatestCard, type LastValueView, type WeekView } from './latest-card';
 import type { LatestTile } from './latest-tile';
 
@@ -12,7 +12,7 @@ const lastValues: LastValueView[] = [
 // What the card shows is tested through the page (`measures.spec.ts`); here, what it tells the page and where it puts
 // the focus.
 describe('LatestCard', () => {
-  beforeEach(() => configureMeasuresTests());
+  beforeEach(() => configurePageTests());
   afterEach(() => vi.useRealTimers());
 
   async function render(inputs: { week: WeekView | null; lastValues: LastValueView[] }) {

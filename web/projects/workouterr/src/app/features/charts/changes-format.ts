@@ -29,13 +29,13 @@ export function nearestDate(dates: readonly string[], time: number) {
 }
 
 // Each line's last point up to the date; null for a line that hasn't started by then.
-export function pointsAt<Name extends string, Point extends ChartPoint>(
-  chart: ChartPoints<Name, Point>,
+export function pointsAt<Id extends string, Point extends ChartPoint>(
+  chart: ChartPoints<Id, Point>,
   date: string,
-): { name: Name; point: Point | null }[] {
-  return (Object.keys(chart) as Name[]).map((name) => ({
-    name,
-    point: chart[name].filter((point) => point.date <= date).at(-1) ?? null,
+): { id: Id; point: Point | null }[] {
+  return (Object.keys(chart) as Id[]).map((id) => ({
+    id,
+    point: chart[id].filter((point) => point.date <= date).at(-1) ?? null,
   }));
 }
 

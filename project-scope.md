@@ -118,7 +118,7 @@ the app with a demo account.
   line to the volume chart (Progress). The other metrics have no volume, so they have no such option
   - At most 6 exercises can have it on, archived ones included: the chart has six looks, and more lines can't be told
     apart. The API refuses one more, and the form says so
-  - An archived exercise keeps it, and its line; restore it to turn the option off
+  - An archived exercise keeps it, and its line, until it is turned off in its editor, with no need to restore it
   - An update that leaves the option out (an older client) keeps the stored value
 - Bodyweight variants are separate exercises with no special logic: "Pull-up" = reps; "Weighted pull-up" =
   weight + reps, where weight is the added weight

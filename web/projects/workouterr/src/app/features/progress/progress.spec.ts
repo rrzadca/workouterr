@@ -7,7 +7,7 @@ import type {
   RecordResponse,
   VolumeChartResponse,
 } from '@workouterr/api-client';
-import { configureMeasuresTests, screenOf, thursday } from '../measures/measures.testing';
+import { configurePageTests, screenOf, thursday } from '../../core/testing/page.testing';
 import { Progress } from './progress';
 
 const squat: ExerciseResponse = {
@@ -66,7 +66,7 @@ describe('Progress', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
-    configureMeasuresTests();
+    configurePageTests();
     TestBed.configureTestingModule({
       deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [provideRouter([])],

@@ -97,14 +97,14 @@
   --status-warn: var(--orange-500);
   --status-warn-soft: var(--amber-100);
   --status-info: var(--blue-500);
-  /* The charts' lines (tasks 72 and 74): lines and markers only, never text or a border. The first five are named after
-     the Measures chart's. */
-  --chart-weight: #b8325f;
-  --chart-chest: #3c41ae;
-  --chart-arm: #2098db;
-  --chart-waist: #5ea529;
-  --chart-leg: #455c01;
-  --chart-sixth: #944dd3;
+  /* The charts' lines (tasks 72 and 74): lines and markers only, never text or a border. Each is named after
+     its marker (`line-looks.ts`). */
+  --chart-circle: #b8325f;
+  --chart-square: #3c41ae;
+  --chart-triangle: #2098db;
+  --chart-diamond: #5ea529;
+  --chart-pin: #455c01;
+  --chart-star: #944dd3;
   --scrim: rgba(8, 32, 47, 0.32);
 
   --shadow-control: 0 1px 1px rgba(8, 32, 47, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -160,12 +160,12 @@
   --status-warn: var(--amber-400);
   --status-warn-soft: rgba(242, 174, 46, 0.16);
   --status-info: #5aa0e6;
-  --chart-weight: #d24d75;
-  --chart-chest: #5863d3;
-  --chart-arm: #20a7ba;
-  --chart-waist: #20b339;
-  --chart-leg: #3b793f;
-  --chart-sixth: #b974fd;
+  --chart-circle: #d24d75;
+  --chart-square: #5863d3;
+  --chart-triangle: #20a7ba;
+  --chart-diamond: #20b339;
+  --chart-pin: #3b793f;
+  --chart-star: #b974fd;
   --scrim: rgba(2, 10, 15, 0.55);
 
   --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -287,12 +287,12 @@
   --color-status-warn: var(--status-warn);
   --color-status-warn-soft: var(--status-warn-soft);
   --color-status-info: var(--status-info);
-  --color-chart-weight: var(--chart-weight);
-  --color-chart-chest: var(--chart-chest);
-  --color-chart-arm: var(--chart-arm);
-  --color-chart-waist: var(--chart-waist);
-  --color-chart-leg: var(--chart-leg);
-  --color-chart-sixth: var(--chart-sixth);
+  --color-chart-circle: var(--chart-circle);
+  --color-chart-square: var(--chart-square);
+  --color-chart-triangle: var(--chart-triangle);
+  --color-chart-diamond: var(--chart-diamond);
+  --color-chart-pin: var(--chart-pin);
+  --color-chart-star: var(--chart-star);
   --color-scrim: var(--scrim);
   --color-brand-navy: var(--brand-navy);
   --color-brand-teal: var(--brand-teal);

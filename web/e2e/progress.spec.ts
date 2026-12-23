@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { boxRow, chartBox, drawnColours, expectBoxInsideCard, phone, resizeTo, tapChart } from './charts';
+import {
+  boxRow,
+  chartBox,
+  drawnColours,
+  expectBoxInsideCard,
+  expectNoSidewaysScroll,
+  phone,
+  resizeTo,
+  tapChart,
+} from './charts';
 import {
   createExercise,
   createRoutine,
@@ -213,10 +222,7 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
     await expect(boxRow(page, names[1])).toContainText(/12358,5 kg\s*\+173,4%/);
     await expectBoxInsideCard(page, 'Objętość');
-    // Nothing of the page is wider than the screen.
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
-      0,
-    );
+    await expectNoSidewaysScroll(page, 'Objętość');
     await tapChart(page, 'last');
     await expect(chartBox(page)).toHaveCount(0);
   }

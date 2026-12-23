@@ -3,7 +3,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import type { BodyEntryKind } from '../body-api';
-import { configureMeasuresTests, screenOf } from '../measures.testing';
+import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog';
 
 @Component({ template: '' })
@@ -14,7 +14,7 @@ const newer = entryOf('5c1d0a2e-0000-4000-8000-000000000001', '82 kg', 'Dec 16')
 const older = entryOf('5c1d0a2e-0000-4000-8000-000000000002', '84 kg', 'Dec 9');
 
 describe('EntriesDialog', () => {
-  beforeEach(() => configureMeasuresTests());
+  beforeEach(() => configurePageTests());
 
   afterEach(() => {
     vi.useRealTimers();

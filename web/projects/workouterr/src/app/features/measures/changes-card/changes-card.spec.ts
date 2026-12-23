@@ -1,12 +1,9 @@
-import { Component, input, output } from '@angular/core';
-import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import type { BodyChartPeriod, BodyChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import { ChangesChart } from '../../charts/changes-chart/changes-chart';
-import { ChartCard } from '../../charts/chart-card/chart-card';
-import type { ChartLine } from '../../charts/chart-line';
-import { configureMeasuresTests, screenOf } from '../measures.testing';
+import { FakeChangesChart, useFakeChangesChart } from '../../charts/charts.testing';
+import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { ChangesCard } from './changes-card';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -19,32 +16,16 @@ const chart: BodyChartResponse = {
   waist: [point('2026-12-15', 86.5, 0)],
 };
 
-// Stands in for the drawing, which has its own spec. It shows the box it is given, as the drawing does.
-@Component({ selector: 'app-changes-chart', template: '<ng-content />' })
-class FakeChangesChart {
-  readonly chart = input<BodyChartResponse>();
-  readonly lines = input<readonly ChartLine[]>();
-  readonly markedDate = input<string | null>();
-  readonly language = input<string>();
-  readonly datePicked = output<string>();
-}
-
 describe('ChangesCard', () => {
   let reloadPageSpy: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(async () => {
-    configureMeasuresTests();
+    configurePageTests();
     reloadPageSpy = vi.fn<() => void>();
     TestBed.configureTestingModule({
-      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [{ provide: reloadPage, useValue: reloadPageSpy }],
     });
-    TestBed.overrideComponent(ChartCard, {
-      remove: { imports: [ChangesChart] },
-      add: { imports: [FakeChangesChart] },
-    });
-    // A component with a deferred block is overridden asynchronously.
-    await TestBed.compileComponents();
+    await useFakeChangesChart();
   });
 
   afterEach(() => vi.useRealTimers());
@@ -113,7 +94,7 @@ describe('ChangesCard', () => {
     expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
     const markers = [...element.querySelectorAll('li svg')];
     expect(markers.map((marker) => /text-chart-\w+/.exec(marker.getAttribute('class')!)?.[0])).toEqual(
-      ['weight', 'chest', 'arm', 'waist', 'leg'].map((name) => `text-chart-${name}`),
+      ['circle', 'square', 'triangle', 'diamond', 'pin'].map((look) => `text-chart-${look}`),
     );
     expect(new Set(markers.map((marker) => marker.querySelector('path')?.getAttribute('d'))).size).toBe(5);
 

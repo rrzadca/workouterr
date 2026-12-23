@@ -155,10 +155,10 @@ export class ChangesChart {
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
       series: [
-        ...this.lines().map(({ name, token, marker, width }): LineSeriesOption => ({
-          id: name,
+        ...this.lines().map(({ id, token, marker, width }): LineSeriesOption => ({
+          id,
           type: 'line',
-          data: (chart[name] ?? []).map(({ date, changePercent }) => [Date.parse(date), changePercent]),
+          data: (chart[id] ?? []).map(({ date, changePercent }) => [Date.parse(date), changePercent]),
           color: colour(token),
           lineStyle: { width },
           symbol: `path://${marker}`,

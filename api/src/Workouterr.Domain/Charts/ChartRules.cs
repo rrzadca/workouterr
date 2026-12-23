@@ -56,9 +56,7 @@ public static class ChartRules
                     Weight: top.Weight,
                     Reps: metrics.TracksReps() ? top.Reps : null,
                     TimeSeconds: metrics.TracksTime() ? top.TimeSeconds : null,
-                    Volume: metrics == TrackedMetrics.WeightReps
-                        ? Volume.Of(logged)
-                        : null))
+                    Volume: metrics.HasVolume() ? Volume.Of(logged) : null))
                 .FirstOrDefault(),
             TrackedMetrics.Reps => Largest(logged.Select(set => Required(set.Reps))) is var reps and > 0
                 ? new ChartPoint(session.Id, session.StartedAt, Reps: reps)

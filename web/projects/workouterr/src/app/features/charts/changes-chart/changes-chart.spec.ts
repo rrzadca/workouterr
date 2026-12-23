@@ -4,7 +4,7 @@ import type { BodyChartResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { chartLineNames, chartLines } from '../../measures/chart-lines';
-import { configureMeasuresTests } from '../../measures/measures.testing';
+import { configurePageTests } from '../../../core/testing/page.testing';
 import { ChangesChart } from './changes-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -15,7 +15,7 @@ const chart: BodyChartResponse = {
   waist: [point('2026-12-12', 86.5, 0)],
   leg: [],
 };
-const lines = chartLineNames.map((name) => ({ name, label: name, ...chartLines[name] }));
+const lines = chartLineNames.map((name) => ({ id: name, label: name, ...chartLines[name] }));
 const size = { width: 600, height: 256 };
 
 // The only spec that runs ECharts. jsdom has neither a layout nor a ResizeObserver.
@@ -48,13 +48,13 @@ class BoxHost {
 
 describe('ChangesChart', () => {
   const colours = {
-    light: { weight: '#b8325f', arm: '#2098db', waist: '#5ea529' },
-    dark: { weight: '#d24d75', arm: '#20a7ba', waist: '#20b339' },
+    light: { circle: '#b8325f', triangle: '#2098db', diamond: '#5ea529' },
+    dark: { circle: '#d24d75', triangle: '#20a7ba', diamond: '#20b339' },
   };
   let style: HTMLStyleElement;
 
   beforeEach(() => {
-    configureMeasuresTests();
+    configurePageTests();
     FakeResizeObserver.all.length = 0;
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => size.width);
@@ -144,7 +144,7 @@ describe('ChangesChart', () => {
     for (const colour of Object.values(colours.dark)) {
       expect(strokes()).toContain(colour);
     }
-    expect(strokes()).not.toContain(colours.light.weight);
+    expect(strokes()).not.toContain(colours.light.circle);
   });
 
   // AC-22

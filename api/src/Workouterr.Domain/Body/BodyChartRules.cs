@@ -53,7 +53,8 @@ public static class BodyChartRules
         }).OrderBy(point => point.Date).ToList();
 
         return shown
-            .Select(point => new BodyChartPoint(point.Date, point.Value, Change.PercentSince(shown[0].Value, point.Value)))
+            .Select(point => new BodyChartPoint(
+                point.Date, point.Value, Change.PercentSince(shown[0].Value, point.Value)))
             .ToList();
     }
 }

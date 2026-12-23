@@ -51,11 +51,11 @@ describe('nearestDate', () => {
 describe('pointsAt', () => {
   it("gives each line's last point up to the date, and none for a line that hasn't started", () => {
     expect(pointsAt(chart, '2026-12-12')).toEqual([
-      { name: 'weight', point: chart.weight[1] },
-      { name: 'chest', point: null },
-      { name: 'arm', point: null },
-      { name: 'waist', point: chart.waist[0] },
-      { name: 'leg', point: null },
+      { id: 'weight', point: chart.weight[1] },
+      { id: 'chest', point: null },
+      { id: 'arm', point: null },
+      { id: 'waist', point: chart.waist[0] },
+      { id: 'leg', point: null },
     ]);
   });
 });

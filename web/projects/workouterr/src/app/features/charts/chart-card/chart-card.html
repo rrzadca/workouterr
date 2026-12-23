@@ -35,7 +35,7 @@
     } @else if (chart(); as chart) {
       @if (dates().length > 0) {
         <!-- The same height whatever is in it, so the page doesn't jump when the drawing arrives. -->
-        <div [class]="isTall() ? 'h-72' : 'h-64'" data-testid="changes-drawing">
+        <div [class]="heightClass()" data-testid="changes-drawing">
           @defer (on immediate) {
             <app-changes-chart
               [chart]="chart"
@@ -50,7 +50,7 @@
                   class="rounded-md border border-border-hairline bg-surface-raised px-3 py-2 text-caption shadow-popover"
                 >
                   <p data-part="heading" class="font-semibold text-text-strong">{{ box.heading }}</p>
-                  @for (row of box.rows; track row.line.name) {
+                  @for (row of box.rows; track row.line.id) {
                     <div data-row class="mt-1 flex items-start gap-2 leading-snug">
                       <app-line-marker class="mt-1 size-2.5" [look]="row.line" />
                       <span class="flex min-w-0 flex-1 flex-col">
@@ -122,22 +122,23 @@
         </div>
       } @else {
         <!-- As high as the drawing, so the legend stays where it is. -->
-        <div class="flex items-center justify-center" [class]="isTall() ? 'h-72' : 'h-64'">
+        <div class="flex items-center justify-center" [class]="heightClass()">
           <p class="text-text-muted">{{ t('charts.noneInPeriod') }}</p>
         </div>
       }
 
       <!-- Always every line, so it stays as it is from one period to another. -->
       <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-        @for (line of lines(); track line.name) {
-          <li class="flex items-center gap-2 text-label whitespace-nowrap text-text-default">
-            <app-line-marker class="size-3" [look]="line" />
-            {{ line.label }}
+        @for (line of lines(); track line.id) {
+          <!-- A name wider than the card wraps: only here is it always whole. -->
+          <li class="flex max-w-full items-start gap-2 text-label text-text-default">
+            <app-line-marker class="mt-0.75 size-3" [look]="line" />
+            <span class="min-w-0 wrap-anywhere">{{ line.label }}</span>
           </li>
         }
       </ul>
     } @else {
-      <div class="flex items-center justify-center" [class]="isTall() ? 'h-72' : 'h-64'">
+      <div class="flex items-center justify-center" [class]="heightClass()">
         <rad-spinner [label]="t('charts.loading')" />
       </div>
     }

@@ -16,4 +16,5 @@ makes the request, keeps the last answer while another period loads, and gives t
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.
 - `changes-format.ts` has the pure parts (nearest date, axes, texts).
-- Specs keep the deferred block a placeholder (`DeferBlockBehavior.Manual`); only `changes-chart.spec.ts` runs ECharts.
+- The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
+- Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `changes-chart.spec.ts` runs ECharts.

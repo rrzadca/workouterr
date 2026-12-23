@@ -1,14 +1,11 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { Component, input, output } from '@angular/core';
-import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { VolumeChartResponse, VolumeLineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
-import { ChartCard } from '../../charts/chart-card/chart-card';
-import type { ChartLine } from '../../charts/chart-line';
-import { ChangesChart } from '../../charts/changes-chart/changes-chart';
+import { FakeChangesChart, useFakeChangesChart } from '../../charts/charts.testing';
 import { lineLooks } from '../../charts/line-looks';
-import { configureMeasuresTests, screenOf } from '../../measures/measures.testing';
+import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { VolumeCard } from './volume-card';
 
 const idOf = (number: number) => `0c1d2e3f-0000-4000-8000-00000000000${number}`;
@@ -26,30 +23,15 @@ const bench = line(2, 'Bench press', [['2025-12-30', 612.5, 0]]);
 const oldPress = line(3, 'Press', [['2026-12-15', 500, 0]], true);
 const neverDone = line(4, 'Curl');
 
-// Stands in for the drawing, which has its own spec. It shows the box it is given, as the drawing does.
-@Component({ selector: 'app-changes-chart', template: '<ng-content />' })
-class FakeChangesChart {
-  readonly chart = input<Record<string, unknown[]>>();
-  readonly lines = input<readonly ChartLine[]>();
-  readonly markedDate = input<string | null>();
-  readonly language = input<string>();
-  readonly datePicked = output<string>();
-}
-
 describe('VolumeCard', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
-    configureMeasuresTests();
+    configurePageTests();
     TestBed.configureTestingModule({
-      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [provideRouter([])],
     });
-    TestBed.overrideComponent(ChartCard, {
-      remove: { imports: [ChangesChart] },
-      add: { imports: [FakeChangesChart] },
-    });
-    await TestBed.compileComponents();
+    await useFakeChangesChart();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
@@ -115,7 +97,7 @@ describe('VolumeCard', () => {
     expect(legend().join(' ')).not.toMatch(/kg|%/);
 
     const drawing = await draw();
-    expect(drawing.lines()!.map(({ name, token }) => [name, token])).toEqual(
+    expect(drawing.lines()!.map(({ id, token }) => [id, token])).toEqual(
       [2, 4, 3, 1].map((number, index) => [idOf(number), looks[index].token]),
     );
     expect(drawing.chart()![idOf(1)]).toEqual(squat.points);

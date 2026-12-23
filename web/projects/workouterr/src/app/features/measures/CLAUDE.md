@@ -17,5 +17,5 @@ Loaded when you work on this folder. The conventions every feature shares are in
   last answer (`lastChart`), so the old lines stay while another period loads, when a tap on them does nothing.
   `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
   each with its look and width.
-- Specs share `measures.testing.ts`: `untilAsked` waits for a request the page makes, as the harnesses wait for a stable
-  page, which it isn't until the overview is answered. The chart's and the Progress page's specs use it too.
+- Specs use `core/testing/page.testing.ts`, shared with the Progress page's: `untilAsked` waits for a request the page
+  makes, as the harnesses wait for a stable page, which it isn't until the overview is answered.

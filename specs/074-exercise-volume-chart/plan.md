@@ -91,7 +91,7 @@ The box was a throwaway page in WebKit with the app's fonts and sizes, outside t
   - `records-card/`: the "Personal records" card as it is, with the two exercise lists it takes names from.
   - Removed: `progress-chart/`, `progress-format.ts`, the rep-max part of `records-format.ts`, their specs and texts.
 - `features/exercises/`: the editor's switch with its line of text, and the message for a refused seventh.
-- `tokens.css`: `--chart-sixth`, `#944dd3` and `#b974fd`. `en.json`, `pl.json`: the new texts; the chart's shared ones move
+- `tokens.css`: the sixth colour, `--chart-star`, `#944dd3` and `#b974fd`; the other five renamed after their markers too. `en.json`, `pl.json`: the new texts; the chart's shared ones move
   from `measures.changes` to `charts`, word for word.
 
 **End-to-end**: new `progress.spec.ts`; `saveFinishedSession` in `fixtures.ts` takes optional exercises with their sets.

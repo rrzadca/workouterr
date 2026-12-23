@@ -18,24 +18,6 @@ export class ChangesCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
-  // As `ChartCard` takes them.
-  readonly chart = input.required<BodyChartResponse | null>();
-  readonly failed = input.required<boolean>();
-  readonly loading = input.required<boolean>();
-  // Whether anything was ever added, in the period or not.
-  readonly hasEntries = input.required<boolean>();
-  readonly period = input.required<BodyChartPeriod>();
-  // As `localDay` gives it.
-  readonly today = input.required<number>();
-  readonly periodPicked = output<BodyChartPeriod>();
-  readonly retry = output();
-
-  protected readonly lines = computed(() => {
-    // Read for the language: the names follow a switch.
-    this.languages.language();
-    return chartLineNames.map((name) => ({ name, label: this.labelOf(name), ...chartLines[name] }));
-  });
-
   // The weight's point stands for its whole week, so it has the week's title in place of a date.
   protected readonly describePoint = (name: ChartLineName, { date, value }: BodyChartPointResponse): PointTexts => {
     const language = this.languages.language();
@@ -52,6 +34,24 @@ export class ChangesCard {
           date: formatIsoDate(date, this.today(), language),
         };
   };
+
+  // As `ChartCard` takes them.
+  readonly chart = input.required<BodyChartResponse | null>();
+  readonly failed = input.required<boolean>();
+  readonly loading = input.required<boolean>();
+  // Whether anything was ever added, in the period or not.
+  readonly hasEntries = input.required<boolean>();
+  readonly period = input.required<BodyChartPeriod>();
+  // As `localDay` gives it.
+  readonly today = input.required<number>();
+  readonly periodPicked = output<BodyChartPeriod>();
+  readonly retry = output();
+
+  protected readonly lines = computed(() => {
+    // Read for the language: the names follow a switch.
+    this.languages.language();
+    return chartLineNames.map((name) => ({ id: name, label: this.labelOf(name), ...chartLines[name] }));
+  });
 
   private labelOf(name: ChartLineName) {
     return this.transloco.translate(name === 'weight' ? 'measures.weight.title' : `measures.names.${name}`);

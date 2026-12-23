@@ -4,7 +4,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `features/` (`session`,
-`settings`, `routines`, `exercises`, `history`, `measures`); it loads when you read the folder's files. The
+`settings`, `routines`, `exercises`, `history`, `measures`, `charts`); it loads when you read the folder's files. The
 other pages' notes are in the Pages section below.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.

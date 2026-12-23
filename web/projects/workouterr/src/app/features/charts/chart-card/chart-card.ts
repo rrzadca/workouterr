@@ -50,7 +50,7 @@ export interface PointTexts {
   selector: 'app-chart-card',
   templateUrl: './chart-card.html',
 })
-export class ChartCard<Name extends string, Point extends ChartPoint> {
+export class ChartCard<Id extends string, Point extends ChartPoint> {
   protected readonly reloadPage = inject(reloadPage);
   protected readonly language = inject(LanguageService).language;
 
@@ -60,10 +60,10 @@ export class ChartCard<Name extends string, Point extends ChartPoint> {
   readonly titleId = input.required<string>();
   readonly texts = input.required<ChartTexts>();
   // The points last answered, which stay while another period's load; null until the first answer.
-  readonly chart = input.required<ChartPoints<Name, Point> | null>();
+  readonly chart = input.required<ChartPoints<Id, Point> | null>();
   // Every line, in the order of the legend, with or without a point in the period.
-  readonly lines = input.required<readonly ChartLine<Name>[]>();
-  readonly describePoint = input.required<(name: Name, point: Point) => PointTexts>();
+  readonly lines = input.required<readonly ChartLine<Id>[]>();
+  readonly describePoint = input.required<(id: Id, point: Point) => PointTexts>();
   readonly failed = input.required<boolean>();
   readonly loading = input.required<boolean>();
   // Whether there is anything to chart, in this period or another.
@@ -76,6 +76,8 @@ export class ChartCard<Name extends string, Point extends ChartPoint> {
   readonly periodPicked = output<ChartPeriod>();
   readonly retry = output();
 
+  // Of the drawing, and of what stands in its place.
+  protected readonly heightClass = computed(() => (this.isTall() ? 'h-72' : 'h-64'));
   protected readonly dates = computed(() => chartDates(this.chart() ?? {}));
   // The tapped date, until the chart no longer has it (an entry deleted); null for none.
   protected readonly markedDate = linkedSignal<string[], string | null>({
@@ -89,15 +91,15 @@ export class ChartCard<Name extends string, Point extends ChartPoint> {
     if (chart === null || markedDate === null) {
       return null;
     }
-    const points = new Map(pointsAt(chart, markedDate).map(({ name, point }) => [name, point]));
+    const points = new Map(pointsAt(chart, markedDate).map(({ id, point }) => [id, point]));
     return {
       heading: formatIsoDate(markedDate, this.today(), this.language()),
       rows: this.lines().flatMap((line) => {
-        const point = points.get(line.name);
+        const point = points.get(line.id);
         if (!point) {
           return [];
         }
-        const { value, date, isAlwaysDated } = this.describePoint()(line.name, point);
+        const { value, date, isAlwaysDated } = this.describePoint()(line.id, point);
         return [
           {
             line,
@@ -110,11 +112,11 @@ export class ChartCard<Name extends string, Point extends ChartPoint> {
     };
   });
   protected readonly tableRows = computed(() =>
-    this.lines().flatMap(({ name, label }) =>
-      (this.chart()?.[name] ?? []).map((point) => ({
-        key: `${name} ${point.date}`,
+    this.lines().flatMap(({ id, label }) =>
+      (this.chart()?.[id] ?? []).map((point) => ({
+        key: `${id} ${point.date}`,
         label,
-        ...this.describePoint()(name, point),
+        ...this.describePoint()(id, point),
         change: formatChange(point.changePercent, this.language()),
       })),
     ),

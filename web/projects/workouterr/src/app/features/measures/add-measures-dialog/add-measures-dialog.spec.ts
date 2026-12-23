@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { configureMeasuresTests, openDialog } from '../measures.testing';
+import { configurePageTests, openDialog } from '../../../core/testing/page.testing';
 import { AddMeasuresDialog } from './add-measures-dialog';
 
 @Component({ template: '' })
@@ -11,7 +11,7 @@ describe('AddMeasuresDialog', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
-    configureMeasuresTests();
+    configurePageTests();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 

@@ -63,7 +63,8 @@ the Features section below.
   the other fields, so it is an `init` property, not a constructor parameter: the JSON reader sets it only when the
   body has the field, and `HasStravaExerciseType` tells a field left out (update keeps the stored link, so an older
   client never clears it) from `null` (unlinks). A later optional field that update must keep follows the same
-  pattern.
+  pattern, unless null isn't a value of its own: then a nullable constructor parameter is enough, and null means keep
+  (`ShowInProgress`).
 - Every account is created by `UserCreationService` (the CLI and demo accounts), verified: the user and a copy of the
   starter exercises (`Features/Exercises/starter-exercises.json`, embedded; English and Polish texts) in one
   transaction, or in the caller's when one is open. There is no registration (removed in task 60); an account

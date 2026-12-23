@@ -29,6 +29,14 @@ export class VolumeCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
+  protected readonly describePoint = (_exerciseId: string, { date, volume }: VolumePointResponse): PointTexts => {
+    const language = this.languages.language();
+    return {
+      value: this.transloco.translate('session.values.weight', { value: formatDecimal(volume, language) }),
+      date: formatIsoDate(date, this.today(), language),
+    };
+  };
+
   // As `localDay` gives it.
   readonly today = input.required<number>();
 
@@ -54,7 +62,7 @@ export class VolumeCard {
           first.name.localeCompare(second.name, language) || first.exerciseId.localeCompare(second.exerciseId),
       )
       .map(({ exerciseId, name, isArchived }, index) => ({
-        name: exerciseId,
+        id: exerciseId,
         label: isArchived ? this.transloco.translate('progress.archived', { name }) : name,
         width: lineWidth,
         // The API keeps to as many lines as there are looks; two saves at once can end one over.
@@ -65,12 +73,4 @@ export class VolumeCard {
     const answer = this.lastAnswer();
     return answer && Object.fromEntries(answer.lines.map(({ exerciseId, points }) => [exerciseId, points]));
   });
-
-  protected readonly describePoint = (_exerciseId: string, { date, volume }: VolumePointResponse): PointTexts => {
-    const language = this.languages.language();
-    return {
-      value: this.transloco.translate('session.values.weight', { value: formatDecimal(volume, language) }),
-      date: formatIsoDate(date, this.today(), language),
-    };
-  };
 }

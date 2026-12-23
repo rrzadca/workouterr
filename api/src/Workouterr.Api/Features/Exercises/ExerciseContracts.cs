@@ -78,19 +78,18 @@ public record ExerciseRequest(
             yield return new ValidationResult(
                 "A time step is required for TIME and WEIGHT_TIME and not allowed otherwise.", [nameof(TimeStepSeconds)]);
         }
-        if (ShowInProgress is true && !HasVolume)
+        if (ShowInProgress is true && !Metrics.HasVolume())
         {
             yield return new ValidationResult(
                 "Only a WEIGHT_REPS exercise has a volume to show in progress.", [nameof(ShowInProgress)]);
         }
     }
 
-    private bool HasVolume => Metrics == TrackedMetrics.WeightReps;
-
     /// <summary>Whether saving this turns the option on for an exercise that has it off (or for a new one), which the
     /// limit is checked for.</summary>
     /// <param name="exercise">The stored exercise; null when creating.</param>
-    public bool TurnsOnShowInProgress(Exercise? exercise) => ShowInProgress is true && exercise is not { ShowInProgress: true };
+    public bool TurnsOnShowInProgress(Exercise? exercise) =>
+        ShowInProgress is true && exercise is not { ShowInProgress: true };
 
     public Exercise ToExercise(Guid userId)
     {
@@ -110,7 +109,7 @@ public record ExerciseRequest(
         exercise.PerSide = PerSide;
         exercise.MuscleGroups = MuscleGroups.Distinct().ToList();
         // New metrics without a volume turn it off, also for a client that doesn't know the option.
-        exercise.ShowInProgress = HasVolume && (ShowInProgress ?? exercise.ShowInProgress);
+        exercise.ShowInProgress = Metrics.HasVolume() && (ShowInProgress ?? exercise.ShowInProgress);
         if (HasStravaExerciseType)
         {
             exercise.StravaExerciseType = StravaExerciseType;

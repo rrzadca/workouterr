@@ -24,6 +24,18 @@ export async function expectBoxInsideCard(page: Page, card: string) {
   expect(box!.y + box!.height).toBeLessThanOrEqual(drawing!.y + drawing!.height);
 }
 
+// Nothing of the card is wider than its place. The page scrolls in an element of its own, so <html> alone would not tell.
+export async function expectNoSidewaysScroll(page: Page, card: string) {
+  const overflows = await page.getByRole('region', { name: card }).evaluate((region) => {
+    const widths: number[] = [];
+    for (let element: Element | null = region; element; element = element.parentElement) {
+      widths.push(element.scrollWidth - element.clientWidth);
+    }
+    return widths;
+  });
+  expect(Math.max(...overflows)).toBe(0);
+}
+
 // The drawing follows the size of the page.
 export async function resizeTo(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
