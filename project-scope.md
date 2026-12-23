@@ -397,12 +397,15 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     none when that week has no weight
 - **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
   later
-- Each card lists its last five added entries, which can be deleted after a confirmation. No editing: a mistyped entry
-  is deleted and added again
-- **Changes over time** (task 72, 2026-12-23): a chart under the two cards, over the page's whole width, with up to five
+- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average and the last measures, with both Add buttons. A
+  tap on the weight opens the last five added weights, and on any measure the last five added measures entries, whole.
+  Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
+  - The list stays open after a delete and closes with its last entry. A measure never taken is a dash, with nothing to
+    tap. An entry older than the last five can't be corrected
+- **Changes over time** (task 72, 2026-12-23): a chart under the card, over the page's whole width, with up to five
   lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
   % since its own first value in the period shown
-  - The weight follows each week's average, as on the Weight card, drawn at the week's Saturday, the day the owner takes
+  - The weight follows each week's average, as on the Latest card, drawn at the week's Saturday, the day the owner takes
     the measures; the current week's point lies ahead of today until then. No single weighings
   - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
     one added later wins, measure by measure
@@ -412,11 +415,13 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference
-  - Under the chart, a row per line with its real value, its change and their date (the week, for the weight): the last
-    ones, or after a tap the last up to the nearest date with a point, which a vertical line marks. The rows are the
-    legend; they don't hide lines
+  - Under the chart, one line of markers and names is the legend, always of all five lines; it doesn't hide lines (task
+    73)
+  - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real
+    value up to that date, its change, and its own date when earlier (the week, for the weight). No box until a tap; a
+    tap on the marked date, another period or a delete that takes the date away closes it (task 73)
   - One value is a marker at 0%. An empty period, no entries at all, points that can't be loaded and a drawing that can't
-    be loaded each say so in the card; the other two cards still work
+    be loaded each say so in the card; the card above still works
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
 
 ### Strava

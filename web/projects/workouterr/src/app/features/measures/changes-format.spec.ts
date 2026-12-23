@@ -1,5 +1,6 @@
 import type { BodyChartResponse } from '@workouterr/api-client';
 import {
+  boxLeft,
   changeAxis,
   chartDates,
   dateAxis,
@@ -56,6 +57,22 @@ describe('pointsAt', () => {
       { name: 'waist', point: chart.waist[0] },
       { name: 'leg', point: null },
     ]);
+  });
+});
+
+// Task 73, AC-16
+describe('boxLeft', () => {
+  it.each([
+    { where: 'right of a line in the left half', lineX: 100, chartWidth: 800, left: 112 },
+    { where: 'left of a line in the right half', lineX: 700, chartWidth: 800, left: 488 },
+    { where: 'beside the line at the left end', lineX: 40, chartWidth: 800, left: 52 },
+    { where: 'beside the line at the right end', lineX: 790, chartWidth: 800, left: 578 },
+    // A phone: too narrow for the box beside a line in the middle, so it covers the line instead of leaving.
+    { where: 'against the right edge', lineX: 140, chartWidth: 300, left: 100 },
+    { where: 'against the left edge', lineX: 160, chartWidth: 300, left: 0 },
+    { where: 'at the left edge when it is as wide as the chart', lineX: 10, chartWidth: 180, left: 0 },
+  ])('puts a box $where', ({ lineX, chartWidth, left }) => {
+    expect(boxLeft(lineX, 200, chartWidth)).toBe(left);
   });
 });
 

@@ -1,0 +1,98 @@
+<section aria-labelledby="measures-latest" *transloco="let t">
+  <rad-card class="shadow-card">
+    <div class="mb-4 flex items-center gap-3 phone:flex-col phone:items-stretch">
+      <h2 id="measures-latest" class="min-w-0 flex-1 text-title-3 font-semibold tracking-title text-text-strong">
+        {{ t('measures.latest') }}
+      </h2>
+      <!-- Tighter buttons on a phone, where both have to fit on one line. -->
+      <div class="flex gap-3 whitespace-nowrap phone:gap-2 phone:[--rad-space-4:10px]">
+        <rad-button
+          data-add="weights"
+          class="phone:grow"
+          [fullWidth]="true"
+          variant="primary"
+          icon="plus"
+          (click)="addWeight.emit()"
+        >
+          {{ t('measures.weight.add') }}
+        </rad-button>
+        <rad-button
+          data-add="measures"
+          class="phone:grow"
+          [fullWidth]="true"
+          variant="primary"
+          icon="plus"
+          (click)="addMeasures.emit()"
+        >
+          {{ t('measures.body.add') }}
+        </rad-button>
+      </div>
+    </div>
+
+    <!-- The weight beside the measures in landscape, where the sidebar leaves the tiles little room; above them in
+      portrait and on a phone. -->
+    <div class="grid gap-3 landscape:grid-cols-[192px_minmax(0,1fr)] landscape:gap-2 phone:grid-cols-1 phone:gap-3">
+      @if (week(); as week) {
+        <app-latest-tile-button
+          [tile]="'weight'"
+          [label]="week.title ?? t('measures.weight.thisWeek')"
+          (tapped)="tileTapped.emit('weight')"
+        >
+          <span class="flex flex-wrap items-baseline gap-x-2.5">
+            <span
+              class="font-mono text-metric font-semibold whitespace-nowrap text-text-strong tabular-nums [word-spacing:-0.3em]"
+            >
+              {{ week.average }}
+            </span>
+            <span class="text-label text-text-muted">{{ week.count }}</span>
+          </span>
+          @if (week.change; as change) {
+            <span class="text-label text-text-default">{{ change }}</span>
+          }
+        </app-latest-tile-button>
+      } @else {
+        <p class="py-4 text-text-muted">{{ t('measures.weight.none') }}</p>
+      }
+
+      @if (lastValues().length > 0) {
+        <ul class="grid grid-cols-4 gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3">
+          @for (last of lastValues(); track last.name) {
+            <li class="flex">
+              @if (last.value) {
+                <app-latest-tile-button
+                  [tile]="last.name"
+                  [label]="t('measures.names.' + last.name)"
+                  (tapped)="tileTapped.emit(last.name)"
+                >
+                  <span
+                    data-part="value"
+                    class="font-mono text-title-3 font-semibold whitespace-nowrap text-text-strong tabular-nums [word-spacing:-0.3em] landscape:text-body-lg phone:text-title-3"
+                  >
+                    {{ last.value }}
+                  </span>
+                  <span data-part="date" class="text-caption text-text-muted">{{ last.date }}</span>
+                </app-latest-tile-button>
+              } @else {
+                <div
+                  class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken p-3 landscape:px-2 phone:px-3"
+                  [attr.data-tile]="last.name"
+                >
+                  <span data-part="name" class="text-label font-medium text-text-muted">
+                    {{ t('measures.names.' + last.name) }}
+                  </span>
+                  <span
+                    data-part="value"
+                    class="font-mono text-title-3 font-semibold text-text-muted landscape:text-body-lg phone:text-title-3"
+                    >{{ '–' }}</span
+                  >
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-4 text-text-muted">{{ t('measures.body.none') }}</p>
+      }
+    </div>
+  </rad-card>
+</section>

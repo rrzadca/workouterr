@@ -1,14 +1,13 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadCard } from '@rrzadca/radinf-ui/card';
-import { RadDialog } from '@rrzadca/radinf-ui/dialog';
+import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
   type BodyChartPeriod,
   type BodyChartResponse,
+  type BodyOverviewResponse,
   type BodyWeightWeekResponse,
   GetBodyChartResponse,
   GetBodyOverviewResponse,
@@ -22,21 +21,20 @@ import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
 import type { BodyEntryKind } from './body-api';
 import { ChangesCard } from './changes-card/changes-card';
-import {
-  DeleteEntryDialog,
-  type DeleteEntryDialogData,
-  deleteEntryDescriptionId,
-} from './delete-entry-dialog/delete-entry-dialog';
+import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
+import { LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
+import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
 import { formatAverage, formatEntryDate, measureNames, valueIn } from './measures-format';
 
-// Body weight and measures (project scope, Body measures): the week's average weight, the last value of each measure
-// and the entries added last, all from `GET /api/body`, asked again after every change, so the average is always the
-// API's. The API takes this device's date from the page, read again when the page is shown again: a page left open into
-// a new week moves on to it. The chart under the cards (`ChangesCard`) has a request of its own, `GET /api/body/chart`,
-// so a period can change, or its load fail, without the cards.
+// Body weight and measures (project scope, Body measures): the week's average weight and the last value of each measure
+// (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET /api/body`, asked again
+// after every change, so the average is always the API's. The API takes this device's date from the page, read again
+// when the page is shown again: a page left open into a new week moves on to it. The chart under the card
+// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail, without
+// the card.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [ChangesCard, NgTemplateOutlet, RadButton, RadCard, RadSpinner, SidebarToggle, TranslocoDirective],
+  imports: [ChangesCard, LatestCard, RadButton, RadSpinner, SidebarToggle, TranslocoDirective],
   selector: 'app-measures',
   templateUrl: './measures.html',
 })
@@ -45,10 +43,26 @@ export class Measures {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
+  // The list of entries, while it is open.
+  private openList: { kind: BodyEntryKind; dialogRef: RadDialogRef<unknown, EntriesDialog> } | null = null;
+
+  private readonly latestCard = viewChild(LatestCard);
   private readonly now = signal(new Date());
   protected readonly today = computed(() => localDay(this.now()));
   protected readonly overview = httpResource(() => ({ url: '/api/body', params: { today: isoDate(this.today()) } }), {
     parse: GetBodyOverviewResponse.parse,
+  });
+  // The overview last answered: a resource forgets its value when its request changes, and a delete after midnight asks
+  // for a new day, which must not empty an open list. A failure forgets it: what it held may be deleted by now.
+  private readonly lastOverview = linkedSignal<
+    { answer: BodyOverviewResponse | null; failed: boolean },
+    BodyOverviewResponse | null
+  >({
+    source: () => ({
+      answer: this.overview.hasValue() ? this.overview.value() : null,
+      failed: !!this.overview.error(),
+    }),
+    computation: ({ answer, failed }, previous) => (failed ? null : (answer ?? previous?.value ?? null)),
   });
   protected readonly period = signal<BodyChartPeriod>('THREE_MONTHS');
   protected readonly chart = httpResource(
@@ -64,10 +78,11 @@ export class Measures {
 
   // The page's texts, once the overview has loaded; a reload after a change keeps the ones on screen until it answers.
   protected readonly view = computed(() => {
-    if (!this.overview.hasValue()) {
+    const overview = this.lastOverview();
+    if (overview === null) {
       return null;
     }
-    const { weightWeek, lastMeasures, recentWeights, recentMeasures } = this.overview.value();
+    const { weightWeek, lastMeasures, recentWeights, recentMeasures } = overview;
     return {
       week: weightWeek && this.weekView(weightWeek),
       weights: recentWeights.map(({ id, date, weightKg }) => this.entryView(id, date, [this.kilograms(weightKg)])),
@@ -75,7 +90,7 @@ export class Measures {
       lastValues:
         recentMeasures.length === 0
           ? []
-          : measureNames.map((name) => {
+          : measureNames.map((name): LastValueView => {
               const last = lastMeasures[name];
               return { name, value: last && this.centimetres(last.cm), date: last && this.entryDate(last.date) };
             }),
@@ -94,6 +109,17 @@ export class Measures {
     };
   });
 
+  constructor() {
+    // An open list closes when the page has answered with no entries of its kind, or has failed to load. After
+    // rendering, so the focus finds the card as it is then.
+    afterRenderEffect(() => {
+      const view = this.view();
+      if (this.openList && !view?.[this.openList.kind].length) {
+        this.openList.dialogRef.close();
+      }
+    });
+  }
+
   protected addWeight() {
     this.dialog.open<boolean>(AddWeightDialog).closed.subscribe((added) => this.reloadIf(added));
   }
@@ -102,15 +128,24 @@ export class Measures {
     this.dialog.open<boolean>(AddMeasuresDialog).closed.subscribe((added) => this.reloadIf(added));
   }
 
-  protected deleteEntry(kind: BodyEntryKind, { id, entry, date }: Omit<DeleteEntryDialogData, 'kind'>) {
-    this.dialog
-      .open<boolean, DeleteEntryDialogData>(DeleteEntryDialog, {
-        role: 'alertdialog',
-        size: 'sm',
-        ariaDescribedby: deleteEntryDescriptionId,
-        data: { kind, id, entry, date },
-      })
-      .closed.subscribe((deleted) => this.reloadIf(deleted));
+  // The weight's tile opens the last added weights, any measure's the last added measures, as an entry is deleted
+  // whole.
+  protected openEntries(tile: LatestTile) {
+    const kind = entryKindOf(tile);
+    const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
+      data: {
+        kind,
+        entries: computed(() => this.view()?.[kind] ?? []),
+        entryDeleted: () => this.reloadIf(true),
+      },
+    });
+    this.openList = { kind, dialogRef };
+    dialogRef.closed.subscribe(() => {
+      this.openList = null;
+      // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to
+      // return.
+      this.latestCard()?.focusTile(tile);
+    });
   }
 
   protected updateNow() {
@@ -125,15 +160,13 @@ export class Measures {
     }
   }
 
-  // An entry of either list: its values apart, for the row, and as one text, for its Delete button and dialog.
-  private entryView(id: string, date: string, parts: string[]) {
+  private entryView(id: string, date: string, parts: string[]): EntryView {
     return { id, parts, entry: parts.join(', '), date: this.entryDate(date) };
   }
 
-  private weekView({ from, averageKg, entryCount, changeKg }: BodyWeightWeekResponse) {
+  private weekView({ from, averageKg, entryCount, changeKg }: BodyWeightWeekResponse): WeekView {
     const language = this.languages.language();
     return {
-      // Null on the current week, which the template calls "This week".
       title: weekTitle(Date.parse(from), this.today(), language),
       average: this.transloco.translate('measures.kilograms', { value: formatAverage(averageKg, language) }),
       count: this.transloco.translate(pluralKey('measures.weight.entryCount', entryCount, language), {

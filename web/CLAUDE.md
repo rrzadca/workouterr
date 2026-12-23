@@ -4,8 +4,8 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `features/` (`session`,
-`settings`, `routines`, `exercises`, `history`); it loads when you read the folder's files. The other pages' notes are in the
-Pages section below.
+`settings`, `routines`, `exercises`, `history`, `measures`); it loads when you read the folder's files. The
+other pages' notes are in the Pages section below.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
   `projects/domain`: the domain rules the browser runs itself (pre-select, as the session screen marks each exercise
@@ -231,19 +231,6 @@ Pages section below.
   rep-max table), from the same response, and every exercise's best record from `GET /api/progress/records`, by name;
   `records-format.ts` writes them with the session screen's `formatSet` / `formatWeight`, each dated by the session
   that set it. Online only.
-- Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
-  after every add or delete, so the average is always the API's. It sends this device's date (`today`), read again on
-  `visibilitychange` and after a change, so a page left open moves on to the new week. `AddWeightDialog`,
-  `AddMeasuresDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true; `EntryDateField` is
-  the date in both forms, a Signal Forms control over a native `<input type="date">` that shows its own error. Specs
-  share `measures.testing.ts`: `untilAsked` waits for a request the page makes, as the harnesses wait for a stable page,
-  which it isn't until the overview is answered. The chart (task 72) has its own request, `GET /api/body/chart`, also
-  made again after a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period
-  loads. `ChangesCard` holds the period's switch, the rows, the messages and the screen readers' table; `ChangesChart`,
-  in its `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`, only the parts used), so
-  the library stays out of the first load. `chart-lines.ts` has each line's token, class and marker once, for the
-  drawing and the rows; `changes-format.ts` the pure parts (nearest date, axes, texts). Specs keep the deferred block a
-  placeholder (`DeferBlockBehavior.Manual`); only `changes-chart.spec.ts` runs ECharts.
 
 ## Commands
 

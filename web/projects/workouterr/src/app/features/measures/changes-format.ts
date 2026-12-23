@@ -2,14 +2,16 @@ import type { BodyChartPointResponse, BodyChartResponse } from '@workouterr/api-
 import { dayMs } from '../../core/utils/week';
 import { type ChartLineName, chartLineNames } from './chart-lines';
 
-// What the Measures chart works out in the browser: which points a tap shows, and where the axes end. The points
-// themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as text;
-// times are midnight UTC of a date, as in `week.ts`.
+// What the Measures chart works out in the browser: which points a tap shows and where, and where the axes end. The
+// points themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
+// text; times are midnight UTC of a date, as in `week.ts`.
 
 // The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
 const leastChangeShown = 2;
 const mostSteps = 6;
 const longSpanDays = 366;
+// Between the vertical line and the box beside it, in pixels.
+const boxGap = 12;
 // Either side of a single date, which has no span of its own.
 const singleDateMargin = 3 * dayMs;
 
@@ -36,6 +38,13 @@ export function pointsAt(
     name,
     point: chart[name].filter((point) => point.date <= date).at(-1) ?? null,
   }));
+}
+
+// Where the box at the tapped date starts, in pixels: beside the vertical line, on the side with more room, and never
+// past an edge of the chart, even if it then covers the line.
+export function boxLeft(lineX: number, boxWidth: number, chartWidth: number) {
+  const beside = lineX < chartWidth / 2 ? lineX + boxGap : lineX - boxGap - boxWidth;
+  return Math.max(0, Math.min(beside, chartWidth - boxWidth));
 }
 
 // The change axis: its ends, and the step between its labels. Worked out here because ECharts puts a label at each end
@@ -65,7 +74,8 @@ export function dateAxis(dates: readonly string[]) {
     : { min: first, max: last, isLong: last - first > longSpanDays * dayMs };
 }
 
-// A change as the rows write it: always one decimal, as the API rounds it, with its sign ("+0.4%", "0.0%", "-1.7%").
+// A change as the box and the table write it: always one decimal, as the API rounds it, with its sign
+// ("+0.4%", "0.0%", "-1.7%").
 export function formatChange(changePercent: number, language: string) {
   return percentFormat(language, 1).format(changePercent);
 }

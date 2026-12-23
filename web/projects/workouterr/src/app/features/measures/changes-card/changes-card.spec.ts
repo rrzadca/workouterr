@@ -17,8 +17,8 @@ const chart: BodyChartResponse = {
   waist: [point('2026-12-15', 86.5, 0)],
 };
 
-// Stands in for the drawing, which has its own spec.
-@Component({ selector: 'app-changes-chart', template: '' })
+// Stands in for the drawing, which has its own spec. It shows the box it is given, as the drawing does.
+@Component({ selector: 'app-changes-chart', template: '<ng-content />' })
 class FakeChangesChart {
   readonly chart = input<BodyChartResponse>();
   readonly markedDate = input<string | null>();
@@ -46,7 +46,9 @@ describe('ChangesCard', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  async function render(inputs: Partial<{ chart: BodyChartResponse | null; failed: boolean; hasEntries: boolean }>) {
+  async function render(
+    inputs: Partial<{ chart: BodyChartResponse | null; failed: boolean; loading: boolean; hasEntries: boolean }>,
+  ) {
     const fixture = TestBed.createComponent(ChangesCard);
     const periods: BodyChartPeriod[] = [];
     let retries = 0;
@@ -83,23 +85,29 @@ describe('ChangesCard', () => {
       periods,
       retries: () => retries,
       text: () => element.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-      rows: () => cells('li', '[data-part]'),
+      legend: () => [...element.querySelectorAll('li')].map((line) => line.textContent?.trim()),
+      // The box at the tapped date: its heading and its rows; null while there is none.
+      box() {
+        const box = element.querySelector('app-changes-chart [data-testid="changes-box"]');
+        return (
+          box && {
+            heading: box.querySelector('[data-part="heading"]')?.textContent?.trim(),
+            rows: cells('[data-testid="changes-box"] [data-row]', '[data-part]').map((row) =>
+              row.map((part) => part?.replace(/\s/g, ' ')),
+            ),
+          }
+        );
+      },
       tableRows: () => cells('tbody tr', 'th, td'),
       drawing,
     };
   }
 
-  // Task 72, AC-15
-  it('lists the latest value, date and change of every line, with its colour and marker', async () => {
-    const { element, rows, drawing } = await render({});
+  // Task 73, AC-13
+  it('names every line under the chart, with its colour and marker and without a value', async () => {
+    const { element, legend, drawing } = await render({});
 
-    expect(rows()).toEqual([
-      ['Weight', 'This week', '81.6 kg', '-1.7%'],
-      ['Chest', '–'],
-      ['Arm', 'Dec 5', '36 cm', '+2.9%'],
-      ['Waist', 'Dec 15', '86.5 cm', '0.0%'],
-      ['Leg', '–'],
-    ]);
+    expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
     const markers = [...element.querySelectorAll('li svg')];
     expect(markers.map((marker) => /text-chart-\w+/.exec(marker.getAttribute('class')!)?.[0])).toEqual(
       ['weight', 'chest', 'arm', 'waist', 'leg'].map((name) => `text-chart-${name}`),
@@ -108,36 +116,96 @@ describe('ChangesCard', () => {
 
     const shown = await drawing(DeferBlockState.Complete);
     expect(shown.chart()).toEqual(chart);
-    // No vertical line until a tap.
-    expect(shown.markedDate()).toBeNull();
   });
 
-  // AC-16
-  it("shows each line's last value up to a tapped date, with that value's own date", async () => {
-    const { fixture, rows, drawing } = await render({});
+  // Task 73, AC-14
+  it("shows each started line's value up to a tapped date, with its own date when that is earlier", async () => {
+    const { element, fixture, box, drawing } = await render({});
     const shown = await drawing(DeferBlockState.Complete);
+    // Neither a vertical line nor a box until a tap.
+    expect(shown.markedDate()).toBeNull();
+    expect(box()).toBeNull();
 
     shown.datePicked.emit('2026-12-12');
     await fixture.whenStable();
 
     expect(shown.markedDate()).toBe('2026-12-12');
-    expect(rows()[0].map((part) => part?.replace(/\s/g, ' '))).toEqual([
-      'Weight',
-      expect.stringMatching(/^Dec 7\s*–\s*13$/),
-      '82.4 kg',
-      '-0.7%',
-    ]);
-    expect(rows().slice(2)).toEqual([
-      ['Arm', 'Dec 5', '36 cm', '+2.9%'],
-      ['Waist', '–'],
-      ['Leg', '–'],
-    ]);
+    expect(box()).toEqual({
+      heading: 'Dec 12',
+      rows: [
+        // The weight stands for its week.
+        ['Weight', expect.stringMatching(/^Dec 7\s*–\s*13$/), '82.4 kg', '-0.7%'],
+        ['Arm', 'Dec 5', '36 cm', '+2.9%'],
+      ],
+    });
+    expect(element.querySelectorAll('[data-testid="changes-box"] svg')).toHaveLength(2);
 
-    // The date leaves the chart with another period's points: the latest again.
-    fixture.componentRef.setInput('chart', { ...empty, waist: chart.waist });
+    // Another date: the box moves there. A value of that very date has no date of its own.
+    shown.datePicked.emit('2026-12-15');
     await fixture.whenStable();
+    expect(box()!.heading).toBe('Dec 15');
+    expect(box()!.rows.at(-1)).toEqual(['Waist', '86.5 cm', '0.0%']);
+  });
+
+  // Task 73, AC-15
+  it('closes the box when the marked date is tapped again', async () => {
+    const { fixture, box, drawing } = await render({});
+    const shown = await drawing(DeferBlockState.Complete);
+
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+
+    expect(box()).toBeNull();
     expect(shown.markedDate()).toBeNull();
-    expect(rows()[3]).toEqual(['Waist', 'Dec 15', '86.5 cm', '0.0%']);
+  });
+
+  // Task 73, AC-15
+  it('closes the box when another period is picked', async () => {
+    const { element, fixture, box, drawing } = await render({});
+    const shown = await drawing(DeferBlockState.Complete);
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).not.toBeNull();
+
+    element.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
+    await fixture.whenStable();
+
+    expect(box()).toBeNull();
+  });
+
+  // Task 73, AC-15: the old lines stay until the new period's points come, and a box opened on them would outlive them.
+  it('opens no box while other points load', async () => {
+    const { fixture, box, drawing } = await render({ loading: true });
+    const shown = await drawing(DeferBlockState.Complete);
+
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).toBeNull();
+
+    fixture.componentRef.setInput('loading', false);
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).not.toBeNull();
+  });
+
+  // Task 73, AC-15
+  it('closes the box when its date has no point any more, for good', async () => {
+    const { fixture, box, drawing } = await render({});
+    const shown = await drawing(DeferBlockState.Complete);
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).not.toBeNull();
+
+    fixture.componentRef.setInput('chart', { ...chart, weight: [chart.weight[0], chart.weight[2]] });
+    await fixture.whenStable();
+    expect(box()).toBeNull();
+
+    // The date is back: its box isn't.
+    fixture.componentRef.setInput('chart', chart);
+    await fixture.whenStable();
+    expect(box()).toBeNull();
   });
 
   // AC-17
@@ -158,18 +226,18 @@ describe('ChangesCard', () => {
 
   // AC-19
   it('shows one entry as one point at 0%', async () => {
-    const { rows, tableRows } = await render({ chart: { ...empty, waist: chart.waist } });
+    const { tableRows } = await render({ chart: { ...empty, waist: chart.waist } });
 
-    expect(rows()[3]).toEqual(['Waist', 'Dec 15', '86.5 cm', '0.0%']);
-    expect(tableRows()).toHaveLength(1);
+    expect(tableRows()).toEqual([['Waist', 'Dec 15', '86.5 cm', '0.0%']]);
   });
 
-  it('says so when the period has nothing, and keeps the switch', async () => {
-    const { element, text, rows } = await render({ chart: empty });
+  // Task 73, AC-13: the legend doesn't move with the period.
+  it('says so when the period has nothing, and keeps the switch and the legend', async () => {
+    const { element, text, legend } = await render({ chart: empty });
 
     expect(text()).toContain('Nothing in this period.');
     expect(element.querySelectorAll('input[type="radio"]')).toHaveLength(3);
-    expect(rows()).toEqual([]);
+    expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
   });
 
   it('says what will appear when there are no entries at all, without the switch', async () => {
@@ -182,20 +250,20 @@ describe('ChangesCard', () => {
 
   // AC-20
   it('says so when the points could not be loaded, and asks again', async () => {
-    const { alert, clickButton, retries, rows } = await render({ failed: true });
+    const { alert, clickButton, retries, legend } = await render({ failed: true });
 
     expect(alert()).toBe("Couldn't load the chart.");
-    expect(rows()).toEqual([]);
+    expect(legend()).toEqual([]);
     await clickButton('Try again');
     expect(retries()).toBe(1);
   });
 
-  it("offers a reload when the drawing's code could not be loaded, and keeps the rows", async () => {
-    const { alert, clickButton, drawing, rows } = await render({});
+  it("offers a reload when the drawing's code could not be loaded, and keeps the legend", async () => {
+    const { alert, clickButton, drawing, legend } = await render({});
     await drawing(DeferBlockState.Error);
 
     expect(alert()).toBe("Couldn't draw the chart.");
-    expect(rows()).toHaveLength(5);
+    expect(legend()).toHaveLength(5);
     await clickButton('Reload the page');
     expect(reloadPageSpy).toHaveBeenCalledOnce();
   });
