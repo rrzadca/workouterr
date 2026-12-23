@@ -1,3 +1,4 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { BodyChartResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
@@ -29,6 +30,18 @@ class FakeResizeObserver {
   disconnect() {
     this.disconnected = true;
   }
+}
+
+// Gives the drawing a box, as `ChangesCard` does.
+@Component({
+  imports: [ChangesChart],
+  template: `<app-changes-chart [chart]="chart" [markedDate]="markedDate()" language="en"
+    ><p>Box</p></app-changes-chart
+  >`,
+})
+class BoxHost {
+  readonly chart = chart;
+  readonly markedDate = signal<string | null>('2026-12-05');
 }
 
 describe('ChangesChart', () => {
@@ -138,7 +151,9 @@ describe('ChangesChart', () => {
   ])('animates: $animates, with reduced motion $reducedMotion', async ({ reducedMotion, animates }) => {
     const { element } = await render(reducedMotion);
 
-    expect(getInstanceByDom(element)!.getOption()['animation']).toBe(animates);
+    expect(
+      getInstanceByDom(element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!.getOption()['animation'],
+    ).toBe(animates);
   });
 
   // AC-16
@@ -163,6 +178,30 @@ describe('ChangesChart', () => {
     FakeResizeObserver.all[0].resized();
 
     expect(svg().getAttribute('width')).toBe('300');
+  });
+
+  // Task 73, AC-16 and AC-17
+  it('keeps the box beside the marked date, inside the chart, out of the way of taps and screen readers', async () => {
+    setReducedMotion(true);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => 200);
+    const fixture = TestBed.createComponent(BoxHost);
+    await fixture.whenStable();
+    const box = (fixture.nativeElement as HTMLElement).querySelector('p')!.parentElement!;
+    const left = () => parseFloat(box.style.left);
+
+    expect(box.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(box.classList).toContain('pointer-events-none');
+    // The first date is near the left edge, the last at the right one.
+    expect(left()).toBeGreaterThan(0);
+    expect(left()).toBeLessThan(100);
+    fixture.componentInstance.markedDate.set('2026-12-19');
+    await fixture.whenStable();
+    expect(left()).toBeGreaterThan(300);
+    expect(left() + 200).toBeLessThan(600);
+
+    size.width = 300;
+    FakeResizeObserver.all[0].resized();
+    expect(left() + 200).toBeLessThan(300);
   });
 
   // AC-23

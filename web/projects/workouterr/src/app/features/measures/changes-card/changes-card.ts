@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard } from '@rrzadca/radinf-ui/card';
@@ -15,8 +15,8 @@ import { chartDates, formatChange, pointsAt } from '../changes-format';
 import { formatAverage, formatEntryDate } from '../measures-format';
 
 // The Measures page's chart (project scope, Body measures): the period's switch, the drawing (`ChangesChart`, loaded
-// apart from the app), and under it one row per line with its value on the tapped date, the latest until a tap. The
-// rows are the chart's legend too. Screen readers get a table of every point instead of the drawing.
+// apart from the app) and under it the legend. A tap marks the nearest date and opens a box there with the real values.
+// Screen readers get a table of every point instead of the drawing and its box.
 @Component({
   imports: [
     ChangesChart,
@@ -50,22 +50,34 @@ export class ChangesCard {
   readonly retry = output();
 
   protected readonly language = this.languages.language;
-  private readonly tappedDate = signal<string | null>(null);
+  protected readonly legend = computed(() =>
+    chartLineNames.map((name) => ({ name, label: this.labelOf(name), ...chartLines[name] })),
+  );
 
-  private readonly dates = computed(() => chartDates(this.chart() ?? emptyChart));
-  // The tapped date, until the chart no longer has it (another period, an entry deleted).
-  protected readonly markedDate = computed(() => this.dates().find((date) => date === this.tappedDate()) ?? null);
-  protected readonly rows = computed(() => {
+  protected readonly dates = computed(() => chartDates(this.chart() ?? emptyChart));
+  // The tapped date, until the chart no longer has it (an entry deleted); null for none.
+  protected readonly markedDate = linkedSignal<string[], string | null>({
+    source: this.dates,
+    computation: (dates, previous) => dates.find((date) => date === previous?.value) ?? null,
+  });
+  // The box at the marked date: every line that has started by then, with its last value up to it.
+  protected readonly box = computed(() => {
     const chart = this.chart();
-    const date = this.markedDate() ?? this.dates().at(-1);
-    return chart === null || date === undefined
-      ? []
-      : pointsAt(chart, date).map(({ name, point }) => ({
-          name,
-          label: this.labelOf(name),
-          ...chartLines[name],
-          point: point && this.pointView(name, point),
-        }));
+    const markedDate = this.markedDate();
+    return chart === null || markedDate === null
+      ? null
+      : {
+          heading: formatEntryDate(markedDate, this.today(), this.language()),
+          rows: pointsAt(chart, markedDate).flatMap(({ name, point }) => {
+            if (point === null) {
+              return [];
+            }
+            const { value, date, change } = this.pointView(name, point);
+            // The heading is the date of a measure taken then; the weight's is its week.
+            const ownDate = name === 'weight' || point.date !== markedDate ? date : null;
+            return [{ name, label: this.labelOf(name), ...chartLines[name], value, ownDate, change }];
+          }),
+        };
   });
   protected readonly tableRows = computed(() =>
     chartLineNames.flatMap((name) =>
@@ -79,12 +91,14 @@ export class ChangesCard {
 
   protected pickPeriod(period: BodyChartPeriod | null) {
     if (period !== null) {
+      this.markedDate.set(null);
       this.periodPicked.emit(period);
     }
   }
 
+  // A tap on the marked date closes its box.
   protected pickDate(date: string) {
-    this.tappedDate.set(date);
+    this.markedDate.update((markedDate) => (markedDate === date ? null : date));
   }
 
   private labelOf(name: ChartLineName) {

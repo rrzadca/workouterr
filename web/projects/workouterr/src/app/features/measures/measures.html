@@ -11,87 +11,16 @@
         <rad-button size="lg" icon="refresh-cw" (click)="overview.reload()">{{ t('measures.tryAgain') }}</rad-button>
       </div>
     } @else if (view(); as view) {
-      <div class="grid items-start gap-4 landscape:grid-cols-2 phone:grid-cols-1">
-        <section aria-labelledby="measures-weight">
-          <rad-card class="shadow-card">
-            <div class="mb-4 flex items-center gap-3">
-              <h2
-                id="measures-weight"
-                class="min-w-0 flex-1 text-title-3 font-semibold tracking-title text-text-strong"
-              >
-                {{ t('measures.weight.title') }}
-              </h2>
-              <rad-button variant="primary" icon="plus" (click)="addWeight()">
-                {{ t('measures.weight.add') }}
-              </rad-button>
-            </div>
-            @if (view.week; as week) {
-              <div class="flex flex-col gap-1 rounded-lg border border-border-hairline bg-accent-soft p-3.5">
-                <span class="text-label font-medium text-text-muted">
-                  {{ week.title ?? t('measures.weight.thisWeek') }}
-                </span>
-                <span class="flex flex-wrap items-baseline gap-x-2.5">
-                  <span class="font-mono text-metric font-semibold text-text-strong tabular-nums">
-                    {{ week.average }}
-                  </span>
-                  <span class="text-label text-text-muted">{{ week.count }}</span>
-                </span>
-                @if (week.change; as change) {
-                  <span class="text-label text-text-default">{{ change }}</span>
-                }
-              </div>
-            }
-            @if (view.weights.length > 0) {
-              <ng-container
-                *ngTemplateOutlet="
-                  entries;
-                  context: { $implicit: view.weights, kind: 'weights', label: t('measures.weight.recent') }
-                "
-              />
-            } @else {
-              <p class="py-4 text-text-muted">{{ t('measures.weight.none') }}</p>
-            }
-          </rad-card>
-        </section>
-
-        <section aria-labelledby="measures-body">
-          <rad-card class="shadow-card">
-            <div class="mb-4 flex items-center gap-3">
-              <h2 id="measures-body" class="min-w-0 flex-1 text-title-3 font-semibold tracking-title text-text-strong">
-                {{ t('measures.body.title') }}
-              </h2>
-              <rad-button variant="primary" icon="plus" (click)="addMeasures()">
-                {{ t('measures.body.add') }}
-              </rad-button>
-            </div>
-            @if (view.measures.length > 0) {
-              <dl class="grid grid-cols-2 gap-3">
-                @for (last of view.lastValues; track last.name) {
-                  <div class="flex flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken p-3.5">
-                    <dt class="text-label font-medium text-text-muted">{{ t('measures.names.' + last.name) }}</dt>
-                    <dd class="font-mono text-title-3 font-semibold text-text-strong tabular-nums">
-                      {{ last.value ?? '–' }}
-                    </dd>
-                    @if (last.date) {
-                      <dd class="text-caption text-text-muted">{{ last.date }}</dd>
-                    }
-                  </div>
-                }
-              </dl>
-              <ng-container
-                *ngTemplateOutlet="
-                  entries;
-                  context: { $implicit: view.measures, kind: 'measures', label: t('measures.body.recent') }
-                "
-              />
-            } @else {
-              <p class="py-4 text-text-muted">{{ t('measures.body.none') }}</p>
-            }
-          </rad-card>
-        </section>
+      <div class="flex flex-col gap-4">
+        <app-latest-card
+          [week]="view.week"
+          [lastValues]="view.lastValues"
+          (addWeight)="addWeight()"
+          (addMeasures)="addMeasures()"
+          (tileTapped)="openEntries($event)"
+        />
 
         <app-changes-card
-          class="col-span-full"
           [chart]="lastChart()"
           [failed]="!!chart.error()"
           [loading]="chart.isLoading()"
@@ -108,30 +37,4 @@
       </div>
     }
   </div>
-
-  <!-- The last added entries of one kind, each with its Delete. -->
-  <ng-template #entries let-entries let-kind="kind" let-label="label">
-    <h3 class="mt-4 text-caption font-semibold tracking-caps text-text-muted uppercase">{{ t('measures.recent') }}</h3>
-    <ul [attr.aria-label]="label">
-      @for (row of entries; track row.id) {
-        <li class="flex min-h-11 items-center gap-2.5 border-b border-border-hairline py-1 last:border-b-0">
-          <span data-part="entry" class="min-w-0 flex-1 text-text-strong">
-            <!-- A value never breaks from its unit; the line breaks between values. -->
-            @for (part of row.parts; track $index) {
-              <span class="whitespace-nowrap">{{ part }}{{ $last ? '' : ',' }}</span>
-              &ngsp;
-            }
-          </span>
-          <span data-part="date" class="text-label whitespace-nowrap text-text-muted">{{ row.date }}</span>
-          <rad-button
-            variant="ghost"
-            size="lg"
-            icon="trash-2"
-            [ariaLabel]="t('measures.delete', { entry: row.entry, date: row.date })"
-            (click)="deleteEntry(kind, row)"
-          />
-        </li>
-      }
-    </ul>
-  </ng-template>
 </div>

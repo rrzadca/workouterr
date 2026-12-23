@@ -45,49 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–72 (Milestones 0 to 3, Removing registration, Start page, Strava activities and Body measures) are in
-`docs/history/completed-tasks.md`. When every task of a milestone is ticked, move the milestone there.
+Tasks 1–73 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures and Measures page)
+are in `docs/history/completed-tasks.md`. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Measures page
-
-- [ ] **73. One card for the week's average weight and the last measures.** The Measures page's two cards, Weight and
-      Measures, become one across the page's width, above the Changes over time chart. It shows only the current week's
-      average weight and the last value of each measure (chest, arm, waist, leg) with its date, and two buttons, Add
-      weight and Add measures, which open today's dialogs. Both lists of the last five entries leave the page.
-      The weight keeps the Weight card's highlighted tile as it is: the week, the average in large digits, the number of
-      entries and the difference from the week before. The measures keep their tiles. A week with no weight yet shows
-      the last week that has one, labelled with its dates.
-      Tapping the weight's tile opens a dialog with the list of weighings, and tapping a measure's tile one with the
-      list of measures entries. Each row has its date, its values and today's Delete with its confirmation, so a
-      mistyped entry is still corrected there. The tiles are real buttons, for the keyboard and screen readers, and
-      look like something to tap.
-      `GET /api/body` already gives the tiles (`weightWeek`, `lastMeasures`) and the last five entries of each kind.
-      The list under the chart, a row per line with its value, change and date, goes too. The screen readers' table of
-      every point stays. The list is also the chart's only legend and the only place a tap shows the real values, so two
-      things take over: one line of markers and names under the chart, and a small box at the tapped date with the
-      values in kg and cm and their changes. The charts of tasks 74 and 75 get the same look, so this task is built
-      first.
-      Decide first, and record in the scope: how far back the dialogs go (recommended: the last five added, as today's
-      lists, with no API change; every entry, by date, needs a new endpoint through the `api-change` skill, with
-      paging).
-      Decide too: whether every measure's tile opens the same list, with whole entries (recommended: yes, as an entry
-      is deleted whole); whether the dialog stays open after a delete, and what it does when the last entry goes; what
-      the card shows before the first weight or the first measures, and for a measure never taken (recommended: a
-      dash, and nothing to tap until there is an entry); and how the card is laid out on the iPad and on a phone, where
-      two buttons and the title don't fit on one line.
-      Scope: Body measures (the two cards become one; replaces "Each card lists its last five added entries" and, in
-      Changes over time, "Under the chart, a row per line").
-      Design: not in the mockups; built from the existing tiles, cards and tokens (`docs/design/README.md`).
-      Spec: `specs/075-measures-card/`.
-      Done when: component tests cover the card with both kinds, only one and none, a week with no weight yet, each
-      button and each tile opening its dialog, by tap and by keyboard, the card and the chart following an added entry
-      and one deleted in a dialog, and the chart without the list, its lines still named and a tap still showing the
-      real values; the API tests pass (unchanged if the dialogs show the last five); and the end-to-end tests of the
-      Measures page, changed to the one card, add weights and measures, see the week's average and the last measures,
-      open both lists and delete a mistyped entry, in both themes and languages, on an iPad-sized and a phone-sized
-      viewport.
 
 ## Progress charts
 

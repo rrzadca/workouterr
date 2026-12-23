@@ -1,4 +1,14 @@
-import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import type { BodyChartResponse } from '@workouterr/api-client';
 import { LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
@@ -12,7 +22,15 @@ import { SVGRenderer } from 'echarts/renderers';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
 import { chartLineNames, chartLines } from '../chart-lines';
-import { changeAxis, chartDates, dateAxis, formatAxisChange, formatAxisDate, nearestDate } from '../changes-format';
+import {
+  boxLeft,
+  changeAxis,
+  chartDates,
+  dateAxis,
+  formatAxisChange,
+  formatAxisDate,
+  nearestDate,
+} from '../changes-format';
 
 // Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
 // Content-Security-Policy blocks.
@@ -21,10 +39,11 @@ use([LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
 type ChangesOption = ComposeOption<LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
 // The drawing of the Measures chart: the only file that imports ECharts, so `ChangesCard` loads it in a `@defer` block,
-// apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Hidden from
-// screen readers, which get the card's table.
+// apart from the app. It draws what it is given and turns a tap into a date; the texts are the card's. Its content is
+// the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from screen
+// readers, which get the card's table.
 @Component({
-  host: { 'aria-hidden': 'true', class: 'block h-full w-full', '(click)': 'pickDateAt($event)' },
+  host: { 'aria-hidden': 'true', class: 'relative block h-full w-full', '(click)': 'pickDateAt($event)' },
   selector: 'app-changes-chart',
   templateUrl: './changes-chart.html',
 })
@@ -34,6 +53,10 @@ export class ChangesChart {
 
   // One for the component's life: made on the first render, updated with `setOption`.
   private drawing: ECharts | null = null;
+
+  // ECharts empties its element, so the box is beside it, not in it.
+  private readonly drawnLines = viewChild.required<ElementRef<HTMLElement>>('drawnLines');
+  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
 
   readonly chart = input.required<BodyChartResponse>();
   // The date the vertical line stands at; null for none.
@@ -49,8 +72,9 @@ export class ChangesChart {
     // could still read the old theme's colours.
     afterRenderEffect(() => {
       this.themes.theme();
-      this.drawing ??= init(this.element, null, { renderer: 'svg' });
+      this.drawing ??= init(this.drawnLines().nativeElement, null, { renderer: 'svg' });
       this.drawing.setOption(this.option());
+      this.placeBox();
     });
 
     const resizeObserver = new ResizeObserver(() => this.fitToElement());
@@ -76,6 +100,16 @@ export class ChangesChart {
     const { clientWidth, clientHeight } = this.element;
     if (this.drawing && (this.drawing.getWidth() !== clientWidth || this.drawing.getHeight() !== clientHeight)) {
       this.drawing.resize();
+      this.placeBox();
+    }
+  }
+
+  private placeBox() {
+    const markedDate = this.markedDate();
+    const lineX = markedDate && this.drawing?.convertToPixel({ xAxisIndex: 0 }, Date.parse(markedDate));
+    if (typeof lineX === 'number') {
+      const box = this.box().nativeElement;
+      box.style.left = `${boxLeft(lineX, box.offsetWidth, this.element.clientWidth)}px`;
     }
   }
 

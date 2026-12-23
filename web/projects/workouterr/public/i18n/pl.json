@@ -476,7 +476,8 @@
     "loading": "Wczytywanie pomiarów…",
     "loadFailed": "Nie udało się wczytać pomiarów.",
     "tryAgain": "Spróbuj ponownie",
-    "recent": "Ostatnio dodane",
+    "latest": "Ostatnie wyniki",
+    "close": "Zamknij",
     "delete": "Usuń {{entry}}, {{date}}",
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
@@ -507,7 +508,6 @@
       "none": "Nie ma jeszcze wagi. Dodaj ją, aby zobaczyć średnią z tygodnia."
     },
     "body": {
-      "title": "Pomiary",
       "add": "Dodaj pomiary",
       "recent": "Ostatnio dodane pomiary",
       "none": "Nie ma jeszcze pomiarów. Dodaj klatkę piersiową, ramię, talię lub nogę."
@@ -527,7 +527,6 @@
       "noneInPeriod": "Brak wpisów w tym okresie.",
       "drawFailed": "Nie udało się narysować wykresu.",
       "reload": "Odśwież stronę",
-      "values": "Wartości w wybranym dniu",
       "table": "Wszystkie punkty wykresu",
       "columns": {
         "line": "Pomiar",

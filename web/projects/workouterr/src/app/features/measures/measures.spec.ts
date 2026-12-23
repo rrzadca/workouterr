@@ -79,13 +79,31 @@ describe('Measures', () => {
     const element = fixture.nativeElement as HTMLElement;
     const text = (selector: string) =>
       element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+    const tile = (name: string) => element.querySelector<HTMLElement>(`[data-tile="${name}"]`);
     return {
       ...screen,
       fixture,
       element,
-      weightCard: () => text('[aria-labelledby="measures-weight"]'),
-      measuresCard: () => text('[aria-labelledby="measures-body"]'),
+      latestCard: () => text('[aria-labelledby="measures-latest"]'),
+      // The card with the chart: its values are in the screen readers' table.
       changesCard: () => text('[aria-labelledby="measures-changes"]'),
+      tile,
+      async openList(name: string) {
+        (tile(name) as HTMLButtonElement).click();
+        await screen.settle();
+      },
+      // The open list: its title and the parts of each row; null when none is open.
+      list() {
+        const dialog = document.querySelector('app-entries-dialog');
+        return (
+          dialog && {
+            title: dialog.querySelector('h2')?.textContent?.trim(),
+            rows: [...dialog.querySelectorAll('li')].map((row) =>
+              [...row.querySelectorAll('span[data-part]')].map((part) => part.textContent?.replace(/\s+/g, ' ').trim()),
+            ),
+          }
+        );
+      },
       async pickPeriod(label: string) {
         const loader = TestbedHarnessEnvironment.loader(fixture);
         await (await loader.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label });
@@ -93,17 +111,17 @@ describe('Measures', () => {
     };
   }
 
-  // Task 71, AC-20
-  it("shows the week's average, its count and difference, the last values and both lists", async () => {
-    const { element, weightCard, measuresCard } = await render(filled);
+  // Task 73, AC-1
+  it("shows the week's average and the last measures in one card, without a list of entries", async () => {
+    const { element, latestCard } = await render(filled);
 
-    // One decimal even when it is a zero; an entry as it was typed.
-    expect(weightCard()).toContain('This week');
-    expect(weightCard()).toContain('82.0 kg');
-    expect(weightCard()).toContain('from 3 entries');
-    expect(weightCard()).toContain('0.4 kg less than the week before');
-    const values = [...element.querySelectorAll('dl > div')].map((tile) =>
-      [...tile.children].map((part) => part.textContent?.trim()),
+    // One decimal even when it is a zero.
+    expect(latestCard()).toContain('This week');
+    expect(latestCard()).toContain('82.0 kg');
+    expect(latestCard()).toContain('from 3 entries');
+    expect(latestCard()).toContain('0.4 kg less than the week before');
+    const values = [...element.querySelectorAll('[data-tile]:not([data-tile="weight"])')].map((tile) =>
+      [...tile.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
     );
     expect(values).toEqual([
       ['Chest', '103.5 cm', 'Nov 20'],
@@ -111,64 +129,120 @@ describe('Measures', () => {
       ['Waist', '86.5 cm', 'Dec 15'],
       ['Leg', '–'],
     ]);
-    const list = (label: string) =>
-      [...element.querySelectorAll(`ul[aria-label="${label}"] li`)].map((row) =>
-        [...row.querySelectorAll('span[data-part]')].map((part) => part.textContent?.replace(/\s+/g, ' ').trim()),
-      );
-    expect(list('Last added weights')).toEqual([
-      ['81.85 kg', 'Dec 16'],
-      ['84 kg', 'Dec 30, 2025'],
-    ]);
-    expect(list('Last added measures')).toEqual([['Arm 36 cm, Waist 86.5 cm', 'Dec 15']]);
-    expect(measuresCard()).not.toContain('No measures yet');
+    expect(element.textContent).not.toContain('81.85 kg');
+    expect(element.textContent).not.toContain('No measures yet');
   });
 
-  // AC-20
+  // Task 73, AC-5
+  it("opens the last added weights from the weight's tile", async () => {
+    const { openList, list, clickButton, settle } = await render(filled);
+
+    await openList('weight');
+    // An entry as it was typed.
+    expect(list()).toEqual({
+      title: 'Last added weights',
+      rows: [
+        ['81.85 kg', 'Dec 16'],
+        ['84 kg', 'Dec 30, 2025'],
+      ],
+    });
+
+    await clickButton('Close');
+    await settle();
+    expect(list()).toBeNull();
+  });
+
+  // Task 73, AC-5
+  it.each(['chest', 'arm', 'waist'])(
+    'opens the last added measures, whole entries, from the tile of %s',
+    async (name) => {
+      const { openList, list } = await render(filled);
+
+      await openList(name);
+
+      expect(list()).toEqual({ title: 'Last added measures', rows: [['Arm 36 cm, Waist 86.5 cm', 'Dec 15']] });
+    },
+  );
+
+  // Task 73, AC-6 and AC-7
+  it('makes a button of every tile with a value, named by what it says, and not of a dash', async () => {
+    const { tile } = await render(filled);
+
+    for (const name of ['weight', 'chest', 'arm', 'waist']) {
+      expect(tile(name)!.tagName).toBe('BUTTON');
+      expect(tile(name)!.getAttribute('aria-haspopup')).toBe('dialog');
+      // No label of its own, which would replace the values.
+      expect(tile(name)!.hasAttribute('aria-label')).toBe(false);
+    }
+    expect(tile('weight')!.textContent).toContain('82.0 kg');
+    expect(tile('waist')!.textContent).toContain('86.5 cm');
+    expect(tile('leg')!.tagName).not.toBe('BUTTON');
+    expect(tile('leg')!.querySelector('button, rad-icon')).toBeNull();
+  });
+
+  // Task 73, AC-2
   it("labels an earlier week's average with its dates", async () => {
-    const { weightCard } = await render({
+    const { latestCard } = await render({
       ...filled,
       weightWeek: { from: '2026-12-07', to: '2026-12-13', averageKg: 82.3, entryCount: 1, changeKg: null },
     });
 
-    expect(weightCard()).toMatch(/Dec 7\s*–\s*13/);
-    expect(weightCard()).not.toContain('This week');
-    expect(weightCard()).toContain('from 1 entry');
-    expect(weightCard()).not.toContain('the week before');
+    expect(latestCard()).toMatch(/Dec 7\s*–\s*13/);
+    expect(latestCard()).not.toContain('This week');
+    expect(latestCard()).toContain('from 1 entry');
+    expect(latestCard()).not.toContain('the week before');
   });
 
   it.each([
     { changeKg: 0.5, text: '0.5 kg more than the week before' },
     { changeKg: 0, text: 'The same as the week before' },
   ])('writes a difference of $changeKg', async ({ changeKg, text }) => {
-    const { weightCard } = await render({ ...filled, weightWeek: { ...filled.weightWeek!, changeKg } });
+    const { latestCard } = await render({ ...filled, weightWeek: { ...filled.weightWeek!, changeKg } });
 
-    expect(weightCard()).toContain(text);
+    expect(latestCard()).toContain(text);
   });
 
   it('writes in Polish with decimal commas', async () => {
     await TestBed.inject(LanguageService).use('pl');
-    const { weightCard, measuresCard } = await render(filled);
+    const { latestCard } = await render(filled);
 
-    expect(weightCard()).toContain('82,0 kg');
-    expect(weightCard()).toContain('z 3 wpisów');
-    expect(weightCard()).toContain('0,4 kg mniej niż tydzień wcześniej');
-    expect(measuresCard()).toContain('86,5 cm');
+    expect(latestCard()).toContain('82,0 kg');
+    expect(latestCard()).toContain('z 3 wpisów');
+    expect(latestCard()).toContain('0,4 kg mniej niż tydzień wcześniej');
+    expect(latestCard()).toContain('86,5 cm');
   });
 
-  // AC-21
-  it('says so when there are no entries, and keeps both buttons', async () => {
-    const { element, weightCard, measuresCard } = await render(empty);
+  // Task 73, AC-3
+  it.each([
+    { kind: 'neither', overview: empty, weightTile: false, measuresTiles: 0 },
+    {
+      kind: 'only weights',
+      overview: { ...filled, lastMeasures: empty.lastMeasures, recentMeasures: [] },
+      weightTile: true,
+      measuresTiles: 0,
+    },
+    {
+      kind: 'only measures',
+      overview: { ...filled, weightWeek: null, recentWeights: [] },
+      weightTile: false,
+      measuresTiles: 4,
+    },
+  ])('says what is missing with $kind, and keeps both buttons', async ({ overview, weightTile, measuresTiles }) => {
+    const { element, latestCard, tile } = await render(overview);
 
-    expect(weightCard()).toContain("No weight yet. Add one to see your week's average.");
-    expect(weightCard()).toContain('Add weight');
-    expect(measuresCard()).toContain('No measures yet. Add your chest, arm, waist or leg.');
-    expect(measuresCard()).toContain('Add measures');
-    expect(element.querySelectorAll('li')).toHaveLength(0);
+    const noWeight = "No weight yet. Add one to see your week's average.";
+    const noMeasures = 'No measures yet. Add your chest, arm, waist or leg.';
+    expect(latestCard()!.includes(noWeight)).toBe(!weightTile);
+    expect(tile('weight') !== null).toBe(weightTile);
+    expect(latestCard()!.includes(noMeasures)).toBe(measuresTiles === 0);
+    expect(element.querySelectorAll('[data-tile]:not([data-tile="weight"])')).toHaveLength(measuresTiles);
+    expect(latestCard()).toContain('Add weight');
+    expect(latestCard()).toContain('Add measures');
   });
 
   // AC-21
   it('asks again after a failed load', async () => {
-    const { alert, element, untilAsked, settle, weightCard } = await render(null);
+    const { alert, element, untilAsked, settle, latestCard } = await render(null);
     expect(alert()).toBe("Couldn't load your measures.");
 
     [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Try again'))!.click();
@@ -176,12 +250,12 @@ describe('Measures', () => {
     expectOverview().flush(filled);
     await settle();
 
-    expect(weightCard()).toContain('82.0 kg');
+    expect(latestCard()).toContain('82.0 kg');
   });
 
   // AC-22: the average is the API's, so the page asks for it again.
   it('shows the new average after a weight is added', async () => {
-    const { clickButton, type, settle, untilAsked, weightCard, changesCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, latestCard, changesCard } = await render(empty);
 
     await clickButton('Add weight');
     await type('Weight (kg)', '82,4');
@@ -196,12 +270,12 @@ describe('Measures', () => {
     expectChart().flush(chartOf(77.7));
     await settle();
 
-    expect(weightCard()).toContain('82.0 kg');
+    expect(latestCard()).toContain('82.0 kg');
     expect(changesCard()).toContain('77.7 kg');
   });
 
   it('shows the new values after measures are added, and asks nothing when the dialog is cancelled', async () => {
-    const { clickButton, type, settle, untilAsked, measuresCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, latestCard } = await render(empty);
     await clickButton('Add measures');
     await clickButton('Cancel');
     await settle();
@@ -215,38 +289,67 @@ describe('Measures', () => {
     expectChart().flush(chartOf(82));
     await settle();
 
-    expect(measuresCard()).toContain('86.5 cm');
+    expect(latestCard()).toContain('86.5 cm');
   });
 
-  // AC-25
-  it('deletes an entry once confirmed, and shows the page without it', async () => {
-    const { clickIconButton, clickButton, settle, untilAsked, weightCard, changesCard } = await render(filled);
+  // What the API answers once the first weight is gone.
+  const withoutFirstWeight: BodyOverviewResponse = {
+    ...filled,
+    weightWeek: { from: '2025-12-29', to: '2026-01-04', averageKg: 84, entryCount: 1, changeKg: null },
+    recentWeights: filled.recentWeights.slice(1),
+  };
+
+  const flushDelete = (url: string) =>
+    httpTesting.expectOne({ method: 'DELETE', url }).flush(null, { status: 204, statusText: 'No Content' });
+
+  // Task 73, AC-8
+  it('deletes an entry once confirmed, and keeps the list open without it', async () => {
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, latestCard, changesCard } =
+      await render(filled);
+    await openList('weight');
 
     await clickIconButton('Delete 81.85 kg, Dec 16');
     expect(document.querySelector('app-delete-entry-dialog')?.textContent).toContain('81.85 kg, Dec 16.');
     await clickButton('Delete');
-    httpTesting
-      .expectOne({ method: 'DELETE', url: `/api/body/weights/${weightId}` })
-      .flush(null, { status: 204, statusText: 'No Content' });
+    flushDelete(`/api/body/weights/${weightId}`);
     await untilAsked();
-    expectOverview().flush({
-      ...filled,
-      weightWeek: { from: '2025-12-29', to: '2026-01-04', averageKg: 84, entryCount: 1, changeKg: null },
-      recentWeights: filled.recentWeights.slice(1),
-    });
+    expectOverview().flush(withoutFirstWeight);
     // Task 72, AC-18: the chart follows.
     expectChart().flush(chartOf(77.7));
     await settle();
 
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
-    expect(weightCard()).toContain('84.0 kg');
-    expect(weightCard()).not.toContain('81.85 kg');
+    expect(list()!.rows).toEqual([['84 kg', 'Dec 30, 2025']]);
+    expect(latestCard()).toContain('84.0 kg');
     expect(changesCard()).toContain('77.7 kg');
     expect(changesCard()).not.toContain('82.0 kg');
   });
 
-  it('counts measures already deleted on another device as deleted', async () => {
-    const { clickIconButton, clickButton, settle, untilAsked, changesCard } = await render(filled);
+  // Task 73, AC-8: the first delete after midnight asks for another day, and the list must not lose its entries meanwhile.
+  it('keeps the list open when a delete moves the page on to a new day', async () => {
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked } = await render(filled);
+    await openList('weight');
+    vi.setSystemTime(new Date(2026, 11, 18, 0, 5));
+
+    await clickIconButton('Delete 81.85 kg, Dec 16');
+    await clickButton('Delete');
+    flushDelete(`/api/body/weights/${weightId}`);
+    await untilAsked();
+    const overviewRequest = expectOverview('2026-12-18');
+    const chartRequest = expectChart('THREE_MONTHS', '2026-12-18');
+    expect(list()!.rows).toHaveLength(2);
+    overviewRequest.flush(withoutFirstWeight);
+    chartRequest.flush(chartOf(77.7));
+    await settle();
+
+    expect(list()!.rows).toEqual([['84 kg', 'Dec 30, 2025']]);
+  });
+
+  // Task 73, AC-8 and AC-10
+  it('counts an entry already deleted on another device as deleted, and closes the list with its last one', async () => {
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, latestCard, changesCard } =
+      await render(filled);
+    await openList('waist');
 
     await clickIconButton('Delete Arm 36 cm, Waist 86.5 cm, Dec 15');
     await clickButton('Delete');
@@ -254,34 +357,64 @@ describe('Measures', () => {
       .expectOne({ method: 'DELETE', url: `/api/body/measures/${measuresId}` })
       .flush(null, { status: 404, statusText: 'Not Found' });
     await untilAsked();
-
-    expectOverview().flush({ ...filled, recentMeasures: [] });
+    expectOverview().flush({ ...filled, lastMeasures: empty.lastMeasures, recentMeasures: [] });
     expectChart().flush(chartOf(77.7));
     await settle();
+
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
+    expect(list()).toBeNull();
+    expect(latestCard()).toContain('No measures yet.');
     expect(changesCard()).toContain('77.7 kg');
-    expect(changesCard()).not.toContain('82.0 kg');
   });
 
-  // AC-25
-  it('sends nothing when the delete is cancelled, and keeps the dialog open when it fails', async () => {
-    const { clickIconButton, clickButton, settle, alert } = await render(filled);
+  // Task 73, AC-11
+  it("closes the list when the page can't be loaded after a delete, and offers another try", async () => {
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, alert, latestCard } =
+      await render(filled);
+    await openList('weight');
+
+    await clickIconButton('Delete 81.85 kg, Dec 16');
+    await clickButton('Delete');
+    flushDelete(`/api/body/weights/${weightId}`);
+    await untilAsked();
+    expectOverview().error(new ProgressEvent('error'));
+    expectChart().flush(chartOf(77.7));
+    await settle();
+
+    expect(list()).toBeNull();
+    expect(alert()).toBe("Couldn't load your measures.");
+    const retried = clickButton('Try again');
+    await untilAsked();
+    // The values from before the delete don't come back meanwhile.
+    expect(latestCard()).toBeNull();
+    expectOverview().flush(withoutFirstWeight);
+    await retried;
+    await settle();
+    expect(latestCard()).toContain('84.0 kg');
+  });
+
+  // Task 73, AC-9
+  it('sends nothing when the delete is cancelled, and keeps the entry when it fails', async () => {
+    const { openList, list, clickIconButton, clickButton, settle, alert } = await render(filled);
+    await openList('weight');
 
     await clickIconButton('Delete 81.85 kg, Dec 16');
     await clickButton('Cancel');
     await settle();
     httpTesting.expectNone({ method: 'DELETE' });
+    expect(list()!.rows).toHaveLength(2);
 
     await clickIconButton('Delete 81.85 kg, Dec 16');
     await clickButton('Delete');
     httpTesting.expectOne({ method: 'DELETE' }).error(new ProgressEvent('error'));
     await settle();
     expect(alert()).toContain("Couldn't reach Workouterr.");
+    expect(list()!.rows).toHaveLength(2);
   });
 
   // AC-26
   it('asks for the new week when the page is shown again after a date change, not on the same day', async () => {
-    const { settle, weightCard } = await render(filled);
+    const { settle, latestCard } = await render(filled);
     document.dispatchEvent(new Event('visibilitychange'));
     await settle();
     httpTesting.expectNone('/api/body?today=2026-12-17');
@@ -294,7 +427,7 @@ describe('Measures', () => {
     await settle();
 
     // Last week now: its dates instead of "This week".
-    expect(weightCard()).toMatch(/Dec 14\s*–\s*20/);
+    expect(latestCard()).toMatch(/Dec 14\s*–\s*20/);
   });
 
   // Task 72, AC-17
@@ -317,11 +450,11 @@ describe('Measures', () => {
 
   // Task 72, AC-20
   it("says so on the chart's card alone when its points can't be loaded, and asks again", async () => {
-    const { element, settle, untilAsked, weightCard, measuresCard, changesCard } = await render(filled, null);
+    const { element, settle, untilAsked, latestCard, changesCard } = await render(filled, null);
     expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(changesCard()).toContain("Couldn't load the chart.");
-    expect(weightCard()).toContain('82.0 kg');
-    expect(measuresCard()).toContain('86.5 cm');
+    expect(latestCard()).toContain('82.0 kg');
+    expect(latestCard()).toContain('86.5 cm');
 
     [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Try again'))!.click();
     await untilAsked();

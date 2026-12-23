@@ -1,6 +1,6 @@
 ---
 task: 73
-status: approved
+status: done
 ---
 
 # 73. One card for the week's average weight and the last measures

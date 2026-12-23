@@ -476,7 +476,8 @@
     "loading": "Loading your measures…",
     "loadFailed": "Couldn't load your measures.",
     "tryAgain": "Try again",
-    "recent": "Last added",
+    "latest": "Latest",
+    "close": "Close",
     "delete": "Delete {{entry}}, {{date}}",
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
@@ -507,7 +508,6 @@
       "none": "No weight yet. Add one to see your week's average."
     },
     "body": {
-      "title": "Measures",
       "add": "Add measures",
       "recent": "Last added measures",
       "none": "No measures yet. Add your chest, arm, waist or leg."
@@ -527,7 +527,6 @@
       "noneInPeriod": "Nothing in this period.",
       "drawFailed": "Couldn't draw the chart.",
       "reload": "Reload the page",
-      "values": "Values on the chosen date",
       "table": "Every point of the chart",
       "columns": {
         "line": "Measure",
