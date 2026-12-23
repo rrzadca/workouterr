@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 79). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 80). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -76,3 +76,24 @@ New tasks go below, under the milestone they build.
       cover the tile, the form, the list and the chart with several tests, one and none; and an end-to-end test adds an
       FTP result, sees it on the tile and the chart, and deletes it, in both themes and languages, on an iPad-sized and
       a phone-sized viewport.
+
+## Chart details on hover
+
+- [ ] **79. Chart details on hover.** On every chart, the box with a date's values opens only after a click. With a
+      mouse or a trackpad the owner wants it on hover (2026-12-23). An iPad's finger can't hover, so a tap stays:
+      this adds a way to open the box, it doesn't replace one.
+      With a mouse, the line and the box follow the pointer to the nearest date with a point, and close when it leaves
+      the drawing. The event's `pointerType` tells a mouse from a finger, not the device: an iPad can have a trackpad.
+      Web only, in the shared chart (`LinesChart`, `ChartCard`), so every page's chart gets it.
+      Decide first, and record in the scope: what a mouse click does (recommended: nothing; today a second click on the
+      marked date closes the box, so a click after hovering would close what the hover opened); whether an Apple Pencil
+      that hovers counts as a mouse (recommended: no, it taps like a finger); and what a hover does to a box a tap left
+      open (recommended: takes it over, so there is only ever one).
+      Watch for: the box changing only when the nearest date does, not on every move; no flicker as the box moves under
+      the pointer; and no box opening while another period's points load, as with a tap.
+      Scope: Progress; Body measures (Changes over time).
+      Design: not in the mockups; the box keeps its look (`docs/design/README.md`).
+      Spec: `specs/079-chart-hover/`.
+      Done when: component tests cover a mouse moving between dates, leaving and clicking, and a finger's tap opening
+      and closing the box as before; and end-to-end tests see the box follow the mouse and close on leaving, and open by
+      touch, on the Measures and Progress pages.
