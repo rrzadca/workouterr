@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,16 +10,14 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Workouterr.Api.Features.Body;
 using Workouterr.Api.Infrastructure.Persistence;
+using static Workouterr.Api.Tests.BodyEntries;
 
 namespace Workouterr.Api.Tests.Features;
 
 /// <summary>Body weights and measures (task 71): adding, deleting, and what the Measures page shows of them. Requests are
 /// sent as plain JSON, as the browser writes them.</summary>
-public class BodyEndpointTests(ApiFactory factory)
+public partial class BodyEndpointTests(ApiFactory factory)
 {
-    private const string Weights = "/api/body/weights";
-    private const string Measures = "/api/body/measures";
-
     // The week of Monday 30 November to Sunday 6 December 2026.
     private const string Monday = "2026-11-30";
     private const string Wednesday = "2026-12-02";
@@ -145,7 +144,7 @@ public class BodyEndpointTests(ApiFactory factory)
     public async Task WeekAverage_IsTheMeanOfTheWeeksEntries(
         string[] dates, string[] weights, string average, int count)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         foreach (var (date, weight) in dates.Zip(weights))
         {
             await AddWeightAsync(client, date, Number(weight));
@@ -162,7 +161,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task WeekAverage_CountsMondayToSunday_NotTheDaysBeside()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "2026-11-29", 60m);
         await AddWeightAsync(client, Monday, 80m);
         await AddWeightAsync(client, Sunday, 81m);
@@ -180,7 +179,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task AWeekWithoutAWeight_ShowsTheLastOneThatHasOne()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         Assert.Null((await GetOverviewAsync(client, Wednesday)).WeightWeek);
         await AddWeightAsync(client, "2026-10-14", 84m);
         await AddWeightAsync(client, "2026-11-10", 83m);
@@ -196,7 +195,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task Change_IsBetweenTheRoundedAverages_OfTheShownWeekAndTheOneRightBefore()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "2026-11-25", 82.25m);
         await AddWeightAsync(client, Wednesday, 81.84m);
 
@@ -215,7 +214,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [InlineData("9999-12-31")]
     public async Task TheOverview_AnswersForAnyDate(string today)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "0001-01-01", 80m);
 
         Assert.Equal(80m, (await GetOverviewAsync(client, today)).WeightWeek!.AverageKg);
@@ -225,7 +224,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task LastMeasures_AreEachMeasuresOwnLatest()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddMeasuresAsync(client, "2026-11-20", new { neckCm = 38.5m, armCm = 35.5m, waistCm = 88m });
         // The later date, though the entry above it in time was added before the one below.
         await AddMeasuresAsync(client, Wednesday, new { waistCm = 87m });
@@ -246,7 +245,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task RecentEntries_AreTheFiveAddedLast_LatestFirst()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         string[] dates = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-01-15"];
         foreach (var date in dates)
         {
@@ -265,7 +264,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task Delete_RemovesTheEntry_FromTheAverageAndTheLastValues()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, Monday, 82m);
         var mistypedWeight = await AddWeightAsync(client, Wednesday, 28m);
         await AddMeasuresAsync(client, Monday, new { waistCm = 86m });
@@ -287,8 +286,8 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task AnotherUsersEntries_AreNeverSeenOrDeleted()
     {
-        using var owner = await LogInNewUserAsync();
-        using var other = await LogInNewUserAsync();
+        using var owner = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
         var weight = await AddWeightAsync(owner, Wednesday, 82m);
         var measures = await AddMeasuresAsync(owner, Wednesday, new { waistCm = 86m });
 
@@ -331,7 +330,7 @@ public class BodyEndpointTests(ApiFactory factory)
     [Fact]
     public async Task TheLogs_HoldNoWeightOrMeasure()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
 
         var weight = await AddWeightAsync(client, Wednesday, 97.53m);
         var measures = await AddMeasuresAsync(client, Wednesday, new { waistCm = 135.7m });
@@ -351,6 +350,9 @@ public class BodyEndpointTests(ApiFactory factory)
                    $"/api/body/chart?today={Wednesday}&period=ALL", CancellationToken))
         {
             Assert.Equal(HttpStatusCode.OK, chart.StatusCode);
+            // The week's average is a value of its own, not the 97.53 that was sent.
+            var points = (await chart.Content.ReadFromJsonAsync<BodyChartResponse>(CancellationToken))!;
+            Assert.Equal(97.5m, Assert.Single(points.Weight).Value);
         }
         await DeleteAsync(client, Weights, weight.Id);
         await DeleteAsync(client, Measures, measures.Id);
@@ -360,37 +362,17 @@ public class BodyEndpointTests(ApiFactory factory)
         Assert.Contains(logs, record => record.Message.Contains("body_weights"));
         Assert.All(logs, record =>
         {
-            foreach (var value in new[] { "97.53", "135.7", "975.31", "1357.9" })
+            // How long something took could hold the same digits.
+            var message = Duration().Replace(record.Message, "");
+            foreach (var value in new[] { "97.5", "135.7", "975.31", "1357.9" })
             {
-                Assert.DoesNotContain(value, record.Message);
+                Assert.DoesNotContain(value, message);
                 Assert.DoesNotContain(value, record.Exception?.ToString() ?? "");
             }
         });
     }
 
     // Helpers
-
-    private async Task<HttpClient> LogInNewUserAsync()
-    {
-        var user = await factory.CreateUserWithoutExercisesAsync($"body-{Guid.NewGuid()}@example.com");
-        return await factory.LogInAsync(user.Email!);
-    }
-
-    private static async Task<BodyWeightResponse> AddWeightAsync(HttpClient client, string date, decimal weightKg)
-    {
-        using var response = await client.PostAsJsonAsync(Weights, new { date, weightKg }, CancellationToken);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<BodyWeightResponse>(CancellationToken))!;
-    }
-
-    private static async Task<BodyMeasuresResponse> AddMeasuresAsync(HttpClient client, string date, object measures)
-    {
-        var body = System.Text.Json.JsonSerializer.SerializeToNode(measures)!;
-        body["date"] = date;
-        using var response = await client.PostAsJsonAsync(Measures, body, CancellationToken);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<BodyMeasuresResponse>(CancellationToken))!;
-    }
 
     private static async Task<HttpStatusCode> DeleteAsync(HttpClient client, string path, Guid id)
     {
@@ -425,7 +407,8 @@ public class BodyEndpointTests(ApiFactory factory)
             + await database.BodyMeasures.CountAsync(measures => measures.UserId == userId, CancellationToken);
     }
 
-    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
     private static decimal Number(string text) => decimal.Parse(text, CultureInfo.InvariantCulture);
+
+    [GeneratedRegex(@"\b[0-9.,]+ ?ms\b")]
+    private static partial Regex Duration();
 }

@@ -220,7 +220,7 @@ describe('Measures', () => {
 
   // AC-25
   it('deletes an entry once confirmed, and shows the page without it', async () => {
-    const { clickIconButton, clickButton, settle, untilAsked, weightCard } = await render(filled);
+    const { clickIconButton, clickButton, settle, untilAsked, weightCard, changesCard } = await render(filled);
 
     await clickIconButton('Delete 81.85 kg, Dec 16');
     expect(document.querySelector('app-delete-entry-dialog')?.textContent).toContain('81.85 kg, Dec 16.');
@@ -229,16 +229,24 @@ describe('Measures', () => {
       .expectOne({ method: 'DELETE', url: `/api/body/weights/${weightId}` })
       .flush(null, { status: 204, statusText: 'No Content' });
     await untilAsked();
-    expectOverview().flush(empty);
-    expectChart().flush(chartOf(82));
+    expectOverview().flush({
+      ...filled,
+      weightWeek: { from: '2025-12-29', to: '2026-01-04', averageKg: 84, entryCount: 1, changeKg: null },
+      recentWeights: filled.recentWeights.slice(1),
+    });
+    // Task 72, AC-18: the chart follows.
+    expectChart().flush(chartOf(77.7));
     await settle();
 
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
-    expect(weightCard()).toContain('No weight yet');
+    expect(weightCard()).toContain('84.0 kg');
+    expect(weightCard()).not.toContain('81.85 kg');
+    expect(changesCard()).toContain('77.7 kg');
+    expect(changesCard()).not.toContain('82.0 kg');
   });
 
   it('counts measures already deleted on another device as deleted', async () => {
-    const { clickIconButton, clickButton, settle, untilAsked } = await render(filled);
+    const { clickIconButton, clickButton, settle, untilAsked, changesCard } = await render(filled);
 
     await clickIconButton('Delete Arm 36 cm, Waist 86.5 cm, Dec 15');
     await clickButton('Delete');
@@ -247,10 +255,12 @@ describe('Measures', () => {
       .flush(null, { status: 404, statusText: 'Not Found' });
     await untilAsked();
 
-    expectOverview().flush(empty);
-    expectChart().flush(chartOf(82));
+    expectOverview().flush({ ...filled, recentMeasures: [] });
+    expectChart().flush(chartOf(77.7));
     await settle();
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
+    expect(changesCard()).toContain('77.7 kg');
+    expect(changesCard()).not.toContain('82.0 kg');
   });
 
   // AC-25

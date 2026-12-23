@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 using Workouterr.Api.Features.Body;
+using static Workouterr.Api.Tests.BodyEntries;
 
 namespace Workouterr.Api.Tests.Features;
 
@@ -23,7 +23,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [Fact]
     public async Task EveryLine_ComesOldestFirst_WhateverOrderTheEntriesWereAddedIn()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "2026-12-15", 82m);
         await AddWeightAsync(client, "2026-12-01", 80m);
         await AddMeasuresAsync(client, "2026-12-12", new { neckCm = 41m, armCm = 38m, waistCm = 84m, legCm = 60m });
@@ -42,7 +42,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [Fact]
     public async Task TwoEntriesOnOneDate_GiveOnePoint_FromTheOneAddedLater()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddMeasuresAsync(client, Wednesday, new { neckCm = 40m, waistCm = 88m });
         await AddMeasuresAsync(client, Wednesday, new { waistCm = 86m });
 
@@ -62,7 +62,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [InlineData(OneYear, "2024-02-29", "2023-02-27")]
     public async Task APeriod_StartsOnTheMonday_OfTheWeekItGoesBackTo(string period, string today, string firstMonday)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         var sundayBefore = Iso(Date(firstMonday).AddDays(-1));
         foreach (var (date, value) in new[] { (sundayBefore, 100m), (firstMonday, 80m), (today, 84m) })
         {
@@ -87,7 +87,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [InlineData(All)]
     public async Task AnEntryAfterTheCurrentSunday_WaitsForItsOwnWeek(string period)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         foreach (var (date, value) in new[] { ("2026-12-06", 80m), ("2026-12-07", 90m) })
         {
             await AddWeightAsync(client, date, value);
@@ -107,7 +107,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [InlineData(All)]
     public async Task WithoutEntries_EveryLineIsEmpty_ForAnyDate(string period)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
 
         // The dates .NET can hold end here: going back from the first, or on to the Sunday of the last, stops there.
         foreach (var today in new[] { Wednesday, "0001-01-01", "9999-12-31" })
@@ -129,7 +129,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [InlineData("?today=yesterday&period=ALL")]
     public async Task AnUnknownPeriod_OrNoDate_Is400(string query)
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
 
         using var response = await client.GetAsync("/api/body/chart" + query, CancellationToken);
 
@@ -141,8 +141,8 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [Fact]
     public async Task AnotherUsersPoints_AreNeverSeen()
     {
-        using var owner = await LogInNewUserAsync();
-        using var other = await LogInNewUserAsync();
+        using var owner = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
         await AddWeightAsync(owner, Wednesday, 82m);
         await AddMeasuresAsync(owner, Wednesday, new { waistCm = 86m });
 
@@ -169,7 +169,7 @@ public class BodyChartEndpointTests(ApiFactory factory)
     [Fact]
     public async Task TheLastAverage_IsTheOneOnTheWeightCard()
     {
-        using var client = await LogInNewUserAsync();
+        using var client = await factory.LogInNewUserAsync();
         await AddWeightAsync(client, "2026-12-08", 83m);
         await AddWeightAsync(client, "2026-12-14", 82.2m);
         await AddWeightAsync(client, "2026-12-15", 82.3m);
@@ -184,27 +184,6 @@ public class BodyChartEndpointTests(ApiFactory factory)
 
     // Helpers
 
-    private async Task<HttpClient> LogInNewUserAsync()
-    {
-        var user = await factory.CreateUserWithoutExercisesAsync($"body-chart-{Guid.NewGuid()}@example.com");
-        return await factory.LogInAsync(user.Email!);
-    }
-
-    private static async Task AddWeightAsync(HttpClient client, string date, decimal weightKg)
-    {
-        using var response = await client.PostAsJsonAsync(
-            "/api/body/weights", new { date, weightKg }, CancellationToken);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
-    private static async Task AddMeasuresAsync(HttpClient client, string date, object measures)
-    {
-        JsonNode body = System.Text.Json.JsonSerializer.SerializeToNode(measures)!;
-        body["date"] = date;
-        using var response = await client.PostAsJsonAsync("/api/body/measures", body, CancellationToken);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
     private static async Task<BodyChartResponse> GetChartAsync(HttpClient client, string today, string period)
     {
         using var response = await client.GetAsync(
@@ -217,6 +196,4 @@ public class BodyChartEndpointTests(ApiFactory factory)
         new(Date(date), value, changePercent);
 
     private static DateOnly Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
-
-    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

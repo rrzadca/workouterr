@@ -46,4 +46,11 @@ public static class TestUsers
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         return client;
     }
+
+    // For tests that need a user of their own and nothing about them but the login.
+    public static async Task<HttpClient> LogInNewUserAsync(this WebApplicationFactory<Program> application)
+    {
+        var user = await application.CreateUserWithoutExercisesAsync($"new-user-{Guid.NewGuid()}@example.com");
+        return await application.LogInAsync(user.Email!);
+    }
 }
