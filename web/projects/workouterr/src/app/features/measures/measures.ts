@@ -9,6 +9,7 @@ import {
   type BodyChartResponse,
   type BodyOverviewResponse,
   type BodyWeightWeekResponse,
+  type FtpPointResponse,
   GetBodyChartResponse,
   GetBodyOverviewResponse,
 } from '@workouterr/api-client';
@@ -16,24 +17,27 @@ import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
 import { formatIsoDate, isoDate, weekTitle } from '../../core/utils/week';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { firstPeriod } from '../charts/chart-periods';
+import { AddFtpDialog } from './add-ftp-dialog/add-ftp-dialog';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
 import type { BodyEntryKind } from './body-api';
 import { ChangesCard } from './changes-card/changes-card';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
-import { LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
+import { FtpCard } from './ftp-card/ftp-card';
+import { type FtpView, LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
 import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
-import { formatAverage, measureNames, valueIn } from './measures-format';
+import { formatAverage, formatWattsPerKilogram, measureNames, valueIn } from './measures-format';
 
-// Body weight and measures (project scope, Body measures): the week's average weight and the last value of each measure
-// (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET /api/body`, asked again
-// after every change, so the average is always the API's. The API takes this device's date from the page, read again
-// when the page is shown again: a page left open into a new week moves on to it. The chart under the card
-// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail, without
-// the card.
+// Body weight and measures (project scope, Body measures): the week's average weight, the last value of each measure
+// and the latest FTP (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET
+// /api/body`, asked again after every change, so the average is always the API's. The API takes this device's date from
+// the page, read again when the page is shown again: a page left open into a new week moves on to it. The chart under
+// the card (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail,
+// without the card. So does the FTP's (`FtpCard`), there once a result is.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [ChangesCard, LatestCard, RadButton, RadSpinner, SidebarToggle, TranslocoDirective],
+  imports: [ChangesCard, FtpCard, LatestCard, RadButton, RadSpinner, SidebarToggle, TranslocoDirective],
   selector: 'app-measures',
   templateUrl: './measures.html',
 })
@@ -47,6 +51,8 @@ export class Measures {
 
   private readonly latestCard = viewChild(LatestCard);
   private readonly now = signal(new Date());
+  // Counts the page's changes of the entries, for the FTP card.
+  protected readonly revision = signal(0);
   protected readonly today = computed(() => localDay(this.now()));
   protected readonly overview = httpResource(() => ({ url: '/api/body', params: { today: isoDate(this.today()) } }), {
     parse: GetBodyOverviewResponse.parse,
@@ -63,7 +69,7 @@ export class Measures {
     }),
     computation: ({ answer, failed }, previous) => (failed ? null : (answer ?? previous?.value ?? null)),
   });
-  protected readonly period = signal<BodyChartPeriod>('THREE_MONTHS');
+  protected readonly period = signal<BodyChartPeriod>(firstPeriod);
   protected readonly chart = httpResource(
     () => ({ url: '/api/body/chart', params: { today: isoDate(this.today()), period: this.period() } }),
     { parse: GetBodyChartResponse.parse },
@@ -81,7 +87,8 @@ export class Measures {
     if (overview === null) {
       return null;
     }
-    const { weightWeek, lastMeasures, recentWeights, recentMeasures } = overview;
+    // An API older than task 78 has no FTP.
+    const { weightWeek, lastMeasures, recentWeights, recentMeasures, latestFtp, recentFtp } = overview;
     return {
       week: weightWeek && this.weekView(weightWeek),
       weights: recentWeights.map(({ id, date, weightKg }) => this.entryView(id, date, [this.kilograms(weightKg)])),
@@ -105,6 +112,8 @@ export class Measures {
           }),
         ),
       ),
+      latestFtp: latestFtp ? this.ftpView(latestFtp) : null,
+      ftp: (recentFtp ?? []).map(({ id, date, watts }) => this.entryView(id, date, [this.watts(watts)])),
     };
   });
 
@@ -127,8 +136,12 @@ export class Measures {
     this.dialog.open<boolean>(AddMeasuresDialog).closed.subscribe((added) => this.reloadIf(added));
   }
 
-  // The weight's tile opens the last added weights, any measure's the last added measures, as an entry is deleted
-  // whole.
+  protected addFtp() {
+    this.dialog.open<boolean>(AddFtpDialog).closed.subscribe((added) => this.reloadIf(added));
+  }
+
+  // The weight's tile opens the last added weights, the FTP's the last added results, any measure's the last added
+  // measures, as an entry is deleted whole.
   protected openEntries(tile: LatestTile) {
     const kind = entryKindOf(tile);
     const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
@@ -156,6 +169,7 @@ export class Measures {
       this.updateNow();
       this.overview.reload();
       this.chart.reload();
+      this.revision.update((revision) => revision + 1);
     }
   }
 
@@ -169,6 +183,23 @@ export class Measures {
       title: weekTitle(Date.parse(from), this.today(), language),
       average: this.transloco.translate('measures.kilograms', { value: formatAverage(averageKg, language) }),
     };
+  }
+
+  private ftpView({ date, watts, wattsPerKilogram }: FtpPointResponse): FtpView {
+    return {
+      value: this.watts(watts),
+      wattsPerKilogram:
+        wattsPerKilogram === null
+          ? null
+          : this.transloco.translate('measures.wattsPerKilogram', {
+              value: formatWattsPerKilogram(wattsPerKilogram, this.languages.language()),
+            }),
+      date: this.entryDate(date),
+    };
+  }
+
+  private watts(value: number) {
+    return this.transloco.translate('measures.watts', { value: formatDecimal(value, this.languages.language()) });
   }
 
   private kilograms(value: number) {

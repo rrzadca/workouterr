@@ -49,11 +49,13 @@ public static class BodyEndpoints
         body.MapDelete("/measures/{id:guid}", DeleteBodyMeasures)
             .WithName("DeleteBodyMeasures")
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        body.MapFtpEndpoints();
     }
 
     /// <summary>
     /// What the Measures page shows (project-scope.md, Body measures): the week's average weight, the last value of each
-    /// measure and the entries added last. Worked out on every call, so an entry added or deleted shows at once.
+    /// measure, the latest FTP and the entries added last. Worked out on every call, so an entry added or deleted shows at once.
     /// </summary>
     /// <param name="today">The date on the user's device, which the API can't know: it says which week is the current
     /// one.</param>
@@ -72,6 +74,11 @@ public static class BodyEndpoints
             .Where(entry => entry.UserId == userId)
             .OrderByDescending(entry => entry.AddedAt).ThenByDescending(entry => entry.Id)
             .ToListAsync(cancellationToken);
+        var recentFtp = await database.FtpResults.AsNoTracking()
+            .Where(result => result.UserId == userId)
+            .OrderByDescending(result => result.AddedAt).ThenByDescending(result => result.Id)
+            .Take(RecentCount)
+            .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(new BodyOverviewResponse(
             await FindWeightWeekAsync(database, userId, today, cancellationToken),
@@ -81,7 +88,9 @@ public static class BodyEndpoints
                 LastValue(measures, entry => entry.WaistCm),
                 LastValue(measures, entry => entry.LegCm)),
             recentWeights.Select(BodyWeightResponse.From).ToList(),
-            measures.Take(RecentCount).Select(BodyMeasuresResponse.From).ToList()));
+            measures.Take(RecentCount).Select(BodyMeasuresResponse.From).ToList(),
+            await FtpEndpoints.FindLatestAsync(database, userId, cancellationToken),
+            recentFtp.Select(FtpResultResponse.From).ToList()));
     }
 
     /// <summary>
@@ -235,15 +244,15 @@ public static class BodyEndpoints
 
     // The request has no time zone, so a date is refused only when it is in the future everywhere on Earth; the app's
     // form refuses one after the device's today.
-    private static bool IsAfterToday(DateOnly date, DateTimeOffset now) =>
+    internal static bool IsAfterToday(DateOnly date, DateTimeOffset now) =>
         date > LatestDate.OnEarth(now);
 
-    private static ValidationProblem DateRefused() => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+    internal static ValidationProblem DateRefused() => TypedResults.ValidationProblem(new Dictionary<string, string[]>
     {
-        // Both requests name it the same.
+        // Every request names it the same.
         [nameof(AddBodyWeightRequest.Date)] = ["The date can't be in the future."],
     });
 
-    private static ProblemHttpResult NotFound() =>
+    internal static ProblemHttpResult NotFound() =>
         TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Entry not found");
 }

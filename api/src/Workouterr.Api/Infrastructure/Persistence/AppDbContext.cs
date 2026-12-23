@@ -51,6 +51,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<BodyMeasures> BodyMeasures => Set<BodyMeasures>();
 
+    public DbSet<FtpResult> FtpResults => Set<FtpResult>();
+
     // Enums are stored by name; the longest name today is "NothingToSend" (13).
     private const int EnumNameMaxLength = 16;
 
@@ -363,6 +365,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             measuresEntity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(measures => measures.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<FtpResult>(resultEntity =>
+        {
+            resultEntity.Property(result => result.Id).ValueGeneratedNever();
+            resultEntity.HasIndex(result => new { result.UserId, result.Date });
+            resultEntity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(result => result.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

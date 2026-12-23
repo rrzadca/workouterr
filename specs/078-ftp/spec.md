@@ -1,6 +1,6 @@
 ---
 task: 78
-status: approved
+status: done
 ---
 
 # 78. FTP on the Measures page

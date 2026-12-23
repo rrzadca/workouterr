@@ -478,7 +478,8 @@
     "periods": {
       "label": "Okres",
       "THREE_MONTHS": "3 miesiące",
-      "ONE_YEAR": "1 rok"
+      "ONE_YEAR": "1 rok",
+      "ALL": "Wszystko"
     },
     "loading": "Wczytywanie wykresu…",
     "loadFailed": "Nie udało się wczytać wykresu.",
@@ -503,6 +504,8 @@
     "delete": "Usuń {{entry}}, {{date}}",
     "kilograms": "{{value}} kg",
     "centimetres": "{{value}} cm",
+    "watts": "{{value}} W",
+    "wattsPerKilogram": "{{value}} W/kg",
     "names": {
       "chest": "Klatka piersiowa",
       "arm": "Ramię",
@@ -521,6 +524,13 @@
       "recent": "Ostatnio dodane pomiary",
       "none": "Nie ma jeszcze pomiarów. Dodaj klatkę piersiową, ramię, talię lub nogę."
     },
+    "ftp": {
+      "title": "FTP",
+      "subtitle": "Moc, którą możesz utrzymać przez około godzinę, w watach.",
+      "add": "Dodaj FTP",
+      "recent": "Ostatnio dodane wyniki FTP",
+      "line": "Wynik"
+    },
     "changes": {
       "title": "Zmiany w czasie",
       "subtitle": "Od pierwszej wartości w okresie. Waga to średnia z każdego tygodnia.",
@@ -530,6 +540,9 @@
     "form": {
       "weight": "Waga (kg)",
       "weightInvalid": "Wpisz wagę od {{min}} do {{max}} kg, z najwyżej 2 miejscami po przecinku.",
+      "ftp": "FTP (W)",
+      "ftpHint": "Końcowe FTP, a nie średnia moc z testu.",
+      "ftpInvalid": "Wpisz liczbę całkowitą od {{min}} do {{max}} W.",
       "fields": {
         "chest": "Klatka piersiowa (cm)",
         "arm": "Ramię (cm)",

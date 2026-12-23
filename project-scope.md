@@ -30,9 +30,9 @@ the app with a demo account.
   - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
     The app then shows that language, the account's own like any account's
-  - The new user gets a copy of a demo template (exercises, routines, a training plan, and a few weeks of sessions and
-    of activities: rides, runs and walks (task 70), twelve weeks of weights and of body measures (tasks 71 and 72)) in
-    the chosen language. History dates are generated relative to the
+  - The new user gets a copy of a demo template (exercises, routines, a training plan, a few weeks of sessions, about a
+    year of activities: rides, runs and walks (tasks 70 and 78), twelve weeks of weights and of body measures (tasks 71
+    and 72), and four FTP results of the past year (task 78)) in the chosen language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
@@ -63,13 +63,14 @@ the app with a demo account.
   - A Strava connection is revoked at Strava first; when Strava can't be reached the account is deleted anyway (its
     tokens go with it, and the athlete can remove the app on Strava's side)
   - Failed password attempts are rate limited like a password change
-- Export all data (exercises, routines, training plans, sessions, activities, body measures) as a ZIP download, streamed
+- Export all data (exercises, routines, training plans, sessions, activities, body measures, FTP results) as a ZIP download, streamed
   by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
     format version: the email, the settings, every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
     with their current entries), every session, the one in progress too, and the imported and Garmin activities in
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
-    Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1)
+    Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1),
+    and FTP results in `ftpResults` (added 2026-12-23, task 78; still version 1)
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -362,9 +363,11 @@ the app with a demo account.
     volume is 0 has no point
   - The lines show the change in percent since each line's first point in the period, rounded to one decimal, halves
     away from zero, so exercises of very different volumes share one axis
-  - Periods: 3 months (at first) and 1 year. A period starts on the Monday of the week it reaches back to
+  - Periods: 1 year (at first, like every chart since task 78; 3 months before) and 3 months. A period starts on the
+    Monday of the week it reaches back to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
-    in the export. The API still answers it, for tabs left open
+    in the export. The API still answers it, for tabs left open. The one exception is the FTP chart (task 78; Body
+    measures)
   - A tap marks the nearest date and opens a box with what was lifted and the change of every line started by then, from
     its last point up to that date, which it names when it is earlier; the same date again closes it, as does another
     period
@@ -394,7 +397,7 @@ the app with a demo account.
     ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
   - A tap marks the nearest week or month and opens a box named after it ("This week", "Dec 14 – 20", "November 2026"),
     with the km of every line
-  - Each chart has its own period (3 months at first), and isn't shown to a user without any distance in its sports
+  - Each chart has its own period (1 year at first, task 78), and isn't shown to a user without any distance in its sports
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
@@ -416,12 +419,14 @@ the app with a demo account.
 
 Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in the sidebar.
 
-- Two kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals) and **measures**: chest,
-  arm, waist and leg (10–250 cm, at most 1 decimal), at least one of the four
+- Three kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals), **measures**: chest,
+  arm, waist and leg (10–250 cm, at most 1 decimal), at least one of the four, and an **FTP** (task 78, 2026-12-23:
+  functional threshold power, the watts a rider can hold for about an hour; 50–600 W, whole)
   - The date is today at first; any earlier one can be picked, no later one. A date, not a moment: it can't move to
     another week when the user travels
   - Chest: at nipple height, after breathing out, arms down. Arm: the upper arm, relaxed, at its widest. Waist: at the
     navel. Leg: the thigh, at its widest. Arm and leg always on the same side, one value each
+  - The final FTP is entered, not the test's average power: the app doesn't take 95% or 75% of it
   - The chest replaced the neck at task 72 (2026-12-23); the neck values stored since task 71 were deleted
 - **The week's average weight**: a single weighing swings with water and meals
   - The week is the week card's: Monday to Sunday, on the device's date
@@ -431,10 +436,19 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - The number of entries and the difference from the week before show nowhere since task 76; the API still answers them
 - **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
   later
-- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average and the last measures, with both Add buttons.
+- **The latest FTP** (task 78): the one with the latest date; of two on one date, the one added later. Under it stands
+  the W/kg: the FTP divided by the average weight of the test's week, the average as shown, rounded to two decimals,
+  halves away from zero
+  - A test in a week without a weight takes the average of the last week before it that has one, however long ago, and
+    the page doesn't say so. With no weight up to its week it has only the watts; a later week's weight never counts
+  - Worked out in the API each time, never stored, so a weight added or deleted later can change an old test's W/kg
+- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average, the last measures and the latest FTP, with an
+  Add button for each kind.
   Five equal tiles (task 76), the weight first: the name, the value and its date, for the weight its week. All in one
-  row on the iPad; on a phone the weight has a row, and the measures go two by two under it. A
-  tap on the weight opens the last five added weights, and on any measure the last five added measures entries, whole.
+  row on the iPad; on a phone the weight has a row, and the measures go two by two under it. The FTP is a sixth tile, only
+  once there is a result: then an upright iPad has two rows of three, and a phone one more row. A
+  tap on the weight opens the last five added weights, on any measure the last five added measures entries, whole, and on
+  the FTP the last five added results.
   Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
   - The list stays open after a delete and closes with its last entry. A measure never taken is a dash, with nothing to
     tap. An entry older than the last five can't be corrected
@@ -446,7 +460,7 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
     one added later wins, measure by measure
   - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
-  - Periods: 3 months (shown at first) and 1 year ("All" left at task 76: Progress). A period starts on the Monday of the
+  - Periods: 1 year (shown at first, task 78) and 3 months ("All" left at task 76: Progress). A period starts on the Monday of the
     week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits for its own week
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
@@ -459,6 +473,13 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - One value is a marker at 0%. An empty period, no entries at all, points that can't be loaded and a drawing that can't
     be loaded each say so in the card; the card above still works
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
+- **FTP chart** (task 78, 2026-12-23): a card of its own under "Changes over time", there once there is a result. One line
+  in watts, a point for each date with a result; of two on one date, the one added later
+  - Periods: 1 year (at first) and All, on this chart alone: a few tests a year need longer to make a line. Its period is
+    its own. A period starts and ends as on "Changes over time"
+  - The axis doesn't start at 0 and covers at least 40 W, so a rise of 10 W can be seen and one of 2 W isn't a cliff
+  - A tap opens the box with the date, the watts and the W/kg; no change in %. The line and the axis stay in watts
+  - One result is a marker. With none in the last year the card says so. Its load can fail, and be tried again, alone
 
 ### Strava
 
@@ -653,7 +674,7 @@ and analysing one's own data.
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
-    - Workout data and body measures (task 71) are processed on the user's explicit consent (GDPR Article 9(2)(a));
+    - Workout data (an FTP result is part of it, task 78) and body measures (task 71) are processed on the user's explicit consent (GDPR Article 9(2)(a));
       deleting the account withdraws it. It is given in the app after the first login, and again when the texts change
       (task 61). The processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no
       automated decisions with legal or similar effects and no profiling (its target and routine suggestions are only

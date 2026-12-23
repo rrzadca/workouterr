@@ -40,8 +40,8 @@ describe('Progress', () => {
   });
 
   const expectChart = (today = '2026-12-17') =>
-    httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=THREE_MONTHS`);
-  const expectDistances = (chart: 'bike' | 'on-foot', today = '2026-12-17', period = 'THREE_MONTHS') =>
+    httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=ONE_YEAR`);
+  const expectDistances = (chart: 'bike' | 'on-foot', today = '2026-12-17', period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=${today}&period=${period}`);
   function answerDistances(bike = noDistances, onFoot = noDistances, today?: string) {
     expectDistances('bike', today).flush(bike);
@@ -121,7 +121,7 @@ describe('Progress', () => {
     },
   );
 
-  // Task 75, AC-17
+  // Task 75, AC-17; each opens on 1 year since task 78 (AC-26)
   it('changes the period of one card only', async () => {
     const { settle, card, untilAsked } = open();
     expectChart().flush(squatVolumes);
@@ -130,15 +130,15 @@ describe('Progress', () => {
     const checked = (title: string) =>
       [...card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) => radio.checked);
 
-    card('Bike distances')!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
+    card('Bike distances')!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[0].click();
     await untilAsked();
     // `verify` finds any other request.
-    expectDistances('bike', '2026-12-17', 'ONE_YEAR').flush(distancesOf('Ride'));
+    expectDistances('bike', '2026-12-17', 'THREE_MONTHS').flush(distancesOf('Ride'));
     await settle();
 
-    expect(checked('Bike distances')).toEqual([false, true]);
-    expect(checked('Volume')).toEqual([true, false]);
-    expect(checked('Walking and running distances')).toEqual([true, false]);
+    expect(checked('Bike distances')).toEqual([true, false]);
+    expect(checked('Volume')).toEqual([false, true]);
+    expect(checked('Walking and running distances')).toEqual([false, true]);
   });
 
   // AC-24

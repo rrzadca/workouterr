@@ -63,7 +63,9 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
   const list = page.getByRole('navigation', { name: 'Sessions and activities' });
   await expect(list.getByRole('button', { name: 'Evening run' })).toBeVisible();
   await page.getByRole('radio', { name: 'Activities' }).check();
-  await expect(list.getByRole('button')).toHaveCount(12);
+  await expect(list.getByRole('button')).toHaveCount(62);
+  // Task 78, AC-29: from the months before the sessions too.
+  await expect(list.getByRole('button', { name: 'Forest ride' }).last()).toBeVisible();
 
   await list.getByRole('button', { name: 'Ride by the river' }).click();
   const ride = page.getByRole('region', { name: 'Ride by the river' });
@@ -75,7 +77,8 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
 });
 
 // Plan task 75's "done when": the template's rides are on one distance chart and its walks and runs on the other, with
-// the km of the tapped week. The first ride and the first run are each alone in their week, whatever today is.
+// the km of the tapped month or week.
+// Task 78's: they open on 1 year with a line of months, and 3 months has the weeks.
 // Task 76's: the total of all rides, weight × sets on the volume chart, and the equal tiles of the Measures page.
 for (const words of [
   {
@@ -84,10 +87,19 @@ for (const words of [
     colorScheme: 'light',
     home: 'Home',
     total: 'All rides',
+    kilometers: /\d km/,
+    threeMonths: '3 months',
+    // Of a point that isn't the current week or month.
+    month: /^[A-Z][a-z]+ \d{4}$/,
+    week: /–/,
     volume: { card: 'Volume', value: /\d kg × 3 sets/ },
-    measures: { card: 'Latest', tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/] },
-    bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride', firstWeek: '42.6 km' },
-    onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run', firstWeek: '5.2 km' },
+    measures: {
+      card: 'Latest',
+      changes: 'Changes over time',
+      tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/, /^FTP 260 W 3\.\d\d W\/kg/],
+    },
+    bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
+    onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run' },
     // Of the first line, in the theme.
     colour: 'rgb(184, 50, 95)',
   },
@@ -97,14 +109,21 @@ for (const words of [
     colorScheme: 'dark',
     home: 'Start',
     total: 'Wszystkie jazdy',
+    kilometers: /\d km/,
+    threeMonths: '3 miesiące',
+    month: /^\p{Ll}+ \d{4}$/u,
+    week: /–/,
     volume: { card: 'Objętość', value: /\d kg × 3 serie/ },
-    measures: { card: 'Ostatnie wyniki', tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/] },
-    bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda', firstWeek: '42,6 km' },
+    measures: {
+      card: 'Ostatnie wyniki',
+      changes: 'Zmiany w czasie',
+      tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/, /^FTP 260 W 3,\d\d W\/kg/],
+    },
+    bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
     onFoot: {
       card: 'Dystanse spacerów i biegów',
       legend: ['Spacer', 'Bieganie'],
       line: 'Bieganie',
-      firstWeek: '5,2 km',
     },
     colour: 'rgb(210, 77, 117)',
   },
@@ -125,6 +144,19 @@ for (const words of [
       await expect.poll(() => drawnColours(page, card)).toContain(words.colour);
     }
 
+    // The points of one line, from the screen readers' table: the date and the km of each with a distance.
+    const pointsOf = async (card: string, line: string) =>
+      (
+        await page
+          .getByRole('region', { name: card })
+          .locator('tbody tr')
+          .evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent!.trim())))
+      ).filter(([name, , distance]) => name === line && !distance.startsWith('0 '));
+    for (const { card, line } of [words.bike, words.onFoot]) {
+      const months = await pointsOf(card, line);
+      expect(months.filter(([, date]) => words.month.test(date)).length).toBeGreaterThanOrEqual(11);
+    }
+
     const ipad = page.viewportSize()!;
     for (const viewport of [ipad, phone]) {
       const { card: volume, value } = words.volume;
@@ -134,10 +166,10 @@ for (const words of [
       await expectBoxInsideCard(page, volume);
       await tapChart(page, 'last', volume);
 
-      for (const { card, line, firstWeek } of [words.bike, words.onFoot]) {
+      for (const { card, line } of [words.bike, words.onFoot]) {
         await resizeTo(page, viewport, card);
         await tapChart(page, 'first', card);
-        await expect(boxRow(page, line, card)).toContainText(firstWeek);
+        await expect(boxRow(page, line, card)).toContainText(words.kilometers);
         await expect(boxRow(page, words.total, card)).toHaveCount(card === words.bike.card ? 1 : 0);
         await expect(chartBox(page, card)).not.toContainText('%');
         await expectBoxInsideCard(page, card);
@@ -147,11 +179,22 @@ for (const words of [
       }
     }
 
+    for (const { card, line } of [words.bike, words.onFoot]) {
+      const region = page.getByRole('region', { name: card });
+      await region.getByRole('radio', { name: words.threeMonths }).check();
+      // Every full week has a ride and a run.
+      await expect
+        .poll(async () => (await pointsOf(card, line)).filter(([, date]) => words.week.test(date)).length)
+        .toBeGreaterThanOrEqual(12);
+    }
+
     await page.goto('/measures');
+    // Task 78, AC-10: the FTP's own chart, with the four results of the year.
+    await expect(page.getByRole('region', { name: 'FTP', exact: true }).locator('tbody tr')).toHaveCount(4);
     const tiles = page.getByRole('region', { name: words.measures.card }).locator('button[data-tile]');
     for (const viewport of [ipad, phone]) {
-      await resizeTo(page, viewport);
-      await expect(tiles).toHaveCount(5);
+      await resizeTo(page, viewport, words.measures.changes);
+      await expect(tiles).toHaveCount(6);
       for (const [index, name] of words.measures.tiles.entries()) {
         await expect(tiles.nth(index)).toHaveAccessibleName(name);
       }

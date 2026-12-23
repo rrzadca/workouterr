@@ -176,9 +176,9 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Contains("\"localStartedAt\":\"2026-12-19T10:02:03\"", json);
     }
 
-    // Task 71, AC-15: both kinds by their date, not by when they were added; the format stays 1.
+    // Task 71, AC-15, and task 78, AC-9: each kind by its date, not by when it was added; the format stays 1.
     [Fact]
-    public async Task ExportData_CarriesTheBodyWeightsAndMeasures()
+    public async Task ExportData_CarriesTheBodyWeightsMeasuresAndFtp()
     {
         await factory.CreateUserWithoutExercisesAsync("export-body@example.com");
         using var client = await factory.LogInAsync("export-body@example.com");
@@ -191,6 +191,7 @@ public class ExportEndpointTests(ApiFactory factory)
                 "/api/body/measures", new { date, waistCm = weightKg > 82.5m ? 88m : 86.5m },
                 TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Created, measures.StatusCode);
+            await BodyEntries.AddFtpAsync(client, date, weightKg == 82.1m ? 256 : 265);
         }
 
         using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
@@ -209,6 +210,9 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(
             [(new DateOnly(2026, 11, 2), 88m), (new DateOnly(2026, 12, 2), 86.5m), (new DateOnly(2026, 12, 2), 86.5m)],
             export.BodyMeasures!.Select(measures => (measures.Date, measures.WaistCm!.Value)));
+        Assert.Equal(
+            [(new DateOnly(2026, 11, 2), 265), (new DateOnly(2026, 12, 2), 265), (new DateOnly(2026, 12, 2), 256)],
+            export.FtpResults!.Select(result => (result.Date, result.Watts)));
         Assert.All(export.BodyMeasures!, (BodyMeasuresResponse measures) => Assert.Null(measures.ChestCm));
     }
 

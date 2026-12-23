@@ -179,6 +179,22 @@ describe('LegalPage', () => {
     expect(JSON.stringify(texts.terms)).toContain(terms);
   });
 
+  // Task 78, AC-21
+  it.each([
+    {
+      language: 'en',
+      texts: englishLegal,
+      item: 'Your FTP test results, if you add them: the power in watts, each with its date.',
+    },
+    {
+      language: 'pl',
+      texts: polishLegal,
+      item: 'Twoje wyniki testów FTP, jeśli je dodasz: moc w watach, każdy z datą.',
+    },
+  ])('the $language privacy policy names the FTP results', ({ texts, item }) => {
+    expect(JSON.stringify(texts.privacy)).toContain(item);
+  });
+
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');
 

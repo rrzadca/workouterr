@@ -116,7 +116,7 @@ test('charts the volume of the chosen exercises, in English and the light theme'
     await expect(chartBox(page)).toHaveCount(0);
   }
   await tapChart(page, 'last');
-  await page.getByRole('radio', { name: '1 year' }).check();
+  await page.getByRole('radio', { name: '3 months' }).check();
   await expect(chartBox(page)).toHaveCount(0);
 
   await page.goto('/exercises');
@@ -245,6 +245,8 @@ test('the box holds all six kinds of rides and their total inside the drawing', 
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
   await page.goto('/progress');
   const card = 'Dystanse rowerowe';
+  // Weeks, so the two days of rides are never in one point.
+  await page.getByRole('region', { name: card }).getByRole('radio', { name: '3 miesiące' }).check();
   await expect(page.getByRole('region', { name: card }).getByTestId('drawn-lines').locator('svg')).toBeVisible();
 
   for (const viewport of [page.viewportSize()!, phone]) {

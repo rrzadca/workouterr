@@ -17,10 +17,12 @@ request, keeps the last answer while another period loads, and gives the lines, 
   the legend, the box and the table; the page puts it first and gives it `barLook`. With bars the date axis gets half a
   week or month of room at each end (`dateAxis`), so the end bars are whole; `containShape` is off, or ECharts would add
   its own room to it.
-- The periods are `ChartCard`'s own two, not all of the API's: `ALL` stays there for old tabs (task 76).
+- `chart-periods.ts` has the periods: `firstPeriod`, which every chart opens on (1 year since task 78), and the two
+  `ChartCard` offers unless its `periods` input says otherwise. `ALL` is the FTP chart's alone; the other charts lost it
+  at task 76.
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
-  change or null, and whether points are months. `chart-format.ts` has the two: `changeScale` (%, Measures and "Volume")
-  and `distanceScale` (km from 0). Without a change, the box and the table have no such column. Months need `isMonthly`:
+  change or null, and whether points are months. `chart-format.ts` has the three: `changeScale` (%, Measures and "Volume"),
+  `distanceScale` (km from 0) and `ftpScale` (watts around the results, at least 40 W). Without a change, the box and the table have no such column. Months need `isMonthly`:
   it keeps the labels of the date axis 28 days apart, or ECharts writes one month several times.
 - `formatMarkedDate` names the tapped point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through

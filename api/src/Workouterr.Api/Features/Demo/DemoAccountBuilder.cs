@@ -14,7 +14,7 @@ namespace Workouterr.Api.Features.Demo;
 
 /// <summary>
 /// A pure function: the template, the user's copies of the starter exercises and the moment of creation → the demo's
-/// routines, its active plan, its finished sessions, its activities, body weights and measures, in the user's language.
+/// routines, its active plan, its finished sessions, its activities, body weights, measures and FTP results, in the user's language.
 /// The history runs through the domain rules the app uses: each session starts from the target prefill would give, logs
 /// every set at it, and takes the mark the app would pre-select, so the next session (the visitor's first) prefills and
 /// progresses like a real one.
@@ -52,8 +52,10 @@ public static class DemoAccountBuilder
         var bodyMeasures = template.BodyMeasures
             .Select(measures => BuildBodyMeasures(measures, userId, today, now))
             .ToList();
+        var ftpResults = template.FtpResults.Select(result => BuildFtpResult(result, userId, today, now)).ToList();
         var progressExercises = FindProgressExercises(template.ProgressExercises, exercises);
-        return new DemoAccount(routines, plan, progressExercises, sessions, activities, bodyWeights, bodyMeasures);
+        return new DemoAccount(
+            routines, plan, progressExercises, sessions, activities, bodyWeights, bodyMeasures, ftpResults);
     }
 
     private static Routine BuildRoutine(
@@ -338,6 +340,20 @@ public static class DemoAccountBuilder
             ArmCm = request.ArmCm,
             WaistCm = request.WaistCm,
             LegCm = request.LegCm,
+            AddedAt = addedAt,
+        };
+    }
+
+    private static FtpResult BuildFtpResult(
+        DemoFtpResult template, Guid userId, DateOnly today, DateTimeOffset now)
+    {
+        var addedAt = BodyEntryAddedAt(template.DaysAgo, now);
+        return new FtpResult
+        {
+            Id = Guid.CreateVersion7(addedAt),
+            UserId = userId,
+            Date = template.ToRequest(today).Date,
+            Watts = template.Watts,
             AddedAt = addedAt,
         };
     }

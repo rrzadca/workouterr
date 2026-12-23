@@ -18,7 +18,7 @@
           [value]="period()"
           (valueChange)="pickPeriod($event)"
         >
-          @for (option of periods; track option) {
+          @for (option of periods(); track option) {
             <rad-form-input-radio [value]="option">{{ t('charts.periods.' + option) }}</rad-form-input-radio>
           }
         </rad-form-input-radio-group>

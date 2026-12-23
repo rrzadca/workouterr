@@ -262,6 +262,8 @@ public class AccountDeletionTests(ApiFactory factory)
                 await database.BodyWeights.CountAsync(weight => weight.UserId == userId, CancellationToken),
             [Table<BodyMeasures>()] =
                 await database.BodyMeasures.CountAsync(measures => measures.UserId == userId, CancellationToken),
+            [Table<FtpResult>()] =
+                await database.FtpResults.CountAsync(result => result.UserId == userId, CancellationToken),
         };
     }
 
@@ -288,6 +290,7 @@ public class AccountDeletionTests(ApiFactory factory)
         await PostAsync<BodyWeightResponse>(client, "/api/body/weights", new AddBodyWeightRequest(date, 82.35m));
         await PostAsync<BodyMeasuresResponse>(
             client, "/api/body/measures", new AddBodyMeasuresRequest(date, WaistCm: 86.5m));
+        await PostAsync<FtpResultResponse>(client, "/api/body/ftp", new AddFtpResultRequest(date, 265));
     }
 
     // Through the endpoints, as the app connects: the code is the athlete's (FakeStrava), its tokens derived from it.

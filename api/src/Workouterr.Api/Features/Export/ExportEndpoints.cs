@@ -127,6 +127,10 @@ public static class ExportEndpoints
             .Where(measures => measures.UserId == userId)
             .OrderBy(measures => measures.Date).ThenBy(measures => measures.AddedAt).ThenBy(measures => measures.Id)
             .ToListAsync(cancellationToken);
+        var ftpResults = await database.FtpResults.AsNoTracking()
+            .Where(result => result.UserId == userId)
+            .OrderBy(result => result.Date).ThenBy(result => result.AddedAt).ThenBy(result => result.Id)
+            .ToListAsync(cancellationToken);
 
         return new DataExport(
             DataExport.CurrentFormatVersion,
@@ -139,6 +143,7 @@ public static class ExportEndpoints
             sessions.Select(SessionResponse.From).ToList(),
             activities.Select(ActivityResponse.From).ToList(),
             bodyWeights.Select(BodyWeightResponse.From).ToList(),
-            bodyMeasures.Select(BodyMeasuresResponse.From).ToList());
+            bodyMeasures.Select(BodyMeasuresResponse.From).ToList(),
+            ftpResults.Select(FtpResultResponse.From).ToList());
     }
 }

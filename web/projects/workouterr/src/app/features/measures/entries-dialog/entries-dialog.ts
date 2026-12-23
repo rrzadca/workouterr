@@ -28,9 +28,10 @@ export interface EntriesDialogData {
 const titleKeys: Record<BodyEntryKind, string> = {
   weights: 'measures.weight.recent',
   measures: 'measures.body.recent',
+  ftp: 'measures.ftp.recent',
 };
 
-// The last added weights, or the last added measures, each with its Delete, which asks first in a dialog over this one.
+// The last added weights, measures or FTP results, each with its Delete, which asks first in a dialog over this one.
 // It stays open after a delete; the page closes it when no entry is left or the entries can't be loaded.
 @Component({
   imports: [RadButton, RadDialogFooter, RadDialogTitle, TranslocoDirective],

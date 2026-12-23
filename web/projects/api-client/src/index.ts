@@ -179,6 +179,17 @@ export const AddBodyWeightRequest = zod.object({
 export type AddBodyWeightRequest = zod.input<typeof AddBodyWeightRequest>;
 export type AddBodyWeightRequestOutput = zod.output<typeof AddBodyWeightRequest>;
 
+export const addFtpResultRequestWattsMin = 50;
+export const addFtpResultRequestWattsMax = 600;
+
+export const AddFtpResultRequest = zod.object({
+  date: zod.iso.date(),
+  watts: zod.int().min(addFtpResultRequestWattsMin).max(addFtpResultRequestWattsMax).nullable(),
+});
+
+export type AddFtpResultRequest = zod.input<typeof AddFtpResultRequest>;
+export type AddFtpResultRequestOutput = zod.output<typeof AddFtpResultRequest>;
+
 export const BodyChartPeriod = zod.enum(['THREE_MONTHS', 'ONE_YEAR', 'ALL']);
 
 export type BodyChartPeriod = zod.input<typeof BodyChartPeriod>;
@@ -254,11 +265,31 @@ export const BodyWeightResponse = zod.object({
 export type BodyWeightResponse = zod.input<typeof BodyWeightResponse>;
 export type BodyWeightResponseOutput = zod.output<typeof BodyWeightResponse>;
 
+export const FtpPointResponse = zod.object({
+  date: zod.iso.date(),
+  watts: zod.int(),
+  wattsPerKilogram: zod.number().nullable(),
+});
+
+export type FtpPointResponse = zod.input<typeof FtpPointResponse>;
+export type FtpPointResponseOutput = zod.output<typeof FtpPointResponse>;
+
+export const FtpResultResponse = zod.object({
+  id: zod.uuid(),
+  date: zod.iso.date(),
+  watts: zod.int(),
+});
+
+export type FtpResultResponse = zod.input<typeof FtpResultResponse>;
+export type FtpResultResponseOutput = zod.output<typeof FtpResultResponse>;
+
 export const BodyOverviewResponse = zod.object({
   weightWeek: zod.union([zod.null(), BodyWeightWeekResponse]),
   lastMeasures: LastBodyMeasuresResponse,
   recentWeights: zod.array(BodyWeightResponse),
   recentMeasures: zod.array(BodyMeasuresResponse),
+  latestFtp: zod.union([zod.null(), FtpPointResponse]).optional(),
+  recentFtp: zod.array(FtpResultResponse).nullish(),
 });
 
 export type BodyOverviewResponse = zod.input<typeof BodyOverviewResponse>;
@@ -506,6 +537,7 @@ export const DataExport = zod.object({
     .nullish(),
   bodyWeights: zod.array(BodyWeightResponse).optional(),
   bodyMeasures: zod.array(BodyMeasuresResponse).optional(),
+  ftpResults: zod.array(FtpResultResponse).optional(),
 });
 
 export type DataExport = zod.input<typeof DataExport>;
@@ -717,6 +749,13 @@ export const ExerciseSetRequest = zod.object({
 
 export type ExerciseSetRequest = zod.input<typeof ExerciseSetRequest>;
 export type ExerciseSetRequestOutput = zod.output<typeof ExerciseSetRequest>;
+
+export const FtpChartResponse = zod.object({
+  points: zod.array(FtpPointResponse),
+});
+
+export type FtpChartResponse = zod.input<typeof FtpChartResponse>;
+export type FtpChartResponseOutput = zod.output<typeof FtpChartResponse>;
 
 export const GarminConnectionResponse = zod.object({
   lastSyncedAt: zod.iso.datetime({ offset: true }).nullable(),
@@ -2047,6 +2086,44 @@ export const DeleteBodyMeasuresHeader = zod.object({
 });
 
 export const DeleteBodyMeasuresResponse = zod.void();
+
+export const AddFtpResultHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const AddFtpResultBody = AddFtpResultRequest;
+
+export const AddFtpResultResponse = FtpResultResponse;
+
+export const DeleteFtpResultParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteFtpResultHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteFtpResultResponse = zod.void();
+
+export const GetFtpChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod,
+});
+
+export const GetFtpChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetFtpChartResponse = FtpChartResponse;
 
 export const ListStravaExerciseTypesHeader = zod.object({
   'X-Client-Version': zod

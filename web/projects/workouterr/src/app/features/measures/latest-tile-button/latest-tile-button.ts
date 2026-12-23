@@ -14,6 +14,8 @@ export class LatestTileButton {
   readonly tile = input.required<LatestTile>();
   readonly label = input.required<string>();
   readonly value = input.required<string>();
+  // A second value under the first (the FTP's W/kg).
+  readonly detail = input<string | null>(null);
   readonly date = input.required<string>();
   readonly tapped = output();
 }

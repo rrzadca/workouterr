@@ -5,11 +5,13 @@ import {
   type AddBodyMeasuresRequest,
   type AddBodyWeightRequest,
   AddBodyWeightResponse,
+  type AddFtpResultRequest,
+  AddFtpResultResponse,
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 
-// The two kinds of entry, as the API's paths name them.
-export type BodyEntryKind = 'weights' | 'measures';
+// The kinds of entry, as the API's paths name them.
+export type BodyEntryKind = 'weights' | 'measures' | 'ftp';
 
 // The body endpoints that change something; what the page shows is its own `httpResource`. Each rejects with the
 // HttpErrorResponse (or the zod error for an answer the contract doesn't allow).
@@ -23,6 +25,10 @@ export class BodyApi {
 
   async addMeasures(request: AddBodyMeasuresRequest) {
     return AddBodyMeasuresResponse.parse(await firstValueFrom(this.http.post('/api/body/measures', request)));
+  }
+
+  async addFtp(request: AddFtpResultRequest) {
+    return AddFtpResultResponse.parse(await firstValueFrom(this.http.post('/api/body/ftp', request)));
   }
 
   async delete(kind: BodyEntryKind, id: string) {

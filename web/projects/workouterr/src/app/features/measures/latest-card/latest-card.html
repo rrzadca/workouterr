@@ -4,8 +4,8 @@
       <h2 id="measures-latest" class="min-w-0 flex-1 text-title-3 font-semibold tracking-title text-text-strong">
         {{ t('measures.latest') }}
       </h2>
-      <!-- Tighter buttons on a phone, where both have to fit on one line. -->
-      <div class="flex gap-3 whitespace-nowrap phone:gap-2 phone:[--rad-space-4:10px]">
+      <!-- Tighter buttons on a phone, where the first two have to fit on one line; the third has the next. -->
+      <div class="flex gap-3 whitespace-nowrap phone:flex-wrap phone:gap-2 phone:[--rad-space-4:10px]">
         <rad-button
           data-add="weights"
           class="phone:grow"
@@ -26,15 +26,23 @@
         >
           {{ t('measures.body.add') }}
         </rad-button>
+        <rad-button
+          data-add="ftp"
+          class="phone:grow"
+          [fullWidth]="true"
+          variant="primary"
+          icon="plus"
+          (click)="addFtp.emit()"
+        >
+          {{ t('measures.ftp.add') }}
+        </rad-button>
       </div>
     </div>
 
-    <!-- One row of equal tiles; on a phone the weight has the first row, and the measures go two by two under it. The
+    <!-- One row of equal tiles, or three a row on an upright iPad once the FTP makes them six: a value would not fit in a
+      sixth. On a phone the weight has the first row, the measures go two by two under it, and the FTP has the last. The
       weight's sentence has a row of its own, as a tile's width is too narrow for it. -->
-    <ul
-      class="grid gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3"
-      [class]="week() ? 'grid-cols-5' : 'grid-cols-4'"
-    >
+    <ul class="grid gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3" [class]="columnsClass()">
       @if (week(); as week) {
         <li class="flex phone:col-span-2">
           <app-latest-tile-button
@@ -74,8 +82,21 @@
           }
         </li>
       } @empty {
-        <li class="py-4 text-text-muted phone:col-span-2" [class]="week() ? 'col-span-4' : 'col-span-full'">
+        <li class="py-4 text-text-muted phone:col-span-2" [class]="noMeasuresClass()">
           {{ t('measures.body.none') }}
+        </li>
+      }
+
+      @if (ftp(); as ftp) {
+        <li class="flex phone:col-span-2">
+          <app-latest-tile-button
+            tile="ftp"
+            [label]="t('measures.ftp.title')"
+            [value]="ftp.value"
+            [detail]="ftp.wattsPerKilogram"
+            [date]="ftp.date"
+            (tapped)="tileTapped.emit('ftp')"
+          />
         </li>
       }
     </ul>

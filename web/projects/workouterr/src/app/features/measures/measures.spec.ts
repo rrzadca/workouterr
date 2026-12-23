@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import type { BodyChartResponse, BodyOverviewResponse } from '@workouterr/api-client';
+import type { BodyChartResponse, BodyOverviewResponse, FtpPointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { Measures } from './measures';
 import { configurePageTests, screenOf } from '../../core/testing/page.testing';
@@ -31,6 +31,19 @@ const filled: BodyOverviewResponse = {
   recentMeasures: [{ id: measuresId, date: '2026-12-15', chestCm: null, armCm: 36, waistCm: 86.5, legCm: null }],
 };
 
+// Task 78: with an FTP result, which gives the page its tile and its own chart.
+const ftpId = '5c1d0a2e-0000-4000-8000-0000000000f1';
+const olderFtpId = '5c1d0a2e-0000-4000-8000-0000000000f2';
+const latestFtp: FtpPointResponse = { date: '2026-12-15', watts: 265, wattsPerKilogram: 3.23 };
+const withFtp: BodyOverviewResponse = {
+  ...filled,
+  latestFtp,
+  recentFtp: [
+    { id: ftpId, date: '2026-12-15', watts: 265 },
+    { id: olderFtpId, date: '2025-11-10', watts: 240 },
+  ],
+};
+
 const chartOf = (weightKg: number): BodyChartResponse => ({
   weight: [{ date: '2026-12-19', value: weightKg, changePercent: 0 }],
   chest: [],
@@ -55,11 +68,19 @@ describe('Measures', () => {
   });
 
   const expectOverview = (today = '2026-12-17') => httpTesting.expectOne(`/api/body?today=${today}`);
-  const expectChart = (period = 'THREE_MONTHS', today = '2026-12-17') =>
+  const expectChart = (period = 'ONE_YEAR', today = '2026-12-17') =>
     httpTesting.expectOne(`/api/body/chart?today=${today}&period=${period}`);
 
-  // `chart`: what its request answers, null for a failure.
-  async function render(overview: BodyOverviewResponse | null, chart: BodyChartResponse | null = chartOf(82)) {
+  const expectFtpChart = (period = 'ONE_YEAR', today = '2026-12-17') =>
+    httpTesting.expectOne(`/api/body/ftp/chart?today=${today}&period=${period}`);
+
+  // `chart`: what its request answers, null for a failure. `ftpPoints` the same, for an overview with an FTP, whose card
+  // then asks.
+  async function render(
+    overview: BodyOverviewResponse | null,
+    chart: BodyChartResponse | null = chartOf(82),
+    ftpPoints?: FtpPointResponse[] | null,
+  ) {
     const fixture = TestBed.createComponent(Measures);
     fixture.detectChanges();
     // The language service loads nothing before a login: only the page's own request.
@@ -75,6 +96,14 @@ describe('Measures', () => {
       expectChart().error(new ProgressEvent('error'));
     }
     const screen = screenOf(fixture);
+    if (ftpPoints !== undefined) {
+      await screen.untilAsked();
+      if (ftpPoints) {
+        expectFtpChart().flush({ points: ftpPoints });
+      } else {
+        expectFtpChart().error(new ProgressEvent('error'));
+      }
+    }
     await screen.settle();
     const element = fixture.nativeElement as HTMLElement;
     const text = (selector: string) =>
@@ -87,6 +116,7 @@ describe('Measures', () => {
       latestCard: () => text('[aria-labelledby="measures-latest"]'),
       // The card with the chart: its values are in the screen readers' table.
       changesCard: () => text('[aria-labelledby="measures-changes"]'),
+      ftpCard: () => text('[aria-labelledby="measures-ftp"]'),
       tile,
       async openList(name: string) {
         (tile(name) as HTMLButtonElement).click();
@@ -325,7 +355,7 @@ describe('Measures', () => {
     flushDelete(`/api/body/weights/${weightId}`);
     await untilAsked();
     const overviewRequest = expectOverview('2026-12-18');
-    const chartRequest = expectChart('THREE_MONTHS', '2026-12-18');
+    const chartRequest = expectChart('ONE_YEAR', '2026-12-18');
     expect(list()!.rows).toHaveLength(2);
     overviewRequest.flush(withoutFirstWeight);
     chartRequest.flush(chartOf(77.7));
@@ -412,22 +442,22 @@ describe('Measures', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     TestBed.tick();
     expectOverview('2026-12-21').flush(filled);
-    expectChart('THREE_MONTHS', '2026-12-21').flush(chartOf(82));
+    expectChart('ONE_YEAR', '2026-12-21').flush(chartOf(82));
     await settle();
 
     // Last week now: its dates instead of "This week".
     expect(latestCard()).toMatch(/Dec 14\s*–\s*20/);
   });
 
-  // Task 72, AC-17
+  // Task 72, AC-17; the page opens on 1 year since task 78 (AC-26)
   it('asks for another period, and keeps the old lines until it is answered', async () => {
     const { pickPeriod, settle, untilAsked, changesCard } = await render(filled);
     expect(changesCard()).toContain('82.0 kg');
 
     // The harness waits for the page, which isn't stable until the answer comes.
-    const picked = pickPeriod('1 year');
+    const picked = pickPeriod('3 months');
     await untilAsked();
-    const request = expectChart('ONE_YEAR');
+    const request = expectChart('THREE_MONTHS');
     expect(changesCard()).toContain('82.0 kg');
     request.flush(chartOf(77.7));
     await picked;
@@ -458,5 +488,169 @@ describe('Measures', () => {
     const { changesCard } = await render(empty, { ...chartOf(0), weight: [] });
 
     expect(changesCard()).toContain('Add a weight or measures');
+  });
+
+  const renderWithFtp = (points: FtpPointResponse[] | null = [latestFtp]) => render(withFtp, chartOf(82), points);
+
+  // Task 78, AC-12
+  it('has the FTP tile and its chart once there is a result', async () => {
+    const { tile, ftpCard } = await renderWithFtp();
+
+    expect([...tile('ftp')!.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim())).toEqual([
+      'FTP',
+      '265 W',
+      '3.23 W/kg',
+      'Dec 15',
+    ]);
+    expect(ftpCard()).toContain('265 W · 3.23 W/kg');
+  });
+
+  // Task 78, AC-11 and AC-12: `filled` is an answer from an API that doesn't have the FTP yet. `verify` finds a request
+  // for its chart.
+  it.each([
+    { api: 'an API without the FTP', overview: filled },
+    { api: 'no result', overview: { ...filled, latestFtp: null, recentFtp: [] } },
+  ])('has only the button with $api', async ({ overview }) => {
+    const { tile, ftpCard, latestCard } = await render(overview);
+
+    expect(tile('ftp')).toBeNull();
+    expect(ftpCard()).toBeNull();
+    expect(latestCard()).toContain('Add FTP');
+  });
+
+  // Task 78, AC-14
+  it('shows the tile and the chart after the first result is added', async () => {
+    const { clickButton, type, settle, untilAsked, tile, ftpCard } = await render(filled);
+
+    await clickButton('Add FTP');
+    await type('FTP (W)', '265');
+    await clickButton('Save');
+    httpTesting
+      .expectOne('/api/body/ftp')
+      .flush({ id: ftpId, date: '2026-12-17', watts: 265 }, { status: 201, statusText: 'Created' });
+    await untilAsked();
+    expectOverview().flush(withFtp);
+    expectChart().flush(chartOf(82));
+    await untilAsked();
+    expectFtpChart().flush({ points: [latestFtp] });
+    await settle();
+
+    expect(tile('ftp')!.textContent).toContain('265 W');
+    expect(ftpCard()).toContain('265 W');
+  });
+
+  // Task 78, AC-14
+  it('follows a deleted result, and closes the list, the tile and the chart with the last one', async () => {
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, tile, ftpCard } = await renderWithFtp();
+    await openList('ftp');
+    expect(list()).toEqual({
+      title: 'Last added FTP results',
+      rows: [
+        ['265 W', 'Dec 15'],
+        ['240 W', 'Nov 10, 2025'],
+      ],
+    });
+
+    await clickIconButton('Delete 265 W, Dec 15');
+    await clickButton('Delete');
+    flushDelete(`/api/body/ftp/${ftpId}`);
+    await untilAsked();
+    const older = { date: '2025-11-10', watts: 240, wattsPerKilogram: null };
+    expectOverview().flush({ ...withFtp, latestFtp: older, recentFtp: withFtp.recentFtp!.slice(1) });
+    expectChart().flush(chartOf(82));
+    // Before the last year.
+    expectFtpChart().flush({ points: [] });
+    await settle();
+    expect(list()!.rows).toEqual([['240 W', 'Nov 10, 2025']]);
+    expect(tile('ftp')!.textContent).toContain('240 W');
+    expect(tile('ftp')!.textContent).not.toContain('W/kg');
+    expect(ftpCard()).toContain('Nothing in this period.');
+
+    await clickIconButton('Delete 240 W, Nov 10, 2025');
+    await clickButton('Delete');
+    flushDelete(`/api/body/ftp/${olderFtpId}`);
+    await untilAsked();
+    expectFtpChart().flush({ points: [] });
+    expectOverview().flush({ ...filled, latestFtp: null, recentFtp: [] });
+    expectChart().flush(chartOf(82));
+    await settle();
+
+    expect(list()).toBeNull();
+    expect(tile('ftp')).toBeNull();
+    expect(ftpCard()).toBeNull();
+    expect(document.activeElement?.textContent).toContain('Add FTP');
+  });
+
+  // Task 78, AC-24
+  it('asks for the W/kg again after a weight is added', async () => {
+    const { clickButton, type, settle, untilAsked, tile, ftpCard } = await renderWithFtp();
+
+    await clickButton('Add weight');
+    await type('Weight (kg)', '80');
+    await clickButton('Save');
+    httpTesting
+      .expectOne('/api/body/weights')
+      .flush({ id: weightId, date: '2026-12-17', weightKg: 80 }, { status: 201, statusText: 'Created' });
+    await untilAsked();
+    const heavier = { ...latestFtp, wattsPerKilogram: 3.31 };
+    expectOverview().flush({ ...withFtp, latestFtp: heavier });
+    expectChart().flush(chartOf(82));
+    expectFtpChart().flush({ points: [heavier] });
+    await settle();
+
+    expect(tile('ftp')!.textContent).toContain('3.31 W/kg');
+    expect(ftpCard()).toContain('3.31 W/kg');
+  });
+
+  // Task 78, AC-24
+  it('asks for the W/kg again after a weight is deleted', async () => {
+    const { openList, clickIconButton, clickButton, settle, untilAsked, tile, ftpCard } = await renderWithFtp();
+
+    await openList('weight');
+    await clickIconButton('Delete 81.85 kg, Dec 16');
+    await clickButton('Delete');
+    flushDelete(`/api/body/weights/${weightId}`);
+    await untilAsked();
+    const without = { ...latestFtp, wattsPerKilogram: null };
+    expectOverview().flush({ ...withFtp, latestFtp: without });
+    expectChart().flush(chartOf(82));
+    expectFtpChart().flush({ points: [without] });
+    await settle();
+
+    expect(tile('ftp')!.textContent).not.toContain('W/kg');
+    expect(ftpCard()).not.toContain('W/kg');
+  });
+
+  // Task 78, AC-16: `verify` finds any other request.
+  it('switches the period of the FTP chart alone', async () => {
+    const { element, settle, untilAsked } = await renderWithFtp();
+    const checked = (titleId: string) =>
+      [...element.querySelectorAll<HTMLInputElement>(`[aria-labelledby="${titleId}"] input[type="radio"]`)].map(
+        (radio) => radio.checked,
+      );
+
+    element.querySelectorAll<HTMLInputElement>('[aria-labelledby="measures-ftp"] input[type="radio"]')[1].click();
+    await untilAsked();
+    expectFtpChart('ALL').flush({ points: [latestFtp] });
+    await settle();
+
+    expect(checked('measures-ftp')).toEqual([false, true]);
+    expect(checked('measures-changes')).toEqual([false, true]);
+  });
+
+  // Task 78, AC-18
+  it("says so on the FTP card alone when its points can't be loaded, and asks only for them again", async () => {
+    const { element, settle, untilAsked, latestCard, changesCard, ftpCard } = await renderWithFtp(null);
+    expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(ftpCard()).toContain("Couldn't load the chart.");
+    expect(latestCard()).toContain('265 W');
+    expect(changesCard()).toContain('82.0 kg');
+
+    [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Try again'))!.click();
+    await untilAsked();
+    expectFtpChart().flush({ points: [latestFtp] });
+    await settle();
+
+    expect(ftpCard()).toContain('265 W');
   });
 });

@@ -45,7 +45,7 @@ describe('DistanceCard', () => {
     vi.useRealTimers();
   });
 
-  const expectChart = (chart = 'bike', period = 'THREE_MONTHS') =>
+  const expectChart = (chart = 'bike', period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=2026-12-17&period=${period}`);
 
   async function render(response: DistanceChartResponse, chartName: 'bike' | 'onFoot' = 'bike') {
@@ -171,26 +171,27 @@ describe('DistanceCard', () => {
     expect(box()).toBeNull();
   });
 
-  // AC-14
-  it('closes the box for another period, and names weeks as weeks until its months come', async () => {
-    const { box, draw, tap, periods, untilAsked, settle, tableRows } = await render(rides);
+  // AC-14; opens on 1 year since task 78 (AC-26)
+  it('closes the box for another period, and names months as months until its weeks come', async () => {
+    const { box, draw, tap, periods, untilAsked, settle, tableRows } = await render(ridesByMonth);
     const drawing = await draw();
-    await tap(drawing, '2026-12-07');
-    expect(periods().map((period) => period.checked)).toEqual([true, false]);
-
-    periods()[1].click();
-    await untilAsked();
-    expect(box()).toBeNull();
-    expect(tableRows()[0]).toEqual(['Ride', 'Nov 30 – Dec 6', '78.4 km']);
-    expect(drawing.scale()!.isMonthly).toBe(false);
-
-    expectChart('bike', 'ONE_YEAR').flush(ridesByMonth);
-    await settle();
     expect(drawing.scale()!.isMonthly).toBe(true);
-    await tap(drawing, '2026-11-01');
-    expect(box()).toEqual({ heading: 'November 2026', rows: [['Ride', '210.3 km']] });
     await tap(drawing, '2026-12-01');
     expect(box()).toEqual({ heading: 'This month', rows: [['Ride', '1240 km']] });
+    await tap(drawing, '2026-11-01');
+    expect(box()).toEqual({ heading: 'November 2026', rows: [['Ride', '210.3 km']] });
+    expect(periods().map((period) => period.checked)).toEqual([false, true]);
+
+    periods()[0].click();
+    await untilAsked();
+    expect(box()).toBeNull();
+    expect(tableRows()[0]).toEqual(['Ride', 'November 2026', '210.3 km']);
+    expect(drawing.scale()!.isMonthly).toBe(true);
+
+    expectChart('bike', 'THREE_MONTHS').flush(rides);
+    await settle();
+    expect(drawing.scale()!.isMonthly).toBe(false);
+    expect(tableRows()[0]).toEqual(['Ride', 'Nov 30 – Dec 6', '78.4 km']);
   });
 
   // Task 76, AC-7

@@ -231,7 +231,8 @@ other pages' notes are in the Pages section below.
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
   nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
   drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. A volume point is written as
-  its heaviest weight × sets, not its volume. No personal records since task 76. Online only.
+  its heaviest weight × sets, not its volume. No personal records since task 76. Every card opens on
+  1 year (`firstPeriod`, task 78). Online only.
 
 ## Commands
 

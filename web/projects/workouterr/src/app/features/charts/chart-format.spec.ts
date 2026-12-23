@@ -9,6 +9,8 @@ import {
   formatAxisDate,
   formatAxisDistance,
   formatChange,
+  ftpAxis,
+  ftpScale,
   nearestDate,
   pointsAt,
 } from './chart-format';
@@ -118,6 +120,32 @@ describe('distanceAxis', () => {
   it('has its labels in km', () => {
     expect([0, 1500].map((kilometers) => formatAxisDistance(kilometers, 'en'))).toEqual(['0 km', '1500 km']);
     expect(formatAxisDistance(1500, 'pl')).toBe('1500 km');
+  });
+});
+
+// Task 78, AC-17
+describe('ftpAxis', () => {
+  const axisFor = (...watts: number[]) =>
+    ftpAxis({ ftp: watts.map((value) => ({ date: '2026-12-07', watts: value })) });
+
+  it.each([
+    { watts: [250, 252], axis: { min: 230, max: 280, interval: 10 } },
+    { watts: [265], axis: { min: 240, max: 290, interval: 10 } },
+    { watts: [250, 290], axis: { min: 250, max: 290, interval: 10 } },
+    { watts: [240, 265, 251], axis: { min: 230, max: 280, interval: 10 } },
+    // The furthest apart the API's limits allow.
+    { watts: [50, 600], axis: { min: 0, max: 600, interval: 100 } },
+  ])('covers at least 40 W, on whole steps, around $watts', ({ watts, axis }) => {
+    expect(axisFor(...watts)).toEqual(axis);
+    expect(axis.max - axis.min).toBeGreaterThanOrEqual(40);
+    expect(axis.min).toBeLessThanOrEqual(Math.min(...watts));
+    expect(axis.max).toBeGreaterThanOrEqual(Math.max(...watts));
+  });
+
+  it('is in watts, with no change', () => {
+    expect(ftpScale.formatAxisLabel(250, 'en')).toBe('250 W');
+    expect(ftpScale.height({ date: '2026-12-07', watts: 265 })).toBe(265);
+    expect(ftpScale.formatChange).toBeNull();
   });
 });
 

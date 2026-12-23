@@ -14,6 +14,7 @@ import { pluralKey } from '../../../core/utils/plural';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { changeScale } from '../../charts/chart-format';
+import { firstPeriod } from '../../charts/chart-periods';
 import { lineLooks } from '../../charts/line-looks';
 
 const looks = Object.values(lineLooks);
@@ -55,7 +56,7 @@ export class VolumeCard {
   // As `localDay` gives it.
   readonly today = input.required<number>();
 
-  protected readonly period = signal<ChartPeriod>('THREE_MONTHS');
+  protected readonly period = signal<ChartPeriod>(firstPeriod);
   protected readonly volumes = httpResource(
     () => ({ url: '/api/progress/volumes', params: { today: isoDate(this.today()), period: this.period() } }),
     { parse: GetVolumeChartResponse.parse },

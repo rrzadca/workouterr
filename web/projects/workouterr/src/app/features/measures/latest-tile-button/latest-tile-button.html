@@ -16,5 +16,10 @@
   >
     {{ value() }}
   </span>
+  @if (detail(); as detail) {
+    <span data-part="detail" class="font-mono text-label whitespace-nowrap text-text-default tabular-nums">{{
+      detail
+    }}</span>
+  }
   <span data-part="date" class="text-caption text-text-muted">{{ date() }}</span>
 </button>
