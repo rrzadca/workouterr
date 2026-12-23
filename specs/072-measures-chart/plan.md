@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: approved
+status: done
 ---
 
 # Plan: 72. Chart of the weight and the measures

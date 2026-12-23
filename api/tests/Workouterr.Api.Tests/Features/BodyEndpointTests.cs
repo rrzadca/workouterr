@@ -308,6 +308,7 @@ public class BodyEndpointTests(ApiFactory factory)
     // AC-14
     [Theory]
     [InlineData("GET", "/api/body?today=2026-12-02")]
+    [InlineData("GET", "/api/body/chart?today=2026-12-02&period=ALL")]
     [InlineData("POST", Weights)]
     [InlineData("POST", Measures)]
     [InlineData("DELETE", Weights + "/5c1d0a2e-0000-4000-8000-000000000001")]
@@ -345,6 +346,12 @@ public class BodyEndpointTests(ApiFactory factory)
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         }
         await GetOverviewAsync(client, Wednesday);
+        // Task 72, AC-14
+        using (var chart = await client.GetAsync(
+                   $"/api/body/chart?today={Wednesday}&period=ALL", CancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, chart.StatusCode);
+        }
         await DeleteAsync(client, Weights, weight.Id);
         await DeleteAsync(client, Measures, measures.Id);
 

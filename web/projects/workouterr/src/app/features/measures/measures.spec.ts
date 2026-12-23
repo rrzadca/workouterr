@@ -1,6 +1,8 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import type { BodyOverviewResponse } from '@workouterr/api-client';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { BodyChartResponse, BodyOverviewResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { Measures } from './measures';
 import { configureMeasuresTests, screenOf } from './measures.testing';
@@ -29,11 +31,21 @@ const filled: BodyOverviewResponse = {
   recentMeasures: [{ id: measuresId, date: '2026-12-15', neckCm: null, armCm: 36, waistCm: 86.5, legCm: null }],
 };
 
+const chartOf = (weightKg: number): BodyChartResponse => ({
+  weight: [{ date: '2026-12-19', value: weightKg, changePercent: 0 }],
+  neck: [],
+  arm: [],
+  waist: [],
+  leg: [],
+});
+
 describe('Measures', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(() => {
     configureMeasuresTests();
+    // The drawing stays its placeholder: it has its own spec.
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
@@ -43,8 +55,11 @@ describe('Measures', () => {
   });
 
   const expectOverview = (today = '2026-12-17') => httpTesting.expectOne(`/api/body?today=${today}`);
+  const expectChart = (period = 'THREE_MONTHS', today = '2026-12-17') =>
+    httpTesting.expectOne(`/api/body/chart?today=${today}&period=${period}`);
 
-  async function render(overview: BodyOverviewResponse | null) {
+  // `chart`: what its request answers, null for a failure.
+  async function render(overview: BodyOverviewResponse | null, chart: BodyChartResponse | null = chartOf(82)) {
     const fixture = TestBed.createComponent(Measures);
     fixture.detectChanges();
     // The language service loads nothing before a login: only the page's own request.
@@ -53,6 +68,11 @@ describe('Measures', () => {
       request.flush(overview);
     } else {
       request.error(new ProgressEvent('error'));
+    }
+    if (chart) {
+      expectChart().flush(chart);
+    } else {
+      expectChart().error(new ProgressEvent('error'));
     }
     const screen = screenOf(fixture);
     await screen.settle();
@@ -65,6 +85,11 @@ describe('Measures', () => {
       element,
       weightCard: () => text('[aria-labelledby="measures-weight"]'),
       measuresCard: () => text('[aria-labelledby="measures-body"]'),
+      changesCard: () => text('[aria-labelledby="measures-changes"]'),
+      async pickPeriod(label: string) {
+        const loader = TestbedHarnessEnvironment.loader(fixture);
+        await (await loader.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label });
+      },
     };
   }
 
@@ -156,7 +181,7 @@ describe('Measures', () => {
 
   // AC-22: the average is the API's, so the page asks for it again.
   it('shows the new average after a weight is added', async () => {
-    const { clickButton, type, settle, untilAsked, weightCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, weightCard, changesCard } = await render(empty);
 
     await clickButton('Add weight');
     await type('Weight (kg)', '82,4');
@@ -167,9 +192,12 @@ describe('Measures', () => {
     await untilAsked();
     expect(document.querySelector('app-add-weight-dialog')).toBeNull();
     expectOverview().flush(filled);
+    // Task 72, AC-18: the chart follows.
+    expectChart().flush(chartOf(77.7));
     await settle();
 
     expect(weightCard()).toContain('82.0 kg');
+    expect(changesCard()).toContain('77.7 kg');
   });
 
   it('shows the new values after measures are added, and asks nothing when the dialog is cancelled', async () => {
@@ -184,6 +212,7 @@ describe('Measures', () => {
     httpTesting.expectOne('/api/body/measures').flush(filled.recentMeasures[0], { status: 201, statusText: 'Created' });
     await untilAsked();
     expectOverview().flush(filled);
+    expectChart().flush(chartOf(82));
     await settle();
 
     expect(measuresCard()).toContain('86.5 cm');
@@ -201,6 +230,7 @@ describe('Measures', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     await untilAsked();
     expectOverview().flush(empty);
+    expectChart().flush(chartOf(82));
     await settle();
 
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
@@ -218,6 +248,7 @@ describe('Measures', () => {
     await untilAsked();
 
     expectOverview().flush(empty);
+    expectChart().flush(chartOf(82));
     await settle();
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
   });
@@ -249,9 +280,51 @@ describe('Measures', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     TestBed.tick();
     expectOverview('2026-12-21').flush(filled);
+    expectChart('THREE_MONTHS', '2026-12-21').flush(chartOf(82));
     await settle();
 
     // Last week now: its dates instead of "This week".
     expect(weightCard()).toMatch(/Dec 14\s*–\s*20/);
+  });
+
+  // Task 72, AC-17
+  it('asks for another period, and keeps the old lines until it is answered', async () => {
+    const { pickPeriod, settle, untilAsked, changesCard } = await render(filled);
+    expect(changesCard()).toContain('82.0 kg');
+
+    // The harness waits for the page, which isn't stable until the answer comes.
+    const picked = pickPeriod('1 year');
+    await untilAsked();
+    const request = expectChart('ONE_YEAR');
+    expect(changesCard()).toContain('82.0 kg');
+    request.flush(chartOf(77.7));
+    await picked;
+    await settle();
+
+    expect(changesCard()).toContain('77.7 kg');
+    expect(changesCard()).not.toContain('82.0 kg');
+  });
+
+  // Task 72, AC-20
+  it("says so on the chart's card alone when its points can't be loaded, and asks again", async () => {
+    const { element, settle, untilAsked, weightCard, measuresCard, changesCard } = await render(filled, null);
+    expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(changesCard()).toContain("Couldn't load the chart.");
+    expect(weightCard()).toContain('82.0 kg');
+    expect(measuresCard()).toContain('86.5 cm');
+
+    [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Try again'))!.click();
+    await untilAsked();
+    expectChart().flush(chartOf(77.7));
+    await settle();
+
+    expect(changesCard()).toContain('77.7 kg');
+  });
+
+  // Task 72, AC-19
+  it('takes "no entries at all" from the overview, not from an empty period', async () => {
+    const { changesCard } = await render(empty, { ...chartOf(0), weight: [] });
+
+    expect(changesCard()).toContain('Add a weight or measures');
   });
 });

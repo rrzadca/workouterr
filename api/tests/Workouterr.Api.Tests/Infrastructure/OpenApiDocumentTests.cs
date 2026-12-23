@@ -73,6 +73,23 @@ public class OpenApiDocumentTests(ApiFactory factory)
             parameter.GetProperty("schema").GetProperty("items").GetProperty("$ref").GetString());
     }
 
+    [Fact]
+    public async Task BodyChart_TakesAPeriodByItsWireName()
+    {
+        using var document = await GetDocumentAsync();
+
+        var parameter = document.RootElement.GetProperty("paths").GetProperty("/api/body/chart").GetProperty("get")
+            .GetProperty("parameters").EnumerateArray()
+            .Single(parameter => parameter.TryGetProperty("name", out var name) && name.GetString() == "period");
+        Assert.True(parameter.GetProperty("required").GetBoolean());
+        Assert.Equal("#/components/schemas/BodyChartPeriod",
+            parameter.GetProperty("schema").GetProperty("$ref").GetString());
+        var period = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("BodyChartPeriod");
+        Assert.Equal(["THREE_MONTHS", "ONE_YEAR", "ALL"],
+            period.GetProperty("enum").EnumerateArray().Select(name => name.GetString()));
+    }
+
     // The browser's zod schema gets the 2-decimal rule from here.
     [Fact]
     public async Task ExerciseWeightStep_AllowsAtMostTwoDecimals()

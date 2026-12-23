@@ -2,8 +2,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Body;
 
@@ -11,6 +14,8 @@ public static class BodyEndpoints
 {
     /// <summary>How many entries of each kind the page lists.</summary>
     private const int RecentCount = 5;
+
+    private const string PeriodParameter = "period";
 
     // The furthest time zone ahead of UTC (Kiritimati).
     private static readonly TimeSpan FurthestAhead = TimeSpan.FromHours(14);
@@ -26,6 +31,20 @@ public static class BodyEndpoints
         body.MapGet("", GetBodyOverview)
             .WithName("GetBodyOverview")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        body.MapGet("/chart", GetBodyChart)
+            .WithName("GetBodyChart")
+            .ProducesValidationProblem()
+            // The handler binds the period as a string (see GetBodyChart); the document shows what it is.
+            .AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
+            {
+                var schema = await context.GetOrCreateSchemaAsync(
+                    typeof(BodyChartPeriod), cancellationToken: cancellationToken);
+                context.Document!.AddComponent(nameof(BodyChartPeriod), schema);
+                var parameter = (OpenApiParameter)operation.Parameters!.Single(
+                    parameter => parameter.Name == PeriodParameter);
+                parameter.Schema = new OpenApiSchemaReference(nameof(BodyChartPeriod), context.Document);
+            });
 
         body.MapPost("/weights", AddBodyWeight)
             .WithName("AddBodyWeight")
@@ -73,6 +92,53 @@ public static class BodyEndpoints
                 LastValue(measures, entry => entry.LegCm)),
             recentWeights.Select(BodyWeightResponse.From).ToList(),
             measures.Take(RecentCount).Select(BodyMeasuresResponse.From).ToList()));
+    }
+
+    /// <summary>
+    /// The weight and the measures over time (project-scope.md, Body measures): each line's points in the period, worked
+    /// out by <see cref="BodyChartRules"/> on every call.
+    /// </summary>
+    /// <remarks>Query binding parses an enum by its C# name, so the period arrives as a string and is read by its wire
+    /// name, like in a JSON body.</remarks>
+    /// <param name="today">As in <see cref="GetBodyOverview"/>.</param>
+    private static async Task<Results<Ok<BodyChartResponse>, ValidationProblem>> GetBodyChart(
+        [FromQuery] DateOnly today, [FromQuery(Name = PeriodParameter)] string periodName, ClaimsPrincipal user,
+        AppDbContext database, CancellationToken cancellationToken)
+    {
+        if (!WireNames.TryParse<BodyChartPeriod>(periodName, out var period))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [PeriodParameter] = [$"'{periodName}' is not a period."],
+            });
+        }
+
+        var userId = user.UserId();
+        var firstMonday = FirstMondayOf(period, today);
+        // A later date (the user travelled back over midnight) waits for its own week, as on the Weight card.
+        var currentSunday = BodyWeek.Of(today).Sunday;
+        // In the order they were added, which decides between two measures of one date.
+        var weights = await database.BodyWeights.AsNoTracking()
+            .Where(weight => weight.UserId == userId && weight.Date >= firstMonday && weight.Date <= currentSunday)
+            .OrderBy(weight => weight.AddedAt).ThenBy(weight => weight.Id)
+            .Select(weight => new BodyValue(weight.Date, weight.WeightKg))
+            .ToListAsync(cancellationToken);
+        var measures = await database.BodyMeasures.AsNoTracking()
+            .Where(entry => entry.UserId == userId && entry.Date >= firstMonday && entry.Date <= currentSunday)
+            .OrderBy(entry => entry.AddedAt).ThenBy(entry => entry.Id)
+            .ToListAsync(cancellationToken);
+
+        List<BodyChartPointResponse> Line(BodyChartLine line, IEnumerable<BodyValue> values) =>
+            BodyChartRules.Points(line, values).Select(BodyChartPointResponse.From).ToList();
+        List<BodyChartPointResponse> MeasureLine(Func<BodyMeasures, decimal?> measure) =>
+            Line(BodyChartLine.Measure, measures.Select(entry => new BodyValue(entry.Date, measure(entry))));
+
+        return TypedResults.Ok(new BodyChartResponse(
+            Line(BodyChartLine.Weight, weights),
+            MeasureLine(entry => entry.NeckCm),
+            MeasureLine(entry => entry.ArmCm),
+            MeasureLine(entry => entry.WaistCm),
+            MeasureLine(entry => entry.LegCm)));
     }
 
     private static async Task<Results<Created<BodyWeightResponse>, ValidationProblem>> AddBodyWeight(
@@ -145,13 +211,29 @@ public static class BodyEndpoints
         return deleted > 0 ? TypedResults.NoContent() : NotFound();
     }
 
+    // The period's first day: the Monday of the week holding the same day 3 months or a year ago (the month's last day
+    // when it has no such day), so the first week is whole. It stops at the first date .NET can hold.
+    private static DateOnly FirstMondayOf(BodyChartPeriod period, DateOnly today)
+    {
+        var months = period switch
+        {
+            BodyChartPeriod.ThreeMonths => 3,
+            BodyChartPeriod.OneYear => 12,
+            BodyChartPeriod.All => (int?)null,
+            _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Unknown period."),
+        };
+        return months is { } back && today >= DateOnly.MinValue.AddMonths(back)
+            ? BodyWeek.Of(today.AddMonths(-back)).Monday
+            : DateOnly.MinValue;
+    }
+
     // The week of the latest weight dated up to the current week's Sunday: the current week, or the last one before it
     // that has a weight. A later date (the user travelled back over midnight) waits for its own week.
     private static async Task<BodyWeightWeekResponse?> FindWeightWeekAsync(
         AppDbContext database, Guid userId, DateOnly today, CancellationToken cancellationToken)
     {
         var weights = database.BodyWeights.AsNoTracking().Where(weight => weight.UserId == userId);
-        var currentSunday = BodyWeightWeek.Of(today).Sunday;
+        var currentSunday = BodyWeek.Of(today).Sunday;
         var latest = await weights
             .Where(weight => weight.Date <= currentSunday)
             .MaxAsync(weight => (DateOnly?)weight.Date, cancellationToken);
@@ -160,8 +242,8 @@ public static class BodyEndpoints
             return null;
         }
 
-        var (monday, sunday) = BodyWeightWeek.Of(latestDate);
-        var previousMonday = BodyWeightWeek.PreviousMonday(monday);
+        var (monday, sunday) = BodyWeek.Of(latestDate);
+        var previousMonday = BodyWeek.PreviousMonday(monday);
         var bothWeeks = await weights
             .Where(weight => weight.Date >= previousMonday && weight.Date <= sunday)
             .Select(weight => new { weight.Date, weight.WeightKg })

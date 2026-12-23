@@ -1,6 +1,6 @@
 ---
 task: 72
-status: approved
+status: done
 ---
 
 # 72. Chart of the weight and the measures

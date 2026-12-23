@@ -269,6 +269,30 @@
     }
   ],
   "bodyWeights": [
+    { "daysAgo": 82, "weightKg": 85.3 },
+    { "daysAgo": 80, "weightKg": 85.5 },
+    { "daysAgo": 78, "weightKg": 85.1 },
+    { "daysAgo": 75, "weightKg": 85.2 },
+    { "daysAgo": 73, "weightKg": 84.9 },
+    { "daysAgo": 71, "weightKg": 85.0 },
+    { "daysAgo": 68, "weightKg": 84.8 },
+    { "daysAgo": 66, "weightKg": 84.9 },
+    { "daysAgo": 64, "weightKg": 84.5 },
+    { "daysAgo": 61, "weightKg": 84.6 },
+    { "daysAgo": 59, "weightKg": 84.3 },
+    { "daysAgo": 57, "weightKg": 84.5 },
+    { "daysAgo": 54, "weightKg": 84.4 },
+    { "daysAgo": 52, "weightKg": 84.1 },
+    { "daysAgo": 50, "weightKg": 84.2 },
+    { "daysAgo": 47, "weightKg": 84.0 },
+    { "daysAgo": 45, "weightKg": 84.1 },
+    { "daysAgo": 43, "weightKg": 83.7 },
+    { "daysAgo": 40, "weightKg": 83.8 },
+    { "daysAgo": 38, "weightKg": 83.5 },
+    { "daysAgo": 36, "weightKg": 83.7 },
+    { "daysAgo": 33, "weightKg": 83.4 },
+    { "daysAgo": 31, "weightKg": 83.5 },
+    { "daysAgo": 29, "weightKg": 83.2 },
     { "daysAgo": 26, "weightKg": 83.1 },
     { "daysAgo": 24, "weightKg": 82.8 },
     { "daysAgo": 22, "weightKg": 82.9 },
@@ -283,7 +307,17 @@
     { "daysAgo": 1, "weightKg": 81.7 }
   ],
   "bodyMeasures": [
+    { "daysAgo": 79, "neckCm": 39.5, "armCm": 35, "waistCm": 91.5, "legCm": 57 },
+    { "daysAgo": 72, "neckCm": 39.5, "armCm": 35, "waistCm": 91, "legCm": 57 },
+    { "daysAgo": 65, "neckCm": 39, "armCm": 35, "waistCm": 91, "legCm": 57.5 },
+    { "daysAgo": 58, "neckCm": 39, "armCm": 35, "waistCm": 90.5, "legCm": 57.5 },
+    { "daysAgo": 51, "neckCm": 39, "armCm": 35.5, "waistCm": 90, "legCm": 57.5 },
+    { "daysAgo": 44, "neckCm": 39, "armCm": 35.5, "waistCm": 89.5, "legCm": 57.5 },
+    { "daysAgo": 37, "neckCm": 39, "armCm": 35.5, "waistCm": 89, "legCm": 58 },
+    { "daysAgo": 30, "neckCm": 38.5, "armCm": 35.5, "waistCm": 88.5, "legCm": 58 },
     { "daysAgo": 23, "neckCm": 38.5, "armCm": 35.5, "waistCm": 88, "legCm": 58 },
+    { "daysAgo": 16, "neckCm": 38.5, "armCm": 36, "waistCm": 87.5, "legCm": 58 },
+    { "daysAgo": 9, "neckCm": 38.5, "armCm": 36, "waistCm": 87, "legCm": 58.5 },
     { "daysAgo": 2, "neckCm": 38.5, "armCm": 36, "waistCm": 86.5, "legCm": 58.5 }
   ]
 }

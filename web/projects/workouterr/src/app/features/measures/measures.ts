@@ -1,12 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard } from '@rrzadca/radinf-ui/card';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { type BodyWeightWeekResponse, GetBodyOverviewResponse } from '@workouterr/api-client';
+import {
+  type BodyChartPeriod,
+  type BodyChartResponse,
+  type BodyWeightWeekResponse,
+  GetBodyChartResponse,
+  GetBodyOverviewResponse,
+} from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
 import { pluralKey } from '../../core/utils/plural';
@@ -15,6 +21,7 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
 import type { BodyEntryKind } from './body-api';
+import { ChangesCard } from './changes-card/changes-card';
 import {
   DeleteEntryDialog,
   type DeleteEntryDialogData,
@@ -25,10 +32,11 @@ import { formatAverage, formatEntryDate, measureNames, valueIn } from './measure
 // Body weight and measures (project scope, Body measures): the week's average weight, the last value of each measure
 // and the entries added last, all from `GET /api/body`, asked again after every change, so the average is always the
 // API's. The API takes this device's date from the page, read again when the page is shown again: a page left open into
-// a new week moves on to it.
+// a new week moves on to it. The chart under the cards (`ChangesCard`) has a request of its own, `GET /api/body/chart`,
+// so a period can change, or its load fail, without the cards.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [NgTemplateOutlet, RadButton, RadCard, RadSpinner, SidebarToggle, TranslocoDirective],
+  imports: [ChangesCard, NgTemplateOutlet, RadButton, RadCard, RadSpinner, SidebarToggle, TranslocoDirective],
   selector: 'app-measures',
   templateUrl: './measures.html',
 })
@@ -38,9 +46,20 @@ export class Measures {
   private readonly transloco = inject(TranslocoService);
 
   private readonly now = signal(new Date());
-  private readonly today = computed(() => localDay(this.now()));
+  protected readonly today = computed(() => localDay(this.now()));
   protected readonly overview = httpResource(() => ({ url: '/api/body', params: { today: isoDate(this.today()) } }), {
     parse: GetBodyOverviewResponse.parse,
+  });
+  protected readonly period = signal<BodyChartPeriod>('THREE_MONTHS');
+  protected readonly chart = httpResource(
+    () => ({ url: '/api/body/chart', params: { today: isoDate(this.today()), period: this.period() } }),
+    { parse: GetBodyChartResponse.parse },
+  );
+  // The points last answered: a resource forgets its value when its request changes, and the old lines stay until the
+  // new ones come.
+  protected readonly lastChart = linkedSignal<BodyChartResponse | null, BodyChartResponse | null>({
+    source: () => (this.chart.hasValue() ? this.chart.value() : null),
+    computation: (answer, previous) => answer ?? previous?.value ?? null,
   });
 
   // The page's texts, once the overview has loaded; a reload after a change keeps the ones on screen until it answers.
@@ -102,6 +121,7 @@ export class Measures {
     if (changed) {
       this.updateNow();
       this.overview.reload();
+      this.chart.reload();
     }
   }
 

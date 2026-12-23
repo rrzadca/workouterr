@@ -512,6 +512,30 @@
       "recent": "Ostatnio dodane pomiary",
       "none": "Nie ma jeszcze pomiarów. Dodaj szyję, ramię, talię lub nogę."
     },
+    "changes": {
+      "title": "Zmiany w czasie",
+      "subtitle": "Od pierwszej wartości w okresie. Waga to średnia z każdego tygodnia.",
+      "periods": {
+        "label": "Okres",
+        "THREE_MONTHS": "3 miesiące",
+        "ONE_YEAR": "1 rok",
+        "ALL": "Wszystko"
+      },
+      "loading": "Wczytywanie wykresu…",
+      "loadFailed": "Nie udało się wczytać wykresu.",
+      "none": "Dodaj wagę lub pomiary, a ten wykres pokaże, jak się zmieniają.",
+      "noneInPeriod": "Brak wpisów w tym okresie.",
+      "drawFailed": "Nie udało się narysować wykresu.",
+      "reload": "Odśwież stronę",
+      "values": "Wartości w wybranym dniu",
+      "table": "Wszystkie punkty wykresu",
+      "columns": {
+        "line": "Pomiar",
+        "date": "Data",
+        "value": "Wartość",
+        "change": "Zmiana"
+      }
+    },
     "form": {
       "weight": "Waga (kg)",
       "weightInvalid": "Wpisz wagę od {{min}} do {{max}} kg, z najwyżej 2 miejscami po przecinku.",

@@ -1,0 +1,115 @@
+import type { BodyChartResponse } from '@workouterr/api-client';
+import {
+  changeAxis,
+  chartDates,
+  dateAxis,
+  formatAxisChange,
+  formatAxisDate,
+  formatChange,
+  nearestDate,
+  pointsAt,
+} from './changes-format';
+
+const empty: BodyChartResponse = { weight: [], neck: [], arm: [], waist: [], leg: [] };
+const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
+const chart: BodyChartResponse = {
+  ...empty,
+  weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
+  waist: [point('2026-12-05', 88, 0), point('2026-12-15', 86.5, -1.7)],
+  leg: [point('2026-12-15', 58, 0)],
+};
+const day = (date: string) => Date.parse(date);
+
+describe('chartDates', () => {
+  it('lists every date with a point once, oldest first', () => {
+    expect(chartDates(chart)).toEqual(['2026-12-05', '2026-12-12', '2026-12-15', '2026-12-19']);
+    expect(chartDates(empty)).toEqual([]);
+  });
+});
+
+// Task 72, AC-16
+describe('nearestDate', () => {
+  const dates = chartDates(chart);
+
+  it.each([
+    { tapped: '2026-12-13', nearest: '2026-12-12' },
+    { tapped: '2026-12-14', nearest: '2026-12-15' },
+    { tapped: '2026-12-19', nearest: '2026-12-19' },
+    { tapped: '2026-11-01', nearest: '2026-12-05' },
+    { tapped: '2027-02-01', nearest: '2026-12-19' },
+  ])('takes a tap at $tapped to $nearest', ({ tapped, nearest }) => {
+    expect(nearestDate(dates, day(tapped))).toBe(nearest);
+  });
+
+  it('has none without points', () => {
+    expect(nearestDate([], day('2026-12-13'))).toBeNull();
+  });
+});
+
+// AC-16
+describe('pointsAt', () => {
+  it("gives each line's last point up to the date, and none for a line that hasn't started", () => {
+    expect(pointsAt(chart, '2026-12-12')).toEqual([
+      { name: 'weight', point: chart.weight[1] },
+      { name: 'neck', point: null },
+      { name: 'arm', point: null },
+      { name: 'waist', point: chart.waist[0] },
+      { name: 'leg', point: null },
+    ]);
+  });
+});
+
+describe('changeAxis', () => {
+  const axisFor = (...changes: number[]) =>
+    changeAxis({ ...empty, neck: changes.map((change) => point('2026-12-05', 40, change)) });
+
+  it('covers at least -2% to +2%', () => {
+    expect(axisFor(0, 0.1)).toEqual({ min: -2, max: 2, interval: 1 });
+    expect(axisFor()).toEqual({ min: -2, max: 2, interval: 1 });
+  });
+
+  it.each([
+    { changes: [0, -2.1], axis: { min: -3, max: 2, interval: 1 } },
+    { changes: [-9, 4], axis: { min: -10, max: 5, interval: 5 } },
+    { changes: [-30, 12.5], axis: { min: -30, max: 20, interval: 10 } },
+    // The furthest the API's limits allow a line to go: 10 cm to 250 cm.
+    { changes: [0, 2400], axis: { min: -500, max: 2500, interval: 500 } },
+  ])('ends on whole steps for $changes', ({ changes, axis }) => {
+    expect(axisFor(...changes)).toEqual(axis);
+  });
+});
+
+describe('dateAxis', () => {
+  it('runs from the first point to the last', () => {
+    expect(dateAxis(chartDates(chart))).toEqual({ min: day('2026-12-05'), max: day('2026-12-19'), isLong: false });
+  });
+
+  it('gives a single date three days on each side', () => {
+    expect(dateAxis(['2026-12-05'])).toEqual({ min: day('2026-12-02'), max: day('2026-12-08'), isLong: false });
+  });
+
+  it('is long past a year', () => {
+    expect(dateAxis(['2025-12-19', '2026-12-19']).isLong).toBe(false);
+    expect(dateAxis(['2024-12-19', '2026-12-19']).isLong).toBe(true);
+  });
+});
+
+describe('texts', () => {
+  it.each([
+    { change: 0.4, english: '+0.4%', polish: '+0,4%' },
+    { change: 0, english: '0.0%', polish: '0,0%' },
+    { change: -0, english: '0.0%', polish: '0,0%' },
+    { change: -1.7, english: '-1.7%', polish: '-1,7%' },
+    { change: 1234.5, english: '+1234.5%', polish: '+1234,5%' },
+  ])('writes a change of $change', ({ change, english, polish }) => {
+    expect(formatChange(change, 'en')).toBe(english);
+    expect(formatChange(change, 'pl')).toBe(polish);
+  });
+
+  it('writes the axes', () => {
+    expect([-2, 0, 2].map((change) => formatAxisChange(change, 'en'))).toEqual(['-2%', '0%', '+2%']);
+    expect(formatAxisDate(day('2026-12-05'), false, 'en')).toBe('Dec 5');
+    expect(formatAxisDate(day('2026-12-05'), false, 'pl')).toBe('5 gru');
+    expect(formatAxisDate(day('2026-12-05'), true, 'en')).toBe('Dec 2026');
+  });
+});

@@ -34,7 +34,7 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         // Task 70, AC-9: they go with the demo too.
         Assert.True(await CountActivitiesAsync(expired) > 0);
         // Task 71, AC-19: so do both kinds of body entry.
-        Assert.Equal((12, 2), await CountBodyEntriesAsync(expired));
+        Assert.Equal((36, 12), await CountBodyEntriesAsync(expired));
 
         var exitCode = await CommandLineInterface.InvokeAsync(
             application.Services, ["job", "run", ExpiredDemoUsersJob.Name]);
@@ -42,7 +42,7 @@ public class ExpiredDemoUsersJobTests(ApiFactory factory)
         Assert.Equal(0, exitCode);
         Assert.Equal(0, await CountRowsAsync(expired));
         Assert.Equal((0, 0), await CountBodyEntriesAsync(expired));
-        Assert.Equal((12, 2), await CountBodyEntriesAsync(current));
+        Assert.Equal((36, 12), await CountBodyEntriesAsync(current));
         Assert.True(await CountRowsAsync(current) > 0);
         Assert.True(await CountActivitiesAsync(current) > 0);
         Assert.True(await CountRowsAsync(real.Id) > 0);

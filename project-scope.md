@@ -31,7 +31,7 @@ the app with a demo account.
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
     The app then shows that language, the account's own like any account's
   - The new user gets a copy of a demo template (exercises, routines, a training plan, and a few weeks of sessions and
-    of activities: rides, runs and walks (task 70), four weeks of weights and two sets of body measures (task 71)) in
+    of activities: rides, runs and walks (task 70), twelve weeks of weights and of body measures (tasks 71 and 72)) in
     the chosen language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
@@ -398,7 +398,25 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   later
 - Each card lists its last five added entries, which can be deleted after a confirmation. No editing: a mistyped entry
   is deleted and added again
-- Every entry is stored, for a history or a chart later (not in V1)
+- **Changes over time** (task 72, 2026-12-23): a chart under the two cards, over the page's whole width, with up to five
+  lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
+  % since its own first value in the period shown
+  - The weight follows each week's average, as on the Weight card, drawn at the week's Saturday, the day the owner takes
+    the measures; the current week's point lies ahead of today until then. No single weighings
+  - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
+    one added later wins, measure by measure
+  - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
+  - Periods: 3 months (shown at first), 1 year, All. A period starts on the Monday of the week that holds the same day 3
+    months or a year ago. An entry after the current week's Sunday waits for its own week
+  - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
+  - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
+    never the only difference
+  - Under the chart, a row per line with its real value, its change and their date (the week, for the weight): the last
+    ones, or after a tap the last up to the nearest date with a point, which a vertical line marks. The rows are the
+    legend; they don't hide lines
+  - One value is a marker at 0%. An empty period, no entries at all, points that can't be loaded and a drawing that can't
+    be loaded each say so in the card; the other two cards still work
+  - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
 
 ### Strava
 
@@ -569,7 +587,7 @@ and analysing one's own data.
 - Multilanguage: English and Polish in V1, designed so more languages can be added
   - All UI text, emails, privacy policy and terms are available in both languages
   - Numbers and dates are formatted per language (e.g. Polish uses a decimal comma: 1,25 kg), and number input
-    accepts both
+    accepts both; the Measures chart's axes, dates and values follow the language on screen too
   - User data (exercise, routine and plan names, notes) is not translated
 - Privacy:
   - User data hosted in the EU
@@ -624,6 +642,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     dark theme through `[data-theme="dark"]` on `<html>`
   - Fonts (Geist, Geist Mono, Black Ops One) and Lucide icons (as path data) are self-hosted, nothing loaded from
     third-party CDNs
+- Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
+  uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
+  code the Content-Security-Policy blocks. The progress page's bars stay plain HTML
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
 - Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal

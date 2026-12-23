@@ -89,6 +89,18 @@
             }
           </rad-card>
         </section>
+
+        <app-changes-card
+          class="col-span-full"
+          [chart]="lastChart()"
+          [failed]="!!chart.error()"
+          [loading]="chart.isLoading()"
+          [hasEntries]="view.weights.length > 0 || view.measures.length > 0"
+          [period]="period()"
+          [today]="today()"
+          (periodPicked)="period.set($event)"
+          (retry)="chart.reload()"
+        />
       </div>
     } @else {
       <div class="flex justify-center p-gutter-section">

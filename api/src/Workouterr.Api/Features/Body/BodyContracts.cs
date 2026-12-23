@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Workouterr.Api.Infrastructure.Validation;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Body;
 
@@ -89,3 +91,35 @@ public record LastBodyMeasuresResponse(
     BodyMeasureValueResponse? Leg);
 
 public record BodyMeasureValueResponse(decimal Cm, DateOnly Date);
+
+/// <summary>The period the chart shows, back from today.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<BodyChartPeriod>))]
+public enum BodyChartPeriod
+{
+    [JsonStringEnumMemberName("THREE_MONTHS")] ThreeMonths,
+    [JsonStringEnumMemberName("ONE_YEAR")] OneYear,
+    [JsonStringEnumMemberName("ALL")] All,
+}
+
+/// <summary>The chart's five lines, each with its points oldest first; empty for one with no value in the
+/// period.</summary>
+/// <param name="Weight">One point per week with a weight: its average in kg, at the week's Saturday.</param>
+/// <param name="Neck">One point per date the measure was taken, in cm.</param>
+/// <param name="Arm">As <paramref name="Neck"/>.</param>
+/// <param name="Waist">As <paramref name="Neck"/>.</param>
+/// <param name="Leg">As <paramref name="Neck"/>.</param>
+public record BodyChartResponse(
+    IReadOnlyList<BodyChartPointResponse> Weight,
+    IReadOnlyList<BodyChartPointResponse> Neck,
+    IReadOnlyList<BodyChartPointResponse> Arm,
+    IReadOnlyList<BodyChartPointResponse> Waist,
+    IReadOnlyList<BodyChartPointResponse> Leg);
+
+/// <param name="Value">The real value, in kg or cm.</param>
+/// <param name="ChangePercent">The change since the line's first point, rounded to one decimal, halves away from
+/// zero.</param>
+public record BodyChartPointResponse(DateOnly Date, decimal Value, decimal ChangePercent)
+{
+    public static BodyChartPointResponse From(BodyChartPoint point) =>
+        new(point.Date, point.Value, point.ChangePercent);
+}

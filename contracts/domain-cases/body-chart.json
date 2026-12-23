@@ -1,0 +1,482 @@
+{
+  "description": "The points of one line of the Measures chart (project-scope.md, Body measures). input.values holds the line's values in the period shown, in the order they were added; value is null for an entry without the measure. WEIGHT: one point per Monday-to-Sunday week that has a weight, the mean of its weights rounded to one decimal, at the week's Saturday. MEASURE: one point per date that has the measure; of two entries on one date, the one added later wins, unless it lacks the measure. changePercent is the change since the line's first point, worked out from the values as shown, rounded to one decimal. Every rounding takes a half away from zero. Points oldest first. C# only (the chart is online, from the API). Weights in kg, measures in cm.",
+  "cases": [
+    {
+      "description": "No values: no points",
+      "input": {
+        "line": "WEIGHT",
+        "values": []
+      },
+      "expected": []
+    },
+    {
+      "description": "Weight: a rise is positive, a fall negative, an equal value 0%, each since the first week",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-04",
+            "value": 80
+          },
+          {
+            "date": "2026-11-11",
+            "value": 81
+          },
+          {
+            "date": "2026-11-18",
+            "value": 78
+          },
+          {
+            "date": "2026-11-25",
+            "value": 80
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-07",
+          "value": 80,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-11-14",
+          "value": 81,
+          "changePercent": 1.3
+        },
+        {
+          "date": "2026-11-21",
+          "value": 78,
+          "changePercent": -2.5
+        },
+        {
+          "date": "2026-11-28",
+          "value": 80,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Weight: the spec's worked example, 83.0, 82.4 and 81.6 kg",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-30",
+            "value": 83
+          },
+          {
+            "date": "2026-12-07",
+            "value": 82.4
+          },
+          {
+            "date": "2026-12-14",
+            "value": 81.6
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-05",
+          "value": 83,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-12",
+          "value": 82.4,
+          "changePercent": -0.7
+        },
+        {
+          "date": "2026-12-19",
+          "value": 81.6,
+          "changePercent": -1.7
+        }
+      ]
+    },
+    {
+      "description": "Measure: a rise is positive, a fall negative, an equal value 0%, each since the first value",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-11-04",
+            "value": 40
+          },
+          {
+            "date": "2026-11-11",
+            "value": 41
+          },
+          {
+            "date": "2026-11-18",
+            "value": 38
+          },
+          {
+            "date": "2026-11-25",
+            "value": 40
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-04",
+          "value": 40,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-11-11",
+          "value": 41,
+          "changePercent": 2.5
+        },
+        {
+          "date": "2026-11-18",
+          "value": 38,
+          "changePercent": -5
+        },
+        {
+          "date": "2026-11-25",
+          "value": 40,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "A change halfway between two tenths rounds away from zero, up and down",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-11-04",
+            "value": 40
+          },
+          {
+            "date": "2026-11-11",
+            "value": 40.1
+          },
+          {
+            "date": "2026-11-18",
+            "value": 39.9
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-04",
+          "value": 40,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-11-11",
+          "value": 40.1,
+          "changePercent": 0.3
+        },
+        {
+          "date": "2026-11-18",
+          "value": 39.9,
+          "changePercent": -0.3
+        }
+      ]
+    },
+    {
+      "description": "Weight: a week's point is the mean of its weights, Monday to Sunday, two on one day both counted, at its Saturday",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-30",
+            "value": 80
+          },
+          {
+            "date": "2026-11-30",
+            "value": 81
+          },
+          {
+            "date": "2026-12-06",
+            "value": 84
+          },
+          {
+            "date": "2026-12-07",
+            "value": 90
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-05",
+          "value": 81.7,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-12",
+          "value": 90,
+          "changePercent": 10.2
+        }
+      ]
+    },
+    {
+      "description": "Weight: an average halfway between two tenths rounds away from zero",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-30",
+            "value": 82.2
+          },
+          {
+            "date": "2026-12-02",
+            "value": 82.3
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-05",
+          "value": 82.3,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Weight: the change is worked out from the rounded averages",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-30",
+            "value": 20.05
+          },
+          {
+            "date": "2026-12-07",
+            "value": 20.14
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-05",
+          "value": 20.1,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-12",
+          "value": 20.1,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Weight: a week without a weight has no point",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-11-18",
+            "value": 80
+          },
+          {
+            "date": "2026-12-09",
+            "value": 84
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-21",
+          "value": 80,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-12",
+          "value": 84,
+          "changePercent": 5
+        }
+      ]
+    },
+    {
+      "description": "Measure: an entry without it has no point, and the next change is still since the first value",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-11-04",
+            "value": null
+          },
+          {
+            "date": "2026-11-11",
+            "value": 40
+          },
+          {
+            "date": "2026-11-18",
+            "value": null
+          },
+          {
+            "date": "2026-11-25",
+            "value": 42
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-11",
+          "value": 40,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-11-25",
+          "value": 42,
+          "changePercent": 5
+        }
+      ]
+    },
+    {
+      "description": "Weight: one value is one point at 0%",
+      "input": {
+        "line": "WEIGHT",
+        "values": [
+          {
+            "date": "2026-12-02",
+            "value": 82.35
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-05",
+          "value": 82.4,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Measure: one value is one point at 0%",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-12-02",
+            "value": 86.5
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-02",
+          "value": 86.5,
+          "changePercent": 0
+        }
+      ]
+    },
+    {
+      "description": "Measure: entries without it only, no points",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-12-02",
+            "value": null
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "description": "Measure: of two entries on one date, the one added later wins",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-11-25",
+            "value": 80
+          },
+          {
+            "date": "2026-12-02",
+            "value": 88
+          },
+          {
+            "date": "2026-12-02",
+            "value": 84
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-25",
+          "value": 80,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-02",
+          "value": 84,
+          "changePercent": 5
+        }
+      ]
+    },
+    {
+      "description": "Measure: of two entries on one date, the earlier one's value stays when the later one lacks it",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-11-25",
+            "value": 80
+          },
+          {
+            "date": "2026-12-02",
+            "value": 88
+          },
+          {
+            "date": "2026-12-02",
+            "value": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-25",
+          "value": 80,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-02",
+          "value": 88,
+          "changePercent": 10
+        }
+      ]
+    },
+    {
+      "description": "Values added in any order: the points come oldest first, the change since the oldest",
+      "input": {
+        "line": "MEASURE",
+        "values": [
+          {
+            "date": "2026-12-02",
+            "value": 84
+          },
+          {
+            "date": "2026-11-25",
+            "value": 80
+          },
+          {
+            "date": "2026-12-01",
+            "value": 82
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-25",
+          "value": 80,
+          "changePercent": 0
+        },
+        {
+          "date": "2026-12-01",
+          "value": 82,
+          "changePercent": 2.5
+        },
+        {
+          "date": "2026-12-02",
+          "value": 84,
+          "changePercent": 5
+        }
+      ]
+    }
+  ]
+}

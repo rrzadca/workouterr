@@ -3820,6 +3820,78 @@
         }
       }
     },
+    "/api/body/chart": {
+      "get": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "GetBodyChart",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/BodyChartPeriod"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyChartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/body/weights": {
       "post": {
         "tags": [
@@ -5185,6 +5257,77 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "BodyChartPeriod": {
+        "enum": [
+          "THREE_MONTHS",
+          "ONE_YEAR",
+          "ALL"
+        ]
+      },
+      "BodyChartPointResponse": {
+        "required": [
+          "date",
+          "value",
+          "changePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "changePercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BodyChartResponse": {
+        "required": [
+          "weight",
+          "neck",
+          "arm",
+          "waist",
+          "leg"
+        ],
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyChartPointResponse"
+            }
+          },
+          "neck": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyChartPointResponse"
+            }
+          },
+          "arm": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyChartPointResponse"
+            }
+          },
+          "waist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyChartPointResponse"
+            }
+          },
+          "leg": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyChartPointResponse"
+            }
           }
         }
       },

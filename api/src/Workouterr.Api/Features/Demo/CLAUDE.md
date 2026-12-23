@@ -16,7 +16,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   `StravaSportTypes.NameOf` gives the sport's name, so a new sport there needs its Polish name in
   `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week has days with a session,
   with an activity, with both and with neither: a test holds it. Its body weights and measures (task 71) are dated the
-  same way, each stored as if added on its own day; every full week has three weights. The template is
+  same way, each stored as if added on its own day: twelve weeks, for the Measures chart (task 72); every full week has
+  three weights and one set of measures. The template is
   `demo-template.json` (embedded; texts in every language, `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds
   in every language and its routines, plan, weights and measures pass the requests' limits. A demo user can't change its
   email or password or delete itself: the `/api/account` group's `DemoUsersRejected` filter answers 403 (theme,
