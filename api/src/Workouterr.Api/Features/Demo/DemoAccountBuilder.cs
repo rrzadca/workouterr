@@ -315,7 +315,7 @@ public static class DemoAccountBuilder
             Id = Guid.CreateVersion7(addedAt),
             UserId = userId,
             Date = request.Date,
-            NeckCm = request.NeckCm,
+            ChestCm = request.ChestCm,
             ArmCm = request.ArmCm,
             WaistCm = request.WaistCm,
             LegCm = request.LegCm,

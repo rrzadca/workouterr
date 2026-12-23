@@ -19,9 +19,11 @@ the Features section below.
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first). `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
-  first set it). The TypeScript `domain` library repeats
+  first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
+  chart's points with their changes) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  card). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
-  prefill, rotation, charts and records are C# only (the browser gets their answers from the API).
+  prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
   `domain-cases/`): `DomainCaseFile<TInput, TExpected>.Load` reads a file strictly (an unknown or missing field fails),
   and a theory takes each case's description as its row, so every case is its own test.
@@ -98,7 +100,7 @@ the Features section below.
 - Every route sits under `/api`, so the dev proxy and Caddy forward it to the API.
 - Database names are snake_case (`EFCore.NamingConventions`); tables EF or Identity name explicitly get a snake_case
   name in `AppDbContext`. Migrations live in `Infrastructure/Persistence/Migrations`, are generated and never edited
-  by hand.
+  by hand, except where the generated one would corrupt data (`ReplaceNeckWithChest`: EF had guessed a rename).
 
 ## Features
 
@@ -133,7 +135,10 @@ the Features section below.
   `Date` (`DateOnly`, no time zone) and `AddedAt`, which orders the lists and decides between two entries of one date.
   `GET /api/body?today=` (`GetBodyOverview`) answers the whole page; `today` is the device's date, which the API can't
   know. The shown week is the week of the latest weight up to `today`'s Sunday, so "this week" and "the last week with a
-  weight" are one rule; `BodyWeightWeek` holds the calculation (pure). A POST refuses a date only when it is in the
+  weight" are one rule; `BodyWeightWeek` holds the calculation (pure), on the domain's
+  `BodyWeek`. `GET /api/body/chart?today=&period=` (`GetBodyChart`) answers the chart's five lines
+  (`BodyChartRules.Points`): entries from the Monday of the week 3 months or a year back (`FirstMondayOf`) to the current
+  Sunday, read in the order they were added, which the rule needs. A POST refuses a date only when it is in the
   future everywhere on Earth (UTC+14); the app's form refuses one after the device's today. The limits are `double`
   constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
   nullable with `[Required]`, so a missing one is a 400 that names the field.

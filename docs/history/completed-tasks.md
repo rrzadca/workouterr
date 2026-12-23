@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–71 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–72 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -766,3 +766,44 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       export and gone with a deleted account; component tests cover the page with and
       without entries and both dialogs, a decimal comma included; the logs carry no values; and an end-to-end test adds
       two weights and measures and sees the average and the measures on the page, in both themes and languages.
+
+- [x] **72. Chart of the weight and the measures.** The Measures page shows how the weight and the measures change over
+      time, on one line chart drawn with Apache ECharts (https://echarts.apache.org/). Today it shows only the week's
+      average, the last value of each measure and the last five entries, though every entry is stored. The weight and
+      the four measures (chest, in place of task 71's neck, arm, waist and leg) share the chart and one axis: each line is the change in % since its
+      first value in the period shown, so it starts at 0% and small changes stay visible, whatever the unit. Tapping a
+      date shows the real values in kg and cm beside the changes. The weight's line looks clearly different: a colour
+      family of its own, e.g. red for the weight and blues and greens for the measures, and a thicker line, for a
+      colour-blind user. It follows each week's average, as a single weighing swings.
+      The API works out the averages and the changes, from exact decimals, and gives the chart its points with their
+      real values, as `GET /api/body` answers only the last five entries of each kind: a backward compatible change,
+      through the `api-change` skill; the rules for the values are chart values, so test-first through the
+      `domain-rule` skill. No schema change.
+      ECharts only draws, in a component of our own (no `ngx-echarts`). Import from `echarts/core` only what is used
+      (line chart, grid, tooltip, legend, SVG renderer: about 190 kB gzipped, against 393 kB for the whole library,
+      measured with 6.1.0); the full build also holds code the production Content-Security-Policy blocks. Load it in a
+      `@defer` block with a placeholder of the chart's height, so the initial bundle doesn't grow and the page doesn't
+      jump. SVG, not canvas: few points, sharp on the iPad, and the end-to-end tests can read it. One chart instance,
+      updated with `setOption`, resized with a `ResizeObserver` and disposed of with the page. The colours are read
+      from the semantic tokens and applied again when the theme changes. A time axis spaces the dates by real time, and
+      a line joins across an entry without its measure. No zooming, which competes with scrolling the page; no
+      animation under reduced motion. The progress page keeps its own bar chart.
+      Decide first, and record in the scope: the five colours, in both themes (new semantic tokens, a red that doesn't
+      read as an error, and measures that can be told apart); the periods offered (recommended: 3 months, 1 year, all)
+      and the one shown at first; how the change is rounded; the date a week's average is drawn at; whether single
+      weighings show too, as faint points; where the chart sits on the page, on the iPad and on a phone.
+      Decide too: a line with one value in the period, and what the chart shows with no entries; two measures entries
+      on one date; what a tap shows for a line with no value on that date; whether the legend hides lines; what a
+      screen reader gets instead of the drawing (a translated summary or a table); and whether the demo's four weeks of
+      weights and two sets of measures are enough to show the chart.
+      Scope: Body measures (replaces "for a history or a chart later (not in V1)"); Accounts (Demo accounts);
+      Non-functional requirements → Multilanguage.
+      Design: not in the mockups; built from the existing cards and tokens (`docs/design/README.md`).
+      Spec: `specs/072-measures-chart/`.
+      Done when: domain tests cover the changes against hand-computed ones (the first value at 0%, a rise, a fall,
+      rounding, a measure missing from an entry, one value, none); API tests cover the points (their order, the
+      period's edges, two entries on one date, none) and that a user never sees another's; component tests cover the
+      page with several entries, one and none, and the chart following an added and a deleted entry; the initial bundle
+      stays within its budget; and an end-to-end test adds weights and measures, sees the weight's and the measures'
+      lines on the chart and the real values after a tap, in both themes and languages, on an iPad-sized and a
+      phone-sized viewport.

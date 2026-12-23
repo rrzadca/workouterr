@@ -207,7 +207,7 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(
             [(new DateOnly(2026, 11, 2), 88m), (new DateOnly(2026, 12, 2), 86.5m), (new DateOnly(2026, 12, 2), 86.5m)],
             export.BodyMeasures!.Select(measures => (measures.Date, measures.WaistCm!.Value)));
-        Assert.All(export.BodyMeasures!, (BodyMeasuresResponse measures) => Assert.Null(measures.NeckCm));
+        Assert.All(export.BodyMeasures!, (BodyMeasuresResponse measures) => Assert.Null(measures.ChestCm));
     }
 
     [Fact]

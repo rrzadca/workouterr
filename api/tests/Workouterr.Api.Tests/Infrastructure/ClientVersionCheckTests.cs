@@ -6,23 +6,25 @@ namespace Workouterr.Api.Tests.Infrastructure;
 
 public class ClientVersionCheckTests(ApiFactory factory)
 {
-    [Fact]
-    public async Task AnyVersion_IsServed_WhileNoMinimumIsSet()
+    // The real configuration's minimum: 0.0.0 is the last build that knows the neck measure.
+    [Theory]
+    [InlineData("0.0.0", HttpStatusCode.UpgradeRequired)]
+    [InlineData("0.0.1", HttpStatusCode.OK)]
+    public async Task BuildsBeforeTheLastBreakingChange_AreTurnedAway(string clientVersion, HttpStatusCode expected)
     {
         using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add(ClientVersionCheck.HeaderName, "0.0.1");
+        client.DefaultRequestHeaders.Add(ClientVersionCheck.HeaderName, clientVersion);
 
         using var response = await client.GetAsync("/api/health", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, response.StatusCode);
     }
 
-    // The path a breaking change would switch on; the real configuration sets no minimum.
     [Theory]
     [InlineData("1.9.9", HttpStatusCode.UpgradeRequired)]
     [InlineData("2.0.0", HttpStatusCode.OK)]
     [InlineData(null, HttpStatusCode.OK)]
-    public async Task OlderVersions_AreTurnedAway_OnceAMinimumIsSet(string? clientVersion, HttpStatusCode expected)
+    public async Task OlderVersions_AreTurnedAway_WhateverTheMinimum(string? clientVersion, HttpStatusCode expected)
     {
         await using var application = factory.WithWebHostBuilder(builder =>
             builder.UseSetting(ClientVersionCheck.MinimumVersionSetting, "2.0.0"));

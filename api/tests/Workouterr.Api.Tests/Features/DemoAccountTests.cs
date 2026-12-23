@@ -72,9 +72,17 @@ public class DemoAccountTests(ApiFactory factory)
                 template.BodyWeights.AsEnumerable().Reverse().Take(5)
                     .Select(weight => (today.AddDays(-weight.DaysAgo), weight.WeightKg)),
                 body!.RecentWeights.Select(weight => (weight.Date, weight.WeightKg)));
-            Assert.Equal(2, body.RecentMeasures.Count);
+            Assert.Equal(5, body.RecentMeasures.Count);
             Assert.Equal(new BodyMeasureValueResponse(86.5m, today.AddDays(-2)), body.LastMeasures.Waist);
             Assert.NotNull(body.WeightWeek!.ChangeKg);
+
+            // Task 72, AC-25: every line of the chart, over the whole template.
+            var chart = await client.GetFromJsonAsync<BodyChartResponse>(
+                $"/api/body/chart?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken);
+            Assert.InRange(chart!.Weight.Count, 12, 13);
+            Assert.All(
+                [chart.Chest, chart.Arm, chart.Waist, chart.Leg],
+                line => Assert.Equal(template.BodyMeasures.Count, line.Count));
 
             var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken);
             Assert.Equal(template.DisplayName.In(language), settings!.DisplayName);

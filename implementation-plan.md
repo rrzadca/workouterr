@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 72). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 73). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–71 (Milestones 0 to 3, Removing registration, Start page, Strava activities and Body measures) are in
+Tasks 1–72 (Milestones 0 to 3, Removing registration, Start page, Strava activities and Body measures) are in
 `docs/history/completed-tasks.md`. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.

@@ -54,7 +54,8 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'npx ng serve workouterr --port 4201 --ssl --proxy-config e2e/proxy.conf.json',
+      // No hot reload: with it Angular loads every `@defer` block's code at once, unlike the app that ships.
+      command: 'npx ng serve workouterr --no-hmr --port 4201 --ssl --proxy-config e2e/proxy.conf.json',
       url: appUrl,
       ignoreHTTPSErrors: true,
       reuseExistingServer: false,

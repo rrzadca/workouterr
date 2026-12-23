@@ -18,7 +18,8 @@ generated from it. Every change is **backward compatible**: an open tab or an ol
 - API tests cover the new behaviour, including a request without the new field.
 
 If the change cannot be backward compatible, stop and ask the owner: the way out is the client version header and
-`426 Upgrade Required` (`project-scope.md`, Non-functional requirements → Old clients).
+`426 Upgrade Required` (`project-scope.md`, Non-functional requirements → Old clients): raise the version in
+`web/package.json` and `Clients:MinimumVersion` in the API's `appsettings.json` together.
 
 Done when: `dotnet test` passes.
 

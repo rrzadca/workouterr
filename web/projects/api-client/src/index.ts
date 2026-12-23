@@ -115,9 +115,9 @@ export const ActivitySummaryResponse = zod.object({
 export type ActivitySummaryResponse = zod.input<typeof ActivitySummaryResponse>;
 export type ActivitySummaryResponseOutput = zod.output<typeof ActivitySummaryResponse>;
 
-export const addBodyMeasuresRequestNeckCmMin = 10;
-export const addBodyMeasuresRequestNeckCmMax = 250;
-export const addBodyMeasuresRequestNeckCmMultipleOf = 0.1;
+export const addBodyMeasuresRequestChestCmMin = 10;
+export const addBodyMeasuresRequestChestCmMax = 250;
+export const addBodyMeasuresRequestChestCmMultipleOf = 0.1;
 
 export const addBodyMeasuresRequestArmCmMin = 10;
 export const addBodyMeasuresRequestArmCmMax = 250;
@@ -133,11 +133,11 @@ export const addBodyMeasuresRequestLegCmMultipleOf = 0.1;
 
 export const AddBodyMeasuresRequest = zod.object({
   date: zod.iso.date(),
-  neckCm: zod
+  chestCm: zod
     .number()
-    .min(addBodyMeasuresRequestNeckCmMin)
-    .max(addBodyMeasuresRequestNeckCmMax)
-    .multipleOf(addBodyMeasuresRequestNeckCmMultipleOf)
+    .min(addBodyMeasuresRequestChestCmMin)
+    .max(addBodyMeasuresRequestChestCmMax)
+    .multipleOf(addBodyMeasuresRequestChestCmMultipleOf)
     .nullish(),
   armCm: zod
     .number()
@@ -179,10 +179,35 @@ export const AddBodyWeightRequest = zod.object({
 export type AddBodyWeightRequest = zod.input<typeof AddBodyWeightRequest>;
 export type AddBodyWeightRequestOutput = zod.output<typeof AddBodyWeightRequest>;
 
+export const BodyChartPeriod = zod.enum(['THREE_MONTHS', 'ONE_YEAR', 'ALL']);
+
+export type BodyChartPeriod = zod.input<typeof BodyChartPeriod>;
+export type BodyChartPeriodOutput = zod.output<typeof BodyChartPeriod>;
+
+export const BodyChartPointResponse = zod.object({
+  date: zod.iso.date(),
+  value: zod.number(),
+  changePercent: zod.number(),
+});
+
+export type BodyChartPointResponse = zod.input<typeof BodyChartPointResponse>;
+export type BodyChartPointResponseOutput = zod.output<typeof BodyChartPointResponse>;
+
+export const BodyChartResponse = zod.object({
+  weight: zod.array(BodyChartPointResponse),
+  chest: zod.array(BodyChartPointResponse),
+  arm: zod.array(BodyChartPointResponse),
+  waist: zod.array(BodyChartPointResponse),
+  leg: zod.array(BodyChartPointResponse),
+});
+
+export type BodyChartResponse = zod.input<typeof BodyChartResponse>;
+export type BodyChartResponseOutput = zod.output<typeof BodyChartResponse>;
+
 export const BodyMeasuresResponse = zod.object({
   id: zod.uuid(),
   date: zod.iso.date(),
-  neckCm: zod.number().nullable(),
+  chestCm: zod.number().nullable(),
   armCm: zod.number().nullable(),
   waistCm: zod.number().nullable(),
   legCm: zod.number().nullable(),
@@ -211,7 +236,7 @@ export type BodyWeightWeekResponse = zod.input<typeof BodyWeightWeekResponse>;
 export type BodyWeightWeekResponseOutput = zod.output<typeof BodyWeightWeekResponse>;
 
 export const LastBodyMeasuresResponse = zod.object({
-  neck: zod.union([zod.null(), BodyMeasureValueResponse]),
+  chest: zod.union([zod.null(), BodyMeasureValueResponse]),
   arm: zod.union([zod.null(), BodyMeasureValueResponse]),
   waist: zod.union([zod.null(), BodyMeasureValueResponse]),
   leg: zod.union([zod.null(), BodyMeasureValueResponse]),
@@ -1853,6 +1878,20 @@ export const GetBodyOverviewHeader = zod.object({
 });
 
 export const GetBodyOverviewResponse = BodyOverviewResponse;
+
+export const GetBodyChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: BodyChartPeriod,
+});
+
+export const GetBodyChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetBodyChartResponse = BodyChartResponse;
 
 export const AddBodyWeightHeader = zod.object({
   'X-Client-Version': zod

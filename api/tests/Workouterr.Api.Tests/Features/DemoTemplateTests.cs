@@ -184,17 +184,17 @@ public class DemoTemplateTests
 
         var account = Build(template, Language.English, now, timeZone);
 
-        Assert.Equal(12, account.BodyWeights.Count);
+        Assert.Equal(36, account.BodyWeights.Count);
         Assert.Equal(
             template.BodyWeights.Select(weight => (UserId, today.AddDays(-weight.DaysAgo), weight.WeightKg)),
             account.BodyWeights.Select(weight => (weight.UserId, weight.Date, weight.WeightKg)));
-        Assert.Equal(2, account.BodyMeasures.Count);
+        Assert.Equal(12, account.BodyMeasures.Count);
         Assert.Equal(
             template.BodyMeasures.Select(measures => (
-                UserId, today.AddDays(-measures.DaysAgo), (decimal?)measures.NeckCm, (decimal?)measures.ArmCm,
+                UserId, today.AddDays(-measures.DaysAgo), (decimal?)measures.ChestCm, (decimal?)measures.ArmCm,
                 (decimal?)measures.WaistCm, (decimal?)measures.LegCm)),
             account.BodyMeasures.Select(measures => (
-                measures.UserId, measures.Date, measures.NeckCm, measures.ArmCm, measures.WaistCm, measures.LegCm)));
+                measures.UserId, measures.Date, measures.ChestCm, measures.ArmCm, measures.WaistCm, measures.LegCm)));
         Assert.All(account.BodyWeights, weight => Assert.True(weight.Date < today));
         // The page lists the entries added last: each is as old as its date, and PostgreSQL takes only UTC.
         var addedAt = account.BodyWeights.Select(weight => weight.AddedAt).ToList();
@@ -203,7 +203,7 @@ public class DemoTemplateTests
         Assert.All(addedAt, moment => Assert.True(moment < now && moment.Offset == TimeSpan.Zero));
     }
 
-    // Task 71, AC-18: every full Monday-to-Sunday week of the weights, whichever weekday the demo is created on.
+    // Task 72, AC-25: every full Monday-to-Sunday week of the twelve, whichever weekday the demo is created on.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -212,18 +212,20 @@ public class DemoTemplateTests
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
-    public void EveryFullWeek_HasThreeWeights(int daysAfterMonday)
+    public void EveryFullWeek_HasThreeWeights_AndOneSetOfMeasures(int daysAfterMonday)
     {
         var monday = new DateOnly(2026, 12, 14);
         var now = Now.AddDays(monday.DayNumber - DateOnly.FromDateTime(Now.Date).DayNumber + daysAfterMonday);
 
-        var weights = Build(
-            DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English, now, Warsaw).BodyWeights;
+        var account = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English, now, Warsaw);
 
-        for (var weeksBefore = 1; weeksBefore <= 3; weeksBefore++)
+        // Eleven: of the twelve weeks, the one the entries start in or the current one is cut by the weekday.
+        for (var weeksBefore = 1; weeksBefore <= 11; weeksBefore++)
         {
             var start = monday.AddDays(-7 * weeksBefore);
-            Assert.Equal(3, weights.Count(weight => weight.Date >= start && weight.Date < start.AddDays(7)));
+            bool InTheWeek(DateOnly date) => date >= start && date < start.AddDays(7);
+            Assert.Equal(3, account.BodyWeights.Count(weight => InTheWeek(weight.Date)));
+            Assert.Equal(1, account.BodyMeasures.Count(measures => InTheWeek(measures.Date)));
         }
     }
 

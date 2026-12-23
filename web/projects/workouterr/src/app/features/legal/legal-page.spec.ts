@@ -156,7 +156,7 @@ describe('LegalPage', () => {
       language: 'en',
       texts: englishLegal,
       policy: [
-        'Your body measures, if you add them: your body weight and your neck, arm, waist and leg measurements, each with its date.',
+        'Your body measures, if you add them: your body weight and your chest, arm, waist and leg measurements, each with its date.',
         'and body measures can say something about your health',
         'history, progress, records and body measures',
       ],
@@ -166,7 +166,7 @@ describe('LegalPage', () => {
       language: 'pl',
       texts: polishLegal,
       policy: [
-        'Twoje pomiary ciała, jeśli je dodasz: masa ciała oraz obwody szyi, ramienia, talii i nogi, każdy z datą.',
+        'Twoje pomiary ciała, jeśli je dodasz: masa ciała oraz obwody klatki piersiowej, ramienia, talii i nogi, każdy z datą.',
         'i pomiary ciała mogą mówić coś o Twoim zdrowiu',
         'historia, postępy, rekordy i pomiary ciała',
       ],

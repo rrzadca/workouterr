@@ -8,8 +8,8 @@ import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import {
   AddBodyMeasuresRequest,
-  addBodyMeasuresRequestNeckCmMax,
-  addBodyMeasuresRequestNeckCmMin,
+  addBodyMeasuresRequestChestCmMax,
+  addBodyMeasuresRequestChestCmMin,
 } from '@workouterr/api-client';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { parseDecimal } from '../../../core/utils/format';
@@ -48,10 +48,10 @@ export class AddMeasuresDialog {
 
   protected readonly measureNames = measureNames;
   // For the message: the contract's limits, the same for every measure.
-  protected readonly limits = { min: addBodyMeasuresRequestNeckCmMin, max: addBodyMeasuresRequestNeckCmMax };
+  protected readonly limits = { min: addBodyMeasuresRequestChestCmMin, max: addBodyMeasuresRequestChestCmMax };
 
   // The measures as typed.
-  private readonly draft = signal({ neck: '', arm: '', waist: '', leg: '', date: todayText() });
+  private readonly draft = signal({ chest: '', arm: '', waist: '', leg: '', date: todayText() });
   protected readonly measuresForm = form(
     this.draft,
     (draft) => {
@@ -92,7 +92,7 @@ export class AddMeasuresDialog {
       // JSON leaves out the undefined ones.
       await this.bodyApi.addMeasures({
         date: draft.date,
-        neckCm: parseMeasure(draft.neck),
+        chestCm: parseMeasure(draft.chest),
         armCm: parseMeasure(draft.arm),
         waistCm: parseMeasure(draft.waist),
         legCm: parseMeasure(draft.leg),

@@ -114,11 +114,11 @@ public record DemoBodyWeight(int DaysAgo, decimal WeightKg)
 }
 
 /// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
-public record DemoBodyMeasures(int DaysAgo, decimal NeckCm, decimal ArmCm, decimal WaistCm, decimal LegCm)
+public record DemoBodyMeasures(int DaysAgo, decimal ChestCm, decimal ArmCm, decimal WaistCm, decimal LegCm)
 {
     /// <summary>As <see cref="DemoBodyWeight.ToRequest"/>.</summary>
     public AddBodyMeasuresRequest ToRequest(DateOnly today) =>
-        new(today.AddDays(-DaysAgo), NeckCm, ArmCm, WaistCm, LegCm);
+        new(today.AddDays(-DaysAgo), ChestCm, ArmCm, WaistCm, LegCm);
 }
 
 /// <summary>What <see cref="DemoAccountBuilder"/> makes for one user, ready to store.</summary>

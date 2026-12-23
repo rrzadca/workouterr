@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Workouterr.Api.Infrastructure.Validation;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Body;
 
@@ -24,7 +26,7 @@ public record AddBodyMeasuresRequest(
     DateOnly Date,
     [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
     [property: DecimalPlaces(BodyMeasures.MeasureScale)]
-    decimal? NeckCm = null,
+    decimal? ChestCm = null,
     [property: Range(AddBodyMeasuresRequest.MinCm, AddBodyMeasuresRequest.MaxCm)]
     [property: DecimalPlaces(BodyMeasures.MeasureScale)]
     decimal? ArmCm = null,
@@ -41,11 +43,11 @@ public record AddBodyMeasuresRequest(
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (this is { NeckCm: null, ArmCm: null, WaistCm: null, LegCm: null })
+        if (this is { ChestCm: null, ArmCm: null, WaistCm: null, LegCm: null })
         {
             yield return new ValidationResult(
                 "At least one measure is required.",
-                [nameof(NeckCm), nameof(ArmCm), nameof(WaistCm), nameof(LegCm)]);
+                [nameof(ChestCm), nameof(ArmCm), nameof(WaistCm), nameof(LegCm)]);
         }
     }
 }
@@ -56,10 +58,10 @@ public record BodyWeightResponse(Guid Id, DateOnly Date, decimal WeightKg)
 }
 
 public record BodyMeasuresResponse(
-    Guid Id, DateOnly Date, decimal? NeckCm, decimal? ArmCm, decimal? WaistCm, decimal? LegCm)
+    Guid Id, DateOnly Date, decimal? ChestCm, decimal? ArmCm, decimal? WaistCm, decimal? LegCm)
 {
     public static BodyMeasuresResponse From(BodyMeasures measures) => new(
-        measures.Id, measures.Date, measures.NeckCm, measures.ArmCm, measures.WaistCm, measures.LegCm);
+        measures.Id, measures.Date, measures.ChestCm, measures.ArmCm, measures.WaistCm, measures.LegCm);
 }
 
 /// <summary>What the Measures page shows.</summary>
@@ -83,9 +85,41 @@ public record BodyWeightWeekResponse(
 
 /// <summary>The last value of each measure, whichever entry holds it; null for one never added.</summary>
 public record LastBodyMeasuresResponse(
-    BodyMeasureValueResponse? Neck,
+    BodyMeasureValueResponse? Chest,
     BodyMeasureValueResponse? Arm,
     BodyMeasureValueResponse? Waist,
     BodyMeasureValueResponse? Leg);
 
 public record BodyMeasureValueResponse(decimal Cm, DateOnly Date);
+
+/// <summary>The period the chart shows, back from today.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<BodyChartPeriod>))]
+public enum BodyChartPeriod
+{
+    [JsonStringEnumMemberName("THREE_MONTHS")] ThreeMonths,
+    [JsonStringEnumMemberName("ONE_YEAR")] OneYear,
+    [JsonStringEnumMemberName("ALL")] All,
+}
+
+/// <summary>The chart's five lines, each with its points oldest first; empty for one with no value in the
+/// period.</summary>
+/// <param name="Weight">One point per week with a weight: its average in kg, at the week's Saturday.</param>
+/// <param name="Chest">One point per date the measure was taken, in cm.</param>
+/// <param name="Arm">As <paramref name="Chest"/>.</param>
+/// <param name="Waist">As <paramref name="Chest"/>.</param>
+/// <param name="Leg">As <paramref name="Chest"/>.</param>
+public record BodyChartResponse(
+    IReadOnlyList<BodyChartPointResponse> Weight,
+    IReadOnlyList<BodyChartPointResponse> Chest,
+    IReadOnlyList<BodyChartPointResponse> Arm,
+    IReadOnlyList<BodyChartPointResponse> Waist,
+    IReadOnlyList<BodyChartPointResponse> Leg);
+
+/// <param name="Value">The real value, in kg or cm.</param>
+/// <param name="ChangePercent">The change since the line's first point, rounded to one decimal, halves away from
+/// zero.</param>
+public record BodyChartPointResponse(DateOnly Date, decimal Value, decimal ChangePercent)
+{
+    public static BodyChartPointResponse From(BodyChartPoint point) =>
+        new(point.Date, point.Value, point.ChangePercent);
+}

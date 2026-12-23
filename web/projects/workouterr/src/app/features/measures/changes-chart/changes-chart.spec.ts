@@ -1,0 +1,184 @@
+import { TestBed } from '@angular/core/testing';
+import type { BodyChartResponse } from '@workouterr/api-client';
+import { getInstanceByDom } from 'echarts/core';
+import { ThemeService } from '../../../core/theme/theme';
+import { chartLineNames, chartLines } from '../chart-lines';
+import { configureMeasuresTests } from '../measures.testing';
+import { ChangesChart } from './changes-chart';
+
+const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
+const chart: BodyChartResponse = {
+  weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
+  chest: [],
+  arm: [point('2026-12-05', 35, 0), point('2026-12-12', 36, 2.9)],
+  waist: [point('2026-12-12', 86.5, 0)],
+  leg: [],
+};
+const size = { width: 600, height: 256 };
+
+// The only spec that runs ECharts. jsdom has neither a layout nor a ResizeObserver.
+class FakeResizeObserver {
+  static readonly all: FakeResizeObserver[] = [];
+  disconnected = false;
+  constructor(readonly resized: () => void) {
+    FakeResizeObserver.all.push(this);
+  }
+  observe() {
+    /* The test calls `resized` itself. */
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+}
+
+describe('ChangesChart', () => {
+  const colours = {
+    light: { weight: '#b8325f', arm: '#2098db', waist: '#5ea529' },
+    dark: { weight: '#d24d75', arm: '#20a7ba', waist: '#20b339' },
+  };
+  let style: HTMLStyleElement;
+
+  beforeEach(() => {
+    configureMeasuresTests();
+    FakeResizeObserver.all.length = 0;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => size.width);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => size.height);
+    size.width = 600;
+    style = document.createElement('style');
+    style.textContent = Object.entries(colours)
+      .map(
+        ([theme, tokens]) =>
+          `[data-theme='${theme}'] { ${Object.entries(tokens)
+            .map(([name, colour]) => `--chart-${name}: ${colour};`)
+            .join(' ')} }`,
+      )
+      .join('\n');
+    document.head.append(style);
+  });
+
+  afterEach(() => {
+    style.remove();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  function setReducedMotion(reduced: boolean) {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: reduced && query.includes('prefers-reduced-motion'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  async function render(reducedMotion = true) {
+    setReducedMotion(reducedMotion);
+    // As the app does: the service puts the theme on <html>.
+    const theme = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(ChangesChart);
+    fixture.componentRef.setInput('chart', chart);
+    fixture.componentRef.setInput('markedDate', null);
+    fixture.componentRef.setInput('language', 'en');
+    const picked: string[] = [];
+    fixture.componentInstance.datePicked.subscribe((date) => picked.push(date));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const svg = () => element.querySelector('svg')!;
+    return {
+      fixture,
+      theme,
+      element,
+      picked,
+      svg,
+      strokes: () => new Set([...svg().querySelectorAll('path')].map((path) => path.getAttribute('stroke'))),
+      labels: () => [...svg().querySelectorAll('text')].map((text) => text.textContent),
+    };
+  }
+
+  // Task 72, AC-15 and AC-21
+  it('draws a line for each value with points, hidden from screen readers', async () => {
+    const { element, strokes, labels } = await render();
+
+    expect(element.getAttribute('aria-hidden')).toBe('true');
+    for (const colour of Object.values(colours.light)) {
+      expect(strokes()).toContain(colour);
+    }
+    expect(labels()).toEqual(expect.arrayContaining(['-2%', '0%', '+3%']));
+    expect(labels().some((label) => /^Dec \d+$/.test(label!))).toBe(true);
+  });
+
+  it('writes the axes in the language on screen', async () => {
+    const { fixture, labels } = await render();
+
+    fixture.componentRef.setInput('language', 'pl');
+    await fixture.whenStable();
+
+    expect(labels().some((label) => /^\d+ gru$/.test(label!))).toBe(true);
+    expect(labels().some((label) => /Dec/.test(label!))).toBe(false);
+  });
+
+  // AC-22
+  it("takes the new theme's colours when it changes", async () => {
+    const { fixture, theme, strokes } = await render();
+
+    theme.toggle();
+    await fixture.whenStable();
+
+    for (const colour of Object.values(colours.dark)) {
+      expect(strokes()).toContain(colour);
+    }
+    expect(strokes()).not.toContain(colours.light.weight);
+  });
+
+  // AC-22
+  it.each([
+    { reducedMotion: true, animates: false },
+    { reducedMotion: false, animates: true },
+  ])('animates: $animates, with reduced motion $reducedMotion', async ({ reducedMotion, animates }) => {
+    const { element } = await render(reducedMotion);
+
+    expect(getInstanceByDom(element)!.getOption()['animation']).toBe(animates);
+  });
+
+  // AC-16
+  it('turns a tap anywhere into the nearest date, and marks the date it is given', async () => {
+    const { fixture, element, picked, svg } = await render();
+    const pathsBefore = svg().querySelectorAll('path').length;
+    // From the first date, near the left edge, to the last, at the right one.
+    for (const x of [70, 310, 590]) {
+      svg().dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: 90 }));
+    }
+    expect(picked).toEqual(['2026-12-05', '2026-12-12', '2026-12-19']);
+
+    fixture.componentRef.setInput('markedDate', '2026-12-12');
+    await fixture.whenStable();
+    expect(element.querySelectorAll('svg path').length).toBeGreaterThan(pathsBefore);
+  });
+
+  it('follows the size of its place', async () => {
+    const { svg } = await render();
+
+    size.width = 300;
+    FakeResizeObserver.all[0].resized();
+
+    expect(svg().getAttribute('width')).toBe('300');
+  });
+
+  // AC-23
+  it('disposes of the drawing and its observer with the page', async () => {
+    const { fixture, element } = await render();
+    expect(element.querySelector('svg')).not.toBeNull();
+
+    fixture.destroy();
+
+    expect(element.querySelector('svg')).toBeNull();
+    expect(FakeResizeObserver.all.map((observer) => observer.disconnected)).toEqual([true]);
+  });
+
+  it('gives each line a token, a class and a marker of its own', () => {
+    for (const key of ['token', 'colourClass', 'marker'] as const) {
+      expect(new Set(chartLineNames.map((name) => chartLines[name][key])).size).toBe(5);
+    }
+  });
+});

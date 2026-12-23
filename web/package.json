@@ -1,6 +1,6 @@
 {
   "name": "workouterr",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -29,6 +29,7 @@
     "@fontsource/black-ops-one": "^5.3.0",
     "@jsverse/transloco": "^8.4.0",
     "@rrzadca/radinf-ui": "^1.3.0",
+    "echarts": "^6.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zod": "^4.6.7"

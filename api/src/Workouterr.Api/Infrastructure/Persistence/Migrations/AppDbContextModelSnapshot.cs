@@ -401,6 +401,11 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(4,1)")
                         .HasColumnName("arm_cm");
 
+                    b.Property<decimal?>("ChestCm")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("chest_cm");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
@@ -409,11 +414,6 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)")
                         .HasColumnName("leg_cm");
-
-                    b.Property<decimal?>("NeckCm")
-                        .HasPrecision(4, 1)
-                        .HasColumnType("numeric(4,1)")
-                        .HasColumnName("neck_cm");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")

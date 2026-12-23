@@ -155,7 +155,8 @@ Pages section below.
   PostgreSQL and a Mailpit of their own (`../deploy/compose.e2e.yaml`, PostgreSQL on port 5433 in memory, removed
   afterwards), builds the API
   and applies the migrations; `playwright.config.ts` then starts the API (5081) and `ng serve` (https on 4201, `--ssl` with a self-signed
-  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
+  certificate, as WebKit on Linux keeps no Secure login cookie from plain http; `--no-hmr`, as hot reload loads every
+  `@defer` block's code at once; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
@@ -236,7 +237,13 @@ Pages section below.
   `AddMeasuresDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true; `EntryDateField` is
   the date in both forms, a Signal Forms control over a native `<input type="date">` that shows its own error. Specs
   share `measures.testing.ts`: `untilAsked` waits for a request the page makes, as the harnesses wait for a stable page,
-  which it isn't until the overview is answered.
+  which it isn't until the overview is answered. The chart (task 72) has its own request, `GET /api/body/chart`, also
+  made again after a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period
+  loads. `ChangesCard` holds the period's switch, the rows, the messages and the screen readers' table; `ChangesChart`,
+  in its `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`, only the parts used), so
+  the library stays out of the first load. `chart-lines.ts` has each line's token, class and marker once, for the
+  drawing and the rows; `changes-format.ts` the pure parts (nearest date, axes, texts). Specs keep the deferred block a
+  placeholder (`DeferBlockBehavior.Manual`); only `changes-chart.spec.ts` runs ECharts.
 
 ## Commands
 

@@ -16,7 +16,7 @@ public class BodyMeasures
     /// <summary>As <see cref="BodyWeight.Date"/>.</summary>
     public DateOnly Date { get; set; }
 
-    public decimal? NeckCm { get; set; }
+    public decimal? ChestCm { get; set; }
 
     public decimal? ArmCm { get; set; }
 
