@@ -838,7 +838,7 @@ account), whose `activities.csv` lists every activity; the API reads only what t
       Scope: Body measures (the two cards become one; replaces "Each card lists its last five added entries" and, in
       Changes over time, "Under the chart, a row per line").
       Design: not in the mockups; built from the existing tiles, cards and tokens (`docs/design/README.md`).
-      Spec: `specs/075-measures-card/`.
+      Spec: `specs/073-measures-card/`.
       Done when: component tests cover the card with both kinds, only one and none, a week with no weight yet, each
       button and each tile opening its dialog, by tap and by keyboard, the card and the chart following an added entry
       and one deleted in a dialog, and the chart without the list, its lines still named and a tap still showing the

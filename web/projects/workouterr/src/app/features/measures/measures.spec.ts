@@ -274,8 +274,9 @@ describe('Measures', () => {
     expect(changesCard()).toContain('77.7 kg');
   });
 
+  // Task 73, AC-4
   it('shows the new values after measures are added, and asks nothing when the dialog is cancelled', async () => {
-    const { clickButton, type, settle, untilAsked, latestCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, latestCard, changesCard } = await render(empty);
     await clickButton('Add measures');
     await clickButton('Cancel');
     await settle();
@@ -286,10 +287,11 @@ describe('Measures', () => {
     httpTesting.expectOne('/api/body/measures').flush(filled.recentMeasures[0], { status: 201, statusText: 'Created' });
     await untilAsked();
     expectOverview().flush(filled);
-    expectChart().flush(chartOf(82));
+    expectChart().flush({ ...chartOf(82), waist: [{ date: '2026-12-15', value: 86.5, changePercent: 0 }] });
     await settle();
 
     expect(latestCard()).toContain('86.5 cm');
+    expect(changesCard()).toContain('86.5 cm');
   });
 
   // What the API answers once the first weight is gone.
@@ -325,7 +327,8 @@ describe('Measures', () => {
     expect(changesCard()).not.toContain('82.0 kg');
   });
 
-  // Task 73, AC-8: the first delete after midnight asks for another day, and the list must not lose its entries meanwhile.
+  // Task 73, AC-8: the first delete after midnight asks for another day, and the list must not lose its entries
+  // meanwhile.
   it('keeps the list open when a delete moves the page on to a new day', async () => {
     const { openList, list, clickIconButton, clickButton, settle, untilAsked } = await render(filled);
     await openList('weight');

@@ -51,14 +51,7 @@
                   <p data-part="heading" class="font-semibold text-text-strong">{{ box.heading }}</p>
                   @for (row of box.rows; track row.name) {
                     <div data-row class="mt-1 flex items-start gap-2 leading-snug">
-                      <svg
-                        viewBox="0 0 10 10"
-                        class="mt-1 size-2.5 shrink-0 fill-current"
-                        [class]="row.colourClass"
-                        aria-hidden="true"
-                      >
-                        <path [attr.d]="row.marker" />
-                      </svg>
+                      <app-line-marker class="mt-1 size-2.5" [line]="row.name" />
                       <span class="flex min-w-0 flex-1 flex-col">
                         <span data-part="line" class="text-text-default">{{ row.label }}</span>
                         @if (row.ownDate; as ownDate) {
@@ -95,23 +88,6 @@
           }
         </div>
 
-        <!-- Always all five lines, so it stays as it is from one period to another. -->
-        <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-          @for (line of legend(); track line.name) {
-            <li class="flex items-center gap-2 text-label whitespace-nowrap text-text-default">
-              <svg
-                viewBox="0 0 10 10"
-                class="size-3 shrink-0 fill-current"
-                [class]="line.colourClass"
-                aria-hidden="true"
-              >
-                <path [attr.d]="line.marker" />
-              </svg>
-              {{ line.label }}
-            </li>
-          }
-        </ul>
-
         <!-- Every point, in place of the drawing. `relative`, so the hidden table takes no room on the page. -->
         <div class="relative">
           <div class="sr-only">
@@ -142,8 +118,21 @@
           </div>
         </div>
       } @else {
-        <p class="py-4 text-text-muted">{{ t('measures.changes.noneInPeriod') }}</p>
+        <!-- As high as the drawing, so the legend stays where it is. -->
+        <div class="flex h-64 items-center justify-center">
+          <p class="text-text-muted">{{ t('measures.changes.noneInPeriod') }}</p>
+        </div>
       }
+
+      <!-- Always all five lines, so it stays as it is from one period to another. -->
+      <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+        @for (line of legend(); track line.name) {
+          <li class="flex items-center gap-2 text-label whitespace-nowrap text-text-default">
+            <app-line-marker class="size-3" [line]="line.name" />
+            {{ line.label }}
+          </li>
+        }
+      </ul>
     } @else {
       <div class="flex h-64 items-center justify-center">
         <rad-spinner [label]="t('measures.changes.loading')" />

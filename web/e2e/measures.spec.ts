@@ -283,6 +283,31 @@ test('the card holds its values and buttons without cutting or breaking them', a
   }
 });
 
+// Task 73, AC-16: the box at its tallest, a row per line and a date under each name, in the longer language.
+test('the box holds all five lines inside the drawing', async ({ page, user }) => {
+  await logIn(page, user);
+  await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 102.5 }]);
+  await addThroughApi(page, 'measures', [
+    { date: daysAgo(14), chestCm: 103.5, armCm: 100.5, waistCm: 100.5, legCm: 100.5 },
+  ]);
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Polski' }).check();
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await page.goto('/measures');
+  await expect(page.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport);
+    // The weight's date, so every measure has its own, earlier one.
+    await tapChart(page, 'last');
+    await expect(chartBox(page).locator('[data-row]')).toHaveCount(5);
+    await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
+    await expectBoxInsideCard(page, 'Zmiany w czasie');
+    await tapChart(page, 'last');
+    await expect(chartBox(page)).toHaveCount(0);
+  }
+});
+
 // Task 72, AC-24: ECharts is a file of its own, held back here until the page has been measured without it.
 // The route finds it by name: `namedChunks` (angular.json) names it on CI, where Angular doesn't prebundle packages.
 test("the page doesn't jump when the drawing arrives", async ({ page, user }) => {

@@ -46,7 +46,9 @@ describe('ChangesCard', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  async function render(inputs: Partial<{ chart: BodyChartResponse | null; failed: boolean; hasEntries: boolean }>) {
+  async function render(
+    inputs: Partial<{ chart: BodyChartResponse | null; failed: boolean; loading: boolean; hasEntries: boolean }>,
+  ) {
     const fixture = TestBed.createComponent(ChangesCard);
     const periods: BodyChartPeriod[] = [];
     let retries = 0;
@@ -173,6 +175,21 @@ describe('ChangesCard', () => {
     expect(box()).toBeNull();
   });
 
+  // Task 73, AC-15: the old lines stay until the new period's points come, and a box opened on them would outlive them.
+  it('opens no box while other points load', async () => {
+    const { fixture, box, drawing } = await render({ loading: true });
+    const shown = await drawing(DeferBlockState.Complete);
+
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).toBeNull();
+
+    fixture.componentRef.setInput('loading', false);
+    shown.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+    expect(box()).not.toBeNull();
+  });
+
   // Task 73, AC-15
   it('closes the box when its date has no point any more, for good', async () => {
     const { fixture, box, drawing } = await render({});
@@ -214,12 +231,13 @@ describe('ChangesCard', () => {
     expect(tableRows()).toEqual([['Waist', 'Dec 15', '86.5 cm', '0.0%']]);
   });
 
-  it('says so when the period has nothing, and keeps the switch', async () => {
+  // Task 73, AC-13: the legend doesn't move with the period.
+  it('says so when the period has nothing, and keeps the switch and the legend', async () => {
     const { element, text, legend } = await render({ chart: empty });
 
     expect(text()).toContain('Nothing in this period.');
     expect(element.querySelectorAll('input[type="radio"]')).toHaveLength(3);
-    expect(legend()).toEqual([]);
+    expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
   });
 
   it('says what will appear when there are no entries at all, without the switch', async () => {

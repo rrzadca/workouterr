@@ -2,9 +2,9 @@ import { Component, ElementRef, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard } from '@rrzadca/radinf-ui/card';
-import { RadIcon } from '@rrzadca/radinf-ui/icon';
-import type { BodyEntryKind } from '../body-api';
+import { LatestTileButton } from '../latest-tile-button/latest-tile-button';
 import type { MeasureName } from '../measures-format';
+import { entryKindOf, type LatestTile } from './latest-tile';
 
 // The week's average, as the page writes it.
 export interface WeekView {
@@ -23,13 +23,11 @@ export interface LastValueView {
   readonly date: string | null;
 }
 
-export type LatestTile = 'weight' | MeasureName;
-
 // The top of the Measures page (project scope, Body measures): the week's average weight and the last value of each
 // measure, with both Add buttons. It only shows what it is given and says what was tapped; a tile with a value opens
 // the list of its kind's entries.
 @Component({
-  imports: [RadButton, RadCard, RadIcon, TranslocoDirective],
+  imports: [LatestTileButton, RadButton, RadCard, TranslocoDirective],
   selector: 'app-latest-card',
   templateUrl: './latest-card.html',
 })
@@ -47,10 +45,9 @@ export class LatestCard {
   // Where the focus goes once a list closes: the tile that opened it, or the Add button of its kind when the tile is
   // gone.
   focusTile(tile: LatestTile) {
-    const kind: BodyEntryKind = tile === 'weight' ? 'weights' : 'measures';
     const target =
       this.element.querySelector<HTMLElement>(`button[data-tile="${tile}"]`) ??
-      this.element.querySelector<HTMLElement>(`[data-add="${kind}"] button`);
+      this.element.querySelector<HTMLElement>(`[data-add="${entryKindOf(tile)}"] button`);
     target?.focus();
   }
 }

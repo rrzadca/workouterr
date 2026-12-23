@@ -82,7 +82,7 @@ New tasks go below, under the milestone they build.
       Charts line of the tech stack ("The progress page's bars stay plain HTML").
       Design: `screens/ProgressScreen.jsx` for the page, but its select and bars are replaced by the Measures chart; the
       option from the editor's existing fields.
-      Spec: `specs/073-exercise-volume-chart/`.
+      Spec: `specs/074-exercise-volume-chart/`.
       Done when: domain tests cover the points against hand-computed ones (several exercises, one twice in a session, a
       failed attempt, a first volume of 0, one point, none); API tests cover the option (saved, kept when left out,
       refused where not allowed, the limit), the points (only exercises with it on, only finished sessions, the
@@ -116,7 +116,7 @@ New tasks go below, under the milestone they build.
       Scope: Progress; Strava → Activities in the history and Garmin → Sport (where the types come from); Accounts (Demo
       accounts).
       Design: not in the mockups; built from the Measures chart and the existing cards (`docs/design/README.md`).
-      Spec: `specs/074-distance-charts/`.
+      Spec: `specs/075-distance-charts/`.
       Done when: domain tests cover the totals against hand-computed ones (two activities in one week, an empty week, a
       year's edge, rounding, none); API tests cover each sport on its own line, a sport that has none, an activity
       without a distance, one near midnight counted on its local date, both sources, the period's edges, and that a user

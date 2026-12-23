@@ -9,9 +9,10 @@ import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
 import { mondayOf, weekTitle } from '../../../core/utils/week';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import { type ChartLineName, chartLineNames, chartLines } from '../chart-lines';
+import { type ChartLineName, chartLineNames } from '../chart-lines';
 import { ChangesChart } from '../changes-chart/changes-chart';
 import { chartDates, formatChange, pointsAt } from '../changes-format';
+import { LineMarker } from '../line-marker/line-marker';
 import { formatAverage, formatEntryDate } from '../measures-format';
 
 // The Measures page's chart (project scope, Body measures): the period's switch, the drawing (`ChangesChart`, loaded
@@ -20,6 +21,7 @@ import { formatAverage, formatEntryDate } from '../measures-format';
 @Component({
   imports: [
     ChangesChart,
+    LineMarker,
     RadButton,
     RadCard,
     RadFormInputRadio,
@@ -50,9 +52,7 @@ export class ChangesCard {
   readonly retry = output();
 
   protected readonly language = this.languages.language;
-  protected readonly legend = computed(() =>
-    chartLineNames.map((name) => ({ name, label: this.labelOf(name), ...chartLines[name] })),
-  );
+  protected readonly legend = computed(() => chartLineNames.map((name) => ({ name, label: this.labelOf(name) })));
 
   protected readonly dates = computed(() => chartDates(this.chart() ?? emptyChart));
   // The tapped date, until the chart no longer has it (an entry deleted); null for none.
@@ -75,7 +75,7 @@ export class ChangesCard {
             const { value, date, change } = this.pointView(name, point);
             // The heading is the date of a measure taken then; the weight's is its week.
             const ownDate = name === 'weight' || point.date !== markedDate ? date : null;
-            return [{ name, label: this.labelOf(name), ...chartLines[name], value, ownDate, change }];
+            return [{ name, label: this.labelOf(name), value, ownDate, change }];
           }),
         };
   });
@@ -96,9 +96,12 @@ export class ChangesCard {
     }
   }
 
-  // A tap on the marked date closes its box.
+  // A tap on the marked date closes its box. While other points load, a tap does nothing: the old lines are still
+  // there, and a box opened on them would stay open over the new period's.
   protected pickDate(date: string) {
-    this.markedDate.update((markedDate) => (markedDate === date ? null : date));
+    if (!this.loading()) {
+      this.markedDate.update((markedDate) => (markedDate === date ? null : date));
+    }
   }
 
   private labelOf(name: ChartLineName) {

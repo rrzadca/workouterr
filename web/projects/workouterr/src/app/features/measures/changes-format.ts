@@ -2,9 +2,9 @@ import type { BodyChartPointResponse, BodyChartResponse } from '@workouterr/api-
 import { dayMs } from '../../core/utils/week';
 import { type ChartLineName, chartLineNames } from './chart-lines';
 
-// What the Measures chart works out in the browser: which points a tap shows and where, and where the axes end. The points
-// themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as text;
-// times are midnight UTC of a date, as in `week.ts`.
+// What the Measures chart works out in the browser: which points a tap shows and where, and where the axes end. The
+// points themselves, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
+// text; times are midnight UTC of a date, as in `week.ts`.
 
 // The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
 const leastChangeShown = 2;
@@ -74,7 +74,8 @@ export function dateAxis(dates: readonly string[]) {
     : { min: first, max: last, isLong: last - first > longSpanDays * dayMs };
 }
 
-// A change as the box and the table write it: always one decimal, as the API rounds it, with its sign ("+0.4%", "0.0%", "-1.7%").
+// A change as the box and the table write it: always one decimal, as the API rounds it, with its sign
+// ("+0.4%", "0.0%", "-1.7%").
 export function formatChange(changePercent: number, language: string) {
   return percentFormat(language, 1).format(changePercent);
 }

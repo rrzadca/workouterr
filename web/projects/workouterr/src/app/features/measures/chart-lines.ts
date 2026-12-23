@@ -1,8 +1,8 @@
 import { type MeasureName, measureNames } from './measures-format';
 
-// The five lines of the Measures chart (project scope, Body measures), in the order the legend lists them. What tells one
-// from another is here once, for the drawing, the legend and the box: the colour's token (and
-// its Tailwind class), and the marker, an SVG path in a 10 × 10 box, so colour is never the only difference.
+// The five lines of the Measures chart (project scope, Body measures), in the order the legend lists them. What tells
+// one from another is here once, for the drawing, the legend and the box: the colour's token (and its Tailwind class),
+// and the marker, an SVG path in a 10 × 10 box, so colour is never the only difference.
 export type ChartLineName = 'weight' | MeasureName;
 
 export const chartLineNames: readonly ChartLineName[] = ['weight', ...measureNames];

@@ -22,15 +22,16 @@ import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
 import type { BodyEntryKind } from './body-api';
 import { ChangesCard } from './changes-card/changes-card';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
-import { LatestCard, type LatestTile, type LastValueView, type WeekView } from './latest-card/latest-card';
+import { LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
+import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
 import { formatAverage, formatEntryDate, measureNames, valueIn } from './measures-format';
 
 // Body weight and measures (project scope, Body measures): the week's average weight and the last value of each measure
 // (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET /api/body`, asked again
 // after every change, so the average is always the API's. The API takes this device's date from the page, read again
 // when the page is shown again: a page left open into a new week moves on to it. The chart under the card
-// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail, without the
-// card.
+// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail, without
+// the card.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
   imports: [ChangesCard, LatestCard, RadButton, RadSpinner, SidebarToggle, TranslocoDirective],
@@ -127,9 +128,10 @@ export class Measures {
     this.dialog.open<boolean>(AddMeasuresDialog).closed.subscribe((added) => this.reloadIf(added));
   }
 
-  // The weight's tile opens the last added weights, any measure's the last added measures, as an entry is deleted whole.
+  // The weight's tile opens the last added weights, any measure's the last added measures, as an entry is deleted
+  // whole.
   protected openEntries(tile: LatestTile) {
-    const kind: BodyEntryKind = tile === 'weight' ? 'weights' : 'measures';
+    const kind = entryKindOf(tile);
     const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
       data: {
         kind,
@@ -140,7 +142,8 @@ export class Measures {
     this.openList = { kind, dialogRef };
     dialogRef.closed.subscribe(() => {
       this.openList = null;
-      // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to return.
+      // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to
+      // return.
       this.latestCard()?.focusTile(tile);
     });
   }
