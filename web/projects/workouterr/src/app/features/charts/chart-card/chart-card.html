@@ -44,6 +44,7 @@
               [markedDate]="markedDate()"
               [language]="language()"
               (datePicked)="pickDate($event)"
+              (dateHovered)="hoverDate($event)"
             >
               @if (box(); as box) {
                 <div

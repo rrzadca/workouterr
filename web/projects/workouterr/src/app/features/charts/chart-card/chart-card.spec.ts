@@ -1,0 +1,116 @@
+import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { configurePageTests } from '../../../core/testing/page.testing';
+import type { ChartPoint } from '../chart-line';
+import { changeScale } from '../chart-format';
+import { FakeLinesChart, useFakeLinesChart } from '../charts.testing';
+import { lineLooks } from '../line-looks';
+import { ChartCard } from './chart-card';
+
+const point = (date: string, changePercent: number) => ({ date, changePercent });
+const chart = { weight: [point('2026-12-05', 0), point('2026-12-12', -0.7), point('2026-12-19', -1.7)] };
+
+// The date marked on the shared card. What each page shows in it is in the specs of the pages' cards.
+describe('ChartCard', () => {
+  beforeEach(async () => {
+    configurePageTests();
+    await useFakeLinesChart();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function render() {
+    const fixture = TestBed.createComponent(ChartCard);
+    const inputs = {
+      titleId: 'title',
+      texts: { title: 'Changes', subtitle: '', lineColumn: 'Line' },
+      chart,
+      lines: [{ id: 'weight', label: 'Weight', width: 2, ...lineLooks.circle }],
+      scale: changeScale,
+      describePoint: (_id: string, { date }: ChartPoint) => ({ value: '', date }),
+      failed: false,
+      loading: false,
+      hasLines: true,
+      period: 'ONE_YEAR',
+      today: Date.UTC(2026, 11, 17),
+    };
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    await fixture.whenStable();
+    await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Complete);
+    await fixture.whenStable();
+    const drawing = fixture.debugElement.query((node) => node.componentInstance instanceof FakeLinesChart)
+      .componentInstance as FakeLinesChart;
+    const element = fixture.nativeElement as HTMLElement;
+    return {
+      drawing,
+      // The line's date and the box's heading, which always go together.
+      marked: () => [
+        drawing.markedDate(),
+        element.querySelector('[data-testid="chart-box"] [data-part="heading"]')?.textContent ?? null,
+      ],
+      async hover(date: string | null) {
+        drawing.dateHovered.emit(date);
+        await fixture.whenStable();
+      },
+      async tap(date: string) {
+        drawing.datePicked.emit(date);
+        await fixture.whenStable();
+      },
+      async setLoading(loading: boolean) {
+        fixture.componentRef.setInput('loading', loading);
+        await fixture.whenStable();
+      },
+    };
+  }
+
+  // Task 79, AC-1 and AC-3
+  it('marks each date a mouse is over, and none once it leaves', async () => {
+    const { hover, marked } = await render();
+
+    await hover('2026-12-05');
+    expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
+    await hover('2026-12-12');
+    await hover('2026-12-12');
+    expect(marked()).toEqual(['2026-12-12', 'Dec 12']);
+    await hover(null);
+    expect(marked()).toEqual([null, null]);
+  });
+
+  // Task 79, AC-7
+  it('lets a mouse take over the box a tap left open', async () => {
+    const { tap, hover, marked } = await render();
+
+    await tap('2026-12-05');
+    expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
+    await hover('2026-12-12');
+    expect(marked()).toEqual(['2026-12-12', 'Dec 12']);
+    await hover(null);
+    expect(marked()).toEqual([null, null]);
+  });
+
+  // Task 79, AC-8
+  it('opens no box for a mouse while other points load, and opens it on the next move after', async () => {
+    const { hover, setLoading, marked } = await render();
+
+    await setLoading(true);
+    await hover('2026-12-12');
+    expect(marked()).toEqual([null, null]);
+    await setLoading(false);
+    expect(marked()).toEqual([null, null]);
+    await hover('2026-12-12');
+    expect(marked()).toEqual(['2026-12-12', 'Dec 12']);
+  });
+
+  // Task 79, AC-3 and AC-8
+  it('closes the box when a mouse leaves while other points load', async () => {
+    const { hover, setLoading, marked } = await render();
+
+    await hover('2026-12-12');
+    await setLoading(true);
+    await hover(null);
+    expect(marked()).toEqual([null, null]);
+  });
+});

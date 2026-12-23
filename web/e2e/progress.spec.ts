@@ -7,6 +7,9 @@ import {
   expectNoSidewaysScroll,
   phone,
   resizeTo,
+  hoverChart,
+  hoverFirstBox,
+  leaveChart,
   tapChart,
 } from './charts';
 import {
@@ -104,6 +107,18 @@ test('charts the volume of the chosen exercises, in English and the light theme'
 
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport);
+    // Task 79, AC-9: with a mouse.
+    await hoverChart(page, 'first');
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await expectBoxInsideCard(page, words.card);
+    await hoverFirstBox(page);
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await hoverChart(page, 'last');
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
+    await expectBoxInsideCard(page, words.card);
+    await leaveChart(page);
+    await expect(chartBox(page)).toHaveCount(0);
+    // With a finger.
     await tapChart(page, 'first');
     await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
     await expectBoxInsideCard(page, words.card);

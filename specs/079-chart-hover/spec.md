@@ -1,6 +1,6 @@
 ---
 task: 79
-status: approved
+status: done
 ---
 
 # 79. Chart details on hover

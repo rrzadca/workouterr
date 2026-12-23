@@ -56,12 +56,36 @@ export async function resizeTo(page: Page, viewport: { width: number; height: nu
     .toBeLessThan(1);
 }
 
-// Taps the drawing at its left or right end, where the first and the last date are.
-export async function tapChart(page: Page, end: 'first' | 'last', card?: string) {
+// On the drawing, at its left or right end, where the first and the last date are.
+async function placeOnChart(page: Page, end: 'first' | 'last', card?: string) {
   const drawing = drawingOf(page, card);
   await drawing.scrollIntoViewIfNeeded();
   const { width, height } = (await drawing.boundingBox())!;
-  await drawing.click({ position: { x: end === 'first' ? 45 : width - 20, y: height / 3 } });
+  return { drawing, position: { x: end === 'first' ? 45 : width - 20, y: height / 3 } };
+}
+
+// With a finger: Playwright's `click` is a mouse's, which does nothing here.
+export async function tapChart(page: Page, end: 'first' | 'last', card?: string) {
+  const { drawing, position } = await placeOnChart(page, end, card);
+  await drawing.tap({ position });
+}
+
+// With a mouse, which stays there until `leaveChart`.
+export async function hoverChart(page: Page, end: 'first' | 'last', card?: string) {
+  const { drawing, position } = await placeOnChart(page, end, card);
+  await drawing.hover({ position });
+}
+
+// The mouse goes onto the box open at the first date, at its edge beside the line, so that date is still the nearest.
+export async function hoverFirstBox(page: Page, card?: string) {
+  const { x, y, height } = (await chartBox(page, card).boundingBox())!;
+  await page.mouse.move(x + 5, y + height / 2);
+}
+
+// The mouse goes up from the drawing, onto the rest of the card.
+export async function leaveChart(page: Page, card?: string) {
+  const { x, y } = (await drawingOf(page, card).boundingBox())!;
+  await page.mouse.move(x + 5, y - 10);
 }
 
 // The colours of the drawn lines and markers.

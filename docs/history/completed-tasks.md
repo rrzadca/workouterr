@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–78 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -978,3 +978,24 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       cover the tile, the form, the list and the chart with several tests, one and none; and an end-to-end test adds an
       FTP result, sees it on the tile and the chart, and deletes it, in both themes and languages, on an iPad-sized and
       a phone-sized viewport.
+
+## Chart details on hover
+
+- [x] **79. Chart details on hover.** On every chart, the box with a date's values opens only after a click. With a
+      mouse or a trackpad the owner wants it on hover (2026-12-23). An iPad's finger can't hover, so a tap stays:
+      this adds a way to open the box, it doesn't replace one.
+      With a mouse, the line and the box follow the pointer to the nearest date with a point, and close when it leaves
+      the drawing. The event's `pointerType` tells a mouse from a finger, not the device: an iPad can have a trackpad.
+      Web only, in the shared chart (`LinesChart`, `ChartCard`), so every page's chart gets it.
+      Decide first, and record in the scope: what a mouse click does (recommended: nothing; today a second click on the
+      marked date closes the box, so a click after hovering would close what the hover opened); whether an Apple Pencil
+      that hovers counts as a mouse (recommended: no, it taps like a finger); and what a hover does to a box a tap left
+      open (recommended: takes it over, so there is only ever one).
+      Watch for: the box changing only when the nearest date does, not on every move; no flicker as the box moves under
+      the pointer; and no box opening while another period's points load, as with a tap.
+      Scope: Progress; Body measures (Changes over time).
+      Design: not in the mockups; the box keeps its look (`docs/design/README.md`).
+      Spec: `specs/079-chart-hover/`.
+      Done when: component tests cover a mouse moving between dates, leaving and clicking, and a finger's tap opening
+      and closing the box as before; and end-to-end tests see the box follow the mouse and close on leaving, and open by
+      touch, on the Measures and Progress pages.

@@ -7,6 +7,9 @@ import {
   expectNoSidewaysScroll,
   phone,
   resizeTo,
+  hoverChart,
+  hoverFirstBox,
+  leaveChart,
   tapChart,
 } from './charts';
 import { expect, logIn, openFromSidebar, test } from './fixtures';
@@ -152,6 +155,18 @@ test("shows the week's average and the last measures, in English and the light t
 
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport);
+    // Task 79, AC-9: with a mouse.
+    await hoverChart(page, 'first');
+    await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
+    await expectBoxInsideCard(page, card);
+    await hoverFirstBox(page);
+    await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
+    await hoverChart(page, 'last');
+    await expect(boxRow(page, 'Waist')).toContainText(/86 cm\s*-2\.3%/);
+    await expectBoxInsideCard(page, card);
+    await leaveChart(page);
+    await expect(chartBox(page)).toHaveCount(0);
+    // With a finger.
     await tapChart(page, 'first');
     await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
     await expectBoxInsideCard(page, card);

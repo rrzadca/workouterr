@@ -368,9 +368,9 @@ the app with a demo account.
   - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
     in the export. The API still answers it, for tabs left open. The one exception is the FTP chart (task 78; Body
     measures)
-  - A tap marks the nearest date and opens a box with what was lifted and the change of every line started by then, from
-    its last point up to that date, which it names when it is earlier; the same date again closes it, as does another
-    period
+  - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
+    lifted and the change of every line started by then, from its last point up to that date, which it names when it is
+    earlier; the same date again closes it, as does another period
   - What was lifted (task 76) is the day's heaviest weight and the number of sets done with it, "60 kg × 3 sets", not the
     volume. Only logged sets with at least 1 rep count, all sessions of the date together. Accepted: the reps don't show,
     so on a rep ladder the change moves while the weight and the sets stay the same
@@ -395,8 +395,8 @@ the app with a demo account.
     rounded once, so it can differ by 0.1 km from the sum of the lines. Walks and runs have no such total
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
     ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
-  - A tap marks the nearest week or month and opens a box named after it ("This week", "Dec 14 – 20", "November 2026"),
-    with the km of every line
+  - A tap or a hover (task 79) marks the nearest week or month and opens a box named after it ("This week", "Dec 14 –
+    20", "November 2026"), with the km of every line
   - Each chart has its own period (1 year at first, task 78), and isn't shown to a user without any distance in its sports
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
@@ -468,8 +468,12 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - Under the chart, one line of markers and names is the legend, always of all five lines; it doesn't hide lines (task
     73)
   - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real
-    value up to that date, its change, and its own date when earlier (the week, for the weight). No box until a tap; a
-    tap on the marked date, another period or a delete that takes the date away closes it (task 73)
+    value up to that date, its change, and its own date when earlier (the week, for the weight). No box until a tap
+    or a hover; a tap on the marked date, another period or a delete that takes the date away closes it (task 73)
+  - A mouse or a trackpad opens the box by hovering (task 79, 2026-12-23): it follows to the nearest date with a point and
+    closes when the pointer leaves the drawing. A mouse click does nothing. What is used at that moment decides, not the
+    device; an Apple Pencil counts as a finger, so it taps, and hovering with it does nothing. There is only ever one box:
+    a hover takes over the one a tap left open, and closes it on leaving
   - One value is a marker at 0%. An empty period, no entries at all, points that can't be loaded and a drawing that can't
     be loaded each say so in the card; the card above still works
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
@@ -478,7 +482,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - Periods: 1 year (at first) and All, on this chart alone: a few tests a year need longer to make a line. Its period is
     its own. A period starts and ends as on "Changes over time"
   - The axis doesn't start at 0 and covers at least 40 W, so a rise of 10 W can be seen and one of 2 W isn't a cliff
-  - A tap opens the box with the date, the watts and the W/kg; no change in %. The line and the axis stay in watts
+  - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %. The line and the
+    axis stay in watts
   - One result is a marker. With none in the last year the card says so. Its load can fail, and be tried again, alone
 
 ### Strava
