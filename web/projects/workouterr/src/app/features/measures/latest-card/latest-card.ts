@@ -11,9 +11,6 @@ export interface WeekView {
   // Null on the current week, which the card calls "This week".
   readonly title: string | null;
   readonly average: string;
-  readonly count: string;
-  // Null when the week before has no weight.
-  readonly change: string | null;
 }
 
 // The last value of a measure, as the page writes it; nulls for one never taken.

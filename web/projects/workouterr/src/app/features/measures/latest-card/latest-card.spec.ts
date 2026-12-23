@@ -3,7 +3,7 @@ import { configurePageTests, screenOf } from '../../../core/testing/page.testing
 import { LatestCard, type LastValueView, type WeekView } from './latest-card';
 import type { LatestTile } from './latest-tile';
 
-const week: WeekView = { title: null, average: '82.0 kg', count: 'from 3 entries', change: null };
+const week: WeekView = { title: null, average: '82.0 kg' };
 const lastValues: LastValueView[] = [
   { name: 'waist', value: '86.5 cm', date: 'Dec 15' },
   { name: 'leg', value: null, date: null },
@@ -37,6 +37,19 @@ describe('LatestCard', () => {
     element.querySelectorAll<HTMLButtonElement>('button[data-tile]').forEach((tile) => tile.click());
 
     expect(said).toEqual(['add weight', 'add measures', 'weight', 'waist']);
+  });
+
+  // Task 76, AC-10
+  it("gives the weight's tile the look of the measures', and a measure never taken the same without a button", async () => {
+    const { element } = await render({ week, lastValues });
+    const classesOf = (selector: string) =>
+      ['weight', 'waist'].map((tile) => element.querySelector(`[data-tile="${tile}"]${selector}`)!.className);
+
+    for (const part of ['', ' [data-part="name"]', ' [data-part="value"]', ' [data-part="date"]']) {
+      const [weight, waist] = classesOf(part);
+      expect(weight, part).toBe(waist);
+    }
+    expect(element.querySelector('[data-tile="leg"]')!.tagName).not.toBe('BUTTON');
   });
 
   it('puts the focus on a tile', async () => {

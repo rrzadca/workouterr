@@ -4,7 +4,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
 
 - Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
   after every add or delete, so the average is always the API's. It owns the data and the texts: `LatestCard` only shows
-  them and says what was tapped (`LatestTileButton` is a tile that opens a list), and `EntriesDialog` (the last added
+  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the same for the weight and the measures
+  since task 76), and `EntriesDialog` (the last added
   entries of a kind, each with Delete) gets its entries as a signal, so the open list follows the next answer. The page
   keeps the last overview (`lastOverview`), so a delete after midnight doesn't empty the list; it closes the list when
   no entry is left or the load fails, and then sets the focus itself, as Safari doesn't focus a tapped button. It sends

@@ -14,6 +14,7 @@ import {
   createRoutine,
   expect,
   findExercise,
+  importActivityArchive,
   logIn,
   openFromSidebar,
   saveFinishedSession,
@@ -21,7 +22,7 @@ import {
 } from './fixtures';
 
 // Plan task 74's "done when": a user with finished sessions of two exercises turns "Show in progress" on for both, sees
-// two lines and the real volumes after a tap, and turns one off again. Once in English and the light theme, once in
+// two lines and the real values after a tap (weight × sets since task 76), and turns one off again. Once in English and the light theme, once in
 // Polish and the dark one.
 
 interface Words {
@@ -84,10 +85,11 @@ test('charts the volume of the chosen exercises, in English and the light theme'
   await logIn(page, user);
   await saveTwoSessions(page);
 
-  // Nothing is chosen yet: the card leads to the exercises, and the records don't need the choice.
+  // Nothing is chosen yet: the card leads to the exercises. It is alone on the page: no records (task 76).
   await openFromSidebar(page, words.link);
   const card = page.getByRole('region', { name: words.card });
-  await expect(page.getByRole('region', { name: 'Personal records' })).toContainText('Back squat');
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([words.card]);
   await card.getByRole('link', { name: 'Go to Exercises' }).click();
   await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
   await setOption(page, words, 'Back squat', true);
@@ -103,18 +105,18 @@ test('charts the volume of the chosen exercises, in English and the light theme'
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport);
     await tapChart(page, 'first');
-    await expect(boxRow(page, 'Back squat')).toContainText(/1080 kg\s*0\.0%/);
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
     await expectBoxInsideCard(page, words.card);
     await tapChart(page, 'last');
-    await expect(boxRow(page, 'Back squat')).toContainText(/1440 kg\s*\+33\.3%/);
-    await expect(boxRow(page, 'Bench press')).toContainText(/787\.5 kg\s*-12\.5%/);
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
+    await expect(boxRow(page, 'Bench press')).toContainText(/52\.5 kg × 3 sets\s*-12\.5%/);
     await expectBoxInsideCard(page, words.card);
     // The marked date again.
     await tapChart(page, 'last');
     await expect(chartBox(page)).toHaveCount(0);
   }
   await tapChart(page, 'last');
-  await page.getByRole('radio', { name: 'All' }).check();
+  await page.getByRole('radio', { name: '1 year' }).check();
   await expect(chartBox(page)).toHaveCount(0);
 
   await page.goto('/exercises');
@@ -154,8 +156,8 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport);
     await tapChart(page, 'last');
-    await expect(boxRow(page, 'Back squat')).toContainText(/1440 kg\s*\+33,3%/);
-    await expect(boxRow(page, 'Bench press')).toContainText(/787,5 kg\s*-12,5%/);
+    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 serie\s*\+33,3%/);
+    await expect(boxRow(page, 'Bench press')).toContainText(/52,5 kg × 3 serie\s*-12,5%/);
     await expectBoxInsideCard(page, words.card);
     await tapChart(page, 'last');
     await expect(chartBox(page)).toHaveCount(0);
@@ -195,7 +197,7 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     entries: [{ exerciseId: (await findExercise(page, 'Bench press')).id, sets: 3, repLadder: [6, 8, 10] }],
   });
   const done = (weight: number, ids: string[]) =>
-    ids.map((exerciseId) => ({ exerciseId, sets: [{ weight, reps: 33 }] }));
+    ids.map((exerciseId) => ({ exerciseId, sets: Array.from({ length: 10 }, () => ({ weight, reps: 33 })) }));
   const ids = exercises.map(({ id }) => id);
   await saveFinishedSession(page, routine.id, daysAgo(15), done(137, ids));
   await saveFinishedSession(page, routine.id, daysAgo(8), done(374.5, ids));
@@ -220,10 +222,41 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     await tapChart(page, 'last');
     await expect(chartBox(page).locator('[data-row]')).toHaveCount(6);
     await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
-    await expect(boxRow(page, names[1])).toContainText(/12358,5 kg\s*\+173,4%/);
+    await expect(boxRow(page, names[1])).toContainText(/374,5 kg × 10 serii\s*\+173,4%/);
     await expectBoxInsideCard(page, 'Objętość');
     await expectNoSidewaysScroll(page, 'Objętość');
     await tapChart(page, 'last');
     await expect(chartBox(page)).toHaveCount(0);
+  }
+});
+
+// Task 76, AC-12: the bike chart's box at its tallest, every kind of ride and the total of them all, in the language with
+// the longer names.
+test('the box holds all six kinds of rides and their total inside the drawing', async ({ page, user }) => {
+  await logIn(page, user);
+  await importActivityArchive(
+    page,
+    ['Ride', 'Gravel Ride', 'Mountain Bike Ride', 'E-Mountain Bike Ride', 'Virtual Ride', 'E-Bike Ride'].flatMap(
+      (sport) => [8, 1].map((days) => ({ name: sport, sport, startedAt: daysAgo(days) })),
+    ),
+  );
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Polski' }).check();
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await page.goto('/progress');
+  const card = 'Dystanse rowerowe';
+  await expect(page.getByRole('region', { name: card }).getByTestId('drawn-lines').locator('svg')).toBeVisible();
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport, card);
+    await tapChart(page, 'first', card);
+    await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(7);
+    // 34.709 km each, added up in metres.
+    await expect(chartBox(page, card).locator('[data-row]').first()).toContainText(/Wszystkie jazdy\s*208,3 km/);
+    await expect(boxRow(page, 'Jazda na e-MTB', card)).toContainText('34,7 km');
+    await expectBoxInsideCard(page, card);
+    await expectNoSidewaysScroll(page, card);
+    await tapChart(page, 'first', card);
+    await expect(chartBox(page, card)).toHaveCount(0);
   }
 });

@@ -1,14 +1,20 @@
 <button
   type="button"
   aria-haspopup="dialog"
-  class="flex w-full cursor-pointer flex-col gap-1 rounded-lg border border-border-hairline p-3 text-left [transition:var(--transition-control)] hover:border-accent focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none active:border-accent"
-  [class]="tile() === 'weight' ? 'bg-accent-soft' : 'bg-surface-sunken landscape:px-2 phone:px-3'"
+  class="flex w-full cursor-pointer flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 text-left [transition:var(--transition-control)] hover:border-accent focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none active:border-accent phone:px-3"
   [attr.data-tile]="tile()"
   (click)="tapped.emit()"
 >
-  <span class="flex items-start justify-between gap-1">
+  <!-- It takes the spare height, so the values of a row stand in line when one name needs two lines. -->
+  <span class="flex grow items-start justify-between gap-1">
     <span data-part="name" class="min-w-0 text-label font-medium text-text-muted">{{ label() }}</span>
     <rad-icon name="chevron-right" class="shrink-0 text-text-muted [--rad-icon-size:18px]" />
   </span>
-  <ng-content />
+  <span
+    data-part="value"
+    class="font-mono text-body-lg font-semibold whitespace-nowrap text-text-strong tabular-nums [word-spacing:-0.3em] phone:text-title-3"
+  >
+    {{ value() }}
+  </span>
+  <span data-part="date" class="text-caption text-text-muted">{{ date() }}</span>
 </button>

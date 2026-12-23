@@ -47,8 +47,8 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         Assert.Equal(
             [(bench, "Bench press", false), (oldPress, "Old press", true), (neverDone, "Squat", false)],
             lines.Select(line => (line.ExerciseId, line.Name, line.IsArchived)));
-        Assert.Equal([Point("2026-11-02", 950m, 0m), Point("2026-11-04", 475m, -50m)], lines[0].Points);
-        Assert.Equal([Point("2026-11-02", 60.75m, 0m)], lines[1].Points);
+        Assert.Equal([Point("2026-11-02", 950m, 0m, 70m), Point("2026-11-04", 475m, -50m, 47.5m)], lines[0].Points);
+        Assert.Equal([Point("2026-11-02", 60.75m, 0m, 20.25m)], lines[1].Points);
         Assert.Empty(lines[2].Points);
     }
 
@@ -75,8 +75,26 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
 
         Assert.Equal(
-            [Point("2026-11-02", 500m, 0m), Point("2026-11-03", 550m, 10m), Point("2026-11-04", 650m, 30m)],
+            [Point("2026-11-02", 500m, 0m, 50m), Point("2026-11-03", 550m, 10m, 55m), Point("2026-11-04", 650m, 30m, 60m)],
             line.Points);
+    }
+
+    // Task 76, AC-2 and AC-5: the volume stays beside the heaviest weight and its sets.
+    [Fact]
+    public async Task APoint_HasTheHeaviestWeightDone_AndItsSets_OverTheWholeDate()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var squat = await CreateExerciseAsync(client, "Back squat", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, squat);
+        // Twice in one session, and once more in another that day.
+        await FinishAsync(client, routine, "2026-11-02T08:00", Warsaw,
+            InRoutine(routine, 0, Set(60m, 8), Set(60m, 0), Set(50m, 10)), Extra(squat, Set(60m, 8)));
+        await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw,
+            InRoutine(routine, 0, Set(60m, 5), Set(80m, 5, logged: false)));
+
+        var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
+
+        Assert.Equal([Point("2026-11-02", 1760m, 0m, 60m, 3)], line.Points);
     }
 
     // AC-15: UTC+14 and UTC−11, where half an hour either side of midnight is another date in UTC.
@@ -100,9 +118,9 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         var everything = Assert.Single((await GetChartAsync(client, All)).Lines).Points;
 
         // The change counts from the first point inside.
-        Assert.Equal([Point(firstMonday, 500m, 0m), Point("2026-11-10", 550m, 10m)], inPeriod);
+        Assert.Equal([Point(firstMonday, 500m, 0m, 50m), Point("2026-11-10", 550m, 10m, 55m)], inPeriod);
         Assert.Equal(
-            [Point(sundayBefore, 1000m, 0m), Point(firstMonday, 500m, -50m), Point("2026-11-10", 550m, -45m)],
+            [Point(sundayBefore, 1000m, 0m, 100m), Point(firstMonday, 500m, -50m, 50m), Point("2026-11-10", 550m, -45m, 55m)],
             everything);
     }
 
@@ -117,11 +135,11 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         var id = await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw, exercise);
         async Task<IReadOnlyList<VolumePointResponse>> PointsAsync() =>
             Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines).Points;
-        Assert.Equal([Point("2026-11-02", 600m, 0m)], await PointsAsync());
+        Assert.Equal([Point("2026-11-02", 600m, 0m, 60m)], await PointsAsync());
 
         await SaveAsync(client, routine, id, "2026-11-02T18:00", Warsaw, finished: true, version: 1,
             exercise with { Sets = [exercise.Sets[0] with { Weight = 62.5m }] });
-        Assert.Equal([Point("2026-11-02", 625m, 0m)], await PointsAsync());
+        Assert.Equal([Point("2026-11-02", 625m, 0m, 62.5m)], await PointsAsync());
 
         using var deleted = await client.DeleteAsync($"/api/sessions/{id}?version=2", CancellationToken);
         Assert.True(deleted.IsSuccessStatusCode);
@@ -247,8 +265,9 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    private static VolumePointResponse Point(string date, decimal volume, decimal changePercent) =>
-        new(Date(date), volume, changePercent);
+    private static VolumePointResponse Point(
+        string date, decimal volume, decimal changePercent, decimal topWeight, int topWeightSets = 1) =>
+        new(Date(date), volume, changePercent, topWeight, topWeightSets);
 
     private static DateOnly Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
 }

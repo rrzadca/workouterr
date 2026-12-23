@@ -27,9 +27,14 @@ public sealed record DistancePoint(DateOnly Date, decimal Kilometers);
 /// <param name="Points">Oldest first. Empty when the sport has no distance in the period.</param>
 public sealed record DistanceLine(string Sport, IReadOnlyList<DistancePoint> Points);
 
+/// <param name="Lines">One per sport, in no order.</param>
+/// <param name="Totals">The distance of all the sports together, on the dates the lines share. Empty when none has a
+/// distance in the period.</param>
+public sealed record DistanceChart(IReadOnlyList<DistanceLine> Lines, IReadOnlyList<DistancePoint> Totals);
+
 /// <summary>
-/// The lines of a distance chart (<c>project-scope.md</c>, Progress): how far the user went in each week or month, by
-/// sport. Runs in the API only.
+/// The values of a distance chart (<c>project-scope.md</c>, Progress): how far the user went in each week or month, by
+/// sport and together. Runs in the API only.
 /// </summary>
 public static class DistanceChartRules
 {
@@ -41,13 +46,14 @@ public static class DistanceChartRules
     /// <summary>
     /// A line per sport with any distance up to today's week or month, in no order. They share their points' dates: every
     /// week or month from the period's first, or from the first distance of any sport when that is later, to today's,
-    /// with 0 where the sport has none. A sport without a distance among them has no points.
+    /// with 0 where the sport has none. A sport without a distance among them has no points. The totals are added up from
+    /// exact metres too, so one can differ by 0.1 km from the sum of the lines.
     /// </summary>
     /// <param name="from">The day the period reaches back to: its week or month is taken whole. Null for no
     /// start.</param>
     /// <param name="distances">Of the chart's sports, from the whole history, in any order. Those after today's week or
     /// month are left out.</param>
-    public static IReadOnlyList<DistanceLine> Lines(
+    public static DistanceChart Chart(
         DistanceStep step, DateOnly? from, DateOnly today, IEnumerable<SportDistance> distances)
     {
         var last = StartOf(step, today);
@@ -62,7 +68,7 @@ public static class DistanceChartRules
                     .ToDictionary(start => start.Key, start => start.Sum()));
         if (metersBySport.Count == 0)
         {
-            return [];
+            return new DistanceChart([], []);
         }
 
         var first = metersBySport.Values.SelectMany(meters => meters.Keys).Min();
@@ -71,16 +77,20 @@ public static class DistanceChartRules
             first = periodStart;
         }
         var starts = StartsBetween(step, first, last).ToList();
-        return metersBySport
-            .Select(sport => new DistanceLine(
-                sport.Key,
-                starts.Exists(sport.Value.ContainsKey)
-                    ? starts
-                        .Select(start => new DistancePoint(start, Kilometers(sport.Value.GetValueOrDefault(start))))
-                        .ToList()
-                    : []))
-            .ToList();
+        var metersTogether = metersBySport.Values
+            .SelectMany(meters => meters)
+            .GroupBy(start => start.Key, start => start.Value)
+            .ToDictionary(start => start.Key, start => start.Sum());
+        return new DistanceChart(
+            metersBySport.Select(sport => new DistanceLine(sport.Key, PointsOf(starts, sport.Value))).ToList(),
+            PointsOf(starts, metersTogether));
     }
+
+    // One for every start, or none at all without a distance among them.
+    private static List<DistancePoint> PointsOf(List<DateOnly> starts, Dictionary<DateOnly, decimal> meters) =>
+        starts.Exists(meters.ContainsKey)
+            ? starts.Select(start => new DistancePoint(start, Kilometers(meters.GetValueOrDefault(start)))).ToList()
+            : [];
 
     private static DateOnly StartOf(DistanceStep step, DateOnly date) => step switch
     {

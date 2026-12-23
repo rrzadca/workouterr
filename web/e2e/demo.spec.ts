@@ -76,13 +76,17 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
 
 // Plan task 75's "done when": the template's rides are on one distance chart and its walks and runs on the other, with
 // the km of the tapped week. The first ride and the first run are each alone in their week, whatever today is.
+// Task 76's: the total of all rides, weight × sets on the volume chart, and the equal tiles of the Measures page.
 for (const words of [
   {
     title: 'in English and the light theme',
     language: 'English',
     colorScheme: 'light',
     home: 'Home',
-    bike: { card: 'Bike distances', legend: ['Ride'], line: 'Ride', firstWeek: '42.6 km' },
+    total: 'All rides',
+    volume: { card: 'Volume', value: /\d kg × 3 sets/ },
+    measures: { card: 'Latest', tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/] },
+    bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride', firstWeek: '42.6 km' },
     onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run', firstWeek: '5.2 km' },
     // Of the first line, in the theme.
     colour: 'rgb(184, 50, 95)',
@@ -92,7 +96,10 @@ for (const words of [
     language: 'Polski',
     colorScheme: 'dark',
     home: 'Start',
-    bike: { card: 'Dystanse rowerowe', legend: ['Jazda'], line: 'Jazda', firstWeek: '42,6 km' },
+    total: 'Wszystkie jazdy',
+    volume: { card: 'Objętość', value: /\d kg × 3 serie/ },
+    measures: { card: 'Ostatnie wyniki', tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/] },
+    bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda', firstWeek: '42,6 km' },
     onFoot: {
       card: 'Dystanse spacerów i biegów',
       legend: ['Spacer', 'Bieganie'],
@@ -102,7 +109,7 @@ for (const words of [
     colour: 'rgb(210, 77, 117)',
   },
 ] as const) {
-  test(`the demo charts its rides, and its walks and runs, ${words.title}`, async ({ page }) => {
+  test(`the demo charts its lifts, its rides, and its walks and runs, ${words.title}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await page.goto('/login');
     await page.getByRole('button', { name: 'Try the demo' }).click();
@@ -118,17 +125,37 @@ for (const words of [
       await expect.poll(() => drawnColours(page, card)).toContain(words.colour);
     }
 
-    for (const viewport of [page.viewportSize()!, phone]) {
+    const ipad = page.viewportSize()!;
+    for (const viewport of [ipad, phone]) {
+      const { card: volume, value } = words.volume;
+      await resizeTo(page, viewport, volume);
+      await tapChart(page, 'last', volume);
+      await expect(chartBox(page, volume).locator('[data-row]').first()).toContainText(value);
+      await expectBoxInsideCard(page, volume);
+      await tapChart(page, 'last', volume);
+
       for (const { card, line, firstWeek } of [words.bike, words.onFoot]) {
         await resizeTo(page, viewport, card);
         await tapChart(page, 'first', card);
         await expect(boxRow(page, line, card)).toContainText(firstWeek);
+        await expect(boxRow(page, words.total, card)).toHaveCount(card === words.bike.card ? 1 : 0);
         await expect(chartBox(page, card)).not.toContainText('%');
         await expectBoxInsideCard(page, card);
         await expectNoSidewaysScroll(page, card);
         await tapChart(page, 'first', card);
         await expect(chartBox(page, card)).toHaveCount(0);
       }
+    }
+
+    await page.goto('/measures');
+    const tiles = page.getByRole('region', { name: words.measures.card }).locator('button[data-tile]');
+    for (const viewport of [ipad, phone]) {
+      await resizeTo(page, viewport);
+      await expect(tiles).toHaveCount(5);
+      for (const [index, name] of words.measures.tiles.entries()) {
+        await expect(tiles.nth(index)).toHaveAccessibleName(name);
+      }
+      await expectNoSidewaysScroll(page, words.measures.card);
     }
   });
 }

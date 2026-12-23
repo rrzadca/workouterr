@@ -5,8 +5,9 @@ import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import type { ChartPoint, ChartPoints } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
 import { changeScale, distanceScale } from '../chart-format';
+import { barLook, lineLooks } from '../line-looks';
 import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -93,7 +94,10 @@ describe('LinesChart', () => {
 
   async function render(
     reducedMotion = true,
-    drawn: { chart: ChartPoints<string, ChartPoint>; scale: unknown } = { chart, scale: changeScale },
+    drawn: { chart: ChartPoints<string, ChartPoint>; scale: unknown; lines?: readonly ChartLine[] } = {
+      chart,
+      scale: changeScale,
+    },
   ) {
     setReducedMotion(reducedMotion);
     // As the app does: the service puts the theme on <html>.
@@ -101,7 +105,7 @@ describe('LinesChart', () => {
     const fixture = TestBed.createComponent(LinesChart);
     fixture.componentRef.setInput('chart', drawn.chart);
     fixture.componentRef.setInput('scale', drawn.scale);
-    fixture.componentRef.setInput('lines', lines);
+    fixture.componentRef.setInput('lines', drawn.lines ?? lines);
     fixture.componentRef.setInput('markedDate', null);
     fixture.componentRef.setInput('language', 'en');
     const picked: string[] = [];
@@ -166,6 +170,91 @@ describe('LinesChart', () => {
     });
 
     expect(labels().filter((label) => /\d{4}$/.test(label!))).toEqual(months);
+  });
+
+  // Task 76, AC-7 and AC-8
+  describe('bars', () => {
+    const barLines: ChartLine[] = [
+      { id: 'all', label: 'All rides', isBars: true, width: 0, ...barLook },
+      { id: 'ride', label: 'Ride', width: 2, ...lineLooks.circle },
+    ];
+    const weeks = Array.from({ length: 14 }, (_, week) =>
+      new Date(Date.UTC(2026, 8, 21 + 7 * week)).toISOString().slice(0, 10),
+    );
+    const months = Array.from({ length: 13 }, (_, month) =>
+      new Date(Date.UTC(2025, 11 + month, 1)).toISOString().slice(0, 10),
+    );
+    const totalColour = '#c0ffee';
+
+    async function renderBars(dates: string[], isMonthly: boolean, total: number) {
+      style.textContent += ` :root { --chart-total: ${totalColour}; }`;
+      const rendered = await render(true, {
+        chart: {
+          all: dates.map((date) => distance(date, total)),
+          ride: dates.map((date) => distance(date, total / 2)),
+        },
+        scale: distanceScale(isMonthly),
+        lines: barLines,
+      });
+      const paths = [...rendered.svg().querySelectorAll('path')];
+      const isBar = (path: SVGPathElement) => path.getAttribute('fill')?.toLowerCase() === totalColour;
+      const bars = paths.filter(isBar).map((path) => {
+        // From its corner, its width to the right, as ECharts writes it: `M220 176l40 0l0 -101.5l-40 0Z`.
+        const [left, , width] = path
+          .getAttribute('d')!
+          .match(/-?\d+(\.\d+)?/g)!
+          .map(Number);
+        return { left, right: left + width };
+      });
+      const drawing = getInstanceByDom(rendered.element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
+      return { ...rendered, paths, isBar, bars, drawing };
+    }
+
+    it.each([
+      { what: '14 weeks', dates: weeks, isMonthly: false },
+      { what: '13 months', dates: months, isMonthly: true },
+      { what: 'one week', dates: weeks.slice(0, 1), isMonthly: false },
+      { what: 'one month', dates: months.slice(0, 1), isMonthly: true },
+    ])('are whole and apart, for $what', async ({ dates, isMonthly }) => {
+      const { bars, drawing } = await renderBars(dates, isMonthly, 64);
+
+      expect(bars).toHaveLength(dates.length);
+      const { min, max } = (drawing.getOption()['xAxis'] as { min: number; max: number }[])[0];
+      const [axisLeft, axisRight] = [min, max].map((time) => drawing.convertToPixel({ xAxisIndex: 0 }, time));
+      // The axis ends where `dateAxis` says, at the drawing's right margin: ECharts adds no room of its own.
+      expect(axisRight).toBeCloseTo(size.width - 16, 0);
+      expect(bars[0].left).toBeGreaterThanOrEqual(axisLeft);
+      expect(bars.at(-1)!.right).toBeLessThanOrEqual(axisRight);
+      for (const [index, bar] of bars.entries()) {
+        expect(bar.right - bar.left).toBeGreaterThan(4);
+        expect(bar.right - bar.left).toBeLessThanOrEqual(41);
+        if (index > 0) {
+          expect(bar.left).toBeGreaterThan(bars[index - 1].right);
+        }
+      }
+    });
+
+    it('stand behind the lines', async () => {
+      const { paths, isBar } = await renderBars(weeks, false, 64);
+      const ofTheLine = paths.findIndex((path) => path.getAttribute('stroke') === colours.light.circle);
+
+      expect(paths.map(isBar).lastIndexOf(true)).toBeLessThan(ofTheLine);
+    });
+
+    it('are under the end of the axis, which counts the total', async () => {
+      const { labels } = await renderBars(weeks, false, 64);
+
+      expect(labels()).toEqual(expect.arrayContaining(['0 km', '80 km']));
+    });
+
+    it('leave each month named once, and none without a bar', async () => {
+      const { labels } = await renderBars(months, true, 64);
+      const named = labels().filter((label) => /\d{4}$/.test(label!));
+
+      expect(new Set(named).size).toBe(named.length);
+      expect(named).not.toContain('Nov 2025');
+      expect(named.length).toBeGreaterThan(2);
+    });
   });
 
   // AC-22

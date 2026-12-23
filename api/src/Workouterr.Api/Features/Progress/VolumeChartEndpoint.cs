@@ -100,7 +100,12 @@ public record VolumeLineResponse(
 /// <param name="Volume">Σ weight × reps of the date's logged sets, in kg.</param>
 /// <param name="ChangePercent">The change since the line's first point, rounded to one decimal, halves away from
 /// zero.</param>
-public record VolumePointResponse(DateOnly Date, decimal Volume, decimal ChangePercent)
+/// <param name="TopWeight">The heaviest weight of the date's logged sets with at least 1 rep, in kg. Always sent;
+/// optional in the document, as it was added later (task 76).</param>
+/// <param name="TopWeightSets">How many of those sets had that weight. Always sent, like the weight.</param>
+public record VolumePointResponse(
+    DateOnly Date, decimal Volume, decimal ChangePercent, decimal? TopWeight = null, int? TopWeightSets = null)
 {
-    public static VolumePointResponse From(VolumePoint point) => new(point.Date, point.Volume, point.ChangePercent);
+    public static VolumePointResponse From(VolumePoint point) =>
+        new(point.Date, point.Volume, point.ChangePercent, point.TopWeight, point.TopWeightSets);
 }

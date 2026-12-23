@@ -31,3 +31,10 @@ const looks = {
 } satisfies Record<string, LineLook>;
 
 export const lineLooks: Readonly<Record<keyof typeof looks, LineLook>> = looks;
+
+// The look of the bars behind the lines (`ChartLine.isBars`): neutral, and not one of the lines' looks.
+export const barLook: LineLook = {
+  token: '--chart-total',
+  colourClass: 'text-chart-total',
+  marker: 'M2 0H8V10H2Z',
+};

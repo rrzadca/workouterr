@@ -48,13 +48,13 @@ public static class DistanceChartEndpoints
     }
 
     /// <summary>How far the user rode in each week or month (project-scope.md, Progress), a line per kind of
-    /// ride.</summary>
+    /// ride, and all of them together.</summary>
     /// <param name="today">The date on the user's device, which the API can't know: the period goes back from it.</param>
     /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
     private static Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetBikeDistanceChart(
         [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetDistanceChartAsync(BikeLines, today, periodName, user, database, clock, cancellationToken);
+        GetDistanceChartAsync(BikeLines, hasTotals: true, today, periodName, user, database, clock, cancellationToken);
 
     /// <summary>How far the user walked, hiked and ran in each week or month (project-scope.md, Progress), a line
     /// each.</summary>
@@ -63,11 +63,11 @@ public static class DistanceChartEndpoints
     private static Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetOnFootDistanceChart(
         [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetDistanceChartAsync(OnFootLines, today, periodName, user, database, clock, cancellationToken);
+        GetDistanceChartAsync(OnFootLines, hasTotals: false, today, periodName, user, database, clock, cancellationToken);
 
     private static async Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetDistanceChartAsync(
-        IReadOnlyDictionary<string, string> lineBySportType, DateOnly today, string periodName, ClaimsPrincipal user,
-        AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, string> lineBySportType, bool hasTotals, DateOnly today, string periodName,
+        ClaimsPrincipal user, AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (!WireNames.TryParse<ChartPeriod>(periodName, out var period))
         {
@@ -88,7 +88,7 @@ public static class DistanceChartEndpoints
         var latest = LatestDate.OnEarth(clock.GetUtcNow());
         var lastDay = today < latest ? today : latest;
         var step = period == ChartPeriod.ThreeMonths ? DistanceStep.Week : DistanceStep.Month;
-        var lines = DistanceChartRules.Lines(
+        var chart = DistanceChartRules.Chart(
             step,
             ChartPeriods.ReachesBackTo(period, lastDay),
             lastDay,
@@ -96,10 +96,13 @@ public static class DistanceChartEndpoints
                 lineBySportType[activity.SportType!],
                 DateOnly.FromDateTime(activity.LocalStartedAt),
                 activity.DistanceMeters!.Value)));
-        return TypedResults.Ok(new DistanceChartResponse(step, lines
-            .Select(line => new DistanceLineResponse(
-                line.Sport, line.Points.Select(DistancePointResponse.From).ToList()))
-            .ToList()));
+        return TypedResults.Ok(new DistanceChartResponse(
+            step,
+            chart.Lines
+                .Select(line => new DistanceLineResponse(
+                    line.Sport, line.Points.Select(DistancePointResponse.From).ToList()))
+                .ToList(),
+            hasTotals ? chart.Totals.Select(DistancePointResponse.From).ToList() : null));
     }
 }
 
@@ -107,7 +110,11 @@ public static class DistanceChartEndpoints
 /// <param name="Step">What every point stands for: weeks for 3 months, months for the longer periods.</param>
 /// <param name="Lines">In no order. One for every sport the user ever had a distance in, without points when it has none
 /// in the period.</param>
-public record DistanceChartResponse(DistanceStep Step, IReadOnlyList<DistanceLineResponse> Lines);
+/// <param name="Totals">All kinds of ride together, on the same dates as the lines; empty without any distance in the
+/// period. Null on the chart of walks and runs, which has none. Optional in the document, as it was added later (task
+/// 76).</param>
+public record DistanceChartResponse(
+    DistanceStep Step, IReadOnlyList<DistanceLineResponse> Lines, IReadOnlyList<DistancePointResponse>? Totals = null);
 
 /// <param name="SportType">Strava's key of the line's sport (<c>Ride</c>), as on an activity; text, so a line added later
 /// doesn't break an open tab.</param>

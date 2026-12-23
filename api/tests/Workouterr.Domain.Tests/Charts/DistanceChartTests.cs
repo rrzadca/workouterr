@@ -6,25 +6,27 @@ namespace Workouterr.Domain.Tests.Charts;
 public record DistanceChartInput(
     DistanceStep Step, DateOnly? From, DateOnly Today, IReadOnlyList<SportDistance> Distances);
 
-/// <summary>The distance charts' lines (task 75, AC-1 to AC-5).</summary>
+/// <summary>The distance charts' lines (task 75, AC-1 to AC-5) and totals (task 76, AC-3).</summary>
 public class DistanceChartTests
 {
-    private static readonly DomainCaseFile<DistanceChartInput, IReadOnlyList<DistanceLine>> CaseFile =
-        DomainCaseFile<DistanceChartInput, IReadOnlyList<DistanceLine>>.Load("distance-chart.json");
+    private static readonly DomainCaseFile<DistanceChartInput, DistanceChart> CaseFile =
+        DomainCaseFile<DistanceChartInput, DistanceChart>.Load("distance-chart.json");
 
     public static TheoryData<string> Cases => CaseFile.Descriptions();
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Adds_up_each_sport_per_week_or_month(string description)
+    public void Adds_up_each_sport_and_all_of_them_per_week_or_month(string description)
     {
         var @case = CaseFile.Case(description);
         var (step, from, today, distances) = @case.Input;
 
-        var lines = DistanceChartRules.Lines(step, from, today, distances).OrderBy(line => line.Sport).ToList();
+        var chart = DistanceChartRules.Chart(step, from, today, distances);
 
-        Assert.Equal(@case.Expected.Select(line => line.Sport), lines.Select(line => line.Sport));
+        var lines = chart.Lines.OrderBy(line => line.Sport).ToList();
+        Assert.Equal(@case.Expected.Lines.Select(line => line.Sport), lines.Select(line => line.Sport));
         Assert.All(
-            @case.Expected.Zip(lines), pair => Assert.Equal(pair.First.Points, pair.Second.Points));
+            @case.Expected.Lines.Zip(lines), pair => Assert.Equal(pair.First.Points, pair.Second.Points));
+        Assert.Equal(@case.Expected.Totals, chart.Totals);
     }
 }

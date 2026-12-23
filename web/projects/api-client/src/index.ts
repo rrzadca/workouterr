@@ -544,6 +544,7 @@ export type DistanceLineResponseOutput = zod.output<typeof DistanceLineResponse>
 export const DistanceChartResponse = zod.object({
   step: DistanceStep,
   lines: zod.array(DistanceLineResponse),
+  totals: zod.array(DistancePointResponse).nullish(),
 });
 
 export type DistanceChartResponse = zod.input<typeof DistanceChartResponse>;
@@ -1301,6 +1302,8 @@ export const VolumePointResponse = zod.object({
   date: zod.iso.date(),
   volume: zod.number(),
   changePercent: zod.number(),
+  topWeight: zod.number().nullish(),
+  topWeightSets: zod.int().nullish(),
 });
 
 export type VolumePointResponse = zod.input<typeof VolumePointResponse>;

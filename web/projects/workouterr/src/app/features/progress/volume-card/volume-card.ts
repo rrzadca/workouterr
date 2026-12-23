@@ -10,6 +10,7 @@ import {
 } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
+import { pluralKey } from '../../../core/utils/plural';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { changeScale } from '../../charts/chart-format';
@@ -32,10 +33,21 @@ export class VolumeCard {
 
   protected readonly scale = changeScale;
 
-  protected readonly describePoint = (_exerciseId: string, { date, volume }: VolumePointResponse): PointTexts => {
+  // The day's heaviest weight and its sets: what was lifted, where the line shows the change in volume. A dash from an API
+  // that doesn't have them yet.
+  protected readonly describePoint = (_exerciseId: string, point: VolumePointResponse): PointTexts => {
     const language = this.languages.language();
+    const { date, topWeight, topWeightSets } = point;
     return {
-      value: this.transloco.translate('session.values.weight', { value: formatDecimal(volume, language) }),
+      value:
+        topWeight == null || topWeightSets == null
+          ? '–'
+          : this.transloco.translate(pluralKey('progress.volume.weightSets', topWeightSets, language), {
+              weight: this.transloco.translate<string>('session.values.weight', {
+                value: formatDecimal(topWeight, language),
+              }),
+              count: topWeightSets,
+            }),
       date: formatIsoDate(date, this.today(), language),
     };
   };

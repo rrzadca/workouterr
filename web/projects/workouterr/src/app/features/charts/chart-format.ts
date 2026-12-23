@@ -84,13 +84,13 @@ function axisInSteps(endsFor: (interval: number) => Pick<ValueAxis, 'min' | 'max
   }
 }
 
-// The date axis: from the first point to the last. `isLong` past a year, when a day and a month would repeat.
-export function dateAxis(dates: readonly string[]) {
+// The date axis: from the first point to the last, with `room` (in ms) before and after them, for the halves of the first
+// and the last bar. `isLong` past a year, when a day and a month would repeat.
+export function dateAxis(dates: readonly string[], room = 0) {
   const first = Date.parse(dates[0]);
   const last = Date.parse(dates[dates.length - 1]);
-  return first === last
-    ? { min: first - singleDateMargin, max: last + singleDateMargin, isLong: false }
-    : { min: first, max: last, isLong: last - first > longSpanDays * dayMs };
+  const margin = first === last ? room || singleDateMargin : room;
+  return { min: first - margin, max: last + margin, isLong: last - first > longSpanDays * dayMs };
 }
 
 // A change as the box and the table write it: always one decimal, as the API rounds it, with its sign

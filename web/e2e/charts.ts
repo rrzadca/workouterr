@@ -14,7 +14,10 @@ export function chartBox(page: Page, card?: string) {
   return drawingOf(page, card).getByTestId('chart-box');
 }
 export function boxRow(page: Page, line: string, card?: string) {
-  return chartBox(page, card).locator('[data-row]').filter({ hasText: line });
+  // The whole name: "Ride" is in "All rides" too.
+  return chartBox(page, card)
+    .locator('[data-row]')
+    .filter({ has: page.getByText(line, { exact: true }) });
 }
 
 export async function expectBoxInsideCard(page: Page, card: string) {

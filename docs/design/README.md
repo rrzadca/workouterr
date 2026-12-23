@@ -33,7 +33,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Routines start from the Routines page.** The mockup's start page lists every routine under the suggestion
   ("Inna rutyna"); the app leaves that card out and puts a Start button on each row of the Routines list.
 - **Progress page.** The mockup's exercise select, bars and records of one exercise are replaced by the volume chart
-  of the chosen exercises, drawn like the Measures chart; the "Personal records" list stays (task 74).
+  of the chosen exercises, drawn like the Measures chart (task 74), and the distance charts (task 75); the "Personal records" list
+  is gone too (task 76).
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.
 - **Changed:** the end of a rest is a dialog, not a full-screen overlay; the rest timer gets +15 s / −15 s next to
   skip; the live session shows one exercise card at a time (the exercise list switches between them), and an
@@ -42,4 +43,4 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   own otherwise.
 - **Not in the mockups** (designed from the existing components when built): the start page's week card,
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
-  Measures page and the charts there and on the Progress page (changes, and the distances of rides and of walks and runs; their colours are the `--chart-*` tokens of the app's `tokens.css`).
+  Measures page and the charts there and on the Progress page (changes, and the distances of rides, with bars for their total, and of walks and runs; their colours are the `--chart-*` tokens of the app's `tokens.css`).

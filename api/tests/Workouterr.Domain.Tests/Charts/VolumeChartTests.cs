@@ -5,7 +5,7 @@ namespace Workouterr.Domain.Tests.Charts;
 
 public record VolumeChartInput(IReadOnlyList<DaySets> Days);
 
-/// <summary>The volume chart's points (task 74, AC-1 to AC-6).</summary>
+/// <summary>The volume chart's points (task 74, AC-1 to AC-6; task 76, AC-1 and AC-2).</summary>
 public class VolumeChartTests
 {
     private static readonly DomainCaseFile<VolumeChartInput, IReadOnlyList<VolumePoint>> CaseFile =
