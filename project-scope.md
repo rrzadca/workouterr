@@ -475,6 +475,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     Monday of the week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits
     for its own week
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
+  - The lines are smooth curves through the points, on every chart of the app (task 86, 2026-12-24). A curve never goes
+    above or below the two points it joins, so it shows no value that wasn't measured; the bars of all rides stay bars
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference
   - Under the chart, one line of markers and names is the legend, always of all five lines; it doesn't hide lines (task

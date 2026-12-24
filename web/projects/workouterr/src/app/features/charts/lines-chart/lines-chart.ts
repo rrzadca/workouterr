@@ -38,6 +38,9 @@ const halfMonth = 15.5 * dayMs;
 // Of the room between two points, and in pixels, so a single bar isn't as wide as the chart.
 const barWidth = '60%';
 const mostBarWidth = 40;
+// How round the lines are, from 0 (straight) to 1. ECharts keeps each curve between the two points it joins, so it shows no
+// value that wasn't measured. `smoothMonotone` isn't needed for that, and would make a steady rise look like stairs.
+const smoothing = 0.5;
 
 // The drawing of a chart of lines: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
 // apart from the app. It draws what it is given and turns a tap or a hover into a date; the texts are the card's. Its
@@ -211,6 +214,7 @@ export class LinesChart<Point extends ChartPoint> {
           return {
             ...drawn,
             type: 'line',
+            smooth: smoothing,
             lineStyle: { width },
             symbol: `path://${marker}`,
             // Smaller when a year of weeks stands side by side.

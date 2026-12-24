@@ -17,6 +17,8 @@ request, keeps the last answer while another period loads, and gives the lines, 
   the event's `pointerType` (`dateHovered`, `datePicked`), and for a click by its press's (`pointerdown`): after a tap,
   WebKit can call the click a mouse's. A mouse's click does nothing. `ChartCard` keeps one marked date for both, so a
   hover takes over a tapped box. In end-to-end tests use `tapChart` and `hoverChart`: Playwright's `click` is a mouse's.
+- The lines are smooth curves (`smoothing`, task 86), all with the same strength; the bars aren't. ECharts keeps a curve between
+  the two points it joins, and `lines-chart.spec.ts` checks it on the drawn path, so an update that overshoots fails there.
 - A line with `isBars` (the total of all rides, task 76) is drawn as bars behind the others, and is a line like them in
   the legend, the box and the table; the page puts it first and gives it `barLook`. With bars the date axis gets half a
   week or month of room at each end (`dateAxis`), so the end bars are whole; `containShape` is off, or ECharts would add

@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79, 81–83 and 85 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79, 81–83, 85 and 86 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1082,3 +1082,20 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Done when: unit tests see the axis end on whole steps around the W/kg and cover the least range, with its labels
       in both languages; component tests see the line drawn from the W/kg, the box with both values, and a result
       without a W/kg handled as the spec says; and the end-to-end tests pass.
+
+## Smoothed chart lines
+
+- [x] **86. Smoothed lines on every chart.** Every line chart, on Measures and Progress, draws its lines as smooth curves
+      instead of straight segments between the points (2026-12-24). The markers stay on the real values, and the bars
+      (the total of all rides) stay bars.
+      All these charts share one drawing, `LinesChart` (`features/charts/lines-chart/lines-chart.ts`), so it is one
+      change there, with ECharts' `smooth` option, and no switch per chart.
+      Decide in the spec: how strong the curve is.
+      Watch for: a curve that rises above or dips below the points around it, showing a peak that was never measured, or
+      leaves the chart, as the lines aren't clipped (`clip: false`): check unevenly spaced dates, such as FTP results,
+      and compare ECharts' `smoothMonotone`; and lines of one or two points, which look as before.
+      Scope: Body measures (Changes over time, FTP chart); Progress.
+      Design: no mockup; colours, widths and markers stay.
+      Spec: `specs/086-smoothed-chart-lines/`.
+      Done when: a unit test sees every line of the drawing smoothed and the bars unchanged; the owner has looked at each
+      chart in both themes, with no curve passing the values around it noticeably; and the end-to-end tests pass.
