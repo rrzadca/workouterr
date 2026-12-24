@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79, 81–83, 85 and 86 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–86 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1099,3 +1099,23 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Spec: `specs/086-smoothed-chart-lines/`.
       Done when: a unit test sees every line of the drawing smoothed and the bars unchanged; the owner has looked at each
       chart in both themes, with no curve passing the values around it noticeably; and the end-to-end tests pass.
+
+## Strava recording app
+
+- [x] **84. "workouterr.app" on Strava activities.** Strava shows the device or app an activity was recorded with; an
+      uploaded session should show workouterr.app there (2026-12-24).
+      The upload's file already names its creator, "Workouterr" (`CreatorName` in `StravaActivityBuilder.cs`); it
+      becomes "workouterr.app". `creator.name` is the only field for it: the upload's form has none.
+      Check first, by hand: what Strava shows today for an uploaded session, on the website and in the mobile app, and
+      whether a test upload with the new name shows it. Strava's docs call the field "Device information", but don't
+      promise that it is displayed: names are matched to a list of known devices, and shown "in some cases". If it isn't
+      shown, the owner asks Strava to recognise the name (the form linked from its uploads docs page); whether to also
+      name the app in the description until then is decided in the spec.
+      The activity's description also becomes the bare total, "2,580 kg", without "Total weight lifted:" (2026-12-24).
+      Watch for: the tests that expect the old name. Activities already uploaded keep it (uploads are one-shot).
+      Scope: Strava (What is sent).
+      Design: no new UI.
+      Spec: `specs/084-strava-recording-app/`.
+      Done when: a unit test sees "workouterr.app" as the file's creator, and a real session uploaded to Strava shows
+      it as the recording app, or the request to Strava is sent and the scope says what is shown until it is accepted.
+      Closed (2026-12-24): Strava doesn't show the name, and the owner decided not to send the request.
