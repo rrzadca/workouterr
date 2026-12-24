@@ -45,27 +45,12 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
-page, Progress charts, Chart improvements, FTP, Chart details on hover and Security headers) are in
-`docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone
+Tasks 1–79, 81 and 82 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers and Measures chart periods) are
+in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone
 there.
 
 New tasks go below, under the milestone they build.
-
-## Measures chart periods
-
-- [ ] **82. First periods on the Measures page.** "Changes over time" opens on 3 months and the FTP chart on All
-      (2026-12-23); both open on 1 year since task 78. The charts on the Progress page stay on 1 year.
-      Web only: the periods each chart offers don't change, only the one it opens on. `firstPeriod`
-      (`features/charts/chart-periods.ts`) is shared by every chart today, so the two Measures charts need their own.
-      Watch for: the tests and the demo that expect 1 year at first on this page (`measures.spec.ts`, the cards' specs,
-      `e2e/measures.spec.ts`, `e2e/demo.spec.ts`), and the notes that say every chart opens on 1 year
-      (`features/charts/CLAUDE.md`, and Progress in the scope).
-      Scope: Body measures (Changes over time, FTP chart); Progress (Periods).
-      Design: no new UI.
-      Spec: `specs/082-measures-first-periods/`.
-      Done when: component tests see the Measures page ask for 3 months of changes and all FTP results first, with those
-      periods picked in the switches, and the Progress charts still ask for 1 year; and the end-to-end tests pass.
 
 ## FTP with weight
 

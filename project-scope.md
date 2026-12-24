@@ -363,8 +363,8 @@ the app with a demo account.
     volume is 0 has no point
   - The lines show the change in percent since each line's first point in the period, rounded to one decimal, halves
     away from zero, so exercises of very different volumes share one axis
-  - Periods: 1 year (at first, like every chart since task 78; 3 months before) and 3 months. A period starts on the
-    Monday of the week it reaches back to
+  - Periods: 1 year (at first, since task 78) and 3 months. A period starts on the Monday of the week it reaches back
+    to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
     in the export. The API still answers it, for tabs left open. The one exception is the FTP chart (task 78; Body
     measures)
@@ -460,8 +460,9 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
     one added later wins, measure by measure
   - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
-  - Periods: 1 year (shown at first, task 78) and 3 months ("All" left at task 76: Progress). A period starts on the Monday of the
-    week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits for its own week
+  - Periods: 3 months (at first, since task 82) and 1 year ("All" left at task 76: Progress). A period starts on the
+    Monday of the week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits
+    for its own week
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference
@@ -479,12 +480,13 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
 - **FTP chart** (task 78, 2026-12-23): a card of its own under "Changes over time", there once there is a result. One line
   in watts, a point for each date with a result; of two on one date, the one added later
-  - Periods: 1 year (at first) and All, on this chart alone: a few tests a year need longer to make a line. Its period is
-    its own. A period starts and ends as on "Changes over time"
+  - Periods: All (at first, since task 82) and 1 year; All is on this chart alone: a few tests a year need longer
+    to make a line. Its period is its own. A period starts and ends as on "Changes over time"
   - The axis doesn't start at 0 and covers at least 40 W, so a rise of 10 W can be seen and one of 2 W isn't a cliff
   - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %. The line and the
     axis stay in watts
-  - One result is a marker. With none in the last year the card says so. Its load can fail, and be tried again, alone
+  - One result is a marker. With none in the last year the card says so once 1 year is picked. Its load can fail,
+    and be tried again, alone
 
 ### Strava
 

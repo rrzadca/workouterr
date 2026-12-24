@@ -14,13 +14,15 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `AddWeightDialog`, `AddMeasuresDialog`, `AddFtpDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true;
   `EntryDateField` is the date in every form, a Signal Forms control over a native `<input type="date">` that shows its
   own error.
-- The chart (task 72) has its own request, `GET /api/body/chart`, also made again after a change; `Measures` keeps the
-  last answer (`lastChart`), so the old lines stay while another period loads, when a tap on them does nothing.
+- The chart (task 72) has its own request, `GET /api/body/chart`, for 3 months at first (task 82), also made again after
+  a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period loads, when a tap
+  on them does nothing.
   `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
   each with its look and width.
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
-  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All". The Latest card's columns
-  depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks the rows and that no value is cut.
+  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it
+  (task 82). The Latest card's columns depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks
+  the rows and that no value is cut.
 - Specs use `core/testing/page.testing.ts`, shared with the Progress page's: `untilAsked` waits for a request the page
   makes, as the harnesses wait for a stable page, which it isn't until the overview is answered.

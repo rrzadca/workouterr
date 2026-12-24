@@ -13,7 +13,6 @@ import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { ftpScale } from '../../charts/chart-format';
 import type { ChartLine } from '../../charts/chart-line';
-import { firstPeriod } from '../../charts/chart-periods';
 import { lineLooks } from '../../charts/line-looks';
 import { formatWattsPerKilogram } from '../measures-format';
 
@@ -21,7 +20,7 @@ const lineWidth = 2.5;
 
 // The FTP results over time (project scope, Body measures), one line in watts on the shared `ChartCard`, from
 // `GET /api/body/ftp/chart`. The page shows it only once there is a result, so without one nothing is asked. "All" is
-// this chart's alone: a few tests a year need longer than a year to make a line.
+// this chart's alone, and picked at first: a few tests a year need longer than a year to make a line.
 @Component({
   imports: [ChartCard, TranslocoDirective],
   selector: 'app-ftp-card',
@@ -57,7 +56,7 @@ export class FtpCard {
   // asks again.
   readonly revision = input.required<number>();
 
-  protected readonly period = signal(firstPeriod);
+  protected readonly period = signal<ChartPeriod>('ALL');
   protected readonly results = httpResource(
     () => {
       this.revision();

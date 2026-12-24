@@ -28,7 +28,7 @@ describe('FtpCard', () => {
     vi.useRealTimers();
   });
 
-  const expectChart = (period = 'ONE_YEAR') =>
+  const expectChart = (period = 'ALL') =>
     httpTesting.expectOne(`/api/body/ftp/chart?today=2026-12-17&period=${period}`);
 
   async function render(answer: FtpPointResponse[] | null) {
@@ -106,31 +106,34 @@ describe('FtpCard', () => {
     expect((await draw()).chart()!['ftp']).toHaveLength(1);
   });
 
-  // AC-15 and AC-16
-  it('says so without a result in the last year, and shows them with All', async () => {
-    const { text, tableRows, periods, periodNames, untilAsked, settle } = await render([]);
-    expect(text()).toContain('Nothing in this period.');
+  // AC-15 and AC-16, and task 82, AC-2 and AC-5
+  it('shows every result at first, and says so when the last year has none', async () => {
+    const { text, tableRows, periods, periodNames, untilAsked, settle } = await render([
+      { date: '2025-11-10', watts: 240, wattsPerKilogram: null },
+    ]);
+    expect(tableRows()).toEqual([['FTP', 'Nov 10, 2025', '240 W']]);
+    expect(text()).not.toContain('Nothing in this period.');
     expect(periodNames()).toEqual(['1 year', 'All']);
-    expect(periods().map((period) => period.checked)).toEqual([true, false]);
+    expect(periods().map((period) => period.checked)).toEqual([false, true]);
 
-    periods()[1].click();
+    periods()[0].click();
     await untilAsked();
-    expectChart('ALL').flush({ points });
+    expectChart('ONE_YEAR').flush({ points: [] });
     await settle();
 
-    expect(tableRows()).toHaveLength(3);
+    expect(text()).toContain('Nothing in this period.');
   });
 
   it('keeps the old line until another period is answered', async () => {
-    const { tableRows, periods, untilAsked, settle } = await render(points.slice(1));
+    const { tableRows, periods, untilAsked, settle } = await render(points);
 
-    periods()[1].click();
+    periods()[0].click();
     await untilAsked();
-    expect(tableRows()).toHaveLength(2);
-
-    expectChart('ALL').flush({ points });
-    await settle();
     expect(tableRows()).toHaveLength(3);
+
+    expectChart('ONE_YEAR').flush({ points: points.slice(1) });
+    await settle();
+    expect(tableRows()).toHaveLength(2);
   });
 
   // AC-14 and AC-24

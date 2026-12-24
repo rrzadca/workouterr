@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79, 81 and 82 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1016,3 +1016,18 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Done when: the local stack sends the header on the app's pages and on `/api` responses; in Chromium the console
       shows no warning about it, and a live session still keeps the screen awake and plays the rest sound; and after
       the deploy the `curl` check shows it on the server.
+
+## Measures chart periods
+
+- [x] **82. First periods on the Measures page.** "Changes over time" opens on 3 months and the FTP chart on All
+      (2026-12-23); both open on 1 year since task 78. The charts on the Progress page stay on 1 year.
+      Web only: the periods each chart offers don't change, only the one it opens on. `firstPeriod`
+      (`features/charts/chart-periods.ts`) is shared by every chart today, so the two Measures charts need their own.
+      Watch for: the tests and the demo that expect 1 year at first on this page (`measures.spec.ts`, the cards' specs,
+      `e2e/measures.spec.ts`, `e2e/demo.spec.ts`), and the notes that say every chart opens on 1 year
+      (`features/charts/CLAUDE.md`, and Progress in the scope).
+      Scope: Body measures (Changes over time, FTP chart); Progress (Periods).
+      Design: no new UI.
+      Spec: `specs/082-measures-first-periods/`.
+      Done when: component tests see the Measures page ask for 3 months of changes and all FTP results first, with those
+      periods picked in the switches, and the Progress charts still ask for 1 year; and the end-to-end tests pass.
