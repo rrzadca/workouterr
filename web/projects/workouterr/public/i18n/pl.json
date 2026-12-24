@@ -526,7 +526,8 @@
     },
     "ftp": {
       "title": "FTP",
-      "subtitle": "Moc, którą możesz utrzymać przez około godzinę, w watach.",
+      "subtitle": "Moc, którą możesz utrzymać przez około godzinę, na kilogram masy ciała.",
+      "noneWithWeight": "Żaden wynik w tym okresie nie ma wagi z tego samego dnia. Dodaj wagę z tego dnia, aby zobaczyć go tutaj.",
       "add": "Dodaj FTP",
       "recent": "Ostatnio dodane wyniki FTP",
       "line": "Wynik"

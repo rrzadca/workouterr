@@ -5,8 +5,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
 The chart of lines over a period, shared by the Measures (task 72) and Progress (tasks 74 and 75) pages. A page makes the
 request, keeps the last answer while another period loads, and gives the lines, their scale and the texts of a point.
 
-- `ChartCard` is the whole card: the period's switch, the legend, the messages, the screen readers' table and the box at
-  the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`). It forgets the marked
+- `ChartCard` is the whole card: the period's switch, the legend, the messages (an empty period's can be the
+  page's own, `emptyPeriod`), the screen readers' table and the box at the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`). It forgets the marked
   date when another period is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
 - `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,
@@ -26,8 +26,9 @@ request, keeps the last answer while another period loads, and gives the lines, 
   input says otherwise. `ALL` is the FTP chart's alone; the other charts lost it at task 76.
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
   change or null, and whether points are months. `chart-format.ts` has the three: `changeScale` (%, Measures and "Volume"),
-  `distanceScale` (km from 0) and `ftpScale` (watts around the results, at least 40 W). Without a change, the box and the table have no such column. Months need `isMonthly`:
-  it keeps the labels of the date axis 28 days apart, or ECharts writes one month several times.
+  `distanceScale` (km from 0) and `ftpScale` (W/kg around the results, at least 0.5, task 85; its axis is worked out in
+  whole hundredths, as decimals would move an end by a step). Without a change, the box and the table have no such column.
+  Months need `isMonthly`: it keeps the labels of the date axis 28 days apart, or ECharts writes one month several times.
 - `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.

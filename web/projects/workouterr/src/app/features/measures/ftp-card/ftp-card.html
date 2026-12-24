@@ -5,6 +5,7 @@
     title: t('measures.ftp.title'),
     subtitle: t('measures.ftp.subtitle'),
     lineColumn: t('measures.ftp.line'),
+    emptyPeriod: lacksWeights() ? t('measures.ftp.noneWithWeight') : undefined,
   }"
   [chart]="chart()"
   [lines]="lines()"

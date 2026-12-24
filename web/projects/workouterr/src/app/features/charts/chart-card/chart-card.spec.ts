@@ -59,6 +59,11 @@ describe('ChartCard', () => {
         drawing.datePicked.emit(date);
         await fixture.whenStable();
       },
+      text: () => element.textContent,
+      async setInput(name: string, value: unknown) {
+        fixture.componentRef.setInput(name, value);
+        await fixture.whenStable();
+      },
       async setLoading(loading: boolean) {
         fixture.componentRef.setInput('loading', loading);
         await fixture.whenStable();
@@ -112,5 +117,17 @@ describe('ChartCard', () => {
     await setLoading(true);
     await hover(null);
     expect(marked()).toEqual([null, null]);
+  });
+
+  // Task 85, AC-6
+  it("says that a period is empty, in the page's own words if it has any", async () => {
+    const { setInput, text } = await render();
+
+    await setInput('chart', { weight: [] });
+    expect(text()).toContain('Nothing in this period.');
+
+    await setInput('texts', { title: 'Changes', subtitle: '', lineColumn: 'Line', emptyPeriod: 'Nothing to draw.' });
+    expect(text()).toContain('Nothing to draw.');
+    expect(text()).not.toContain('Nothing in this period.');
   });
 });

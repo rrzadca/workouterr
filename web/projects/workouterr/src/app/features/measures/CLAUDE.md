@@ -22,7 +22,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
   up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it
-  (task 82). The Latest card's columns depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks
+  (task 82). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
+  a period has only those (task 85). The Latest card's columns depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
 - `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`
   on the form's date. One `effect` writes it with the field's `reset(value)`, which leaves the field not `dirty`; so

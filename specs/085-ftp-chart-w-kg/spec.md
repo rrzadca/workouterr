@@ -1,6 +1,6 @@
 ---
 task: 85
-status: approved
+status: done
 ---
 
 # 85. W/kg on the FTP chart's axis

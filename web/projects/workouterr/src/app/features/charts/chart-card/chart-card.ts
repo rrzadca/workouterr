@@ -20,6 +20,8 @@ export interface ChartTexts {
   readonly subtitle: string;
   // The heading of the lines' names in the screen readers' table.
   readonly lineColumn: string;
+  // What stands in place of the drawing when the period has no point; else a general sentence.
+  readonly emptyPeriod?: string;
 }
 
 // A point as the page writes it.

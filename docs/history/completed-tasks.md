@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–83 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79, 81–83 and 85 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1062,3 +1062,23 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       component tests see the field required, filled in from the date's weighing and left alone once typed in, and the
       confirmation name the FTP only when it goes too; and an end-to-end test adds a result with its weight, sees the
       W/kg and the weighing, and deletes both through the weighing.
+
+## FTP chart in W/kg
+
+- [x] **85. W/kg on the FTP chart's axis.** The FTP chart draws the W/kg instead of the watts: the line's height and the
+      labels of the y axis are in W/kg (2026-12-24). This replaces task 78's rule that the line and the axis stay in watts.
+      The box and the screen readers' table keep both values, and the tile on the Latest card stays as it is.
+      The API already gives each point's W/kg (`wattsPerKilogram`), so only the web changes: `ftpScale` and `ftpAxis`
+      in `chart-format.ts`, and the card's subtitle, which says "in watts", in both languages.
+      Decide in the spec: what happens to a result without a weighing on its date, which has no W/kg to draw (left out
+      of the line, and what the card says when no result in the period has one); and the least range the axis covers,
+      in place of 40 W.
+      Watch for: `axisInSteps`, whose smallest step is 1, while W/kg needs steps such as 0.1 or 0.2, without rounding
+      errors in the labels ("3.2 W/kg", "3,2 W/kg" in Polish); and the notes that say the axis is in watts
+      (`features/charts/CLAUDE.md`).
+      Scope: Body measures (The latest FTP, FTP chart).
+      Design: no mockup; the chart keeps its look.
+      Spec: `specs/085-ftp-chart-w-kg/`.
+      Done when: unit tests see the axis end on whole steps around the W/kg and cover the least range, with its labels
+      in both languages; component tests see the line drawn from the W/kg, the box with both values, and a result
+      without a W/kg handled as the spec says; and the end-to-end tests pass.

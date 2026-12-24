@@ -3,6 +3,7 @@ import {
   boxRow,
   chartBox,
   drawnColours,
+  drawnLabels,
   expectBoxInsideCard,
   expectNoSidewaysScroll,
   phone,
@@ -414,7 +415,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
 
 // Task 78, AC-20, and task 83, AC-19: a result is added with its weight, seen on the tile and the chart, its weighing in
 // the list of weights, and deleted, through the weighing too, on the iPad and on a phone.
-// Task 82, AC-7: every result is on the chart at first.
+// Task 82, AC-7: every result is on the chart at first. Task 85, AC-9: its axis is in W/kg, the box has both values.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -435,6 +436,7 @@ for (const words of [
     year: '1 year',
     perKilogram: '3.31 W/kg',
     olderPerKilogram: '2.84 W/kg',
+    axisLabels: ['2.8 W/kg', '2.9 W/kg', '3.0 W/kg', '3.1 W/kg', '3.2 W/kg', '3.3 W/kg', '3.4 W/kg'],
     colour: 'rgb(148, 77, 211)',
   },
   {
@@ -456,6 +458,7 @@ for (const words of [
     year: '1 rok',
     perKilogram: '3,31 W/kg',
     olderPerKilogram: '2,84 W/kg',
+    axisLabels: ['2,8 W/kg', '2,9 W/kg', '3,0 W/kg', '3,1 W/kg', '3,2 W/kg', '3,3 W/kg', '3,4 W/kg'],
     colour: 'rgb(185, 116, 253)',
   },
 ] as const) {
@@ -500,6 +503,10 @@ for (const words of [
       await expect(card.locator('tbody tr')).toHaveCount(2);
       await expect.poll(() => drawnColours(page, 'FTP')).toContain(words.colour);
       await resizeTo(page, viewport, 'FTP');
+      // Each once: the other labels are the dates'.
+      await expect
+        .poll(async () => (await drawnLabels(page, 'FTP')).filter((label) => label.includes('W')).sort())
+        .toEqual(words.axisLabels);
       await tapChart(page, 'first', 'FTP');
       await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`240 W · ${words.olderPerKilogram}`);
       await expectBoxInsideCard(page, 'FTP');

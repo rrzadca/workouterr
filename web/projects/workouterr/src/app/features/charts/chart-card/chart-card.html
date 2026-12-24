@@ -129,7 +129,7 @@
       } @else {
         <!-- As high as the drawing, so the legend stays where it is. -->
         <div class="flex items-center justify-center" [class]="heightClass()">
-          <p class="text-text-muted">{{ t('charts.noneInPeriod') }}</p>
+          <p class="text-center text-text-muted">{{ texts().emptyPeriod ?? t('charts.noneInPeriod') }}</p>
         </div>
       }
 

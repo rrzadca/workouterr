@@ -490,12 +490,14 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     be loaded each say so in the card; the card above still works
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
 - **FTP chart** (task 78, 2026-12-23): a card of its own under "Changes over time", there once there is a result. One line
-  in watts, a point for each date with a result; of two on one date, the one added later
+  in W/kg (task 85, 2026-12-24; in watts before), a point for each date with a result and a weighing; of two results on
+  one date, the one added later
+  - A result without a W/kg isn't on the chart, and adding that day's weight brings it there. When a period has only such
+    results, the card says so
   - Periods: All (at first, since task 82) and 1 year; All is on this chart alone: a few tests a year need longer
     to make a line. Its period is its own. A period starts and ends as on "Changes over time"
-  - The axis doesn't start at 0 and covers at least 40 W, so a rise of 10 W can be seen and one of 2 W isn't a cliff
-  - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %. The line and the
-    axis stay in watts
+  - The axis doesn't start at 0 and covers at least 0.5 W/kg, so a season's rise can be seen and one of 0.02 isn't a cliff
+  - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %
   - One result is a marker. With none in the last year the card says so once 1 year is picked. Its load can fail,
     and be tried again, alone
 

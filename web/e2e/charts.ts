@@ -91,6 +91,11 @@ export async function leaveChart(page: Page, card?: string) {
   await page.mouse.move(x + 5, y - 10);
 }
 
+// The labels of the drawing's axes, the values' and the dates'.
+export function drawnLabels(page: Page, card?: string) {
+  return drawingOf(page, card).locator('[data-testid="drawn-lines"] svg text').allTextContents();
+}
+
 // The colours of the drawn lines and markers.
 export function drawnColours(page: Page, card?: string) {
   return drawingOf(page, card)
