@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Workouterr.Api.Features.Body;
 
 namespace Workouterr.Api.Tests;
@@ -32,9 +33,16 @@ public static class BodyEntries
         return (await response.Content.ReadFromJsonAsync<BodyMeasuresResponse>(CancellationToken))!;
     }
 
-    public static async Task<FtpResultResponse> AddFtpAsync(HttpClient client, string date, int watts)
+    // Without a weight the field isn't in the body at all, as an older client sends it.
+    public static async Task<FtpResultResponse> AddFtpAsync(
+        HttpClient client, string date, int watts, decimal? weightKg = null)
     {
-        using var response = await client.PostAsJsonAsync(Ftp, new { date, watts }, CancellationToken);
+        var body = new JsonObject { ["date"] = date, ["watts"] = watts };
+        if (weightKg is not null)
+        {
+            body["weightKg"] = weightKg;
+        }
+        using var response = await client.PostAsJsonAsync(Ftp, body, CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<FtpResultResponse>(CancellationToken))!;
     }

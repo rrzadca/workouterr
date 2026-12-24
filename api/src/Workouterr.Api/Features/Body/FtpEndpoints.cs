@@ -44,20 +44,14 @@ public static class FtpEndpoints
             return null;
         }
 
-        // Only the week that counts: the result's own, or the last one before it that has a weight.
-        var weights = WeightsUpToTheWeekOf(latest.Date, database, userId);
-        var lastWeighing = await weights.MaxAsync(weight => (DateOnly?)weight.Date, cancellationToken);
-        var weekWeights = new List<WeightValue>();
-        if (lastWeighing is { } date)
-        {
-            var monday = BodyWeek.Of(date).Monday;
-            weekWeights = await ReadAsync(weights.Where(weight => weight.Date >= monday), cancellationToken);
-        }
-        return FtpRules.Points([new FtpValue(latest.Date, latest.Watts)], weekWeights)
+        var weights = await WeightsOfAsync([latest.Date], database, userId, cancellationToken);
+        return FtpRules.Points([new FtpValue(latest.Date, latest.Watts)], weights)
             .Select(FtpPointResponse.From)
             .Single();
     }
 
+    /// <summary>Adds the result and, when the request has a weight, a weighing of the same date: both or neither. A weight
+    /// the date's weighing already has adds no second one.</summary>
     private static async Task<Results<Created<FtpResultResponse>, ValidationProblem>> AddFtpResult(
         AddFtpResultRequest request, ClaimsPrincipal user, AppDbContext database, TimeProvider timeProvider,
         CancellationToken cancellationToken)
@@ -68,16 +62,31 @@ public static class FtpEndpoints
             return BodyEndpoints.DateRefused();
         }
 
+        var userId = user.UserId();
         var result = new FtpResult
         {
             Id = Guid.CreateVersion7(now),
-            UserId = user.UserId(),
+            UserId = userId,
             Date = request.Date,
             // Required by the request's validation.
             Watts = request.Watts!.Value,
             AddedAt = now,
         };
         database.FtpResults.Add(result);
+        // Only the one added last is compared: it is the one the W/kg would use.
+        if (request.WeightKg is { } weightKg
+            && await BodyEndpoints.FindWeightOfAsync(request.Date, database, userId, cancellationToken) != weightKg)
+        {
+            database.BodyWeights.Add(new BodyWeight
+            {
+                Id = Guid.CreateVersion7(now),
+                UserId = userId,
+                Date = request.Date,
+                WeightKg = weightKg,
+                AddedAt = now,
+            });
+        }
+        // One call, so one transaction: both rows or neither.
         await database.SaveChangesAsync(cancellationToken);
         return TypedResults.Created($"/api/body/ftp/{result.Id}", FtpResultResponse.From(result));
     }
@@ -113,23 +122,20 @@ public static class FtpEndpoints
             .OrderBy(result => result.AddedAt).ThenBy(result => result.Id)
             .Select(result => new FtpValue(result.Date, result.Watts))
             .ToListAsync(cancellationToken);
-        // From the first one: the week a result takes its weight from can be long before the period.
-        List<WeightValue> weights = results.Count == 0
-            ? []
-            : await ReadAsync(
-                WeightsUpToTheWeekOf(results.Max(result => result.Date), database, userId), cancellationToken);
+        var dates = results.Select(result => result.Date).Distinct().ToList();
+        var weights = await WeightsOfAsync(dates, database, userId, cancellationToken);
 
         return TypedResults.Ok(new FtpChartResponse(
             FtpRules.Points(results, weights).Select(FtpPointResponse.From).ToList()));
     }
 
-    private static IQueryable<BodyWeight> WeightsUpToTheWeekOf(DateOnly date, AppDbContext database, Guid userId)
-    {
-        var sunday = BodyWeek.Of(date).Sunday;
-        return database.BodyWeights.AsNoTracking().Where(weight => weight.UserId == userId && weight.Date <= sunday);
-    }
-
-    private static Task<List<WeightValue>> ReadAsync(
-        IQueryable<BodyWeight> weights, CancellationToken cancellationToken) =>
-        weights.Select(weight => new WeightValue(weight.Date, weight.WeightKg)).ToListAsync(cancellationToken);
+    /// <summary>The weighings of the results' dates, in the order they were added, which decides between two of one
+    /// date.</summary>
+    private static Task<List<WeightValue>> WeightsOfAsync(
+        List<DateOnly> dates, AppDbContext database, Guid userId, CancellationToken cancellationToken) =>
+        database.BodyWeights.AsNoTracking()
+            .Where(weight => weight.UserId == userId && dates.Contains(weight.Date))
+            .OrderBy(weight => weight.AddedAt).ThenBy(weight => weight.Id)
+            .Select(weight => new WeightValue(weight.Date, weight.WeightKg))
+            .ToListAsync(cancellationToken);
 }

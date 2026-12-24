@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
@@ -14,7 +15,8 @@ using static Workouterr.Api.Tests.BodyEntries;
 
 namespace Workouterr.Api.Tests.Features;
 
-/// <summary>FTP results (task 78): adding, deleting, the latest one on the Measures page and the chart's periods. How the
+/// <summary>FTP results (task 78) and the weighing added with one (task 83): adding, deleting, the latest one on the
+/// Measures page and the chart's periods. How the
 /// points and their W/kg are worked out is the domain's <c>ftp-chart.json</c>.</summary>
 public partial class FtpEndpointTests(ApiFactory factory)
 {
@@ -222,7 +224,7 @@ public partial class FtpEndpointTests(ApiFactory factory)
         var user = await factory.CreateUserWithoutExercisesAsync("ftp-logs@example.com");
         using var client = await factory.LogInAsync(user.Email!);
 
-        var result = await AddFtpAsync(client, "2026-12-16", 543);
+        var result = await AddFtpAsync(client, "2026-12-16", 543, 397.53m);
         using (var refused = await client.PostAsJsonAsync(Ftp, new { date = Today, watts = 98765 }, CancellationToken))
         {
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
@@ -240,60 +242,163 @@ public partial class FtpEndpointTests(ApiFactory factory)
             .ToList();
         // The requests above did log (the SQL they ran), so an empty log isn't what passes this.
         Assert.Contains(messages, message => message.Contains("ftp_results"));
-        Assert.All(messages, message => Assert.DoesNotMatch(@"\b(543|98765)\b", message));
+        Assert.All(messages, message => Assert.DoesNotMatch(@"\b(543|98765|397[.,]53)\b", message));
     }
 
-    // AC-22 and AC-23: the spec's worked example through the database. The week of March 7 has no weight, and the one it
-    // takes is before the 1 year period of a chart seen in the next February.
+    // Task 83, AC-4: the spec's worked example through the database.
     [Fact]
-    public async Task WattsPerKilogram_ComeFromTheTestsWeek_OrTheLastWeekBeforeIt_ThoughBeforeThePeriod()
-    {
-        using var client = await factory.LogInNewUserAsync();
-        await AddFtpAsync(client, "2025-11-10", 240);
-        await AddFtpAsync(client, "2026-03-07", 250);
-        await AddFtpAsync(client, "2026-09-12", 256);
-        await AddFtpAsync(client, "2026-09-12", 265);
-        await AddWeightAsync(client, "2026-02-24", 83.0m);
-        await AddWeightAsync(client, "2026-02-28", 83.2m);
-        await AddWeightAsync(client, "2026-09-08", 82.5m);
-        await AddWeightAsync(client, "2026-09-10", 82.3m);
-
-        var latest = (await GetOverviewAsync(client)).LatestFtp;
-        var all = (await GetChartAsync(client, All)).Points;
-        var laterYear = (await GetChartAsync(client, OneYear, "2027-03-05")).Points;
-
-        Assert.Equal(Point("2026-09-12", 265, 3.22m), latest);
-        Assert.Equal(
-            [Point("2025-11-10", 240), Point("2026-03-07", 250, 3.01m), Point("2026-09-12", 265, 3.22m)], all);
-        // From Monday, March 2, 2026.
-        Assert.Equal([Point("2026-03-07", 250, 3.01m), Point("2026-09-12", 265, 3.22m)], laterYear);
-    }
-
-    // AC-25: the week of Monday, December 14.
-    [Theory]
-    [InlineData("2026-12-14")]
-    [InlineData("2026-12-20")]
-    public async Task AWeightInTheTestsWeek_ReplacesTheEarlierWeeks_UntilItIsDeleted(string date)
+    public async Task WattsPerKilogram_FollowTheWeighingsOfTheResultsOwnDate()
     {
         using var client = await factory.LogInNewUserAsync();
         using var other = await factory.LogInNewUserAsync();
-        await AddFtpAsync(client, "2026-12-16", 240);
-        await AddWeightAsync(other, "2026-12-16", 60m);
-        await AddWeightAsync(client, "2026-12-21", 100m);
-        await AssertWattsPerKilogramAsync(null);
+        await AddFtpAsync(client, "2026-03-07", 250);
+        await AddFtpAsync(client, "2026-09-12", 265);
+        await AddWeightAsync(client, "2026-09-08", 82.5m);
+        await AddWeightAsync(client, "2026-09-11", 82.4m);
+        await AddWeightAsync(client, "2026-09-13", 82.3m);
+        await AddWeightAsync(other, "2026-09-12", 60m);
+        await AssertLatestAsync(null);
 
-        await AddWeightAsync(client, "2026-12-13", 75m);
-        await AssertWattsPerKilogramAsync(3.2m);
-        var inTheWeek = await AddWeightAsync(client, date, 80m);
-        await AssertWattsPerKilogramAsync(3m);
-        await DeleteAsync(client, Weights, inTheWeek.Id);
-        await AssertWattsPerKilogramAsync(3.2m);
+        var first = await AddWeightAsync(client, "2026-09-12", 82.1m);
+        await AssertLatestAsync(3.23m);
+        var second = await AddWeightAsync(client, "2026-09-12", 81.9m);
+        await AssertLatestAsync(3.24m);
+        await DeleteAsync(client, Weights, second.Id);
+        await AssertLatestAsync(3.23m);
+        await DeleteAsync(client, Weights, first.Id);
+        await AssertLatestAsync(null);
 
-        async Task AssertWattsPerKilogramAsync(decimal? expected)
+        // The tile and the chart; the older result never has one.
+        async Task AssertLatestAsync(decimal? expected)
         {
-            Assert.Equal(expected, (await GetOverviewAsync(client)).LatestFtp!.WattsPerKilogram);
-            Assert.Equal(expected, Assert.Single((await GetChartAsync(client, OneYear)).Points).WattsPerKilogram);
+            Assert.Equal(Point("2026-09-12", 265, expected), (await GetOverviewAsync(client)).LatestFtp);
+            Assert.Equal(
+                [Point("2026-03-07", 250), Point("2026-09-12", 265, expected)],
+                (await GetChartAsync(client, All)).Points);
         }
+    }
+
+    // Task 83, AC-5
+    [Fact]
+    public async Task AWeightSentWithAResult_IsAnOrdinaryWeighing()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AddWeightAsync(client, "2026-12-21", 82.5m);
+
+        var result = await AddFtpAsync(client, "2026-12-22", 265, 82.1m);
+
+        var overview = await GetOverviewAsync(client);
+        Assert.Equal(new FtpResultResponse(result.Id, Date("2026-12-22"), 265), Assert.Single(overview.RecentFtp!));
+        Assert.Equal(Point("2026-12-22", 265, 3.23m), overview.LatestFtp);
+        Assert.Equal(
+            [(Date("2026-12-22"), 82.1m), (Date("2026-12-21"), 82.5m)],
+            overview.RecentWeights.Select(weight => (weight.Date, weight.WeightKg)));
+        Assert.Equal((82.3m, 2), (overview.WeightWeek!.AverageKg, overview.WeightWeek.EntryCount));
+        Assert.Equal([Point("2026-12-22", 265, 3.23m)], (await GetChartAsync(client, All)).Points);
+        var bodyChart = await client.GetFromJsonAsync<BodyChartResponse>(
+            $"/api/body/chart?today={Today}&period={OneYear}", CancellationToken);
+        Assert.Equal(82.3m, Assert.Single(bodyChart!.Weight).Value);
+    }
+
+    // Task 83, AC-6
+    [Theory]
+    [InlineData("49", "82.1", "2026-12-22", "Watts")]
+    [InlineData("265", "19.99", "2026-12-22", "WeightKg")]
+    [InlineData("265", "400.01", "2026-12-22", "WeightKg")]
+    [InlineData("265", "82.355", "2026-12-22", "WeightKg")]
+    [InlineData("265", "82.1", "2999-01-01", "Date")]
+    public async Task ARefusedResultOrWeight_StoresNeither(string watts, string weightKg, string date, string field)
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync($"ftp-refused-{Guid.NewGuid()}@example.com");
+        using var client = await factory.LogInAsync(user.Email!);
+        var body = new JsonObject
+        {
+            ["date"] = date,
+            ["watts"] = JsonNode.Parse(watts),
+            ["weightKg"] = JsonNode.Parse(weightKg),
+        };
+
+        using var response = await client.PostAsJsonAsync(Ftp, body, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(CancellationToken);
+        Assert.Equal([field], problem!.Errors.Keys);
+        Assert.Equal(0, await CountResultsAsync(user.Id));
+        Assert.Empty(await WeightsOfAsync(user.Id));
+    }
+
+    // Task 83, AC-6: the limits themselves.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(400)]
+    public async Task AWeightOnItsLimit_IsStored(int weightKg)
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync($"ftp-weight-{weightKg}@example.com");
+        using var client = await factory.LogInAsync(user.Email!);
+
+        await AddFtpAsync(client, "2026-12-22", 265, weightKg);
+
+        Assert.Equal([(Date("2026-12-22"), (decimal)weightKg)], await WeightsOfAsync(user.Id));
+    }
+
+    // Task 83, AC-7
+    [Fact]
+    public async Task AWeighingIsAdded_UnlessTheDatesLastOneHasTheWeight()
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync("ftp-same-weight@example.com");
+        using var client = await factory.LogInAsync(user.Email!);
+        using var other = await factory.LogInNewUserAsync();
+        await AddWeightAsync(other, "2026-12-22", 82m);
+        await AddWeightAsync(client, "2026-12-21", 82m);
+
+        // Another user and another date have it, this date hasn't.
+        await AddFtpAsync(client, "2026-12-22", 260, 82m);
+        await AssertWeightsAsync(82m);
+        // The same one, also written with its decimals.
+        await AddFtpAsync(client, "2026-12-22", 261, 82m);
+        await AddFtpAsync(client, "2026-12-22", 262, 82.00m);
+        await AssertWeightsAsync(82m);
+        await AddFtpAsync(client, "2026-12-22", 263, 82.4m);
+        await AssertWeightsAsync(82m, 82.4m);
+        // Only an earlier weighing of the date has it: without a new one the W/kg would use 82.4.
+        await AddFtpAsync(client, "2026-12-22", 264, 82m);
+        await AssertWeightsAsync(82m, 82.4m, 82m);
+        Assert.Equal(5, await CountResultsAsync(user.Id));
+
+        async Task AssertWeightsAsync(params decimal[] expected) => Assert.Equal(
+            expected,
+            (await WeightsOfAsync(user.Id)).Where(weight => weight.Date == Date("2026-12-22"))
+                .Select(weight => weight.WeightKg));
+    }
+
+    // Task 83, AC-8
+    [Theory]
+    [InlineData("""{ "date": "2026-12-22", "watts": 265 }""")]
+    [InlineData("""{ "date": "2026-12-22", "watts": 265, "weightKg": null }""")]
+    public async Task ARequestWithoutAWeight_AddsOnlyTheResult(string body)
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync($"ftp-no-weight-{Guid.NewGuid()}@example.com");
+        using var client = await factory.LogInAsync(user.Email!);
+
+        using var response = await client.PostAsJsonAsync(Ftp, JsonNode.Parse(body), CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(1, await CountResultsAsync(user.Id));
+        Assert.Empty(await WeightsOfAsync(user.Id));
+    }
+
+    // Task 83, AC-17
+    [Fact]
+    public async Task DeletingAResult_KeepsTheWeighingOfItsDate()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var result = await AddFtpAsync(client, "2026-12-22", 265, 82.1m);
+
+        Assert.Equal(HttpStatusCode.NoContent, await DeleteAsync(client, Ftp, result.Id));
+
+        var overview = await GetOverviewAsync(client);
+        Assert.Null(overview.LatestFtp);
+        Assert.Equal(82.1m, Assert.Single(overview.RecentWeights).WeightKg);
     }
 
     // Helpers
@@ -323,6 +428,17 @@ public partial class FtpEndpointTests(ApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>().FtpResults
             .CountAsync(result => result.UserId == userId, CancellationToken);
+    }
+
+    // In the order they were added.
+    private async Task<List<(DateOnly Date, decimal WeightKg)>> WeightsOfAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var weights = await scope.ServiceProvider.GetRequiredService<AppDbContext>().BodyWeights
+            .Where(weight => weight.UserId == userId)
+            .OrderBy(weight => weight.AddedAt).ThenBy(weight => weight.Id)
+            .ToListAsync(CancellationToken);
+        return weights.Select(weight => (weight.Date, weight.WeightKg)).ToList();
     }
 
     private static FtpPointResponse Point(string date, int watts, decimal? wattsPerKilogram = null) =>

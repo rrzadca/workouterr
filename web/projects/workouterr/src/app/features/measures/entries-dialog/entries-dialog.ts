@@ -6,6 +6,7 @@ import type { BodyEntryKind } from '../body-api';
 import {
   DeleteEntryDialog,
   type DeleteEntryDialogData,
+  type FtpResultView,
   deleteEntryDescriptionId,
 } from '../delete-entry-dialog/delete-entry-dialog';
 
@@ -15,6 +16,8 @@ export interface EntryView {
   readonly parts: readonly string[];
   readonly entry: string;
   readonly date: string;
+  // The FTP results that go with a weight, its date's only one; none for any other entry.
+  readonly ftpResults: readonly FtpResultView[];
 }
 
 export interface EntriesDialogData {
@@ -64,13 +67,13 @@ export class EntriesDialog {
     this.dialogRef.close();
   }
 
-  protected delete({ id, entry, date }: EntryView) {
+  protected delete({ id, entry, date, ftpResults }: EntryView) {
     this.dialog
       .open<boolean, DeleteEntryDialogData>(DeleteEntryDialog, {
         role: 'alertdialog',
         size: 'sm',
         ariaDescribedby: deleteEntryDescriptionId,
-        data: { kind: this.data.kind, id, entry, date },
+        data: { kind: this.data.kind, id, entry, date, ftpResults },
       })
       .closed.subscribe((deleted) => {
         this.closedConfirmations.update((count) => count + 1);

@@ -56,6 +56,15 @@ public record BodyWeightResponse(Guid Id, DateOnly Date, decimal WeightKg)
     public static BodyWeightResponse From(BodyWeight weight) => new(weight.Id, weight.Date, weight.WeightKg);
 }
 
+/// <summary>One of the weights added last, on the Measures page.</summary>
+/// <param name="FtpResults">The FTP results of the date when this is its only weighing, in the order they were added:
+/// deleting it deletes them too. Empty when it goes alone. Optional, as it was added later.</param>
+public record RecentBodyWeightResponse(
+    Guid Id, DateOnly Date, decimal WeightKg, List<FtpResultResponse>? FtpResults = null);
+
+/// <param name="WeightKg">Of two weighings on the date, the one added later; null without one.</param>
+public record BodyWeightOfDateResponse(decimal? WeightKg);
+
 public record BodyMeasuresResponse(
     Guid Id, DateOnly Date, decimal? ChestCm, decimal? ArmCm, decimal? WaistCm, decimal? LegCm)
 {
@@ -73,7 +82,7 @@ public record BodyMeasuresResponse(
 public record BodyOverviewResponse(
     BodyWeightWeekResponse? WeightWeek,
     LastBodyMeasuresResponse LastMeasures,
-    List<BodyWeightResponse> RecentWeights,
+    List<RecentBodyWeightResponse> RecentWeights,
     List<BodyMeasuresResponse> RecentMeasures,
     FtpPointResponse? LatestFtp = null,
     List<FtpResultResponse>? RecentFtp = null);

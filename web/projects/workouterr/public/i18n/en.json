@@ -543,6 +543,7 @@
       "ftp": "FTP (W)",
       "ftpHint": "Your final FTP, not the test's average power.",
       "ftpInvalid": "Enter a whole number from {{min}} to {{max}} W.",
+      "ftpWeightHint": "Your weight that day. Also saved as a weighing.",
       "fields": {
         "chest": "Chest (cm)",
         "arm": "Arm (cm)",
@@ -565,6 +566,14 @@
     "deleteDialog": {
       "title": "Delete this entry?",
       "description": "{{entry}}, {{date}}.",
+      "withFtp": {
+        "zero": "{{entry}}, {{date}}. The FTP results of that day will be deleted too: {{ftp}}.",
+        "one": "{{entry}}, {{date}}. The FTP result of that day will be deleted too: {{ftp}}.",
+        "two": "{{entry}}, {{date}}. The FTP results of that day will be deleted too: {{ftp}}.",
+        "few": "{{entry}}, {{date}}. The FTP results of that day will be deleted too: {{ftp}}.",
+        "many": "{{entry}}, {{date}}. The FTP results of that day will be deleted too: {{ftp}}.",
+        "other": "{{entry}}, {{date}}. The FTP results of that day will be deleted too: {{ftp}}."
+      },
       "cancel": "Cancel",
       "confirm": "Delete"
     },

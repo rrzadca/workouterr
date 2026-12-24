@@ -1,6 +1,6 @@
 ---
 task: 83
-status: approved
+status: done
 ---
 
 # 83. Weight in the FTP form

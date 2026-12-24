@@ -36,11 +36,15 @@ public static class BodyEndpoints
             .ProducesValidationProblem()
             .DescribePeriod(PeriodSchemaName);
 
+        body.MapGet("/weights", GetBodyWeightOfDate)
+            .WithName("GetBodyWeightOfDate")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         body.MapPost("/weights", AddBodyWeight)
             .WithName("AddBodyWeight")
             .ProducesValidationProblem();
         body.MapDelete("/weights/{id:guid}", DeleteBodyWeight)
             .WithName("DeleteBodyWeight")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         body.MapPost("/measures", AddBodyMeasures)
@@ -68,6 +72,15 @@ public static class BodyEndpoints
             .OrderByDescending(weight => weight.AddedAt).ThenByDescending(weight => weight.Id)
             .Take(RecentCount)
             .ToListAsync(cancellationToken);
+        var recentDates = recentWeights.Select(weight => weight.Date).Distinct().ToList();
+        // Asked of every weighing: a date's other one may not be among the last five.
+        var resultsOfOnlyWeighings = (await database.FtpResults.AsNoTracking()
+                .Where(result => result.UserId == userId && recentDates.Contains(result.Date)
+                    && database.BodyWeights.Count(weight =>
+                        weight.UserId == userId && weight.Date == result.Date) == 1)
+                .OrderBy(result => result.AddedAt).ThenBy(result => result.Id)
+                .ToListAsync(cancellationToken))
+            .ToLookup(result => result.Date, FtpResultResponse.From);
         // Every entry, the one added last first: measures are taken now and then, so even years of them are few, and
         // both parts of the answer come from the one query.
         var measures = await database.BodyMeasures.AsNoTracking()
@@ -87,7 +100,8 @@ public static class BodyEndpoints
                 LastValue(measures, entry => entry.ArmCm),
                 LastValue(measures, entry => entry.WaistCm),
                 LastValue(measures, entry => entry.LegCm)),
-            recentWeights.Select(BodyWeightResponse.From).ToList(),
+            recentWeights.Select(weight => new RecentBodyWeightResponse(
+                weight.Id, weight.Date, weight.WeightKg, resultsOfOnlyWeighings[weight.Date].ToList())).ToList(),
             measures.Take(RecentCount).Select(BodyMeasuresResponse.From).ToList(),
             await FtpEndpoints.FindLatestAsync(database, userId, cancellationToken),
             recentFtp.Select(FtpResultResponse.From).ToList()));
@@ -136,6 +150,13 @@ public static class BodyEndpoints
             MeasureLine(entry => entry.LegCm)));
     }
 
+    /// <summary>A date's weight, which the form for an FTP result fills in. A date without a weighing is a normal answer,
+    /// not a 404.</summary>
+    private static async Task<Ok<BodyWeightOfDateResponse>> GetBodyWeightOfDate(
+        [FromQuery] DateOnly date, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken) =>
+        TypedResults.Ok(new BodyWeightOfDateResponse(
+            await FindWeightOfAsync(date, database, user.UserId(), cancellationToken)));
+
     private static async Task<Results<Created<BodyWeightResponse>, ValidationProblem>> AddBodyWeight(
         AddBodyWeightRequest request, ClaimsPrincipal user, AppDbContext database, TimeProvider timeProvider,
         CancellationToken cancellationToken)
@@ -160,14 +181,37 @@ public static class BodyEndpoints
         return TypedResults.Created($"/api/body/weights/{weight.Id}", BodyWeightResponse.From(weight));
     }
 
+    /// <summary>Deletes a weighing and, when none is left on its date, the FTP results the confirmation named: all or
+    /// nothing.</summary>
+    /// <param name="ftpResultIds">The date's results the user was told would go too. Any other stays: an older client
+    /// names none, and another device may have added one meanwhile.</param>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteBodyWeight(
-        Guid id, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
+        Guid id, [FromQuery] Guid[]? ftpResultIds, ClaimsPrincipal user, AppDbContext database,
+        CancellationToken cancellationToken)
     {
         var userId = user.UserId();
+        var date = await database.BodyWeights
+            .Where(weight => weight.Id == id && weight.UserId == userId)
+            .Select(weight => (DateOnly?)weight.Date)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var deleted = await database.BodyWeights
             .Where(weight => weight.Id == id && weight.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
-        return deleted > 0 ? TypedResults.NoContent() : NotFound();
+        if (deleted == 0)
+        {
+            return NotFound();
+        }
+        if (ftpResultIds is { Length: > 0 })
+        {
+            await database.FtpResults
+                .Where(result => result.UserId == userId && result.Date == date && ftpResultIds.Contains(result.Id)
+                    && !database.BodyWeights.Any(weight => weight.UserId == userId && weight.Date == result.Date))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Results<Created<BodyMeasuresResponse>, ValidationProblem>> AddBodyMeasures(
@@ -205,6 +249,15 @@ public static class BodyEndpoints
             .ExecuteDeleteAsync(cancellationToken);
         return deleted > 0 ? TypedResults.NoContent() : NotFound();
     }
+
+    /// <summary>The weight of a date: of two weighings on it, the one added later; null without one.</summary>
+    internal static Task<decimal?> FindWeightOfAsync(
+        DateOnly date, AppDbContext database, Guid userId, CancellationToken cancellationToken) =>
+        database.BodyWeights.AsNoTracking()
+            .Where(weight => weight.UserId == userId && weight.Date == date)
+            .OrderByDescending(weight => weight.AddedAt).ThenByDescending(weight => weight.Id)
+            .Select(weight => (decimal?)weight.WeightKg)
+            .FirstOrDefaultAsync(cancellationToken);
 
     // The week of the latest weight dated up to the current week's Sunday: the current week, or the last one before it
     // that has a weight. A later date (the user travelled back over midnight) waits for its own week.

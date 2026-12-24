@@ -32,7 +32,8 @@ the app with a demo account.
     The app then shows that language, the account's own like any account's
   - The new user gets a copy of a demo template (exercises, routines, a training plan, a few weeks of sessions, about a
     year of activities: rides, runs and walks (tasks 70 and 78), twelve weeks of weights and of body measures (tasks 71
-    and 72), and four FTP results of the past year (task 78)) in the chosen language. History dates are generated relative to the
+    and 72), and four FTP results of the past year (task 78), each with a weighing on its date (task 83)) in the chosen
+    language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
@@ -427,6 +428,13 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - Chest: at nipple height, after breathing out, arms down. Arm: the upper arm, relaxed, at its widest. Waist: at the
     navel. Leg: the thigh, at its widest. Arm and leg always on the same side, one value each
   - The final FTP is entered, not the test's average power: the app doesn't take 95% or 75% of it
+  - "Add FTP" also asks for that day's weight (task 83, 2026-12-24), with a weight's limits, and saves it as an ordinary
+    weighing of the same date: both entries or neither. A weight that the date's weighing already has (of two, the one
+    added later) adds no second one
+  - The weight is filled in when the form's date has a weighing, of two the one added later. Another date fills in its
+    own, or empties the field without one, but never replaces a weight the user typed. The form works while the weight is
+    looked up; if that fails, the field stays empty, with no message
+  - An older client can add a result without a weight
   - The chest replaced the neck at task 72 (2026-12-23); the neck values stored since task 71 were deleted
 - **The week's average weight**: a single weighing swings with water and meals
   - The week is the week card's: Monday to Sunday, on the device's date
@@ -437,11 +445,11 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
 - **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
   later
 - **The latest FTP** (task 78): the one with the latest date; of two on one date, the one added later. Under it stands
-  the W/kg: the FTP divided by the average weight of the test's week, the average as shown, rounded to two decimals,
-  halves away from zero
-  - A test in a week without a weight takes the average of the last week before it that has one, however long ago, and
-    the page doesn't say so. With no weight up to its week it has only the watts; a later week's weight never counts
-  - Worked out in the API each time, never stored, so a weight added or deleted later can change an old test's W/kg
+  the W/kg: the FTP divided by the weight of the test's own date (task 83; the week's average before), exactly as
+  entered, rounded to two decimals, halves away from zero. Of two weighings on the date, the one added later
+  - A date without a weighing has only the watts: no other day's weight counts. So have the results from before task 83,
+    unless their date has a weighing; nothing was migrated
+  - Worked out in the API each time, never stored, so a weighing added to the date or deleted later changes it
 - **One card**, "Latest" (task 73, 2026-12-23), holds the week's average, the last measures and the latest FTP, with an
   Add button for each kind.
   Five equal tiles (task 76), the weight first: the name, the value and its date, for the weight its week. All in one
@@ -452,6 +460,9 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
   - The list stays open after a delete and closes with its last entry. A measure never taken is a dash, with nothing to
     tap. An entry older than the last five can't be corrected
+  - Deleting a date's only weighing deletes the FTP results of that date too (task 83): the confirmation names them
+    first. With another weighing left on the date, only the chosen one goes. A result that the confirmation didn't name
+    stays, as after an older client's delete. Deleting an FTP result keeps the weighing
 - **Changes over time** (task 72, 2026-12-23): a chart under the card, over the page's whole width, with up to five
   lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
   % since its own first value in the period shown

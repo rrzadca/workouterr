@@ -45,43 +45,12 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81 and 82 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
-page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers and Measures chart periods) are
-in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone
-there.
+Tasks 1–79 and 81–83 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods and FTP
+with weight) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked,
+move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## FTP with weight
-
-- [ ] **83. Weight in the FTP form.** "Add FTP" gets a second required field, the weight in kg (20–400, at most 2
-      decimals, as a weighing's). Saving adds two ordinary entries with the form's date: the FTP result and a weighing,
-      which counts in the week's average and the chart like any other (2026-12-24).
-      Every W/kg then uses the weight of the result's own date; of two weighings on it, the one added later. This
-      replaces task 78's rule (the average of the test's week, or of an earlier one). A date without a weighing (a
-      result from before this task, or from an older client) has only the watts. The owner deletes the results they have
-      and adds them again with weights, so nothing is migrated.
-      If the form's date has a weighing, its weight is filled in at first. Another date fills in that day's weight, but
-      never replaces one the user typed. A filled-in weight saved unchanged adds no second weighing.
-      Deleting a date's only weighing when the date has an FTP result deletes the result too: the confirmation says so
-      first; confirming deletes both, Cancel neither. With another weighing left on the date, only the weighing goes,
-      with today's confirmation. Deleting an FTP result keeps the weighing.
-      API: one request saves both entries or neither. The weight is required in the form but optional in the request,
-      so older clients still work. The form needs the weight of any date, and the overview has only the last five added.
-      The dialog has to know that the FTP goes too, and the delete removes both or neither; a delete from an older
-      client, which didn't warn, still removes the weighing alone. No new column, and the export stays as it is.
-      Watch for: the domain cases (`contracts/domain-cases/ftp-chart.json`), changed before the code, with the weights
-      now in the order they were added; `FindLatestAsync` (`FtpEndpoints.cs`), which reads a whole week's weights; and
-      the demo, whose four results each need a weighing on their date.
-      Scope: Body measures (the kinds of entry, The latest FTP, FTP chart); Accounts (demo).
-      Design: no mockup; the field looks as in the "Add weight" dialog.
-      Spec: `specs/083-ftp-weight/`.
-      Done when: domain cases cover the W/kg from the date's weight, from the later of two, and none without a weighing
-      on the date; API tests see both entries saved, neither when one is refused, no second weighing for an unchanged
-      weight, a request without a weight still accepted, and a date's only weighing deleted together with its FTP;
-      component tests see the field required, filled in from the date's weighing and left alone once typed in, and the
-      confirmation name the FTP only when it goes too; and an end-to-end test adds a result with its weight, sees the
-      W/kg and the weighing, and deletes both through the weighing.
 
 ## Strava recording app
 

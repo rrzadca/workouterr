@@ -31,7 +31,8 @@ export class BodyApi {
     return AddFtpResultResponse.parse(await firstValueFrom(this.http.post('/api/body/ftp', request)));
   }
 
-  async delete(kind: BodyEntryKind, id: string) {
-    await firstValueFrom(this.http.delete(`/api/body/${kind}/${id}`));
+  // `ftpResultIds`: only for a weight, the FTP results the user was told go with it. The API deletes no other.
+  async delete(kind: BodyEntryKind, id: string, ftpResultIds: readonly string[] = []) {
+    await firstValueFrom(this.http.delete(`/api/body/${kind}/${id}`, { params: { ftpResultIds } }));
   }
 }

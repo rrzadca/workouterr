@@ -308,6 +308,7 @@ public partial class BodyEndpointTests(ApiFactory factory)
     [Theory]
     [InlineData("GET", "/api/body?today=2026-12-02")]
     [InlineData("GET", "/api/body/chart?today=2026-12-02&period=ALL")]
+    [InlineData("GET", Weights + "?date=2026-12-02")]
     [InlineData("POST", Weights)]
     [InlineData("POST", Measures)]
     [InlineData("DELETE", Weights + "/5c1d0a2e-0000-4000-8000-000000000001")]
@@ -324,6 +325,153 @@ public partial class BodyEndpointTests(ApiFactory factory)
         using var response = await client.SendAsync(request, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Task 83, AC-11
+    [Fact]
+    public async Task TheWeightOfADate_IsItsLastAddedWeighing_AndNeverAnotherUsers()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        await AddWeightAsync(other, Wednesday, 60m);
+        await AddWeightAsync(client, Monday, 83m);
+        Assert.Null(await WeightOfAsync(Wednesday));
+
+        await AddWeightAsync(client, Wednesday, 82.35m);
+        Assert.Equal(82.35m, await WeightOfAsync(Wednesday));
+        await AddWeightAsync(client, Wednesday, 81.9m);
+        Assert.Equal(81.9m, await WeightOfAsync(Wednesday));
+
+        async Task<decimal?> WeightOfAsync(string date) => (await client.GetFromJsonAsync<BodyWeightOfDateResponse>(
+            $"{Weights}?date={date}", CancellationToken))!.WeightKg;
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?date=yesterday")]
+    public async Task TheWeightOfNoDate_Is400(string query)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        using var response = await client.GetAsync(Weights + query, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // Task 83, AC-16
+    [Fact]
+    public async Task ARecentWeight_NamesTheFtpResultsOfItsDate_OnlyWhenItIsTheDatesOnlyWeighing()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        await AddFtpAsync(other, Wednesday, 300);
+        await AddFtpAsync(client, Monday, 240);
+        var first = await AddFtpAsync(client, Wednesday, 256);
+        var second = await AddFtpAsync(client, Wednesday, 265);
+        await AddWeightAsync(client, Monday, 82.5m);
+        // Pushes Monday's first weighing out of the five the page lists.
+        foreach (var date in new[] { "2026-11-01", "2026-11-02", "2026-11-03" })
+        {
+            await AddWeightAsync(client, date, 83m);
+        }
+        await AddWeightAsync(client, Wednesday, 82.1m);
+        await AddWeightAsync(client, Monday, 82.4m);
+
+        var recent = (await GetOverviewAsync(client, Wednesday)).RecentWeights;
+
+        Assert.Equal([82.4m, 82.1m, 83m, 83m, 83m], recent.Select(weight => weight.WeightKg));
+        Assert.Equal([first, second], recent[1].FtpResults!);
+        Assert.All(recent.Where(weight => weight != recent[1]), weight => Assert.Empty(weight.FtpResults!));
+    }
+
+    // Task 83, AC-14
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task DeletingADatesOnlyWeighing_DeletesTheNamedFtpResultsToo(int resultCount)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var earlier = await AddFtpAsync(client, Monday, 240);
+        var named = new List<Guid>();
+        for (var index = 0; index < resultCount; index++)
+        {
+            named.Add((await AddFtpAsync(client, Wednesday, 256 + index)).Id);
+        }
+        var weight = await AddWeightAsync(client, Wednesday, 82.1m);
+
+        Assert.Equal(HttpStatusCode.NoContent, await DeleteWeightAsync(client, weight.Id, named));
+
+        var overview = await GetOverviewAsync(client, Wednesday);
+        Assert.Empty(overview.RecentWeights);
+        Assert.Equal([earlier], overview.RecentFtp!);
+        Assert.Equal(HttpStatusCode.NotFound, await DeleteWeightAsync(client, weight.Id, [earlier.Id]));
+        Assert.Single((await GetOverviewAsync(client, Wednesday)).RecentFtp!);
+    }
+
+    // Task 83, AC-14
+    [Fact]
+    public async Task DeletingAWeighing_KeepsTheResults_WhileTheDateHasAnotherOne()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var result = await AddFtpAsync(client, Wednesday, 265, 82.1m);
+        var second = await AddWeightAsync(client, Wednesday, 81.9m);
+
+        Assert.Equal(HttpStatusCode.NoContent, await DeleteWeightAsync(client, second.Id, [result.Id]));
+
+        var overview = await GetOverviewAsync(client, Wednesday);
+        Assert.Equal([result], overview.RecentFtp!);
+        Assert.Equal(82.1m, Assert.Single(overview.RecentWeights).WeightKg);
+    }
+
+    // Task 83, AC-14: only named results go, and only the user's own of the weighing's date.
+    [Fact]
+    public async Task DeletingAWeighing_NeverDeletesAResultOfAnotherDateOrUser_OrOneNotNamed()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        var others = await AddFtpAsync(other, Wednesday, 300);
+        var anotherDates = await AddFtpAsync(client, Monday, 240);
+        var named = await AddFtpAsync(client, Wednesday, 256);
+        var addedMeanwhile = await AddFtpAsync(client, Wednesday, 265);
+        var weight = await AddWeightAsync(client, Wednesday, 82.1m);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            await DeleteWeightAsync(client, weight.Id, [others.Id, anotherDates.Id, named.Id]));
+
+        Assert.Equal([addedMeanwhile, anotherDates], (await GetOverviewAsync(client, Wednesday)).RecentFtp!);
+        Assert.Equal([others], (await GetOverviewAsync(other, Wednesday)).RecentFtp!);
+    }
+
+    // Task 83, AC-14: another user's weighing takes nothing with it.
+    [Fact]
+    public async Task ARefusedDelete_KeepsTheNamedResults()
+    {
+        using var owner = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        var weight = await AddWeightAsync(owner, Wednesday, 82.1m);
+        var result = await AddFtpAsync(other, Wednesday, 265);
+
+        Assert.Equal(HttpStatusCode.NotFound, await DeleteWeightAsync(other, weight.Id, [result.Id]));
+
+        Assert.Single((await GetOverviewAsync(owner, Wednesday)).RecentWeights);
+        Assert.Single((await GetOverviewAsync(other, Wednesday)).RecentFtp!);
+    }
+
+    // Task 83, AC-15
+    [Fact]
+    public async Task AnOlderClientsDelete_RemovesTheWeighingAlone()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AddFtpAsync(client, Wednesday, 265, 82.1m);
+        var weight = Assert.Single((await GetOverviewAsync(client, Wednesday)).RecentWeights);
+
+        Assert.Equal(HttpStatusCode.NoContent, await DeleteAsync(client, Weights, weight.Id));
+
+        var overview = await GetOverviewAsync(client, Wednesday);
+        Assert.Empty(overview.RecentWeights);
+        Assert.Equal(new FtpPointResponse(new DateOnly(2026, 12, 2), 265, null), overview.LatestFtp);
     }
 
     // AC-17
@@ -377,6 +525,15 @@ public partial class BodyEndpointTests(ApiFactory factory)
     private static async Task<HttpStatusCode> DeleteAsync(HttpClient client, string path, Guid id)
     {
         using var response = await client.DeleteAsync($"{path}/{id}", CancellationToken);
+        return response.StatusCode;
+    }
+
+    // `ftpResultIds`: the results the confirmation named.
+    private static async Task<HttpStatusCode> DeleteWeightAsync(
+        HttpClient client, Guid id, IEnumerable<Guid> ftpResultIds)
+    {
+        var query = string.Join('&', ftpResultIds.Select(ftpResultId => $"ftpResultIds={ftpResultId}"));
+        using var response = await client.DeleteAsync($"{Weights}/{id}?{query}", CancellationToken);
         return response.StatusCode;
     }
 

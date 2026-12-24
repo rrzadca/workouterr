@@ -5,7 +5,7 @@ namespace Workouterr.Domain.Tests.Body;
 
 public record FtpChartInput(IReadOnlyList<FtpValue> Results, IReadOnlyList<WeightValue> Weights);
 
-/// <summary>The FTP chart's points (task 78, AC-1, AC-2, AC-22 and AC-23).</summary>
+/// <summary>The FTP chart's points (task 78, AC-1 and AC-2, and task 83, AC-1 to AC-3).</summary>
 public class FtpChartTests
 {
     private static readonly DomainCaseFile<FtpChartInput, IReadOnlyList<FtpPoint>> CaseFile =

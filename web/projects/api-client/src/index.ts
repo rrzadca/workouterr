@@ -182,9 +182,19 @@ export type AddBodyWeightRequestOutput = zod.output<typeof AddBodyWeightRequest>
 export const addFtpResultRequestWattsMin = 50;
 export const addFtpResultRequestWattsMax = 600;
 
+export const addFtpResultRequestWeightKgMin = 20;
+export const addFtpResultRequestWeightKgMax = 400;
+export const addFtpResultRequestWeightKgMultipleOf = 0.01;
+
 export const AddFtpResultRequest = zod.object({
   date: zod.iso.date(),
   watts: zod.int().min(addFtpResultRequestWattsMin).max(addFtpResultRequestWattsMax).nullable(),
+  weightKg: zod
+    .number()
+    .min(addFtpResultRequestWeightKgMin)
+    .max(addFtpResultRequestWeightKgMax)
+    .multipleOf(addFtpResultRequestWeightKgMultipleOf)
+    .nullish(),
 });
 
 export type AddFtpResultRequest = zod.input<typeof AddFtpResultRequest>;
@@ -256,14 +266,24 @@ export const LastBodyMeasuresResponse = zod.object({
 export type LastBodyMeasuresResponse = zod.input<typeof LastBodyMeasuresResponse>;
 export type LastBodyMeasuresResponseOutput = zod.output<typeof LastBodyMeasuresResponse>;
 
-export const BodyWeightResponse = zod.object({
+export const FtpResultResponse = zod.object({
+  id: zod.uuid(),
+  date: zod.iso.date(),
+  watts: zod.int(),
+});
+
+export type FtpResultResponse = zod.input<typeof FtpResultResponse>;
+export type FtpResultResponseOutput = zod.output<typeof FtpResultResponse>;
+
+export const RecentBodyWeightResponse = zod.object({
   id: zod.uuid(),
   date: zod.iso.date(),
   weightKg: zod.number(),
+  ftpResults: zod.array(FtpResultResponse).nullish(),
 });
 
-export type BodyWeightResponse = zod.input<typeof BodyWeightResponse>;
-export type BodyWeightResponseOutput = zod.output<typeof BodyWeightResponse>;
+export type RecentBodyWeightResponse = zod.input<typeof RecentBodyWeightResponse>;
+export type RecentBodyWeightResponseOutput = zod.output<typeof RecentBodyWeightResponse>;
 
 export const FtpPointResponse = zod.object({
   date: zod.iso.date(),
@@ -274,19 +294,10 @@ export const FtpPointResponse = zod.object({
 export type FtpPointResponse = zod.input<typeof FtpPointResponse>;
 export type FtpPointResponseOutput = zod.output<typeof FtpPointResponse>;
 
-export const FtpResultResponse = zod.object({
-  id: zod.uuid(),
-  date: zod.iso.date(),
-  watts: zod.int(),
-});
-
-export type FtpResultResponse = zod.input<typeof FtpResultResponse>;
-export type FtpResultResponseOutput = zod.output<typeof FtpResultResponse>;
-
 export const BodyOverviewResponse = zod.object({
   weightWeek: zod.union([zod.null(), BodyWeightWeekResponse]),
   lastMeasures: LastBodyMeasuresResponse,
-  recentWeights: zod.array(BodyWeightResponse),
+  recentWeights: zod.array(RecentBodyWeightResponse),
   recentMeasures: zod.array(BodyMeasuresResponse),
   latestFtp: zod.union([zod.null(), FtpPointResponse]).optional(),
   recentFtp: zod.array(FtpResultResponse).nullish(),
@@ -294,6 +305,22 @@ export const BodyOverviewResponse = zod.object({
 
 export type BodyOverviewResponse = zod.input<typeof BodyOverviewResponse>;
 export type BodyOverviewResponseOutput = zod.output<typeof BodyOverviewResponse>;
+
+export const BodyWeightOfDateResponse = zod.object({
+  weightKg: zod.number().nullable(),
+});
+
+export type BodyWeightOfDateResponse = zod.input<typeof BodyWeightOfDateResponse>;
+export type BodyWeightOfDateResponseOutput = zod.output<typeof BodyWeightOfDateResponse>;
+
+export const BodyWeightResponse = zod.object({
+  id: zod.uuid(),
+  date: zod.iso.date(),
+  weightKg: zod.number(),
+});
+
+export type BodyWeightResponse = zod.input<typeof BodyWeightResponse>;
+export type BodyWeightResponseOutput = zod.output<typeof BodyWeightResponse>;
 
 export const changeEmailRequestNewEmailMin = 1;
 export const changeEmailRequestNewEmailMax = 256;
@@ -2039,6 +2066,19 @@ export const GetBodyChartHeader = zod.object({
 
 export const GetBodyChartResponse = BodyChartResponse;
 
+export const GetBodyWeightOfDateQueryParams = zod.object({
+  date: zod.iso.date(),
+});
+
+export const GetBodyWeightOfDateHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetBodyWeightOfDateResponse = BodyWeightOfDateResponse;
+
 export const AddBodyWeightHeader = zod.object({
   'X-Client-Version': zod
     .string()
@@ -2052,6 +2092,10 @@ export const AddBodyWeightResponse = BodyWeightResponse;
 
 export const DeleteBodyWeightParams = zod.object({
   id: zod.uuid(),
+});
+
+export const DeleteBodyWeightQueryParams = zod.object({
+  ftpResultIds: zod.array(zod.uuid()).optional(),
 });
 
 export const DeleteBodyWeightHeader = zod.object({

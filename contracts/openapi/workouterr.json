@@ -4109,6 +4109,68 @@
       }
     },
     "/api/body/weights": {
+      "get": {
+        "tags": [
+          "Body"
+        ],
+        "operationId": "GetBodyWeightOfDate",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyWeightOfDateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Body"
@@ -4210,6 +4272,17 @@
             }
           },
           {
+            "name": "ftpResultIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
             "$ref": "#/components/parameters/ClientVersion"
           }
         ],
@@ -4226,6 +4299,16 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found",
@@ -5729,6 +5812,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "weightKg": {
+            "multipleOf": 0.01,
+            "maximum": 400,
+            "minimum": 20,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -5894,7 +5987,7 @@
           "recentWeights": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BodyWeightResponse"
+              "$ref": "#/components/schemas/RecentBodyWeightResponse"
             }
           },
           "recentMeasures": {
@@ -5921,6 +6014,21 @@
             "items": {
               "$ref": "#/components/schemas/FtpResultResponse"
             }
+          }
+        }
+      },
+      "BodyWeightOfDateResponse": {
+        "required": [
+          "weightKg"
+        ],
+        "type": "object",
+        "properties": {
+          "weightKg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -7585,6 +7693,37 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "RecentBodyWeightResponse": {
+        "required": [
+          "id",
+          "date",
+          "weightKg"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "ftpResults": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FtpResultResponse"
+            }
           }
         }
       },

@@ -333,7 +333,8 @@ describe('Measures', () => {
     await openList('weight');
 
     await clickIconButton('Delete 81.85 kg, Dec 16');
-    expect(document.querySelector('app-delete-entry-dialog')?.textContent).toContain('81.85 kg, Dec 16.');
+    // Task 83, AC-9 and AC-16: `filled` is also an answer of an API older than `ftpResults`, which names none.
+    expect(document.querySelector('app-delete-entry-dialog p')?.textContent?.trim()).toBe('81.85 kg, Dec 16.');
     await clickButton('Delete');
     flushDelete(`/api/body/weights/${weightId}`);
     await untilAsked();
@@ -529,7 +530,12 @@ describe('Measures', () => {
   it('shows the tile and the chart after the first result is added', async () => {
     const { clickButton, type, settle, untilAsked, tile, ftpCard } = await render(filled);
 
-    await clickButton('Add FTP');
+    // Task 83: the form asks for today's weight as it opens.
+    const opened = clickButton('Add FTP');
+    await untilAsked();
+    httpTesting.expectOne('/api/body/weights?date=2026-12-17').flush({ weightKg: 82.1 });
+    await opened;
+    await settle();
     await type('FTP (W)', '265');
     await clickButton('Save');
     httpTesting
@@ -626,6 +632,43 @@ describe('Measures', () => {
 
     expect(tile('ftp')!.textContent).not.toContain('W/kg');
     expect(ftpCard()).not.toContain('W/kg');
+  });
+
+  // Task 83, AC-16
+  it("deletes a date's only weighing with its FTP, and shows neither any more", async () => {
+    const [weight, olderWeight] = filled.recentWeights;
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, latestCard, changesCard, tile, ftpCard } =
+      await render(
+        {
+          ...withFtp,
+          recentWeights: [
+            { ...weight, ftpResults: [withFtp.recentFtp![0]] },
+            { ...olderWeight, ftpResults: [] },
+          ],
+        },
+        chartOf(82),
+        [latestFtp],
+      );
+    await openList('weight');
+
+    await clickIconButton('Delete 81.85 kg, Dec 16');
+    expect(document.querySelector('app-delete-entry-dialog p')?.textContent?.trim()).toBe(
+      '81.85 kg, Dec 16. The FTP result of that day will be deleted too: 265 W.',
+    );
+    await clickButton('Delete');
+    flushDelete(`/api/body/weights/${weightId}?ftpResultIds=${ftpId}`);
+    await untilAsked();
+    const older = { date: '2025-11-10', watts: 240, wattsPerKilogram: null };
+    expectOverview().flush({ ...withoutFirstWeight, latestFtp: older, recentFtp: withFtp.recentFtp!.slice(1) });
+    expectChart().flush(chartOf(77.7));
+    expectFtpChart().flush({ points: [older] });
+    await settle();
+
+    expect(list()!.rows).toEqual([['84 kg', 'Dec 30, 2025']]);
+    expect(latestCard()).toContain('84.0 kg');
+    expect(changesCard()).toContain('77.7 kg');
+    expect(tile('ftp')!.textContent).toContain('240 W');
+    expect(ftpCard()).not.toContain('265 W');
   });
 
   // Task 78, AC-16, and task 82, AC-2 and AC-3: `verify` finds any other request.

@@ -1,5 +1,5 @@
 {
-  "description": "The points of the FTP chart (project-scope.md, Body measures). input.results holds the FTP results, in the order they were added; input.weights the body weights, in any order. One point per date with a result, oldest first; of two results on one date, the one added later wins. wattsPerKilogram is the watts divided by the average weight of the result's Monday-to-Sunday week, the average as the page shows it (rounded to one decimal), or of the last week before it that has a weight; null when neither has one: a later week's weight never counts. Rounded to two decimals. Every rounding takes a half away from zero. C# only (the chart is online, from the API). FTP in watts, weights in kg.",
+  "description": "The points of the FTP chart (project-scope.md, Body measures). input.results holds the FTP results and input.weights the body weights, both in the order they were added. One point per date with a result, oldest first; of two results on one date, the one added later wins. wattsPerKilogram is the watts divided by the weight of the result's own date, exactly as entered; of two weighings on it, the one added later. Null without a weighing on the date: no other day's weight counts. Rounded to two decimals, a half away from zero. C# only (the chart is online, from the API). FTP in watts, weights in kg.",
   "cases": [
     {
       "description": "No results: no points, whatever the weights",
@@ -94,20 +94,12 @@
       ]
     },
     {
-      "description": "The spec's worked example: W/kg from the test's week, from the last week before it, and none without a weight up to it",
+      "description": "The spec's worked example: W/kg from the weight of the test's date, and none for a date without a weighing",
       "input": {
         "results": [
           {
-            "date": "2025-11-10",
-            "watts": 240
-          },
-          {
             "date": "2026-03-07",
             "watts": 250
-          },
-          {
-            "date": "2026-09-12",
-            "watts": 256
           },
           {
             "date": "2026-09-12",
@@ -116,38 +108,66 @@
         ],
         "weights": [
           {
-            "date": "2026-02-24",
-            "weightKg": 83.0
-          },
-          {
-            "date": "2026-02-28",
-            "weightKg": 83.2
-          },
-          {
             "date": "2026-09-08",
             "weightKg": 82.5
           },
           {
-            "date": "2026-09-10",
-            "weightKg": 82.3
+            "date": "2026-09-12",
+            "weightKg": 82.1
           }
         ]
       },
       "expected": [
         {
-          "date": "2025-11-10",
-          "watts": 240,
-          "wattsPerKilogram": null
-        },
-        {
           "date": "2026-03-07",
           "watts": 250,
-          "wattsPerKilogram": 3.01
+          "wattsPerKilogram": null
         },
         {
           "date": "2026-09-12",
           "watts": 265,
-          "wattsPerKilogram": 3.22
+          "wattsPerKilogram": 3.23
+        }
+      ]
+    },
+    {
+      "description": "The spec's worked example, then another weighing added on the test's date",
+      "input": {
+        "results": [
+          {
+            "date": "2026-03-07",
+            "watts": 250
+          },
+          {
+            "date": "2026-09-12",
+            "watts": 265
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-09-08",
+            "weightKg": 82.5
+          },
+          {
+            "date": "2026-09-12",
+            "weightKg": 82.1
+          },
+          {
+            "date": "2026-09-12",
+            "weightKg": 81.9
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-07",
+          "watts": 250,
+          "wattsPerKilogram": null
+        },
+        {
+          "date": "2026-09-12",
+          "watts": 265,
+          "wattsPerKilogram": 3.24
         }
       ]
     },
@@ -176,7 +196,7 @@
       ]
     },
     {
-      "description": "The W/kg is worked out from the week's average as shown, to one decimal",
+      "description": "The weight counts as entered, with its two decimals",
       "input": {
         "results": [
           {
@@ -186,12 +206,8 @@
         ],
         "weights": [
           {
-            "date": "2026-11-30",
-            "weightKg": 40.1
-          },
-          {
-            "date": "2026-12-01",
-            "weightKg": 40.2
+            "date": "2026-12-02",
+            "weightKg": 40.15
           }
         ]
       },
@@ -199,12 +215,12 @@
         {
           "date": "2026-12-02",
           "watts": 600,
-          "wattsPerKilogram": 14.93
+          "wattsPerKilogram": 14.94
         }
       ]
     },
     {
-      "description": "The test's week runs from its Monday to its Sunday, days after the test too",
+      "description": "Two weighings on the date: the one added later counts, when it is lighter",
       "input": {
         "results": [
           {
@@ -214,20 +230,12 @@
         ],
         "weights": [
           {
-            "date": "2026-11-29",
-            "weightKg": 60
+            "date": "2026-12-02",
+            "weightKg": 80
           },
           {
-            "date": "2026-11-30",
-            "weightKg": 79
-          },
-          {
-            "date": "2026-12-06",
-            "weightKg": 81
-          },
-          {
-            "date": "2026-12-07",
-            "weightKg": 100
+            "date": "2026-12-02",
+            "weightKg": 75
           }
         ]
       },
@@ -235,12 +243,12 @@
         {
           "date": "2026-12-02",
           "watts": 240,
-          "wattsPerKilogram": 3
+          "wattsPerKilogram": 3.2
         }
       ]
     },
     {
-      "description": "Two weights on one day both count in the average",
+      "description": "Two weighings on the date: the one added later counts, when it is heavier",
       "input": {
         "results": [
           {
@@ -250,111 +258,87 @@
         ],
         "weights": [
           {
-            "date": "2026-12-01",
-            "weightKg": 79
+            "date": "2026-12-02",
+            "weightKg": 75
           },
-          {
-            "date": "2026-12-01",
-            "weightKg": 81
-          }
-        ]
-      },
-      "expected": [
-        {
-          "date": "2026-12-02",
-          "watts": 240,
-          "wattsPerKilogram": 3
-        }
-      ]
-    },
-    {
-      "description": "A week without a weight takes the whole last week before it that has one, however long ago",
-      "input": {
-        "results": [
           {
             "date": "2026-12-02",
-            "watts": 240
-          }
-        ],
-        "weights": [
-          {
-            "date": "2024-01-01",
-            "weightKg": 100
-          },
-          {
-            "date": "2024-01-08",
-            "weightKg": 79
-          },
-          {
-            "date": "2024-01-14",
-            "weightKg": 81
-          }
-        ]
-      },
-      "expected": [
-        {
-          "date": "2026-12-02",
-          "watts": 240,
-          "wattsPerKilogram": 3
-        }
-      ]
-    },
-    {
-      "description": "Weights only in later weeks never count",
-      "input": {
-        "results": [
-          {
-            "date": "2026-12-06",
-            "watts": 240
-          }
-        ],
-        "weights": [
-          {
-            "date": "2026-12-07",
             "weightKg": 80
           }
         ]
       },
       "expected": [
         {
-          "date": "2026-12-06",
+          "date": "2026-12-02",
+          "watts": 240,
+          "wattsPerKilogram": 3
+        }
+      ]
+    },
+    {
+      "description": "Weighings only on the day before, the day after and another day of the same week never count",
+      "input": {
+        "results": [
+          {
+            "date": "2026-12-02",
+            "watts": 240
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-11-30",
+            "weightKg": 79
+          },
+          {
+            "date": "2026-12-01",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-12-03",
+            "weightKg": 81
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-02",
           "watts": 240,
           "wattsPerKilogram": null
         }
       ]
     },
     {
-      "description": "Weights in any order: each result has its own week's",
+      "description": "Each result has its own date's weight, whatever order they were added in",
       "input": {
         "results": [
           {
-            "date": "2026-12-09",
+            "date": "2026-12-02",
             "watts": 240
           },
           {
-            "date": "2026-12-02",
+            "date": "2026-12-01",
             "watts": 240
           }
         ],
         "weights": [
           {
-            "date": "2026-12-08",
-            "weightKg": 75
-          },
-          {
             "date": "2026-12-01",
             "weightKg": 80
+          },
+          {
+            "date": "2026-12-02",
+            "weightKg": 75
           }
         ]
       },
       "expected": [
         {
-          "date": "2026-12-02",
+          "date": "2026-12-01",
           "watts": 240,
           "wattsPerKilogram": 3
         },
         {
-          "date": "2026-12-09",
+          "date": "2026-12-02",
           "watts": 240,
           "wattsPerKilogram": 3.2
         }

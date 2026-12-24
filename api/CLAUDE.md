@@ -23,8 +23,8 @@ the Features section below.
   date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
-  chart's points with their changes), `FtpRules.Points` (FTP results in the order added and body weights → a point per
-  date with its watts and W/kg) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
+  per date with its watts and the W/kg of that date's weight) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
   prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
@@ -168,8 +168,13 @@ the Features section below.
   nullable with `[Required]`, so a missing one is a 400 that names the field.
   FTP (task 78, `FtpEndpoints`, `/api/body/ftp`): `FtpResult`, whole watts, the third kind of entry. The overview's
   `latestFtp` and `recentFtp` are optional in the document, as they were added later. `GET /api/body/ftp/chart`
-  (`GetFtpChart`) picks the results of the period but reads the weights from the first one, as a test's W/kg can come
-  from a week long before it. The tile and the chart both ask `FtpRules.Points`, so they can't disagree.
+  (`GetFtpChart`) and the tile both ask `FtpRules.Points`, with the weighings of the results' own dates, so they can't
+  disagree. The date is the only link between a result and its weighing (task 83): no column holds one. `POST /ftp` takes
+  an optional `weightKg` and adds the weighing in the same `SaveChangesAsync`, unless the date's last added one has that
+  weight. `GET /weights?date=` (`GetBodyWeightOfDate`) answers a date's weight for the form, null (not 404) without one.
+  The overview's `recentWeights` carry `ftpResults`, the results that go with a date's only weighing, and
+  `DELETE /weights/{id}?ftpResultIds=` deletes those named, in one transaction, only when no weighing is left on the date:
+  named by ID, so a result the user wasn't told about is never deleted.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only
