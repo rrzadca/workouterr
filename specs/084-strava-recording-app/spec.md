@@ -1,6 +1,6 @@
 ---
 task: 84
-status: approved
+status: done
 ---
 
 # 84. "workouterr.app" on Strava activities, and a shorter description
@@ -54,8 +54,8 @@ The activity's description becomes the bare total, "3 000 kg", without the words
 - **AC-5** Given the deploy, when a real session is finished, then its upload succeeds, and what the website and the mobile
   app show as the recording app is written down in `docs/server-setup.md`, section 11. _(manual check: only Strava can
   show it)_
-- **AC-6** Given that AC-5 doesn't show `workouterr.app` in both places, then the owner has sent Strava's form, and
-  `project-scope.md` says what is shown until Strava accepts it. _(manual check: the form is the owner's to send)_
+- **AC-6** Given that AC-5 doesn't show `workouterr.app`, then `project-scope.md` says so, and that Strava isn't asked to
+  recognise the name. _(manual check; until the decision below, the owner was to send Strava's form)_
 
 ## Out of scope
 
@@ -78,6 +78,9 @@ The activity's description becomes the bare total, "3 000 kg", without the words
 - 2026-12-24 (the owner): the description is only the value and "kg", without "Total weight lifted:".
 - 2026-12-24 (the owner): the value keeps the number format of the user's language, so "3 000 kg" in Polish, with the
   space between thousands, and at most 2 decimals.
+- 2026-12-24 (the owner), after the first real upload: Strava accepted it but doesn't show the name, and the owner doesn't send
+  the form, as the name matters too little. It stays in the file, where it does no harm. This replaces the form in Behaviour,
+  AC-6, Scope changes and the Plan.
 
 ## Open questions
 

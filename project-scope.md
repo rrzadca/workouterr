@@ -550,7 +550,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     website shows only the description and the duration (its strength view is in the mobile app only), so this is what
     the website shows
   - The file names `workouterr.app` as the app that recorded the session (task 84, 2026-12-24). Strava decides whether to
-    display it: it matches names to its own list of known devices
+    display it: it matches names to its own list of known devices, and the first real upload didn't show it. Accepted:
+    the name stays in the file, and Strava isn't asked to recognise it (the owner, 2026-12-24)
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
 - **Activities in the week** (decided 2026-12-19): the start page's week card lists the user's stored activities of
   the shown week (imported from the Strava archive, and from Garmin: see Garmin), by their local start date,

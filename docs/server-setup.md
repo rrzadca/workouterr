@@ -373,6 +373,11 @@ What the first test (14 December 2026) showed:
 - Uploading again with the same `external_id` returns the earlier upload (same `id`, its status), not a new one.
 - The activity follows the athlete's privacy settings: followers see it in their feed.
 
+The first real session uploaded with `workouterr.app` as the file's `creator.name` (24 December 2026, task 84) was accepted,
+but Strava doesn't show the name. Its docs say that names are matched to a list of known devices. A form linked from its
+[uploads docs](https://developers.strava.com/docs/uploads/) (Device Mapping) asks for a name to be added, but it names only TCX,
+GPX and FIT files, not our JSON; the owner decided not to send it.
+
 ## 12. Email
 
 The API sends its emails (password resets, email changes, …; `project-scope.md`, Transactional email) through Brevo's SMTP
