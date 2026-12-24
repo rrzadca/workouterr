@@ -541,9 +541,12 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     session with no linked logged set is not uploaded
   - The activity description is only the total weight lifted in the session: Σ weight × reps over every logged
     WEIGHT + REPS set, linked or not (as logged: per side and the added weight of bodyweight exercises count once, like
-    the volume chart). REPS, TIME and WEIGHT + TIME sets don't count. Written in the user's language with its number
-    format (e.g. "Total weight lifted: 2,580 kg"); no description when the total is 0. Strava's website shows only the
-    description and the duration (its strength view is in the mobile app only), so this is what the website shows
+    the volume chart). REPS, TIME and WEIGHT + TIME sets don't count. Only the value and its unit, in the number
+    format of the user's language (e.g. "2,580 kg"; task 84, 2026-12-24); no description when the total is 0. Strava's
+    website shows only the description and the duration (its strength view is in the mobile app only), so this is what
+    the website shows
+  - The file names `workouterr.app` as the app that recorded the session (task 84, 2026-12-24). Strava decides whether to
+    display it: it matches names to its own list of known devices
   - Notes are never sent. The session's ID makes the upload's external ID, so a retry can't create a second activity
 - **Activities in the week** (decided 2026-12-19): the start page's week card lists the user's stored activities of
   the shown week (imported from the Strava archive, and from Garmin: see Garmin), by their local start date,
