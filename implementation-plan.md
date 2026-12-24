@@ -63,6 +63,7 @@ New tasks go below, under the milestone they build.
       promise that it is displayed: names are matched to a list of known devices, and shown "in some cases". If it isn't
       shown, the owner asks Strava to recognise the name (the form linked from its uploads docs page); whether to also
       name the app in the description until then is decided in the spec.
+      The activity's description also becomes the bare total, "2,580 kg", without "Total weight lifted:" (2026-12-24).
       Watch for: the tests that expect the old name. Activities already uploaded keep it (uploads are one-shot).
       Scope: Strava (What is sent).
       Design: no new UI.
