@@ -21,9 +21,9 @@ request, keeps the last answer while another period loads, and gives the lines, 
   the legend, the box and the table; the page puts it first and gives it `barLook`. With bars the date axis gets half a
   week or month of room at each end (`dateAxis`), so the end bars are whole; `containShape` is off, or ECharts would add
   its own room to it.
-- `chart-periods.ts` has the periods: `firstPeriod`, which every chart opens on (1 year since task 78), and the two
-  `ChartCard` offers unless its `periods` input says otherwise. `ALL` is the FTP chart's alone; the other charts lost it
-  at task 76.
+- `chart-periods.ts` has the periods: `usualFirstPeriod`, which the Progress charts open on (1 year since task 78;
+  the two on Measures name their own since task 82), and `usualPeriods`, the two `ChartCard` offers unless its `periods`
+  input says otherwise. `ALL` is the FTP chart's alone; the other charts lost it at task 76.
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
   change or null, and whether points are months. `chart-format.ts` has the three: `changeScale` (%, Measures and "Volume"),
   `distanceScale` (km from 0) and `ftpScale` (watts around the results, at least 40 W). Without a change, the box and the table have no such column. Months need `isMonthly`:

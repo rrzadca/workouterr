@@ -1,6 +1,6 @@
 ---
 task: 82
-status: approved
+status: done
 ---
 
 # 82. First periods on the Measures page

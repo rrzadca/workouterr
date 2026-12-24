@@ -17,7 +17,6 @@ import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
 import { formatIsoDate, isoDate, weekTitle } from '../../core/utils/week';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
-import { firstPeriod } from '../charts/chart-periods';
 import { AddFtpDialog } from './add-ftp-dialog/add-ftp-dialog';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
@@ -69,7 +68,8 @@ export class Measures {
     }),
     computation: ({ answer, failed }, previous) => (failed ? null : (answer ?? previous?.value ?? null)),
   });
-  protected readonly period = signal<BodyChartPeriod>(firstPeriod);
+  // Entries are made every few days, so the last months say the most.
+  protected readonly period = signal<BodyChartPeriod>('THREE_MONTHS');
   protected readonly chart = httpResource(
     () => ({ url: '/api/body/chart', params: { today: isoDate(this.today()), period: this.period() } }),
     { parse: GetBodyChartResponse.parse },
