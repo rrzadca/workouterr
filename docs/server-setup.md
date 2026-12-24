@@ -467,10 +467,10 @@ Operations → Production hardening), so they ship with the Caddy image and noth
 deploy that touches them:
 
 ```sh
-curl -sI https://workouterr.app/ | grep -i -E '^(content-security-policy|strict-transport-security|x-content-type-options|referrer-policy|cross-origin-opener-policy|server):'
+curl -sI https://workouterr.app/ | grep -i -E '^(content-security-policy|strict-transport-security|x-content-type-options|referrer-policy|cross-origin-opener-policy|permissions-policy|server):'
 ```
 
-Five lines, none of them `server`. A new third-party origin (a font, an image, an API the browser calls) needs its
+Six lines, none of them `server`. A new third-party origin (a font, an image, an API the browser calls) needs its
 CSP directive first, or the browser refuses it: the console names the directive.
 
 Dependencies, once a month and whenever the vulnerability checks fail a deploy or a pull request (both scripts run in
