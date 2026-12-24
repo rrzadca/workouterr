@@ -123,29 +123,35 @@ describe('distanceAxis', () => {
   });
 });
 
-// Task 78, AC-17
+// Task 78, AC-17, and task 85
 describe('ftpAxis', () => {
-  const axisFor = (...watts: number[]) =>
-    ftpAxis({ ftp: watts.map((value) => ({ date: '2026-12-07', watts: value })) });
+  const pointOf = (wattsPerKilogram: number) => ({ date: '2026-12-07', watts: 265, wattsPerKilogram });
 
+  // Task 85, AC-2. The ends are exact: a rounding error would show in the labels, or move an end by a step.
   it.each([
-    { watts: [250, 252], axis: { min: 230, max: 280, interval: 10 } },
-    { watts: [265], axis: { min: 240, max: 290, interval: 10 } },
-    { watts: [250, 290], axis: { min: 250, max: 290, interval: 10 } },
-    { watts: [240, 265, 251], axis: { min: 230, max: 280, interval: 10 } },
-    // The furthest apart the API's limits allow.
-    { watts: [50, 600], axis: { min: 0, max: 600, interval: 100 } },
-  ])('covers at least 40 W, on whole steps, around $watts', ({ watts, axis }) => {
-    expect(axisFor(...watts)).toEqual(axis);
-    expect(axis.max - axis.min).toBeGreaterThanOrEqual(40);
-    expect(axis.min).toBeLessThanOrEqual(Math.min(...watts));
-    expect(axis.max).toBeGreaterThanOrEqual(Math.max(...watts));
+    { results: [3.2, 3.22], axis: { min: 2.9, max: 3.5, interval: 0.1 } },
+    { results: [3.15], axis: { min: 2.9, max: 3.4, interval: 0.1 } },
+    { results: [2.84, 3.31], axis: { min: 2.8, max: 3.4, interval: 0.1 } },
+    { results: [3, 3.5], axis: { min: 3, max: 3.5, interval: 0.1 } },
+    { results: [2.67, 2.8, 2.92, 3.15], axis: { min: 2.6, max: 3.2, interval: 0.1 } },
+    { results: [2.5, 4], axis: { min: 2.5, max: 4, interval: 0.5 } },
+  ])('covers at least 0.5 W/kg, on whole steps, around $results', ({ results, axis }) => {
+    expect(ftpAxis({ ftp: results.map(pointOf) })).toEqual(axis);
   });
 
-  it('is in watts, with no change', () => {
-    expect(ftpScale.formatAxisLabel(250, 'en')).toBe('250 W');
-    expect(ftpScale.height({ date: '2026-12-07', watts: 265 })).toBe(265);
+  // Task 85, AC-1
+  it('has the height of the W/kg, with no change', () => {
+    expect(ftpScale.height(pointOf(3.23))).toBe(3.23);
     expect(ftpScale.formatChange).toBeNull();
+  });
+
+  // Task 85, AC-3
+  it.each([
+    { label: 3.2, english: '3.2 W/kg', polish: '3,2 W/kg' },
+    { label: 3, english: '3.0 W/kg', polish: '3,0 W/kg' },
+  ])('has the label $english', ({ label, english, polish }) => {
+    expect(ftpScale.formatAxisLabel(label, 'en')).toBe(english);
+    expect(ftpScale.formatAxisLabel(label, 'pl')).toBe(polish);
   });
 });
 

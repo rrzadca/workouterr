@@ -7,8 +7,10 @@ import type { ChartPoint, ChartPoints, ChartScale, ValueAxis } from './chart-lin
 
 // The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
 const leastChangeShown = 2;
-// The FTP axis covers at least this many watts, so a rise of 2 W doesn't look like a cliff.
-const leastWattsShown = 40;
+// The FTP axis, in hundredths of a W/kg: it covers at least 0.5 W/kg, so a rise of 0.02 doesn't look like a cliff, and its
+// steps are at least 0.1, as its labels have one decimal.
+const leastHundredthsShown = 50;
+const smallestHundredthsStep = 10;
 const mostSteps = 6;
 const longSpanDays = 366;
 // Between the vertical line and the box beside it, in pixels.
@@ -25,7 +27,7 @@ export interface DistancePoint extends ChartPoint {
 }
 
 export interface FtpPoint extends ChartPoint {
-  readonly watts: number;
+  readonly wattsPerKilogram: number;
 }
 
 // Every date with a point, once, oldest first.
@@ -77,23 +79,28 @@ export function distanceAxis(chart: ChartPoints<string, DistancePoint>) {
   return axisInSteps((interval) => ({ min: 0, max: (Math.floor(longest / interval) + 1) * interval }));
 }
 
-// The FTP axis: around the results, not from 0, where a rise of 10 W would be a flat line. A narrower range than the least
-// shown is widened evenly on both sides; both ends are whole steps.
-export function ftpAxis(chart: ChartPoints<string, FtpPoint>) {
-  const watts = everyPoint(chart).map((point) => point.watts);
-  const lowest = Math.min(...watts);
-  const highest = Math.max(...watts);
-  const room = Math.max(0, leastWattsShown - (highest - lowest)) / 2;
-  return axisInSteps((interval) => ({
-    min: Math.floor((lowest - room) / interval) * interval,
-    max: Math.ceil((highest + room) / interval) * interval,
-  }));
+// The FTP axis: around the results, not from 0, where a season's rise would be a flat line. A narrower range than the
+// least shown is widened evenly on both sides; both ends are whole steps. Worked out in whole hundredths, which the API's
+// two decimals are, and divided only at the end: a rounding error in the decimals would move an end by a step.
+export function ftpAxis(chart: ChartPoints<string, FtpPoint>): ValueAxis {
+  const hundredths = everyPoint(chart).map(({ wattsPerKilogram }) => Math.round(wattsPerKilogram * 100));
+  const lowest = Math.min(...hundredths);
+  const highest = Math.max(...hundredths);
+  const room = Math.max(0, leastHundredthsShown - (highest - lowest)) / 2;
+  const { min, max, interval } = axisInSteps(
+    (interval) => ({
+      min: Math.floor((lowest - room) / interval) * interval,
+      max: Math.ceil((highest + room) / interval) * interval,
+    }),
+    smallestHundredthsStep,
+  );
+  return { min: min / 100, max: max / 100, interval: interval / 100 };
 }
 
 // An axis worked out here because ECharts puts a label at each end as well as on its own steps, which can be side by
-// side. The step is the smallest of 1, 2, 5, 10, 20, 50, … that needs few enough labels.
-function axisInSteps(endsFor: (interval: number) => Pick<ValueAxis, 'min' | 'max'>): ValueAxis {
-  for (let magnitude = 1; ; magnitude *= 10) {
+// side. The step is the smallest of 1, 2, 5, 10, 20, 50, … times `smallestStep` that needs few enough labels.
+function axisInSteps(endsFor: (interval: number) => Pick<ValueAxis, 'min' | 'max'>, smallestStep = 1): ValueAxis {
+  for (let magnitude = smallestStep; ; magnitude *= 10) {
     for (const interval of [magnitude, 2 * magnitude, 5 * magnitude]) {
       const { min, max } = endsFor(interval);
       if ((max - min) / interval <= mostSteps) {
@@ -128,9 +135,10 @@ export function formatAxisDistance(kilometers: number, language: string) {
   return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilometer', useGrouping: false }).format(kilometers);
 }
 
-// A label of the FTP axis ("250 W"), the same in every language: `Intl` has no watts.
-export function formatAxisWatts(watts: number) {
-  return `${watts} W`;
+// A label of the FTP axis, always with one decimal ("3.0 W/kg"). `Intl` has no watts, so the unit is written here.
+export function formatAxisWattsPerKilogram(wattsPerKilogram: number, language: string) {
+  const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  return `${new Intl.NumberFormat(language, oneDecimal).format(wattsPerKilogram)} W/kg`;
 }
 
 // A label of the date axis: "Dec 5", or "Dec 2026" on a long one.
@@ -162,11 +170,11 @@ export function distanceScale(isMonthly: boolean): ChartScale<DistancePoint> {
   };
 }
 
-// The FTP in watts, at the dates of the tests.
+// The FTP in W/kg, at the dates of the tests.
 export const ftpScale: ChartScale<FtpPoint> = {
-  height: ({ watts }) => watts,
+  height: ({ wattsPerKilogram }) => wattsPerKilogram,
   axis: ftpAxis,
-  formatAxisLabel: formatAxisWatts,
+  formatAxisLabel: formatAxisWattsPerKilogram,
   formatChange: null,
   isMonthly: false,
 };

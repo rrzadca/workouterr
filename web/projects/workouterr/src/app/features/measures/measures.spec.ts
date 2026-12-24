@@ -576,7 +576,8 @@ describe('Measures', () => {
     expect(list()!.rows).toEqual([['240 W', 'Nov 10, 2025']]);
     expect(tile('ftp')!.textContent).toContain('240 W');
     expect(tile('ftp')!.textContent).not.toContain('W/kg');
-    expect(ftpCard()).toContain('240 W');
+    // Task 85: without a weighing on its date it isn't on the chart.
+    expect(ftpCard()).toContain('No result in this period has a weight from the same day.');
     expect(ftpCard()).not.toContain('265 W');
 
     await clickIconButton('Delete 240 W, Nov 10, 2025');

@@ -45,10 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–83 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
-page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods and FTP
-with weight) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked,
-move the milestone there.
+Tasks 1–79, 81–83 and 85 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
+with weight and FTP chart in W/kg) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a
+milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
 
@@ -70,26 +70,6 @@ New tasks go below, under the milestone they build.
       Spec: `specs/084-strava-recording-app/`.
       Done when: a unit test sees "workouterr.app" as the file's creator, and a real session uploaded to Strava shows
       it as the recording app, or the request to Strava is sent and the scope says what is shown until it is accepted.
-
-## FTP chart in W/kg
-
-- [ ] **85. W/kg on the FTP chart's axis.** The FTP chart draws the W/kg instead of the watts: the line's height and the
-      labels of the y axis are in W/kg (2026-12-24). This replaces task 78's rule that the line and the axis stay in watts.
-      The box and the screen readers' table keep both values, and the tile on the Latest card stays as it is.
-      The API already gives each point's W/kg (`wattsPerKilogram`), so only the web changes: `ftpScale` and `ftpAxis`
-      in `chart-format.ts`, and the card's subtitle, which says "in watts", in both languages.
-      Decide in the spec: what happens to a result without a weighing on its date, which has no W/kg to draw (left out
-      of the line, and what the card says when no result in the period has one); and the least range the axis covers,
-      in place of 40 W.
-      Watch for: `axisInSteps`, whose smallest step is 1, while W/kg needs steps such as 0.1 or 0.2, without rounding
-      errors in the labels ("3.2 W/kg", "3,2 W/kg" in Polish); and the notes that say the axis is in watts
-      (`features/charts/CLAUDE.md`).
-      Scope: Body measures (The latest FTP, FTP chart).
-      Design: no mockup; the chart keeps its look.
-      Spec: `specs/085-ftp-chart-w-kg/`.
-      Done when: unit tests see the axis end on whole steps around the W/kg and cover the least range, with its labels
-      in both languages; component tests see the line drawn from the W/kg, the box with both values, and a result
-      without a W/kg handled as the spec says; and the end-to-end tests pass.
 
 ## Smoothed chart lines
 

@@ -526,7 +526,8 @@
     },
     "ftp": {
       "title": "FTP",
-      "subtitle": "The power you can hold for about an hour, in watts.",
+      "subtitle": "The power you can hold for about an hour, per kilogram of body weight.",
+      "noneWithWeight": "No result in this period has a weight from the same day. Add that day's weight to see it here.",
       "add": "Add FTP",
       "recent": "Last added FTP results",
       "line": "Result"

@@ -18,9 +18,17 @@ import { formatWattsPerKilogram } from '../measures-format';
 
 const lineWidth = 2.5;
 
-// The FTP results over time (project scope, Body measures), one line in watts on the shared `ChartCard`, from
-// `GET /api/body/ftp/chart`. The page shows it only once there is a result, so without one nothing is asked. "All" is
-// this chart's alone, and picked at first: a few tests a year need longer than a year to make a line.
+// A result whose date has a weighing: only these are on the chart.
+type DrawnResult = FtpPointResponse & { readonly wattsPerKilogram: number };
+
+function hasWattsPerKilogram(result: FtpPointResponse): result is DrawnResult {
+  return result.wattsPerKilogram !== null;
+}
+
+// The FTP results over time (project scope, Body measures), one line in W/kg on the shared `ChartCard`, from
+// `GET /api/body/ftp/chart`. A result without a weighing on its date has no W/kg and is left out. The page
+// shows the card only once there is a result, so without one nothing is asked. "All" is this chart's alone, and picked at
+// first: a few tests a year need longer than a year to make a line.
 @Component({
   imports: [ChartCard, TranslocoDirective],
   selector: 'app-ftp-card',
@@ -34,20 +42,15 @@ export class FtpCard {
   protected readonly periods: readonly ChartPeriod[] = ['ONE_YEAR', 'ALL'];
 
   // Both values as one text: the box and the table have one column for them.
-  protected readonly describePoint = (
-    _line: 'ftp',
-    { date, watts, wattsPerKilogram }: FtpPointResponse,
-  ): PointTexts => {
+  protected readonly describePoint = (_line: 'ftp', { date, watts, wattsPerKilogram }: DrawnResult): PointTexts => {
     const language = this.languages.language();
-    const texts = [this.transloco.translate<string>('measures.watts', { value: formatDecimal(watts, language) })];
-    if (wattsPerKilogram !== null) {
-      texts.push(
-        this.transloco.translate('measures.wattsPerKilogram', {
-          value: formatWattsPerKilogram(wattsPerKilogram, language),
-        }),
-      );
-    }
-    return { value: texts.join(' · '), date: formatIsoDate(date, this.today(), language) };
+    const values = [
+      this.transloco.translate<string>('measures.watts', { value: formatDecimal(watts, language) }),
+      this.transloco.translate<string>('measures.wattsPerKilogram', {
+        value: formatWattsPerKilogram(wattsPerKilogram, language),
+      }),
+    ];
+    return { value: values.join(' · '), date: formatIsoDate(date, this.today(), language) };
   };
 
   // As `localDay` gives it.
@@ -79,6 +82,11 @@ export class FtpCard {
   });
   protected readonly chart = computed(() => {
     const answer = this.lastAnswer();
-    return answer && { ftp: answer.points };
+    return answer && { ftp: answer.points.filter(hasWattsPerKilogram) };
+  });
+  // The period has results, but none that can be drawn.
+  protected readonly lacksWeights = computed(() => {
+    const results = this.lastAnswer()?.points ?? [];
+    return results.length > 0 && !results.some(hasWattsPerKilogram);
   });
 }

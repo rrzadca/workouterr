@@ -7,12 +7,13 @@ import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
-import { changeScale, distanceScale } from '../chart-format';
+import { changeScale, distanceScale, ftpScale } from '../chart-format';
 import { barLook, lineLooks } from '../line-looks';
 import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
 const distance = (date: string, kilometers: number) => ({ date, kilometers });
+const ftpResult = (date: string, wattsPerKilogram: number) => ({ date, wattsPerKilogram });
 const chart: BodyChartResponse = {
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   chest: [],
@@ -161,6 +162,20 @@ describe('LinesChart', () => {
 
     expect(labels()).toEqual(expect.arrayContaining(['0 km', '20 km', '80 km']));
     expect(labels().some((label) => label!.includes('%'))).toBe(false);
+  });
+
+  // Task 85, AC-2 and AC-3: ECharts adds up the steps of 0.1 itself.
+  it('draws the FTP on an axis in W/kg, with each step named once', async () => {
+    const { labels } = await render(true, {
+      chart: {
+        weight: [ftpResult('2026-03-07', 2.84), ftpResult('2026-09-12', 3.31)],
+      },
+      scale: ftpScale,
+    });
+
+    expect(labels().filter((label) => label!.includes('W'))).toEqual(
+      ['2.8', '2.9', '3.0', '3.1', '3.2', '3.3', '3.4'].map((value) => `${value} W/kg`),
+    );
   });
 
   // Task 75, AC-15
