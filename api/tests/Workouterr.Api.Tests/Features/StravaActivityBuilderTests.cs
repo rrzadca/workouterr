@@ -36,7 +36,7 @@ public class StravaActivityBuilderTests
         Assert.Equal("2026-12-14T16:00:00Z", file.GetProperty("start_time").GetString());
         Assert.Equal(3600, file.GetProperty("utc_offset").GetInt32());
         Assert.Equal(3012, file.GetProperty("elapsed_time").GetInt32());
-        Assert.Equal("Workouterr", file.GetProperty("creator").GetProperty("name").GetString());
+        Assert.Equal("workouterr.app", file.GetProperty("creator").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class StravaActivityBuilderTests
         var activity = Build(session, weightedPullUp);
 
         Assert.Equal(["""{"exercise_type":"PULL_UP_GENERIC","repetitions":6,"weight":10}"""], Sets(activity));
-        Assert.Equal("Total weight lifted: 60 kg", activity.Description);
+        Assert.Equal("60 kg", activity.Description);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class StravaActivityBuilderTests
                 """{"exercise_type":"BARBELL_BENCH_PRESS","repetitions":8,"weight":62.5}""",
             ],
             Sets(activity));
-        Assert.Equal("Total weight lifted: 1,000 kg", activity.Description);
+        Assert.Equal("1,000 kg", activity.Description);
     }
 
     [Fact]
@@ -171,8 +171,8 @@ public class StravaActivityBuilderTests
     }
 
     [Theory]
-    [InlineData(Language.English, "Total weight lifted: 2,583.75 kg")]
-    [InlineData(Language.Polish, "Łączny podniesiony ciężar: 2 583,75 kg")]
+    [InlineData(Language.English, "2,583.75 kg")]
+    [InlineData(Language.Polish, "2 583,75 kg")]
     public void Build_DescribesTheTotalWeightLifted(Language language, string description)
     {
         // 3 × 8 × 61.25 = 1470 and 2 × 10 × 55.5 = 1110 (unlinked, still counted); 1 × 3 × 1.25 = 3.75 once

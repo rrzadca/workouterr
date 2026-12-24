@@ -15,7 +15,8 @@ namespace Workouterr.Api.Features.Strava;
 /// <param name="Name">The activity's name: the routine's name as the session stored it.</param>
 /// <param name="ExternalId">The session's ID, so uploading it again returns the earlier upload instead of a second
 /// activity.</param>
-/// <param name="Description">The total weight lifted, in the user's language; null when the total is 0.</param>
+/// <param name="Description">The total weight lifted with its unit, in the number format of the user's
+/// language; null when the total is 0.</param>
 /// <param name="File">The strength-training JSON: start time, time-zone offset, duration and the sets.</param>
 public sealed record StravaActivity(string Name, string ExternalId, string? Description, string File)
 {
@@ -31,7 +32,10 @@ public static class StravaActivityBuilder
 {
     // The format Strava's uploads docs give for strength training, checked by hand in task S1.
     private const string FileFormatVersion = "1.0";
-    private const string CreatorName = "Workouterr";
+
+    // The app Strava may show as the recording one. A constant, not configuration: Strava matches this exact text to its
+    // list of known devices, so every environment sends the same.
+    private const string CreatorName = "workouterr.app";
 
     private static readonly JsonSerializerOptions FileJsonOptions = new()
     {
@@ -45,7 +49,7 @@ public static class StravaActivityBuilder
     /// <param name="session">A finished session with its exercises and their sets.</param>
     /// <param name="exercises">The user's exercises the session holds, for their tracked metrics and Strava
     /// link.</param>
-    /// <param name="language">The user's language, for the description.</param>
+    /// <param name="language">The user's language, for the description's number format.</param>
     /// <exception cref="ArgumentException">The session isn't finished, or one of its exercises is missing.</exception>
     public static StravaActivity? Build(Session session, IEnumerable<Exercise> exercises, Language language)
     {
@@ -124,18 +128,17 @@ public static class StravaActivityBuilder
     private static int UtcOffsetSeconds(Session session) =>
         (int)TimeZoneInfo.FindSystemTimeZoneById(session.TimeZone).GetUtcOffset(session.StartedAt).TotalSeconds;
 
-    /// <summary>"Total weight lifted: 2,580 kg" in the language's number format; at most 2 decimals, which is all a
-    /// weight (2 decimals) times reps can have, so nothing is rounded.</summary>
+    /// <summary>The bare total, "2,580 kg", in the language's number format; at most 2 decimals, which is all a weight
+    /// (2 decimals) times reps can have, so nothing is rounded.</summary>
     private static string Description(decimal totalWeightLifted, Language language)
     {
-        var (culture, text) = language switch
+        var culture = CultureInfo.GetCultureInfo(language switch
         {
-            Language.English => ("en", "Total weight lifted: {0} kg"),
-            Language.Polish => ("pl", "Łączny podniesiony ciężar: {0} kg"),
+            Language.English => "en",
+            Language.Polish => "pl",
             _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unknown language."),
-        };
-        var formatProvider = CultureInfo.GetCultureInfo(culture);
-        return string.Format(formatProvider, text, totalWeightLifted.ToString("#,0.##", formatProvider));
+        });
+        return $"{totalWeightLifted.ToString("#,0.##", culture)} kg";
     }
 
     /// <summary>A logged set holds every value its exercise's metrics need (the session save checks it).</summary>

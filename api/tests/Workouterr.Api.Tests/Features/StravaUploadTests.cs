@@ -52,7 +52,7 @@ public class StravaUploadTests(ApiFactory factory)
         Assert.Equal("Push day", received.Fields["name"]);
         Assert.Equal("WeightTraining", received.Fields["sport_type"]);
         Assert.Equal("json", received.Fields["data_type"]);
-        Assert.Equal("Total weight lifted: 1,237.5 kg", received.Fields["description"]);
+        Assert.Equal("1,237.5 kg", received.Fields["description"]);
         Assert.Contains("\"exercise_type\":\"BARBELL_BENCH_PRESS\"", received.Fields["file"]);
 
         // Not polled before the poll interval…

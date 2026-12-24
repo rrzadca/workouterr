@@ -29,8 +29,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
   user's language → `StravaActivity` (the upload's form fields and the strength-training JSON, in the format task S1
   checked by hand: `start_time` in UTC, `utc_offset` of the session's time zone at the start, `elapsed_time`, one
   `sets` item per logged set of a linked exercise), or null when no such set exists (nothing is uploaded). The
-  description is the total weight lifted in the user's number format, or null when it is 0. Unit tests only
-  (`StravaActivityBuilderTests`), no database.
+  description is the bare total weight lifted ("2,580 kg") in the user's number format, or null when it is 0. The file's
+  `creator.name` is `workouterr.app`, a constant rather than configuration: Strava matches the exact text to its list of
+  known devices, so every environment must send the same. Unit tests only (`StravaActivityBuilderTests`), no database.
 - Strava upload (`Features/Strava/`): an outbox. The session save that finishes a session (a first save of a
   finished one included; never a history edit) adds a `StravaUpload` row (key: the session's ID) in its own
   transaction when the user's connection has auto upload on (`StravaUploadOutbox`), and wakes the worker
