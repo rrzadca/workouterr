@@ -191,6 +191,136 @@ describe('LinesChart', () => {
     expect(labels().filter((label) => /\d{4}$/.test(label!))).toEqual(months);
   });
 
+  // Task 86
+  describe('smoothing', () => {
+    type Place = readonly [x: number, y: number];
+    // Uneven dates, steep changes, a rise in steps and weeks of 0.
+    const uneven = [
+      distance('2026-01-05', 0),
+      distance('2026-01-07', 182),
+      distance('2026-03-30', 40),
+      distance('2026-04-06', 0),
+      distance('2026-04-13', 0),
+      distance('2026-04-15', 64),
+      distance('2026-06-01', 75),
+      distance('2026-06-08', 180),
+      distance('2026-12-14', 0),
+    ];
+    const oneLine: ChartLine[] = [{ id: 'ride', label: 'Ride', width: 2, ...lineLooks.circle }];
+
+    async function renderLine(points: readonly ReturnType<typeof distance>[]) {
+      const { element, svg } = await render(true, {
+        chart: { ride: points },
+        scale: distanceScale(false),
+        lines: oneLine,
+      });
+      const drawing = getInstanceByDom(element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
+      return {
+        // A marker is moved to its place by a `transform`; a line is drawn where it is.
+        lines: [...svg().querySelectorAll('path')]
+          .filter((path) => path.getAttribute('stroke') === colours.light.circle && !path.hasAttribute('transform'))
+          .map((path) => path.getAttribute('d')!),
+        markers: [...svg().querySelectorAll('path[transform]')],
+        places: points.map(({ date, kilometers }) =>
+          drawing.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [Date.parse(date), kilometers]),
+        ),
+      };
+    }
+
+    // The curves of a path as ECharts writes it, `M31 217C31 217 40 125 47 125C…`: each one's start, its two control
+    // points and its end.
+    function curvesOf(path: string) {
+      const [start, ...curves] = path.split('C').map((part) => {
+        const numbers = part.match(/-?\d+(\.\d+)?/g)!.map(Number);
+        return Array.from({ length: numbers.length / 2 }, (_, index): Place => [
+          numbers[2 * index],
+          numbers[2 * index + 1],
+        ]);
+      });
+      let from = start[0];
+      return curves.map(([firstControl, secondControl, to]) => {
+        const curve = [from, firstControl, secondControl, to] as const;
+        from = to;
+        return curve;
+      });
+    }
+
+    // The curve's y, in pixels, at a part of its way: 0 is its start, 1 its end.
+    const heightAt = (curve: ReturnType<typeof curvesOf>[number], part: number) => {
+      const rest = 1 - part;
+      const [from, firstControl, secondControl, to] = curve.map(([, y]) => y);
+      return (
+        rest ** 3 * from + 3 * rest ** 2 * part * firstControl + 3 * rest * part ** 2 * secondControl + part ** 3 * to
+      );
+    };
+
+    // AC-1 and AC-4
+    it('is the same on every line, and never on the bars', async () => {
+      const { element } = await render(true, {
+        chart: { all: uneven, ride: uneven, run: uneven },
+        scale: distanceScale(false),
+        lines: [
+          { id: 'all', label: 'All rides', isBars: true, width: 0, ...barLook },
+          ...oneLine,
+          { id: 'run', label: 'Run', width: 2, ...lineLooks.triangle },
+        ],
+      });
+      const drawing = getInstanceByDom(element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
+      const series = drawing.getOption()['series'] as { id: string; type: string; smooth?: number }[];
+      const drawnAs = (id: string) => series.find((one) => one.id === id)!;
+
+      expect(drawnAs('ride')).toMatchObject({ type: 'line', smooth: 0.5 });
+      expect(drawnAs('run')).toMatchObject({ type: 'line', smooth: 0.5 });
+      expect(drawnAs('all').type).toBe('bar');
+      expect(drawnAs('all').smooth).toBeUndefined();
+    });
+
+    // AC-1 and AC-2
+    it('goes through every point, and never above or below the two it joins', async () => {
+      const { lines: drawn, places } = await renderLine(uneven);
+
+      expect(drawn).toHaveLength(1);
+      const curves = curvesOf(drawn[0]);
+      expect(curves).toHaveLength(uneven.length - 1);
+      for (const [index, curve] of curves.entries()) {
+        for (const axis of [0, 1]) {
+          expect(curve[0][axis]).toBeCloseTo(places[index][axis], 0);
+          expect(curve[3][axis]).toBeCloseTo(places[index + 1][axis], 0);
+        }
+        const heights = Array.from({ length: 101 }, (_, step) => heightAt(curve, step / 100));
+        const ends = [curve[0][1], curve[3][1]];
+        // In pixels; the path's own numbers are rounded.
+        expect(Math.min(...heights)).toBeGreaterThanOrEqual(Math.min(...ends) - 0.01);
+        expect(Math.max(...heights)).toBeLessThanOrEqual(Math.max(...ends) + 0.01);
+      }
+      // Really curved, not straight lines written as curves.
+      const [from, , , to] = curves[1];
+      expect(Math.abs(heightAt(curves[1], 0.25) - (from[1] + (to[1] - from[1]) * 0.25))).toBeGreaterThan(1);
+    });
+
+    // AC-3
+    it('leaves a line of two points straight', async () => {
+      const { lines: drawn, markers } = await renderLine([distance('2026-12-07', 0), distance('2026-12-14', 64)]);
+
+      expect(drawn).toHaveLength(1);
+      expect(markers).toHaveLength(2);
+      const numbers = drawn[0].match(/-?\d+(\.\d+)?/g)!.map(Number);
+      const places = Array.from({ length: numbers.length / 2 }, (_, index) => numbers.slice(2 * index, 2 * index + 2));
+      const [from, to] = [places[0], places.at(-1)!];
+      for (const [x, y] of places) {
+        expect(y).toBeCloseTo(from[1] + ((x - from[0]) / (to[0] - from[0])) * (to[1] - from[1]), 0);
+      }
+    });
+
+    // AC-3
+    it('leaves one point a marker', async () => {
+      const { lines: drawn, markers } = await renderLine([distance('2026-12-14', 64)]);
+
+      expect(markers).toHaveLength(1);
+      expect(drawn.filter((path) => /[LC]/.test(path))).toEqual([]);
+    });
+  });
+
   // Task 76, AC-7 and AC-8
   describe('bars', () => {
     const barLines: ChartLine[] = [

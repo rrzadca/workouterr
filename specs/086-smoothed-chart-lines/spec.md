@@ -1,6 +1,6 @@
 ---
 task: 86
-status: approved
+status: done
 ---
 
 # 86. Smoothed lines on every chart

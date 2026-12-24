@@ -45,10 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–83 and 85 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
-page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
-with weight and FTP chart in W/kg) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a
-milestone is ticked, move the milestone there.
+Tasks 1–79, 81–83, 85 and 86 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures,
+Measures page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods,
+FTP with weight, FTP chart in W/kg and Smoothed chart lines) are in `docs/history/completed-tasks.md`; task 80 was
+removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
 
@@ -70,20 +70,3 @@ New tasks go below, under the milestone they build.
       Spec: `specs/084-strava-recording-app/`.
       Done when: a unit test sees "workouterr.app" as the file's creator, and a real session uploaded to Strava shows
       it as the recording app, or the request to Strava is sent and the scope says what is shown until it is accepted.
-
-## Smoothed chart lines
-
-- [ ] **86. Smoothed lines on every chart.** Every line chart, on Measures and Progress, draws its lines as smooth curves
-      instead of straight segments between the points (2026-12-24). The markers stay on the real values, and the bars
-      (the total of all rides) stay bars.
-      All these charts share one drawing, `LinesChart` (`features/charts/lines-chart/lines-chart.ts`), so it is one
-      change there, with ECharts' `smooth` option, and no switch per chart.
-      Decide in the spec: how strong the curve is.
-      Watch for: a curve that rises above or dips below the points around it, showing a peak that was never measured, or
-      leaves the chart, as the lines aren't clipped (`clip: false`): check unevenly spaced dates, such as FTP results,
-      and compare ECharts' `smoothMonotone`; and lines of one or two points, which look as before.
-      Scope: Body measures (Changes over time, FTP chart); Progress.
-      Design: no mockup; colours, widths and markers stay.
-      Spec: `specs/086-smoothed-chart-lines/`.
-      Done when: a unit test sees every line of the drawing smoothed and the bars unchanged; the owner has looked at each
-      chart in both themes, with no curve passing the values around it noticeably; and the end-to-end tests pass.
