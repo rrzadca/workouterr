@@ -24,5 +24,10 @@ Loaded when you work on this folder. The conventions every feature shares are in
   up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it
   (task 82). The Latest card's columns depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
+- `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`
+  on the form's date. One `effect` writes it with the field's `reset(value)`, which leaves the field not `dirty`; so
+  `dirty` and not empty means the user's own weight, which is never replaced. A new date empties a filled-in weight before
+  the answer comes, so a quick Save can't store another day's. `EntryView.ftpResults` holds the results that go with a
+  weight: `DeleteEntryDialog` names them and sends their IDs.
 - Specs use `core/testing/page.testing.ts`, shared with the Progress page's: `untilAsked` waits for a request the page
   makes, as the harnesses wait for a stable page, which it isn't until the overview is answered.

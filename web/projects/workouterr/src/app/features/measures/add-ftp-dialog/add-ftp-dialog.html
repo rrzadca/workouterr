@@ -5,9 +5,16 @@
     <rad-form-field
       [label]="t('measures.form.ftp')"
       [hint]="t('measures.form.ftpHint')"
-      [error]="wattsInvalid() ? t('measures.form.ftpInvalid', limits) : undefined"
+      [error]="wattsInvalid() ? t('measures.form.ftpInvalid', wattsLimits) : undefined"
     >
       <rad-form-input-text size="lg" inputmode="numeric" autocomplete="off" [formField]="ftpForm.watts" />
+    </rad-form-field>
+    <rad-form-field
+      [label]="t('measures.form.weight')"
+      [hint]="t('measures.form.ftpWeightHint')"
+      [error]="weightInvalid() ? t('measures.form.weightInvalid', weightLimits) : undefined"
+    >
+      <rad-form-input-text size="lg" inputmode="decimal" autocomplete="off" [formField]="ftpForm.weight" />
     </rad-form-field>
     <app-entry-date-field [formField]="ftpForm.date" />
 

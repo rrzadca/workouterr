@@ -91,7 +91,11 @@ export class Measures {
     const { weightWeek, lastMeasures, recentWeights, recentMeasures, latestFtp, recentFtp } = overview;
     return {
       week: weightWeek && this.weekView(weightWeek),
-      weights: recentWeights.map(({ id, date, weightKg }) => this.entryView(id, date, [this.kilograms(weightKg)])),
+      weights: recentWeights.map(({ id, date, weightKg, ftpResults }) => ({
+        ...this.entryView(id, date, [this.kilograms(weightKg)]),
+        // An API older than task 83 names none, and deletes none.
+        ftpResults: (ftpResults ?? []).map((result) => ({ id: result.id, watts: this.watts(result.watts) })),
+      })),
       // None until measures are first added: the card then says so instead of four dashes.
       lastValues:
         recentMeasures.length === 0
@@ -174,7 +178,7 @@ export class Measures {
   }
 
   private entryView(id: string, date: string, parts: string[]): EntryView {
-    return { id, parts, entry: parts.join(', '), date: this.entryDate(date) };
+    return { id, parts, entry: parts.join(', '), date: this.entryDate(date), ftpResults: [] };
   }
 
   private weekView({ from, averageKg }: BodyWeightWeekResponse): WeekView {

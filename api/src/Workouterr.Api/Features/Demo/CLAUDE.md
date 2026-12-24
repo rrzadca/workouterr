@@ -17,8 +17,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week of the last four has days with a session,
   with an activity, with both and with neither: a test holds it. Its body weights and measures (task 71) are dated the
   same way, each stored as if added on its own day: twelve weeks, for the Measures chart (task 72); every full week has
-  three weights and one set of measures. Its four FTP results (task 78) go back 340 days, the latest in a week with
-  weights. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
+  three weights and one set of measures. Its four FTP results (task 78) go back 340 days, each with a weighing
+  on its date, which its W/kg needs (task 83): three of those are older than the twelve weeks. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
   day, each of the eleven full months before has a ride, a run and a walk, and each full week of the last twelve a ride
   and a run; a test tries every day of a leap year and a common one. `progressExercises` (task 74) names the starter exercises on the volume chart,
   two of each routine; the builder refuses an unknown one or one without a volume. The template is

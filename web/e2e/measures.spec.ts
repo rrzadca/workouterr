@@ -412,7 +412,8 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(weightTile).toHaveAccessibleName(/^Waga 81,9 kg Ten tydzień$/);
 });
 
-// Task 78, AC-20: a result is added, seen on the tile and the chart, and deleted, on the iPad and on a phone.
+// Task 78, AC-20, and task 83, AC-19: a result is added with its weight, seen on the tile and the chart, its weighing in
+// the list of weights, and deleted, through the weighing too, on the iPad and on a phone.
 // Task 82, AC-7: every result is on the chart at first.
 for (const words of [
   {
@@ -423,11 +424,17 @@ for (const words of [
     add: 'Add FTP',
     save: 'Save',
     date: 'Date',
+    weight: 'Weight (kg)',
+    olderWeight: '84.5',
+    weights: 'Last added weights',
+    close: 'Close',
+    warning: /^80 kg, .+\. The FTP result of that day will be deleted too: 265 W\.$/,
     latest: 'Latest',
     list: 'Last added FTP results',
     delete: 'Delete',
     year: '1 year',
     perKilogram: '3.31 W/kg',
+    olderPerKilogram: '2.84 W/kg',
     colour: 'rgb(148, 77, 211)',
   },
   {
@@ -438,18 +445,23 @@ for (const words of [
     add: 'Dodaj FTP',
     save: 'Zapisz',
     date: 'Data',
+    weight: 'Waga (kg)',
+    olderWeight: '84,5',
+    weights: 'Ostatnio dodane wagi',
+    close: 'Zamknij',
+    warning: /^80 kg, .+\. Wynik FTP z tego dnia też zostanie usunięty: 265 W\.$/,
     latest: 'Ostatnie wyniki',
     list: 'Ostatnio dodane wyniki FTP',
     delete: 'Usuń',
     year: '1 rok',
     perKilogram: '3,31 W/kg',
+    olderPerKilogram: '2,84 W/kg',
     colour: 'rgb(185, 116, 253)',
   },
 ] as const) {
   test(`an FTP result is added, charted and deleted, ${words.title}`, async ({ page, user }) => {
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
-    await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 80 }]);
     await page.goto('/settings');
     await page.getByRole('radio', { name: words.language }).check();
     await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
@@ -457,6 +469,8 @@ for (const words of [
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
     const ftpTile = tile(page, words.latest, /^FTP/);
     const card = page.getByRole('region', { name: 'FTP', exact: true });
+    const weightTile = page.locator('button[data-tile="weight"]');
+    const confirmation = page.getByRole('alertdialog');
     const addFtp = page.getByRole('button', { name: words.add });
 
     for (const viewport of [page.viewportSize()!, phone]) {
@@ -465,15 +479,20 @@ for (const words of [
       await expect(ftpTile).toHaveCount(0);
       await expect(card).toHaveCount(0);
 
-      // The older one is before the last year, so 1 year doesn't have it.
-      for (const [watts, date] of [
-        ['240', daysAgo(400)],
-        ['265', daysAgo(0)],
+      // The older one is before the last year, so 1 year doesn't have it. Its weighing stays when it is deleted, so on the
+      // phone its weight is there already.
+      for (const { watts, date, weight, isFilledIn } of [
+        { watts: '240', date: daysAgo(400), weight: words.olderWeight, isFilledIn: viewport === phone },
+        { watts: '265', date: daysAgo(0), weight: '80', isFilledIn: false },
       ]) {
         await addFtp.click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('FTP (W)').fill(watts);
         await dialog.getByLabel(words.date).fill(date);
+        await expect(dialog.getByLabel(words.weight)).toHaveValue(isFilledIn ? weight : '');
+        if (!isFilledIn) {
+          await dialog.getByLabel(words.weight).fill(weight);
+        }
         await dialog.getByRole('button', { name: words.save }).click();
         await expect(dialog).toBeHidden();
       }
@@ -482,8 +501,7 @@ for (const words of [
       await expect.poll(() => drawnColours(page, 'FTP')).toContain(words.colour);
       await resizeTo(page, viewport, 'FTP');
       await tapChart(page, 'first', 'FTP');
-      await expect(boxRow(page, 'FTP', 'FTP')).toContainText('240 W');
-      await expect(boxRow(page, 'FTP', 'FTP')).not.toContainText('W/kg');
+      await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`240 W · ${words.olderPerKilogram}`);
       await expectBoxInsideCard(page, 'FTP');
 
       await card.getByRole('radio', { name: words.year }).check();
@@ -494,15 +512,28 @@ for (const words of [
       await expectBoxInsideCard(page, 'FTP');
       await expectNoSidewaysScroll(page, 'FTP');
 
+      // One weighing a date, on the phone too: the filled-in weight added no second one.
+      await weightTile.click();
+      const weights = page.getByRole('dialog', { name: words.weights });
+      await expect(weights.getByRole('listitem')).toHaveText([/80 kg/, new RegExp(`${words.olderWeight} kg`)]);
+      await weights.getByRole('button', { name: new RegExp(`^${words.delete} 80 kg`) }).click();
+      await expect(confirmation.getByText(words.warning)).toBeVisible();
+      await confirmation.getByRole('button', { name: words.delete }).click();
+      await expect(confirmation).toBeHidden();
+      await expect(weights.getByRole('listitem')).toHaveCount(1);
+      await weights.getByRole('button', { name: words.close }).click();
+      await expect(ftpTile).toContainText('240 W');
+      await expect(ftpTile).toContainText(words.olderPerKilogram);
+
       await ftpTile.click();
       const list = page.getByRole('dialog', { name: words.list });
-      for (const watts of ['265 W', '240 W']) {
-        await list.getByRole('button', { name: new RegExp(`^${words.delete} ${watts}`) }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: words.delete }).click();
-        await expect(page.getByRole('alertdialog')).toBeHidden();
-      }
+      await expect(list.getByRole('listitem')).toHaveCount(1);
+      await list.getByRole('button', { name: new RegExp(`^${words.delete} 240 W`) }).click();
+      await confirmation.getByRole('button', { name: words.delete }).click();
+      await expect(confirmation).toBeHidden();
       await expect(list).toBeHidden();
       await expect(addFtp).toBeFocused();
+      await expect(weightTile).toContainText(words.olderWeight);
     }
   });
 }

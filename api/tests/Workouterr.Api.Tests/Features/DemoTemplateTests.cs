@@ -243,7 +243,7 @@ public class DemoTemplateTests
 
         var account = Build(template, Language.English, now, timeZone);
 
-        Assert.Equal(36, account.BodyWeights.Count);
+        Assert.Equal(39, account.BodyWeights.Count);
         Assert.Equal(
             template.BodyWeights.Select(weight => (UserId, today.AddDays(-weight.DaysAgo), weight.WeightKg)),
             account.BodyWeights.Select(weight => (weight.UserId, weight.Date, weight.WeightKg)));
@@ -309,6 +309,18 @@ public class DemoTemplateTests
         Assert.All(results, result => Assert.True(
             result.Date > today.AddYears(-1) && result.Date < today && result.AddedAt < Now
             && result.AddedAt.Offset == TimeSpan.Zero));
+    }
+
+    // Task 83, AC-18: a W/kg needs a weighing on the result's own date.
+    [Fact]
+    public void EachFtpResult_HasOneWeighingOnItsDate()
+    {
+        var account = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English);
+
+        Assert.Equal(
+            [88.4m, 87.2m, 86.1m, 82.6m],
+            account.FtpResults.Select(result =>
+                Assert.Single(account.BodyWeights, weight => weight.Date == result.Date).WeightKg));
     }
 
     // Each entry breaks one rule; the valid template it starts from is the last case.

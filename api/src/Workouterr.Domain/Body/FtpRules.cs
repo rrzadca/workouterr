@@ -6,7 +6,7 @@ public sealed record FtpValue(DateOnly Date, int Watts);
 /// <summary>One weighing.</summary>
 public sealed record WeightValue(DateOnly Date, decimal WeightKg);
 
-/// <param name="WattsPerKilogram">To two decimals; null without a weight up to the end of the result's week.</param>
+/// <param name="WattsPerKilogram">To two decimals; null without a weighing on the date.</param>
 public sealed record FtpPoint(DateOnly Date, int Watts, decimal? WattsPerKilogram);
 
 /// <summary>
@@ -19,31 +19,23 @@ public static class FtpRules
 
     /// <summary>A point per date with a result, oldest first.</summary>
     /// <param name="results">In the order they were added: of two on one date, the later one wins.</param>
-    /// <param name="weights">In any order, above zero as the request's limits keep them. Those of the weeks after a
-    /// result's never count for it.</param>
+    /// <param name="weights">In the order they were added, above zero as the request's limits keep them. Only those of a
+    /// result's own date count, and of two the later one.</param>
     public static IReadOnlyList<FtpPoint> Points(IEnumerable<FtpValue> results, IEnumerable<WeightValue> weights)
     {
-        // The averages as the page shows them, so anyone can check a ratio from the screen.
-        var weeks = weights
-            .GroupBy(weight => BodyWeek.Of(weight.Date).Monday, weight => weight.WeightKg)
-            .Select(week => (Monday: week.Key, AverageKg: BodyWeek.Average(week.ToList())))
-            .OrderBy(week => week.Monday)
-            .ToList();
+        // A group keeps the order of its values, so the last is the one added last.
+        var weightsKg = weights
+            .GroupBy(weight => weight.Date, weight => weight.WeightKg)
+            .ToDictionary(day => day.Key, day => day.Last());
 
         return results
             .GroupBy(result => result.Date, result => result.Watts)
             .OrderBy(day => day.Key)
-            // A group keeps the order of its values, so the last is the one added last.
             .Select(day => new FtpPoint(day.Key, day.Last(), WattsPerKilogram(day.Last(), day.Key)))
             .ToList();
 
-        // By the average of the result's own week, or of the last week before it that has a weight.
-        decimal? WattsPerKilogram(int watts, DateOnly date)
-        {
-            var index = weeks.FindLastIndex(week => week.Monday <= date);
-            return index < 0
-                ? null
-                : decimal.Round(watts / weeks[index].AverageKg, RatioDecimals, MidpointRounding.AwayFromZero);
-        }
+        decimal? WattsPerKilogram(int watts, DateOnly date) => weightsKg.TryGetValue(date, out var weightKg)
+            ? decimal.Round(watts / weightKg, RatioDecimals, MidpointRounding.AwayFromZero)
+            : null;
     }
 }

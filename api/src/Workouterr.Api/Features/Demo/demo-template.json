@@ -970,6 +970,9 @@
     }
   ],
   "bodyWeights": [
+    { "daysAgo": 340, "weightKg": 88.4 },
+    { "daysAgo": 230, "weightKg": 87.2 },
+    { "daysAgo": 110, "weightKg": 86.1 },
     { "daysAgo": 82, "weightKg": 85.3 },
     { "daysAgo": 80, "weightKg": 85.5 },
     { "daysAgo": 78, "weightKg": 85.1 },
@@ -1025,6 +1028,6 @@
     { "daysAgo": 340, "watts": 236 },
     { "daysAgo": 230, "watts": 244 },
     { "daysAgo": 110, "watts": 251 },
-    { "daysAgo": 20, "watts": 260 }
+    { "daysAgo": 19, "watts": 260 }
   ]
 }

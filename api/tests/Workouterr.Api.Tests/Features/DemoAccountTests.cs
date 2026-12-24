@@ -79,13 +79,14 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Equal(new BodyMeasureValueResponse(86.5m, today.AddDays(-2)), body.LastMeasures.Waist);
             Assert.NotNull(body.WeightWeek!.ChangeKg);
 
-            // Task 78, AC-10: the four results, the latest in a week with weights.
-            Assert.Equal((260, today.AddDays(-20)), (body.LatestFtp!.Watts, body.LatestFtp.Date));
-            Assert.InRange(body.LatestFtp.WattsPerKilogram!.Value, 3.1m, 3.2m);
+            // Task 78, AC-10, and task 83, AC-18: the four results, each with the W/kg of its date's weighing.
+            Assert.Equal(new FtpPointResponse(today.AddDays(-19), 260, 3.15m), body.LatestFtp);
             Assert.Equal([260, 251, 244, 236], body.RecentFtp!.Select(result => result.Watts));
             var ftpChart = await client.GetFromJsonAsync<FtpChartResponse>(
                 $"/api/body/ftp/chart?today={today:yyyy-MM-dd}&period=ONE_YEAR", CancellationToken);
-            Assert.Equal([236, 244, 251, 260], ftpChart!.Points.Select(point => point.Watts));
+            Assert.Equal(
+                [(236, 2.67m), (244, 2.80m), (251, 2.92m), (260, 3.15m)],
+                ftpChart!.Points.Select(point => (point.Watts, point.WattsPerKilogram!.Value)));
 
             // Task 72, AC-25: every line of the chart, over the whole template.
             var chart = await client.GetFromJsonAsync<BodyChartResponse>(

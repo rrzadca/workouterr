@@ -86,12 +86,20 @@ export function screenOf(fixture: ComponentFixture<unknown>) {
 }
 
 // Opens a dialog as the page does, over the spec's empty page. `closedWith` holds what each close answered.
-export async function openDialog(page: Type<unknown>, dialog: Type<unknown>) {
+// `whileOpening`: answers what the dialog asks for as it opens, as it isn't stable until then.
+export async function openDialog(page: Type<unknown>, dialog: Type<unknown>, whileOpening?: () => void) {
   const fixture = TestBed.createComponent(page);
   const closedWith: unknown[] = [];
   TestBed.inject(RadDialog)
     .open(dialog)
     .closed.subscribe((result) => closedWith.push(result));
-  await fixture.whenStable();
-  return { ...screenOf(fixture), closedWith };
+  const screen = screenOf(fixture);
+  if (whileOpening) {
+    await screen.untilAsked();
+    whileOpening();
+    await screen.settle();
+  } else {
+    await fixture.whenStable();
+  }
+  return { ...screen, closedWith };
 }

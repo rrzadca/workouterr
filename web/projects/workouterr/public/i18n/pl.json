@@ -543,6 +543,7 @@
       "ftp": "FTP (W)",
       "ftpHint": "Końcowe FTP, a nie średnia moc z testu.",
       "ftpInvalid": "Wpisz liczbę całkowitą od {{min}} do {{max}} W.",
+      "ftpWeightHint": "Twoja waga z tego dnia. Zapisze się też jako ważenie.",
       "fields": {
         "chest": "Klatka piersiowa (cm)",
         "arm": "Ramię (cm)",
@@ -565,6 +566,14 @@
     "deleteDialog": {
       "title": "Usunąć ten wpis?",
       "description": "{{entry}}, {{date}}.",
+      "withFtp": {
+        "zero": "{{entry}}, {{date}}. Wyniki FTP z tego dnia też zostaną usunięte: {{ftp}}.",
+        "one": "{{entry}}, {{date}}. Wynik FTP z tego dnia też zostanie usunięty: {{ftp}}.",
+        "two": "{{entry}}, {{date}}. Wyniki FTP z tego dnia też zostaną usunięte: {{ftp}}.",
+        "few": "{{entry}}, {{date}}. Wyniki FTP z tego dnia też zostaną usunięte: {{ftp}}.",
+        "many": "{{entry}}, {{date}}. Wyniki FTP z tego dnia też zostaną usunięte: {{ftp}}.",
+        "other": "{{entry}}, {{date}}. Wyniki FTP z tego dnia też zostaną usunięte: {{ftp}}."
+      },
       "cancel": "Anuluj",
       "confirm": "Usuń"
     },

@@ -96,7 +96,7 @@ for (const words of [
     measures: {
       card: 'Latest',
       changes: 'Changes over time',
-      tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/, /^FTP 260 W 3\.\d\d W\/kg/],
+      tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/, /^FTP 260 W 3\.15 W\/kg/],
     },
     bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
     onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run' },
@@ -117,7 +117,7 @@ for (const words of [
     measures: {
       card: 'Ostatnie wyniki',
       changes: 'Zmiany w czasie',
-      tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/, /^FTP 260 W 3,\d\d W\/kg/],
+      tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/, /^FTP 260 W 3,15 W\/kg/],
     },
     bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
     onFoot: {
