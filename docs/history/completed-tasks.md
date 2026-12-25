@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–88 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79, 81–88 and 90 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1172,3 +1172,22 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Settings section and the tiles' order with and without an FTP, a height and a weight, and that no measure has a
       tile; a measures entry can still be deleted; and the end-to-end tests pass, in both themes and languages, on an
       iPad-sized and a phone-sized viewport.
+
+## Top bar
+
+- [x] **90. Smaller buttons in the top bar.** The add buttons in the top bar of Exercises, Routines and Plans fill
+      almost its full height: they are `size="lg"` (56 px) in a 60 px bar (`h-toolbar`). They get smaller, with clear
+      space above and below. Web only: no API change.
+      Decide in the spec: the size (recommended: `sm`, 44 px, the smallest touch target the scope allows, which leaves
+      8 px above and below; the bar's height stays); whether the Active / Archived switch beside the button shrinks
+      with it (recommended: yes, so the two match); and whether Discard and Finish session in the live session's bar
+      (the default size, 48 px) change too (recommended: no, as they are tapped mid-workout).
+      Watch for: the font size, which may change with the button's size; the bar's second row on a phone
+      (`phone:flex-wrap`); and the buttons outside the bar, which keep their size, so the size changes on these
+      buttons and not in the `--rad-control-height-*` tokens.
+      Scope: Non-functional requirements (controls at least 44 px tall).
+      Design: the mockups' toolbar, scaled for touch (`docs/design/README.md`).
+      Spec: `specs/090-top-bar-buttons/`.
+      Done when: the add buttons on the three pages are the chosen height, at least 44 px, and look right beside the
+      title and the switch, in both themes and languages, on an iPad-sized and a phone-sized viewport; and the
+      end-to-end tests pass.

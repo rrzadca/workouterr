@@ -65,6 +65,10 @@ other pages' notes are in the Pages section below.
   carries `landscape:`; `phone:` (either way up) and `beside:` / `stacked:` are defined in `styles/global.css`. Hide a
   radinf-ui component with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility
   on the component.
+- A page's top bar (`h-toolbar`, 60 px): every button in it is `size="sm"` (44 px, the live session's too), and the
+  Active / Archived switch is `size="md"`, whose text is as large as the button's. The switch's choices get their
+  44 px tap height from `--rad-line-height`, set on that radio group alone: radinf-ui makes a choice one line high.
+  `e2e/top-bar.spec.ts` measures them all.
 - Password reset and email change pages (no login needed): the login page's "Forgot password?" opens
   `/forgot-password` (`requireLoggedOut`), which asks for the link and always says to check the inbox. The emails'
   links open `/reset-password?user=&token=` (new password) and `/confirm-email-change?user=&token=` (confirms on

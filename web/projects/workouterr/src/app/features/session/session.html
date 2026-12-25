@@ -38,10 +38,12 @@
           }
         }
       </span>
-      <rad-button variant="ghost" class="phone:ml-auto" (click)="discard()">{{
+      <rad-button variant="ghost" size="sm" class="phone:ml-auto" (click)="discard()">{{
         t('session.discard.action')
       }}</rad-button>
-      <rad-button variant="primary" icon="flag" (click)="finish('asked')">{{ t('session.finish.action') }}</rad-button>
+      <rad-button variant="primary" size="sm" icon="flag" (click)="finish('asked')">{{
+        t('session.finish.action')
+      }}</rad-button>
     }
   </div>
 
