@@ -208,8 +208,25 @@ export const BikeYearResponse = zod.object({
 export type BikeYearResponse = zod.input<typeof BikeYearResponse>;
 export type BikeYearResponseOutput = zod.output<typeof BikeYearResponse>;
 
+export const BikeYearsTrendEndResponse = zod.object({
+  year: zod.int(),
+  kilometers: zod.number(),
+});
+
+export type BikeYearsTrendEndResponse = zod.input<typeof BikeYearsTrendEndResponse>;
+export type BikeYearsTrendEndResponseOutput = zod.output<typeof BikeYearsTrendEndResponse>;
+
+export const BikeYearsTrendResponse = zod.object({
+  from: BikeYearsTrendEndResponse,
+  to: BikeYearsTrendEndResponse,
+});
+
+export type BikeYearsTrendResponse = zod.input<typeof BikeYearsTrendResponse>;
+export type BikeYearsTrendResponseOutput = zod.output<typeof BikeYearsTrendResponse>;
+
 export const BikeYearsResponse = zod.object({
   years: zod.array(BikeYearResponse),
+  trend: zod.union([zod.null(), BikeYearsTrendResponse]).optional(),
 });
 
 export type BikeYearsResponse = zod.input<typeof BikeYearsResponse>;
@@ -242,12 +259,21 @@ export const BodyChartPointResponse = zod.object({
 export type BodyChartPointResponse = zod.input<typeof BodyChartPointResponse>;
 export type BodyChartPointResponseOutput = zod.output<typeof BodyChartPointResponse>;
 
+export const BodyChartTrendResponse = zod.object({
+  from: BodyChartPointResponse,
+  to: BodyChartPointResponse,
+});
+
+export type BodyChartTrendResponse = zod.input<typeof BodyChartTrendResponse>;
+export type BodyChartTrendResponseOutput = zod.output<typeof BodyChartTrendResponse>;
+
 export const BodyChartResponse = zod.object({
   weight: zod.array(BodyChartPointResponse),
   chest: zod.array(BodyChartPointResponse),
   arm: zod.array(BodyChartPointResponse),
   waist: zod.array(BodyChartPointResponse),
   leg: zod.array(BodyChartPointResponse),
+  weightTrend: zod.union([zod.null(), BodyChartTrendResponse]).optional(),
 });
 
 export type BodyChartResponse = zod.input<typeof BodyChartResponse>;
@@ -851,8 +877,25 @@ export const FitnessChartResponse = zod.object({
 export type FitnessChartResponse = zod.input<typeof FitnessChartResponse>;
 export type FitnessChartResponseOutput = zod.output<typeof FitnessChartResponse>;
 
+export const FtpTrendEndResponse = zod.object({
+  date: zod.iso.date(),
+  wattsPerKilogram: zod.number(),
+});
+
+export type FtpTrendEndResponse = zod.input<typeof FtpTrendEndResponse>;
+export type FtpTrendEndResponseOutput = zod.output<typeof FtpTrendEndResponse>;
+
+export const FtpTrendResponse = zod.object({
+  from: FtpTrendEndResponse,
+  to: FtpTrendEndResponse,
+});
+
+export type FtpTrendResponse = zod.input<typeof FtpTrendResponse>;
+export type FtpTrendResponseOutput = zod.output<typeof FtpTrendResponse>;
+
 export const FtpChartResponse = zod.object({
   points: zod.array(FtpPointResponse),
+  trend: zod.union([zod.null(), FtpTrendResponse]).optional(),
 });
 
 export type FtpChartResponse = zod.input<typeof FtpChartResponse>;

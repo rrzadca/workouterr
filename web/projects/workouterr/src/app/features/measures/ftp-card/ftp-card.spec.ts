@@ -1,10 +1,10 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
-import type { FtpPointResponse } from '@workouterr/api-client';
+import type { FtpChartResponse, FtpPointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
-import { lineLooks } from '../../charts/line-looks';
+import { lineLooks, trendLook } from '../../charts/line-looks';
 import { FtpCard } from './ftp-card';
 
 // Today is Thursday 17 December 2026. The first has no weighing on its date, so it isn't on the chart (task 85).
@@ -33,13 +33,13 @@ describe('FtpCard', () => {
   const expectChart = (period = 'ALL') =>
     httpTesting.expectOne(`/api/body/ftp/chart?today=2026-12-17&period=${period}`);
 
-  async function render(answer: FtpPointResponse[] | null) {
+  async function render(answer: FtpPointResponse[] | null, trend?: FtpChartResponse['trend']) {
     const fixture = TestBed.createComponent(FtpCard);
     fixture.componentRef.setInput('today', Date.UTC(2026, 11, 17));
     fixture.componentRef.setInput('revision', 0);
     fixture.detectChanges();
     if (answer) {
-      expectChart().flush({ points: answer });
+      expectChart().flush({ points: answer, trend });
     } else {
       expectChart().error(new ProgressEvent('error'));
     }
@@ -90,6 +90,38 @@ describe('FtpCard', () => {
       ['FTP', 'Mar 7', '250 W · 3.01 W/kg'],
       ['FTP', 'Sep 12', '265 W · 3.20 W/kg'],
     ]);
+  });
+
+  // Task 93, AC-15 and AC-17
+  it('has the trend, in the colour of its line and in W/kg', async () => {
+    const { draw, legend, text, fixture } = await render(points, {
+      from: { date: '2026-03-07', wattsPerKilogram: 3 },
+      to: { date: '2026-09-12', wattsPerKilogram: 3.21 },
+    });
+
+    expect(legend()).toEqual(['FTP', 'Trend']);
+    expect((await draw()).trend()).toMatchObject({
+      look: trendLook(lineLooks.star),
+      from: { date: '2026-03-07', height: 3 },
+      to: { date: '2026-09-12', height: 3.21 },
+    });
+    expect(text()).toContain('Trend: from 3.00 W/kg to 3.21 W/kg.');
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(text()).toContain('Trend: od 3,00 W/kg do 3,21 W/kg.');
+  });
+
+  // Task 93, AC-15
+  it.each([
+    ['a null', null],
+    ['an answer without the field', undefined],
+  ])('has no trend with %s', async (_, trend) => {
+    const { draw, legend, text } = await render(points, trend);
+
+    expect(legend()).toEqual(['FTP']);
+    expect((await draw()).trend()).toBeNull();
+    expect(text()).not.toContain('Trend');
   });
 
   it('writes in Polish with decimal commas', async () => {

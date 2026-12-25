@@ -211,6 +211,22 @@ export async function importActivityArchive(page: Page, activities: ArchiveActiv
   await expect(page.getByTestId('strava-archive-last-import')).toContainText(`${activities.length} new`);
 }
 
+/** Puts an archive with these activities in place of the one imported before, whatever page and language are open. */
+export async function replaceActivityArchive(page: Page, activities: ArchiveActivity[]) {
+  const url = '/api/activities/strava-archive';
+  // The API's CSRF guard wants the app's own Origin, which a browser sends by itself.
+  const headers = { Origin: new URL(page.url()).origin };
+  expect((await page.request.delete(url, { headers })).ok()).toBe(true);
+  const imported = await page.request.post(url, {
+    headers,
+    multipart: {
+      file: { name: 'activities.csv', mimeType: 'text/csv', buffer: Buffer.from(activityArchive(activities)) },
+      timeZone: 'Europe/Warsaw',
+    },
+  });
+  expect(imported.ok()).toBe(true);
+}
+
 /** Starts the routine from the routines page and waits for the session page. */
 export async function startRoutine(page: Page, name: string) {
   await openFromSidebar(page, 'Routines');

@@ -41,6 +41,9 @@ public sealed record DatedDistance(DateOnly Date, decimal Meters);
 /// <param name="Kilometers">To one decimal; 0 only without any distance.</param>
 public sealed record YearDistance(int Year, decimal Kilometers);
 
+/// <summary>The two ends of the yearly chart's trend, at its first and last whole year.</summary>
+public sealed record YearsTrend(YearDistance From, YearDistance To);
+
 /// <summary>
 /// The values of a distance chart (<c>project-scope.md</c>, Progress): how far the user went in each week or month, by
 /// sport and together, and in each year. Runs in the API only.
@@ -119,6 +122,22 @@ public static class DistanceChartRules
         return Enumerable.Range(first, today.Year - first + 1)
             .Select(year => new YearDistance(year, Kilometers(metersByYear.GetValueOrDefault(year))))
             .ToList();
+    }
+
+    /// <summary>The straight line that fits the whole years best (<see cref="TrendRules"/>), a step a year. Today's year
+    /// isn't over, so it doesn't count. An end can be below 0, and has no least distance as a year has. Null with fewer
+    /// than three whole years.</summary>
+    /// <param name="years">As <see cref="Years"/> gives them.</param>
+    public static YearsTrend? YearsTrend(DateOnly today, IReadOnlyList<YearDistance> years)
+    {
+        var wholeYears = years.Where(year => year.Year < today.Year).ToList();
+        var trend = TrendRules.Fit(
+            wholeYears.Select(year => new TrendPoint(year.Year, year.Kilometers)).ToList());
+        return trend is null
+            ? null
+            : new YearsTrend(EndAt(wholeYears[0], trend.From), EndAt(wholeYears[^1], trend.To));
+
+        static YearDistance EndAt(YearDistance year, ExactValue height) => new(year.Year, height.Rounded(Decimals));
     }
 
     // One for every start, or none at all without a distance among them.

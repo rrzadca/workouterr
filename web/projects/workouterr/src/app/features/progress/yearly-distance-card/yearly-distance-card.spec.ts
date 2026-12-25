@@ -4,7 +4,7 @@ import type { BikeYearsResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
-import { barLook } from '../../charts/line-looks';
+import { barLook, barTrendLook } from '../../charts/line-looks';
 import { YearlyDistanceCard } from './yearly-distance-card';
 
 const answer = (...years: [number, number][]): BikeYearsResponse => ({
@@ -88,6 +88,39 @@ describe('YearlyDistanceCard', () => {
     const points = drawing.chart()![bars.id];
     expect(points.map(({ date }) => date)).toEqual(['2023-01-01', '2024-01-01', '2025-01-01', '2026-01-01']);
     expect(points.map((point) => drawing.scale()!.height(point))).toEqual([65.1, 0, 1230, 64]);
+  });
+
+  // Task 93, AC-15 and AC-17
+  it('has the trend of the whole years, in a grey of its own, and says 0 km for an end below', async () => {
+    const { legend, element, draw, text, fixture } = await render({
+      ...answer([2023, 900.5], [2024, 0], [2025, 0], [2026, 64]),
+      trend: { from: { year: 2023, kilometers: 750.4 }, to: { year: 2025, kilometers: -150.1 } },
+    });
+
+    expect(legend()).toEqual(['All rides', 'Trend']);
+    expect(element.querySelector('li:last-child svg')?.classList).toContain('text-chart-total-trend');
+    expect((await draw()).trend()).toMatchObject({
+      look: barTrendLook,
+      from: { date: '2023-01-01', height: 750.4 },
+      to: { date: '2025-01-01', height: -150.1 },
+    });
+    expect(text()).toContain('Trend: from 750.4 km to 0 km.');
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(text()).toContain('Trend: od 750,4 km do 0 km.');
+  });
+
+  // Task 93, AC-15
+  it.each([
+    ['a null', { ...fourYears, trend: null }],
+    ['an answer without the field', fourYears],
+  ])('has no trend with %s', async (_, response) => {
+    const { legend, draw, text } = await render(response);
+
+    expect(legend()).toEqual(['All rides']);
+    expect((await draw()).trend()).toBeNull();
+    expect(text()).not.toContain('Trend');
   });
 
   // AC-13

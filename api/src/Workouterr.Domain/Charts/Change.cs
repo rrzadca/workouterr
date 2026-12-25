@@ -9,4 +9,9 @@ internal static class Change
     /// <param name="first">Above 0.</param>
     internal static decimal PercentSince(decimal first, decimal value) =>
         decimal.Round((value - first) / first * 100, Decimals, MidpointRounding.AwayFromZero);
+
+    /// <summary>The same for a value kept as a fraction, still divided and rounded once.</summary>
+    /// <param name="first">Above 0.</param>
+    internal static decimal PercentSince(decimal first, ExactValue value) =>
+        new ExactValue((value.Numerator - first * value.Denominator) * 100, first * value.Denominator).Rounded(Decimals);
 }

@@ -145,17 +145,22 @@ public static class BodyEndpoints
             .OrderBy(entry => entry.AddedAt).ThenBy(entry => entry.Id)
             .ToListAsync(cancellationToken);
 
-        List<BodyChartPointResponse> Line(BodyChartLine line, IEnumerable<BodyValue> values) =>
-            BodyChartRules.Points(line, values).Select(BodyChartPointResponse.From).ToList();
         List<BodyChartPointResponse> MeasureLine(Func<BodyMeasures, decimal?> measure) =>
-            Line(BodyChartLine.Measure, measures.Select(entry => new BodyValue(entry.Date, measure(entry))));
+            BodyChartRules
+                .Points(BodyChartLine.Measure, measures.Select(entry => new BodyValue(entry.Date, measure(entry))))
+                .Select(BodyChartPointResponse.From).ToList();
 
+        var weightPoints = BodyChartRules.Points(BodyChartLine.Weight, weights);
         return TypedResults.Ok(new BodyChartResponse(
-            Line(BodyChartLine.Weight, weights),
+            weightPoints.Select(BodyChartPointResponse.From).ToList(),
             MeasureLine(entry => entry.ChestCm),
             MeasureLine(entry => entry.ArmCm),
             MeasureLine(entry => entry.WaistCm),
-            MeasureLine(entry => entry.LegCm)));
+            MeasureLine(entry => entry.LegCm),
+            BodyChartRules.Trend(weightPoints) is { } trend
+                ? new BodyChartTrendResponse(
+                    BodyChartPointResponse.From(trend.From), BodyChartPointResponse.From(trend.To))
+                : null));
     }
 
     /// <summary>A date's weight, which the form for an FTP result fills in. A date without a weighing is a normal answer,

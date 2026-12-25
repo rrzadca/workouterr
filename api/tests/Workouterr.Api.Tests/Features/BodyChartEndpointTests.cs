@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Workouterr.Api.Features.Body;
 using static Workouterr.Api.Tests.BodyEntries;
 
@@ -180,6 +181,70 @@ public class BodyChartEndpointTests(ApiFactory factory)
 
         Assert.Equal(82.3m, chart.Weight[^1].Value);
         Assert.Equal(overview!.WeightWeek!.AverageKg, chart.Weight[^1].Value);
+    }
+
+    // Task 93, AC-9 and AC-10: the worked example, after a week that would turn the line.
+    [Fact]
+    public async Task TheWeightsTrend_IsOfThePeriodsPoints()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AddWeightAsync(client, "2026-06-10", 60m);
+        await AddWeightAsync(client, "2026-11-30", 83m);
+        await AddWeightAsync(client, "2026-12-08", 82.4m);
+        await AddWeightAsync(client, "2026-12-22", 81.6m);
+
+        // A Friday: the last end is at the Saturday ahead of it, like the last point.
+        var chart = await GetChartAsync(client, "2026-12-25", ThreeMonths);
+
+        Assert.Equal(
+            new BodyChartTrendResponse(Point("2026-12-05", 82.9m, -0.1m), Point("2026-12-26", 81.6m, -1.7m)),
+            chart.WeightTrend);
+        var ofAYear = (await GetChartAsync(client, "2026-12-25", OneYear)).WeightTrend!;
+        Assert.Equal((Date("2026-06-13"), Date("2026-12-26")), (ofAYear.From.Date, ofAYear.To.Date));
+        Assert.True(ofAYear.From.Value < ofAYear.To.Value);
+    }
+
+    // Task 93, AC-9: the measures count for none, however many.
+    [Fact]
+    public async Task WithFewerThanThreeWeeks_TheWeightsTrendIsNull_InTheJsonToo()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AssertNoTrendAsync();
+        await AddWeightAsync(client, "2026-12-01", 83m);
+        await AddWeightAsync(client, "2026-12-08", 82m);
+        await AddWeightAsync(client, "2026-12-09", 82m);
+        foreach (var date in new[] { "2026-12-01", "2026-12-08", "2026-12-15" })
+        {
+            await AddMeasuresAsync(client, date, new { waistCm = 86m });
+        }
+        await AssertNoTrendAsync();
+
+        async Task AssertNoTrendAsync()
+        {
+            var chart = await client.GetFromJsonAsync<JsonObject>(
+                $"/api/body/chart?today={Wednesday}&period={ThreeMonths}", CancellationToken);
+            Assert.True(chart!.TryGetPropertyValue("weightTrend", out var trend));
+            Assert.Null(trend);
+        }
+    }
+
+    // Task 93, AC-11
+    [Fact]
+    public async Task AnotherUsersWeighings_ChangeNoTrend()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        await AddWeightAsync(other, "2026-12-15", 60m);
+        await AddWeightAsync(client, "2026-12-01", 83m);
+        await AddWeightAsync(client, "2026-12-08", 82m);
+        Assert.Null((await GetChartAsync(client, Wednesday, All)).WeightTrend);
+
+        await AddWeightAsync(client, "2026-12-15", 81m);
+
+        Assert.Equal(
+            new BodyChartTrendResponse(Point("2026-12-05", 83m, 0m), Point("2026-12-19", 81m, -2.4m)),
+            (await GetChartAsync(client, Wednesday, All)).WeightTrend);
+        Assert.Null((await GetChartAsync(other, Wednesday, All)).WeightTrend);
     }
 
     // Helpers

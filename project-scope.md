@@ -45,7 +45,7 @@ the app with a demo account.
     fitness chart (task 91: a resting heart rate of 60, a maximum of 185, and a walk before the year begins). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
-    rides by year too, in one or two years (task 87). The charts' select has two years, or three for a demo created in the
+    rides by year too, in one or two years (task 87), so without a trend there; the weight and the FTP have one (task 93). The charts' select has two years, or three for a demo created in the
     first weeks of a year (task 92)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
@@ -380,6 +380,18 @@ the app with a demo account.
   - A year has what started from January 1 to December 31 by local start date, exactly, not from a Monday as a period. On the
     fitness and distance charts the current one ends today
   - A year with nothing on a chart leaves the card there, with its legend and select, and says "Nothing in 2024."
+- **Trend** (task 93, 2026-12-25): a dashed straight line that shows which way the values go, over their ups and downs. Three
+  charts have one: "Bike distance by year" (below), the weight on "Changes over time" and the FTP chart (Body measures)
+  - It is the straight line that fits the points shown best (least squares), spaced by real time, each point counting the
+    same. Worked out in the API from the values as shown, its ends rounded like them. It needn't go through any point
+  - It needs three points; with fewer the chart is as without a trend. It runs from the first point it counts to the last,
+    never further: it is no forecast, and gives no verdict
+  - It follows the period shown, so another period can show another direction. Accepted: one very odd point pulls it, and
+    three points close in time can make it steep
+  - It has the colour of its line, dashed and without markers; over the bars another grey. The axes have room for it. The
+    legend names it last, "Trend" ("Weight trend" on "Changes over time"), only while there is one
+  - The box doesn't have it, and a tap finds no date of it. Screen readers get one sentence with both ends before the table:
+    "Trend: from 3.02 W/kg to 3.21 W/kg."
 - **Fitness, fatigue and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
   built up (fitness), what the last days cost (fatigue), and the difference of the two (form). Worked out from the whole
   history on every call, never stored, so an edited session or a changed detail in Settings shows at once
@@ -460,6 +472,9 @@ the app with a demo account.
       later years wait
     - Under the bars stand the years, some left out where they don't all fit. A tap or a hover opens the box with the
       year alone ("2026") and its km; no km are written on the bars
+    - Its trend (task 93) counts whole years only, those without a ride too: the current one isn't over and would pull it
+      down. It goes from the middle of the first bar to the middle of the last whole year's, and is cut where it would go
+      below 0 km
     - One year with rides is one bar; without a ride with a distance the chart isn't shown
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
@@ -550,7 +565,10 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference
   - Under the chart, one line of markers and names is the legend, always of all five lines; it doesn't hide lines (task
-    73)
+    73). After them comes the weight's trend, while there is one
+  - The weight has a trend (task 93; Progress, Trend), through the weekly averages, the current week's too. It is drawn in %
+    since the first week, like the weight's line, so it needn't start at 0%; its sentence for screen readers is in kg.
+    The measures have none: up to ten lines couldn't be read
   - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real
     value up to that date, its change, and its own date when earlier (the week, for the weight). No box until a tap
     or a hover; a tap on the marked date, another period or a delete that takes the date away closes it (task 73)
@@ -569,6 +587,7 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - Periods: All (at first, since task 82) and 1 year; All is on this chart alone: a few tests a year need longer
     to make a line. Its period is its own. A period starts and ends as on "Changes over time"
   - The axis doesn't start at 0 and covers at least 0.5 W/kg, so a season's rise can be seen and one of 0.02 isn't a cliff
+  - Its trend (task 93; Progress, Trend) is of the results with a W/kg in the period
   - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %
   - One result is a marker. With none in the last year the card says so once 1 year is picked. Its load can fail,
     and be tried again, alone

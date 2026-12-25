@@ -1,0 +1,98 @@
+{
+  "description": "The trend of the weight on the Measures chart (project-scope.md, Body measures): the straight line of trend.json through the weekly averages, as shown, spaced by days. input.values are the weighings in the period shown, as for a WEIGHT line in body-chart.json. Both ends are at a week's Saturday: value in kg to one decimal, and changePercent, the change since the first week's average, worked out from the exact line rather than from the rounded value. C# only. Weights in kg.",
+  "cases": [
+    {
+      "description": "No values: no trend",
+      "input": {
+        "values": []
+      },
+      "expected": null
+    },
+    {
+      "description": "The spec's worked example: a week without a weighing between, and the current week's Saturday ahead of today",
+      "input": {
+        "values": [
+          {
+            "date": "2026-11-30",
+            "value": 83
+          },
+          {
+            "date": "2026-12-08",
+            "value": 82.4
+          },
+          {
+            "date": "2026-12-22",
+            "value": 81.5
+          },
+          {
+            "date": "2026-12-24",
+            "value": 81.7
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "date": "2026-12-05",
+          "value": 82.9,
+          "changePercent": -0.1
+        },
+        "to": {
+          "date": "2026-12-26",
+          "value": 81.6,
+          "changePercent": -1.7
+        }
+      }
+    },
+    {
+      "description": "Three weighings in two weeks: no trend, as a week is one point",
+      "input": {
+        "values": [
+          {
+            "date": "2026-12-08",
+            "value": 82
+          },
+          {
+            "date": "2026-12-09",
+            "value": 83
+          },
+          {
+            "date": "2026-12-15",
+            "value": 81
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "description": "The change comes from the exact line: 50.05 and 50.15 kg are shown as 50.1 and 50.2, but are 0.1% and 0.3%, not 0.2% and 0.4%",
+      "input": {
+        "values": [
+          {
+            "date": "2026-12-08",
+            "value": 50
+          },
+          {
+            "date": "2026-12-15",
+            "value": 50.2
+          },
+          {
+            "date": "2026-12-22",
+            "value": 50.1
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "date": "2026-12-12",
+          "value": 50.1,
+          "changePercent": 0.1
+        },
+        "to": {
+          "date": "2026-12-26",
+          "value": 50.2,
+          "changePercent": 0.3
+        }
+      }
+    }
+  ]
+}

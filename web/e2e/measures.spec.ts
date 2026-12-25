@@ -4,6 +4,7 @@ import {
   chartBox,
   drawnColours,
   drawnLabels,
+  drawnTrend,
   expectBoxInsideCard,
   expectNoSidewaysScroll,
   phone,
@@ -584,6 +585,111 @@ for (const words of [
       await expect(list).toBeHidden();
       await expect(addFtp).toBeFocused();
       await expect(weightTile).toContainText(words.olderWeight);
+    }
+  });
+}
+
+// Task 93, AC-19: three weeks with a weighing and a test each, both charts' trends, and none once one of them is deleted. By
+// hand: 83, 82.4 and 81.6 kg give 83.03 to 81.63, and 3.01, 3.09 and 3.19 W/kg give 3.007 to 3.187.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    latest: 'Latest',
+    weight: /^Weight/,
+    weights: 'Last added weights',
+    delete: 'Delete',
+    close: 'Close',
+    trends: [
+      {
+        card: 'Changes over time',
+        name: 'Weight trend',
+        lines: ['Weight', 'Chest', 'Arm', 'Waist', 'Leg'],
+        sentence: 'Trend: from 83.0 kg to 81.6 kg.',
+        colour: 'rgb(184, 50, 95)',
+      },
+      {
+        card: 'FTP',
+        name: 'Trend',
+        lines: ['FTP'],
+        sentence: 'Trend: from 3.01 W/kg to 3.19 W/kg.',
+        colour: 'rgb(148, 77, 211)',
+      },
+    ],
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    latest: 'Ostatnie wyniki',
+    weight: /^Waga/,
+    weights: 'Ostatnio dodane wagi',
+    delete: 'Usuń',
+    close: 'Zamknij',
+    trends: [
+      {
+        card: 'Zmiany w czasie',
+        name: 'Trend wagi',
+        lines: ['Waga', 'Klatka piersiowa', 'Ramię', 'Talia', 'Noga'],
+        sentence: 'Trend: od 83,0 kg do 81,6 kg.',
+        colour: 'rgb(210, 77, 117)',
+      },
+      {
+        card: 'FTP',
+        name: 'Trend',
+        lines: ['FTP'],
+        sentence: 'Trend: od 3,01 W/kg do 3,19 W/kg.',
+        colour: 'rgb(185, 116, 253)',
+      },
+    ],
+  },
+] as const) {
+  test(`the weight and the FTP have a trend, ${words.title}`, async ({ page, user }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await addThroughApi(page, 'ftp', [
+      { date: daysAgo(14), watts: 250, weightKg: 83 },
+      { date: daysAgo(7), watts: 255, weightKg: 82.4 },
+      { date: daysAgo(0), watts: 260, weightKg: 81.6 },
+    ]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await page.goto('/measures');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    const region = (card: string) => page.getByRole('region', { name: card, exact: true });
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      for (const { card, name, lines, sentence, colour } of words.trends) {
+        await resizeTo(page, viewport, card);
+        await expect(region(card).getByRole('listitem')).toHaveText([...lines, name]);
+        await expect(region(card).getByText(sentence)).toHaveCount(1);
+        await expect(drawnTrend(page, card)).toHaveCount(1);
+        await expect(drawnTrend(page, card)).toHaveCSS('stroke', colour);
+        await expect(region(card).locator('tbody tr')).toHaveCount(3);
+        await tapChart(page, 'last', card);
+        await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(1);
+        await expect(chartBox(page, card)).not.toContainText('Trend');
+        await tapChart(page, 'last', card);
+        await expectNoSidewaysScroll(page, card);
+      }
+    }
+
+    // Today's weighing takes that day's test with it.
+    await tile(page, words.latest, words.weight).click();
+    const weights = page.getByRole('dialog', { name: words.weights });
+    await weights.getByRole('button', { name: new RegExp(`^${words.delete} 81[.,]6 kg`) }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: words.delete }).click();
+    await expect(weights.getByRole('listitem')).toHaveCount(2);
+    await weights.getByRole('button', { name: words.close }).click();
+    for (const { card, lines } of words.trends) {
+      await expect(region(card).locator('tbody tr')).toHaveCount(2);
+      await expect(region(card).getByRole('listitem')).toHaveText([...lines]);
+      await expect(region(card)).not.toContainText('Trend');
+      await expect(drawnTrend(page, card)).toHaveCount(0);
     }
   });
 }

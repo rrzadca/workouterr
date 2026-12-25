@@ -107,6 +107,8 @@
   --chart-star: #944dd3;
   /* The bars behind the lines (task 76): neutral, and faint enough for every line to show on them. */
   --chart-total: var(--gray-300);
+  /* The trend over those bars: apart from them and from the card. */
+  --chart-total-trend: #576269;
   --scrim: rgba(8, 32, 47, 0.32);
 
   --shadow-control: 0 1px 1px rgba(8, 32, 47, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -169,6 +171,7 @@
   --chart-pin: #3b793f;
   --chart-star: #b974fd;
   --chart-total: #34505f;
+  --chart-total-trend: #93a6ae;
   --scrim: rgba(2, 10, 15, 0.55);
 
   --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -297,6 +300,7 @@
   --color-chart-pin: var(--chart-pin);
   --color-chart-star: var(--chart-star);
   --color-chart-total: var(--chart-total);
+  --color-chart-total-trend: var(--chart-total-trend);
   --color-scrim: var(--scrim);
   --color-brand-navy: var(--brand-navy);
   --color-brand-teal: var(--brand-teal);

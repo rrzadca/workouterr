@@ -4,6 +4,7 @@ import {
   chartBox,
   drawnColours,
   drawnLabels,
+  drawnTrend,
   expectBoxInsideCard,
   expectHeaderInsideCard,
   expectNoSidewaysScroll,
@@ -23,6 +24,7 @@ import {
   importActivityArchive,
   logIn,
   openFromSidebar,
+  replaceActivityArchive,
   saveFinishedSession,
   test,
 } from './fixtures';
@@ -340,6 +342,70 @@ for (const words of [
         await expect(chartBox(page, card)).toHaveCount(0);
       }
     }
+  });
+}
+
+// Task 93, AC-19: one, two and three rides in the last three whole years, so 34.7, 69.4 and 104.1 km, which are on one line.
+// This year's ride isn't on it. With a year less there are two whole years, too few.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: { name: 'English', settings: 'Settings' },
+    colorScheme: 'light',
+    card: 'Bike distance by year',
+    total: 'All rides',
+    sentence: 'Trend: from 34.7 km to 104.1 km.',
+    colour: 'rgb(87, 98, 105)',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: { name: 'Polski', settings: 'Ustawienia' },
+    colorScheme: 'dark',
+    card: 'Dystans rowerowy według lat',
+    total: 'Wszystkie jazdy',
+    sentence: 'Trend: od 34,7 km do 104,1 km.',
+    colour: 'rgb(147, 166, 174)',
+  },
+] as const) {
+  test(`the rides of each year have a trend, ${words.title}`, async ({ page, user }) => {
+    const { card, total, sentence, colour } = words;
+    const thisYear = new Date().getFullYear();
+    const rides = (year: number, count: number) =>
+      Array.from({ length: count }, (_, month) => ({
+        name: 'Ride',
+        startedAt: new Date(Date.UTC(year, month, 1, 12)),
+      }));
+    const lastTwoYearsAndThis = [...rides(thisYear - 2, 2), ...rides(thisYear - 1, 3), ...rides(thisYear, 1)];
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await replaceActivityArchive(page, [...rides(thisYear - 3, 1), ...lastTwoYearsAndThis]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language.name }).check();
+    await expect(page.getByRole('heading', { name: words.language.settings })).toBeVisible();
+
+    await page.goto('/progress');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    const region = page.getByRole('region', { name: card });
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await resizeTo(page, viewport, card);
+      await expect(region.getByRole('listitem')).toHaveText([total, 'Trend']);
+      await expect(region.getByText(sentence)).toHaveCount(1);
+      await expect(drawnTrend(page, card)).toHaveCount(1);
+      await expect(drawnTrend(page, card)).toHaveCSS('stroke', colour);
+      await expect(region.locator('tbody tr')).toHaveCount(4);
+      await tapChart(page, 'last', card);
+      await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(1);
+      await tapChart(page, 'last', card);
+      await expectNoSidewaysScroll(page, card);
+    }
+
+    await replaceActivityArchive(page, lastTwoYearsAndThis);
+    await page.reload();
+    await expect(region.locator('tbody tr')).toHaveCount(3);
+    await expect(region.getByRole('listitem')).toHaveText([total]);
+    await expect(region).not.toContainText('Trend');
+    await expect.poll(() => drawnLabels(page, card)).toContain('0 km');
+    await expect(drawnTrend(page, card)).toHaveCount(0);
   });
 }
 

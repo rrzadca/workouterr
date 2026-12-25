@@ -23,12 +23,18 @@ public sealed record BodyValue(DateOnly Date, decimal? Value);
 /// <param name="ChangePercent">The change since the line's first point, to one decimal.</param>
 public sealed record BodyChartPoint(DateOnly Date, decimal Value, decimal ChangePercent);
 
+/// <summary>The two ends of the weight's trend, at its first and last week.</summary>
+public sealed record BodyChartTrend(BodyChartPoint From, BodyChartPoint To);
+
 /// <summary>
 /// The values of the Measures chart (<c>project-scope.md</c>, Body measures): each line's points, worked out from exact
 /// decimals each time, so an entry added or deleted shows at once. Runs in the API only.
 /// </summary>
 public static class BodyChartRules
 {
+    /// <summary>Those of a week's average.</summary>
+    private const int TrendDecimals = 1;
+
     /// <summary>
     /// The line's points, oldest first. The change is worked out from the values as shown (a week's rounded average), so
     /// anyone can check it from the screen, and rounded with halves away from zero.
@@ -56,5 +62,19 @@ public static class BodyChartRules
             .Select(point => new BodyChartPoint(
                 point.Date, point.Value, Change.PercentSince(shown[0].Value, point.Value)))
             .ToList();
+    }
+
+    /// <summary>The straight line that fits a line's points best (<see cref="TrendRules"/>), spaced by days. Its changes
+    /// are since the line's first point, like the points', so it needn't start at 0%. Null with fewer than three
+    /// points.</summary>
+    /// <param name="points">As <see cref="Points"/> gives them.</param>
+    public static BodyChartTrend? Trend(IReadOnlyList<BodyChartPoint> points)
+    {
+        var trend = TrendRules.Fit(
+            points.Select(point => new TrendPoint(point.Date.DayNumber, point.Value)).ToList());
+        return trend is null ? null : new BodyChartTrend(EndAt(points[0], trend.From), EndAt(points[^1], trend.To));
+
+        BodyChartPoint EndAt(BodyChartPoint point, ExactValue height) => new(
+            point.Date, height.Rounded(TrendDecimals), Change.PercentSince(points[0].Value, height));
     }
 }

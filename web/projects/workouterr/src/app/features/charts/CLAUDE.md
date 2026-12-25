@@ -42,6 +42,12 @@ request, keeps the last answer while another period loads, and gives the lines, 
 - A look with a `stroke` (`lineStrokes`: thick, thin, dashed; task 91) has no markers, for a chart with too many points to
   have room for them: the stroke tells the lines apart, and `LineMarker` draws a piece of the line. A single date is a
   dot. Give the line its stroke's `width`.
+- A trend (`ChartTrend`, task 93) is an input of its own, not one of the lines: those are in the box, the table and the dates a
+  tap finds, and are smoothed. `LinesChart` draws it as a straight series after the lines, cut at the axes' edges
+  (`clip`; ECharts then keeps the slope of one that goes below 0 km). `ChartScale.axis` takes its ends' heights, so every axis
+  has room for it. The page gives both ends on the chart's scale, and the sentence for screen readers in its own words.
+  `trendLook` dashes a line's look; `barTrendLook` is another grey, as the bars' own can't be seen on them. "Form" is dashed
+  too, on the fitness chart, which has no trend.
 - `chart-format.ts` has the pure parts (nearest date, axes, texts).
 - The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
 - Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs

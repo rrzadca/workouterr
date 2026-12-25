@@ -9,7 +9,7 @@ import type { ChartPeriod } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatIsoDate } from '../../../core/utils/week';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend } from '../chart-line';
 import { LinesChart } from '../lines-chart/lines-chart';
 import { chartDates, pointsAt } from '../chart-format';
 import { usualPeriods } from '../chart-periods';
@@ -76,6 +76,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly chart = input.required<ChartPoints<Id, Point> | null>();
   // Every line, in the order of the legend, with or without a point in the period.
   readonly lines = input.required<readonly ChartLine<Id>[]>();
+  // The line that shows which way the points go, named last in the legend; null without one.
+  readonly trend = input<ChartTrend | null>(null);
   // What the points measure: how high each is drawn, the axes, and the text of a change, if they have one.
   readonly scale = input.required<ChartScale<Point>>();
   readonly describePoint = input.required<(id: Id, point: Point) => PointTexts>();

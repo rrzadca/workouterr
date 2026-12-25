@@ -1,4 +1,5 @@
-import type { BodyChartResponse } from '@workouterr/api-client';
+import type { BodyChartPointResponse } from '@workouterr/api-client';
+import type { ChartLineName } from '../measures/chart-lines';
 import {
   boxLeft,
   changeAxis,
@@ -16,10 +17,17 @@ import {
   nearestDate,
   pointsAt,
 } from './chart-format';
+import type { ChartPoints } from './chart-line';
 
-const empty: BodyChartResponse = { weight: [], chest: [], arm: [], waist: [], leg: [] };
+const empty: ChartPoints<ChartLineName, BodyChartPointResponse> = {
+  weight: [],
+  chest: [],
+  arm: [],
+  waist: [],
+  leg: [],
+};
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
-const chart: BodyChartResponse = {
+const chart: ChartPoints<ChartLineName, BodyChartPointResponse> = {
   ...empty,
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   waist: [point('2026-12-05', 88, 0), point('2026-12-15', 86.5, -1.7)],
@@ -182,6 +190,37 @@ describe('loadAxis', () => {
     expect(loadScale.formatAxisLabel(-20, 'en')).toBe('-20');
     expect(loadScale.height({ date: '2026-12-17', value: -23 })).toBe(-23);
     expect(loadScale.formatChange).toBeNull();
+  });
+});
+
+// Task 93, AC-14
+describe('the axis with a trend', () => {
+  const changes = { weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -1.7)] };
+  const results = [3, 3.5].map((wattsPerKilogram) => ({ date: '2026-12-07', wattsPerKilogram }));
+  const kilometers = [900, 64].map((kilometers) => ({ date: '2026-01-01', kilometers }));
+
+  it.each([
+    { scale: '%', axis: changeAxis(changes, [2.1, -2.3]), ends: { min: -3, max: 3, interval: 1 } },
+    { scale: 'W/kg', axis: ftpAxis({ ftp: results }, [2.94, 3.56]), ends: { min: 2.8, max: 3.6, interval: 0.2 } },
+    // From 0 whatever the trend does.
+    {
+      scale: 'km',
+      axis: distanceAxis({ total: kilometers }, [1050, -150]),
+      ends: { min: 0, max: 1200, interval: 200 },
+    },
+    {
+      scale: 'load',
+      axis: loadAxis({ form: [{ date: '2026-12-07', value: 40 }] }, [-12, 52]),
+      ends: { min: -20, max: 60, interval: 20 },
+    },
+  ])('has room for an end above and one below every point, in $scale', ({ axis, ends }) => {
+    expect(axis).toEqual(ends);
+  });
+
+  it('is the points alone when the trend is among them', () => {
+    expect(changeAxis(changes, [0.1, -1.6])).toEqual(changeAxis(changes));
+    expect(ftpAxis({ ftp: results }, [3.1, 3.4])).toEqual(ftpAxis({ ftp: results }));
+    expect(distanceAxis({ total: kilometers }, [800, 100])).toEqual(distanceAxis({ total: kilometers }));
   });
 });
 

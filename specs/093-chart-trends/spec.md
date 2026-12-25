@@ -1,6 +1,6 @@
 ---
 task: 93
-status: approved
+status: done
 ---
 
 # 93. Trends on the FTP, yearly distance and weight charts

@@ -45,43 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–92 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–93 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
-BMI, Footer, Top bar, Fitness, fatigue and form, and Year on the Progress charts) are in
+BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, and Trends on the charts) are in
 `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Trends on the charts
-
-- [ ] **93. Show trends on the FTP, yearly distance and weight charts.** The FTP chart, "Bike distance by year" and the
-      weight on "Changes over time" each get a trend: a dashed straight line that shows which way the values go, over
-      their ups and downs. The API works it out, test-first (the `domain-rule` skill); it reaches the browser as new
-      optional fields through `api-change`.
-      Decide in the spec: what the trend is (recommended: the straight line that fits the points shown best, by least
-      squares, spaced by real time); how many points it needs (recommended: three, as through two it only repeats the
-      line); whether the current year counts on "Bike distance by year" (recommended: no, as it isn't over and would
-      pull the trend down; the line ends at the last whole year); whether the four measures get a trend too
-      (recommended: no, the weight alone, as ten lines can't be read); whether the trend follows the picked period
-      (recommended: yes, worked out from the points shown); whether it runs past the last point as a forecast
-      (recommended: no); its look (recommended: the colour of its own line, dashed and thinner, without markers); where
-      it is named (recommended: one "Trend" row in the legend); and whether the box and the screen readers' table say
-      anything about it (recommended: not in the box; for screen readers one sentence with the change per month or
-      year).
-      Watch for: the weight's line, in % since its first value, so its trend must be on the same scale and needn't
-      start at 0%; the weight's current week, whose point lies ahead of today; the FTP chart in W/kg, without the
-      results that have no weight; a trend of yearly km that would go below 0; the axes, which must have room for the
-      trend's ends; a straight line over the bars, from the middle of the first bar to the middle of the last one it
-      counts; the smoothing, which must not bend it; the marked date and the box, for which the trend's ends are no
-      points; `ChartCard` and `LinesChart`, shared with the charts without a trend; the dashed stroke of "form" on the
-      fitness chart, which means something else there; an older API's answer without the fields; and the demo, which
-      has rides in one or two years, so no yearly trend.
-      Scope: Body measures (Changes over time, FTP chart); Progress (Distance charts: "Bike distance by year").
-      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
-      Spec: `specs/093-chart-trends/`.
-      Done when: shared domain cases cover the trend against hand-computed numbers (rising, falling, flat, points at
-      uneven distances in time, too few points, the current year left out); API tests cover the three answers with and
-      without a trend, and that a user never sees another's data; component tests cover the dashed line, the legend, and
-      a chart without a trend; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a
-      phone-sized viewport.

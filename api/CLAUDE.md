@@ -21,7 +21,11 @@ the Features section below.
   `VolumeChartRules.Points` (the first and last day shown, one exercise's days with their sets → a point per day: its volume, the change since the
   first, its heaviest weight and the sets done with it), and `DistanceChartRules.Chart` (activities' metres by sport and
   date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
-  date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
+  date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share.
+  `TrendRules.Fit` (task 93; points at whole-number positions → the straight line's two ends, or null with fewer than three)
+  gives them as fractions (`ExactValue`), so each is divided and rounded once; which points count and the rounding are each
+  chart's own: `FtpRules.Trend`, `BodyChartRules.Trend` (the weight's) and `DistanceChartRules.YearsTrend`, which take the
+  points as shown. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
@@ -154,7 +158,8 @@ the Features section below.
   period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
   answer megabytes. `GET /api/progress/distances/bike/years?today=` (`GetBikeYears`, task 87) answers the km of all the
   same rides in every calendar year (`DistanceChartRules.Years`), empty without any. It is an address of its own, not a
-  `YEAR` step: an open tab's zod schema refuses a `step` it doesn't know.
+  `YEAR` step: an open tab's zod schema refuses a `step` it doesn't know. Its `trend` (task 93) is of the years before the
+  current one, null without one, and can end below 0; optional in the document, like the trends of the body charts.
   `GET /api/progress/fitness?today=&period=` (`GetFitnessChart`, `FitnessChartEndpoint`, task 91) reads every finished
   session and stored activity, whatever the period, as each day follows from all before it, and answers a point per day
   with the day's trainings by start time. `hasRestingHeartRate` tells the card whether to ask for one.
@@ -178,7 +183,8 @@ the Features section below.
   weight" are one rule; `BodyWeightWeek` holds the calculation (pure), on the domain's
   `BodyWeek`. `GET /api/body/chart?today=&period=` (`GetBodyChart`) answers the chart's five lines
   (`BodyChartRules.Points`): entries from the Monday of the week 3 months or a year back (`ChartPeriods.FirstMondayOf`) to the current
-  Sunday, read in the order they were added, which the rule needs. A POST refuses a date only when it is in the
+  Sunday, read in the order they were added, which the rule needs, and `weightTrend` (task 93), whose ends are points like the
+  line's, or null; the FTP chart's `trend` is the same in W/kg. A POST refuses a date only when it is in the
   future everywhere on Earth (`LatestDate.OnEarth`, UTC+14); the app's form refuses one after the device's today. The limits are `double`
   constants: with `int` ones `Range` rounds the value to a whole number first and lets 19.99 through as 20. `WeightKg` is
   nullable with `[Required]`, so a missing one is a 400 that names the field.
