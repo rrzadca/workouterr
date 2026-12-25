@@ -293,4 +293,13 @@ describe('Login', () => {
       ).toContain('Something went wrong on our side.');
     });
   });
+
+  // Task 89, AC-5 and AC-6
+  it('has the footer, whose legal links are the only ones', async () => {
+    const { element } = await render();
+
+    expect(element.querySelectorAll('app-page-footer')).toHaveLength(1);
+    expect(element.querySelectorAll('a[href="/privacy"]')).toHaveLength(1);
+    expect(element.querySelectorAll('a[href="/terms"]')).toHaveLength(1);
+  });
 });

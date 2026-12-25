@@ -3,11 +3,12 @@ import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import { PageFooter } from '../../layout/page-footer/page-footer';
 
 // Where the guards send the app when the API can't be reached (or answers with a server error) before it knows who is
 // logged in: "Try again" asks again.
 @Component({
-  imports: [RadButton, RadIcon, TranslocoDirective],
+  imports: [PageFooter, RadButton, RadIcon, TranslocoDirective],
   selector: 'app-unreachable',
   templateUrl: './unreachable.html',
 })

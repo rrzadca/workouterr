@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–88 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–89 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1172,3 +1172,25 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Settings section and the tiles' order with and without an FTP, a height and a weight, and that no measure has a
       tile; a measures entry can still be deleted; and the end-to-end tests pass, in both themes and languages, on an
       iPad-sized and a phone-sized viewport.
+
+## Footer
+
+- [x] **89. Footer.** The app gets a footer with links to the privacy policy (`/privacy`) and the terms (`/terms`), and
+      a copyright line: "©" and a link to https://radinf.pl. One component, web only: no API change.
+      Decide in the spec: which pages show it (recommended: the pages in the shell except the live session, where it
+      takes room and invites a mistaken tap; the login and password pages; and the legal pages); whether it sits at the
+      end of the page's content or stays on screen (recommended: at the end, and at the bottom of the screen on a short
+      page); whether it replaces the links on the login page and in Settings (recommended: yes, so each page has them
+      once); the copyright's wording (recommended: "© <year> radinf.pl", the whole address as the link) and its year
+      (recommended: the current one); and whether radinf.pl opens in a new tab (recommended: yes, so the app stays
+      open).
+      Watch for: `main` in `shell.html` is what scrolls, not the window, so a short page needs its height filled for the
+      footer to reach the bottom; the consent page, whose own links open in a new tab to keep the ticks; the legal
+      page's link back to the app; tap targets on the iPad; and the tests that look for the links on the login page and
+      in Settings.
+      Scope: Non-functional requirements (privacy: where `/privacy` and `/terms` are linked from, updated by this task).
+      Design: not in the mockups; built from the existing tokens and `LegalLinks` (`docs/design/README.md`).
+      Spec: `specs/089-footer/`.
+      Done when: component tests cover the three links, their addresses and the copyright line; tests cover which pages
+      show the footer and that the live session doesn't, if the spec keeps it out; and the end-to-end tests pass, in
+      both themes and languages, on an iPad-sized and a phone-sized viewport, on a short page and on one that scrolls.

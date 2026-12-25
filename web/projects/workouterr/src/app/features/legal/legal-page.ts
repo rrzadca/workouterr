@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective, translateObjectSignal } from '@jsverse/transloco';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { LanguageService } from '../../core/i18n/language';
+import { PageFooter } from '../../layout/page-footer/page-footer';
 import { legalDetails, legalVersion } from './legal-details';
 
 export type LegalPageName = 'privacy' | 'terms';
@@ -29,7 +30,7 @@ function fillIn(text: string) {
 // to everyone, logged in or not. Their long texts are a Transloco scope of their own (`legal`, loaded from
 // /i18n/legal/<lang>.json on the first visit), so the rest of the app never downloads them.
 @Component({
-  imports: [RadIcon, RouterLink, TranslocoDirective],
+  imports: [PageFooter, RadIcon, RouterLink, TranslocoDirective],
   selector: 'app-legal-page',
   templateUrl: './legal-page.html',
 })
@@ -37,7 +38,6 @@ export class LegalPage {
   private readonly languages = inject(LanguageService);
 
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'] as LegalPageName;
-  protected readonly otherPage: LegalPageName = this.page === 'privacy' ? 'terms' : 'privacy';
 
   // An empty object until the scope's file has loaded; no params, so Transloco leaves the placeholders to `fillIn`.
   private readonly translated = translateObjectSignal(this.page, undefined, 'legal');

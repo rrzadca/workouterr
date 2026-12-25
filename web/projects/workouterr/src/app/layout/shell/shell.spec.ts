@@ -10,14 +10,29 @@ import { RadTooltipHarness } from '@rrzadca/radinf-ui/tooltip/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import english from '../../../../public/i18n/en.json';
+import { routes } from '../../app.routes';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
 import { ThemeService } from '../../core/theme/theme';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
+import { PageFooter } from '../page-footer/page-footer';
 import { Shell } from './shell';
 
 @Component({ template: '' })
 class EmptyPage {}
+
+// Stands in for a page that scrolls in its own box.
+@Component({ imports: [PageFooter], template: '<app-page-footer />' })
+class PageWithOwnFooter {}
+
+// The app's own routes in the shell, their `data` included, with empty pages.
+const shellRoutes = routes
+  .find((route) => route.children)!
+  .children!.map(({ path, data }) => ({
+    path,
+    data,
+    component: data?.['ownFooter'] ? PageWithOwnFooter : EmptyPage,
+  }));
 
 describe('Shell', () => {
   let httpTesting: HttpTestingController;
@@ -48,10 +63,7 @@ describe('Shell', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([
-          { path: '', component: EmptyPage },
-          { path: 'exercises', component: EmptyPage },
-        ]),
+        provideRouter(shellRoutes),
         provideRadIcons(appIcons),
       ],
     });
@@ -394,5 +406,62 @@ describe('Shell', () => {
     await fixture.whenStable();
 
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
+  });
+
+  // Task 89, AC-3
+  describe('the footer', () => {
+    async function renderFooters() {
+      const { fixture, element } = await render();
+      return {
+        async go(path: string) {
+          await TestBed.inject(Router).navigateByUrl(path);
+          await fixture.whenStable();
+        },
+        // Each footer on screen: the shell's follows the page in `main`, the page's own is inside it.
+        footers: () =>
+          [...element.querySelectorAll('app-page-footer')].map((footer) =>
+            footer.parentElement?.tagName === 'MAIN' && !footer.nextElementSibling ? 'the shell’s' : 'the page’s',
+          ),
+        legalLinkTargets: () =>
+          [...element.querySelectorAll<HTMLAnchorElement>('main a[href^="/"]')].map((link) => link.target),
+        main: () => element.querySelector('main')!,
+      };
+    }
+
+    it('is there once on every page, moving between the two kinds', async () => {
+      const { go, footers } = await renderFooters();
+      expect(footers()).toEqual(['the shell’s']);
+
+      const pagesOwn = ['/history', '/progress', '/measures'];
+      const shells = ['/session', '/exercises', '/routines', '/plans', '/settings', '/settings/strava', '/'];
+      for (const [index, path] of shells.entries()) {
+        const ownFooterPath = pagesOwn[index % pagesOwn.length];
+        await go(ownFooterPath);
+        expect(footers(), ownFooterPath).toEqual(['the page’s']);
+        await go(path);
+        expect(footers(), path).toEqual(['the shell’s']);
+      }
+    });
+
+    // As a flex column, `main` would break the full height of the pages that scroll in their own box.
+    it('makes `main` a column only while the shell shows it', async () => {
+      const { go, main } = await renderFooters();
+      expect(main().classList).toContain('flex-col');
+
+      await go('/history');
+      expect(main().classList).not.toContain('flex-col');
+    });
+
+    // AC-12
+    it('opens the legal links in a new tab on the live session only', async () => {
+      const { go, legalLinkTargets } = await renderFooters();
+      expect(legalLinkTargets()).toEqual(['', '']);
+
+      await go('/session');
+      expect(legalLinkTargets()).toEqual(['_blank', '_blank']);
+
+      await go('/exercises');
+      expect(legalLinkTargets()).toEqual(['', '']);
+    });
   });
 });

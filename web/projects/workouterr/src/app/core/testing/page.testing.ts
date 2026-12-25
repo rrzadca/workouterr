@@ -86,6 +86,16 @@ export function screenOf(fixture: ComponentFixture<unknown>) {
   };
 }
 
+// Where the page has the footer, one entry for each it has: a page that scrolls in its own box ends that box with it
+// (task 89, AC-4).
+export function footerPlacesIn(page: HTMLElement) {
+  return [...page.querySelectorAll('app-page-footer')].map((footer) =>
+    footer.parentElement?.classList.contains('overflow-y-auto') && !footer.nextElementSibling
+      ? 'last in the scrolling box'
+      : 'elsewhere',
+  );
+}
+
 // Opens a dialog as the page does, over the spec's empty page. `closedWith` holds what each close answered.
 // `whileOpening`: answers what the dialog asks for as it opens, as it isn't stable until then.
 export async function openDialog(page: Type<unknown>, dialog: Type<unknown>, whileOpening?: () => void) {

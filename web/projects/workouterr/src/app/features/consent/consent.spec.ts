@@ -148,7 +148,7 @@ describe('Consent', () => {
   it('links the terms and the privacy policy in a new tab, so the ticks stay', async () => {
     const { element } = await render();
 
-    const links = [...element.querySelectorAll('a')].map((link) => [
+    const links = [...element.querySelectorAll('rad-form-input-checkbox a')].map((link) => [
       link.getAttribute('href'),
       link.getAttribute('target'),
     ]);
@@ -175,5 +175,16 @@ describe('Consent', () => {
       new Date(Date.UTC(year, month - 1, day)),
     );
     expect(element.textContent).toContain(date);
+  });
+
+  // Task 89, AC-5 and AC-12
+  it('has the footer, whose legal links open in a new tab', async () => {
+    const { element } = await render();
+
+    expect(element.querySelectorAll('app-page-footer')).toHaveLength(1);
+    const targets = [...element.querySelectorAll<HTMLAnchorElement>('app-page-footer a[href^="/"]')].map(
+      (link) => link.target,
+    );
+    expect(targets).toEqual(['_blank', '_blank']);
   });
 });

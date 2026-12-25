@@ -1,6 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { localDay } from '../../core/utils/format';
+import { PageFooter } from '../../layout/page-footer/page-footer';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { DistanceCard } from './distance-card/distance-card';
 import { YearlyDistanceCard } from './yearly-distance-card/yearly-distance-card';
@@ -12,7 +13,7 @@ import { VolumeCard } from './volume-card/volume-card';
 // device's date from the page, read again when it is shown again: a page left open moves on to a new day.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [DistanceCard, SidebarToggle, TranslocoDirective, VolumeCard, YearlyDistanceCard],
+  imports: [DistanceCard, PageFooter, SidebarToggle, TranslocoDirective, VolumeCard, YearlyDistanceCard],
   selector: 'app-progress',
   templateUrl: './progress.html',
 })

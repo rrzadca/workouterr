@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { BikeYearsResponse, DistanceChartResponse, VolumeChartResponse } from '@workouterr/api-client';
-import { configurePageTests, screenOf, thursday } from '../../core/testing/page.testing';
+import { configurePageTests, footerPlacesIn, screenOf, thursday } from '../../core/testing/page.testing';
 import { Progress } from './progress';
 
 const squatVolumes: VolumeChartResponse = {
@@ -70,7 +70,7 @@ describe('Progress', () => {
     const rows = (title: string, selector: string) =>
       [...(card(title)?.querySelectorAll(selector) ?? [])].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
     const titles = () => [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
-    return { ...screenOf(fixture), card, rows, titles };
+    return { ...screenOf(fixture), card, rows, titles, footerPlaces: () => footerPlacesIn(element) };
   }
 
   // Task 76, AC-9: `verify` finds any request for the records or the exercises.
@@ -223,5 +223,15 @@ describe('Progress', () => {
     expectChart('2026-12-18').flush(squatVolumes);
     answerDistances(noDistances, noDistances, '2026-12-18');
     await settle();
+  });
+
+  // Task 89, AC-4
+  it('has the footer last in its scrolling box', async () => {
+    const { settle, footerPlaces } = open();
+    expectChart().flush(squatVolumes);
+    answerDistances();
+    await settle();
+
+    expect(footerPlaces()).toEqual(['last in the scrolling box']);
   });
 });
