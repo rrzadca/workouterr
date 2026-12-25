@@ -394,6 +394,8 @@ for (const words of [
         await answer;
         await expect(weights).toHaveCount(points);
       }
+      // The mouse is still on the switch, where scrolling can bring the chart under it.
+      await resizeTo(page, viewport, card);
       await tapChart(page, 'first', card);
       await expect(boxRow(page, weight, card)).toContainText(words.first);
       await expectBoxInsideCard(page, card);
@@ -630,6 +632,8 @@ for (const words of [
       await expect
         .poll(async () => (await drawnLabels(page, 'FTP')).filter((label) => label.includes('W')).sort())
         .toEqual(words.axisLabels);
+      // As above: the mouse is still on the switch.
+      await resizeTo(page, viewport, 'FTP');
       await tapChart(page, 'first', 'FTP');
       await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`240 W · ${words.olderPerKilogram}`);
       await expectBoxInsideCard(page, 'FTP');
