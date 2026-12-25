@@ -28,8 +28,8 @@ function hasWattsPerKilogram(result: FtpPointResponse): result is DrawnResult {
 
 // The FTP results over time (project scope, Body measures), one line in W/kg on the shared `ChartCard`, from
 // `GET /api/body/ftp/chart`. A result without a weighing on its date has no W/kg and is left out. The page
-// shows the card only once there is a result, so without one nothing is asked. "All" is this chart's alone, and picked at
-// first: a few tests a year need longer than a year to make a line.
+// shows the card only once there is a result, so without one nothing is asked. "All" is this chart's alone: a few
+// tests a year can need longer than a year to make a line.
 @Component({
   imports: [ChartCard, TranslocoDirective],
   selector: 'app-ftp-card',
@@ -58,7 +58,7 @@ export class FtpCard {
   // asks again.
   readonly revision = input.required<number>();
 
-  protected readonly period = signal<ChartPeriod>('ALL');
+  protected readonly period = signal<ChartPeriod>('ONE_YEAR');
   protected readonly results = httpResource(
     () => {
       this.revision();

@@ -51,7 +51,7 @@ describe('VolumeCard', () => {
     vi.useRealTimers();
   });
 
-  const expectChart = (period = 'ONE_YEAR', today = '2026-12-17') =>
+  const expectChart = (period = 'THREE_MONTHS', today = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=${period}`);
   const expectYear = (year: number) => httpTesting.expectOne(`/api/progress/volumes?today=2026-12-17&year=${year}`);
   const answer = (...lines: VolumeLineResponse[]): VolumeChartResponse => ({ lines });
@@ -144,29 +144,29 @@ describe('VolumeCard', () => {
     expect(box()).toBeNull();
   });
 
-  // AC-22; opens on 1 year since task 78 (AC-26)
+  // AC-22; opens on 3 months since task 94 (AC-1)
   it('closes the box for another period, and keeps the old lines until its points come', async () => {
     const { fixture, box, draw, periods, untilAsked, settle, legend, tableRows } = await render(squat);
     const drawing = await draw();
     drawing.datePicked.emit('2026-12-12');
     await fixture.whenStable();
     expect(box()).not.toBeNull();
-    expect(periods().map((period) => period.checked)).toEqual([false, true]);
+    expect(periods().map((period) => period.checked)).toEqual([true, false]);
 
-    periods()[0].click();
+    periods()[1].click();
     await untilAsked();
     expect(box()).toBeNull();
     expect(legend()).toEqual(['Squat']);
     expect(tableRows()).toHaveLength(2);
 
-    expectChart('THREE_MONTHS').flush(answer(line(1, 'Squat', [['2026-10-05', 900, 0, 45, 2]])));
+    expectChart('ONE_YEAR').flush(answer(line(1, 'Squat', [['2026-03-02', 900, 0, 45, 2]])));
     await settle();
-    expect(tableRows()).toEqual([['Squat', 'Oct 5', '45 kg × 2 sets', '0.0%']]);
+    expect(tableRows()).toEqual([['Squat', 'Mar 2', '45 kg × 2 sets', '0.0%']]);
   });
 
-  // Task 92, AC-16 to AC-18
+  // Task 92, AC-16 to AC-18, and task 94, AC-2
   it('asks for a picked year, says when it is empty, and goes back to the period from before', async () => {
-    const { fixture, box, draw, periods, text, legend, tableRows, settle, untilAsked } = await render(squat);
+    const { fixture, box, draw, periods, text, legend, tableRows, settle } = await render(squat);
     const drawing = await draw();
     drawing.datePicked.emit('2026-12-12');
     await fixture.whenStable();
@@ -187,12 +187,11 @@ describe('VolumeCard', () => {
     await settle();
     expect(tableRows()).toEqual([['Squat', 'Dec 30, 2025', '45 kg × 2 sets', '0.0%']]);
 
-    periods()[1].click();
-    await untilAsked();
+    await pickYear(fixture, 'Year');
     expectChart().flush(answer(squat));
     await settle();
     expect(await (await yearSelect(fixture))!.getValueText()).toBe('Year');
-    expect(periods().map((period) => period.checked)).toEqual([false, true]);
+    expect(periods().map((period) => period.checked)).toEqual([true, false]);
     expect(tableRows()).toHaveLength(2);
   });
 
@@ -280,7 +279,7 @@ describe('VolumeCard', () => {
 
     fixture.componentRef.setInput('today', Date.UTC(2026, 11, 18));
     await untilAsked();
-    expectChart('ONE_YEAR', '2026-12-18').flush(answer(bench));
+    expectChart('THREE_MONTHS', '2026-12-18').flush(answer(bench));
     await settle();
 
     expect(tableRows()).toHaveLength(1);

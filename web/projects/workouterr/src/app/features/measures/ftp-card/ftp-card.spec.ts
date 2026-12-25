@@ -30,7 +30,7 @@ describe('FtpCard', () => {
     vi.useRealTimers();
   });
 
-  const expectChart = (period = 'ALL') =>
+  const expectChart = (period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/body/ftp/chart?today=2026-12-17&period=${period}`);
 
   async function render(answer: FtpPointResponse[] | null, trend?: FtpChartResponse['trend']) {
@@ -139,26 +139,25 @@ describe('FtpCard', () => {
     expect((await draw()).chart()!['ftp']).toHaveLength(1);
   });
 
-  // AC-15 and AC-16, and task 82, AC-2 and AC-5
-  it('shows every result at first, and says so when the last year has none', async () => {
-    const { text, tableRows, periods, periodNames, untilAsked, settle } = await render([
-      { date: '2025-11-10', watts: 240, wattsPerKilogram: 2.84 },
-    ]);
-    expect(tableRows()).toEqual([['FTP', 'Nov 10, 2025', '240 W · 2.84 W/kg']]);
-    expect(text()).not.toContain('Nothing in this period.');
-    expect(periodNames()).toEqual(['1 year', 'All']);
-    expect(periods().map((period) => period.checked)).toEqual([false, true]);
-
-    periods()[0].click();
-    await untilAsked();
-    expectChart('ONE_YEAR').flush({ points: [] });
-    await settle();
-
+  // AC-15 and AC-16, and task 94, AC-3 to AC-5
+  it('opens on 1 year, says so when it has no result, and shows the older ones on All', async () => {
+    const { text, legend, tableRows, periods, periodNames, untilAsked, settle } = await render([]);
     expect(text()).toContain('Nothing in this period.');
     expect(text()).not.toContain(noneWithWeight);
+    expect(legend()).toEqual(['FTP']);
+    expect(periodNames()).toEqual(['1 year', 'All']);
+    expect(periods().map((period) => period.checked)).toEqual([true, false]);
+
+    periods()[1].click();
+    await untilAsked();
+    expectChart('ALL').flush({ points: [{ date: '2025-11-10', watts: 240, wattsPerKilogram: 2.84 }] });
+    await settle();
+
+    expect(tableRows()).toEqual([['FTP', 'Nov 10, 2025', '240 W · 2.84 W/kg']]);
+    expect(text()).not.toContain('Nothing in this period.');
   });
 
-  // Task 85, AC-6 and AC-7
+  // Task 85, AC-6 and AC-7, and task 94, AC-6
   it('says so when no result of the period has a W/kg, and draws one once its date has a weighing', async () => {
     const { text, tableRows, element, fixture, untilAsked, settle } = await render(points.slice(0, 1));
 
@@ -176,15 +175,15 @@ describe('FtpCard', () => {
   });
 
   it('keeps the old line until another period is answered', async () => {
-    const { tableRows, periods, untilAsked, settle } = await render(points);
+    const { tableRows, periods, untilAsked, settle } = await render(points.slice(2));
 
-    periods()[0].click();
+    periods()[1].click();
     await untilAsked();
-    expect(tableRows()).toHaveLength(2);
-
-    expectChart('ONE_YEAR').flush({ points: points.slice(2) });
-    await settle();
     expect(tableRows()).toHaveLength(1);
+
+    expectChart('ALL').flush({ points });
+    await settle();
+    expect(tableRows()).toHaveLength(2);
   });
 
   // AC-14 and AC-24

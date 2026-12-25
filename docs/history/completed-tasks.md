@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–93 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–94 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1314,3 +1314,23 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       without a trend, and that a user never sees another's data; component tests cover the dashed line, the legend, and
       a chart without a trend; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a
       phone-sized viewport.
+
+## Chart defaults
+
+- [x] **94. New first periods on the charts, and the latest year first.** "Fitness, fatigue and form" and "Volume" open on 3
+      months (1 year today), and the FTP chart on 1 year (All today), with the same periods to pick from (decided in the
+      spec, 2026-12-25). "Changes over time" already opens on 3 months (task 82) and stays so. In the select of years on the
+      Progress charts the current year comes first, then each one before it, down to the oldest.
+      Also decided there: the two charts of distances stay on 1 year; "Year", the choice of none, stays first; the years
+      are turned round in the browser, so the API's answer stays as it is.
+      Watch for: `usualFirstPeriod` and `ChartChoice`, shared by the fitness and volume charts with the distance charts;
+      "Bike distance by year", whose bars stay oldest to latest; and the tests, the demo's among them, that count on 1
+      year, on All or on the order of the years.
+      Scope: Progress (Picking a year; Fitness, fatigue and form; Volume chart; Distance charts); Body measures (Changes
+      over time, FTP chart). The first periods and the order of the years are updated by
+      this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/094-chart-defaults/`.
+      Done when: component tests cover the first period of every chart, an FTP chart with nothing in the last
+      year, and the order of the years; and the end-to-end tests pass, in both themes and languages, on
+      an iPad-sized and a phone-sized viewport.

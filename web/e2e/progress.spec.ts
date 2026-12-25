@@ -137,7 +137,7 @@ test('charts the volume of the chosen exercises, in English and the light theme'
     await expect(chartBox(page, words.card)).toHaveCount(0);
   }
   await tapChart(page, 'last', words.card);
-  await card.getByRole('radio', { name: '3 months' }).check();
+  await card.getByRole('radio', { name: '1 year' }).check();
   await expect(chartBox(page, words.card)).toHaveCount(0);
 
   await page.goto('/exercises');
@@ -520,6 +520,7 @@ for (const words of [
 }
 
 // Task 92, AC-21: a session, a ride and a walk of 34.709 km each two years ago and this year, and none in between.
+// Task 94, AC-10: the period each chart opens on, and the current year first in the select.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -527,6 +528,7 @@ for (const words of [
     colorScheme: 'light',
     settings: 'Settings',
     select: 'Year',
+    threeMonths: '3 months',
     oneYear: '1 year',
     noneIn: (year: string) => `Nothing in ${year}.`,
     lastDayOf: (year: string) => `Dec 31, ${year}`,
@@ -545,6 +547,7 @@ for (const words of [
     colorScheme: 'dark',
     settings: 'Ustawienia',
     select: 'Rok',
+    threeMonths: '3 miesiące',
     oneYear: '1 rok',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
     lastDayOf: (year: string) => `31 gru ${year}`,
@@ -613,16 +616,17 @@ for (const words of [
       await expect(region(words.yearly).getByRole('listitem')).toHaveCount(1);
       await expect(region(words.yearly).getByRole('combobox')).toHaveCount(0);
 
-      for (const { card, line, value } of [
-        { card: volume.card, line: 'Squat', value: volume.value },
-        ...distances.map((distance) => ({ ...distance, value: kilometers })),
+      for (const { card, line, value, firstPeriod } of [
+        { card: volume.card, line: 'Squat', value: volume.value, firstPeriod: words.threeMonths },
+        ...distances.map((distance) => ({ ...distance, value: kilometers, firstPeriod: words.oneYear })),
       ]) {
         const oneYear = region(card).getByRole('radio', { name: words.oneYear });
-        await expect(oneYear).toBeChecked();
+        const opened = region(card).getByRole('radio', { name: firstPeriod });
+        await expect(opened).toBeChecked();
         await region(card).getByRole('combobox', { name: select }).click();
-        await expect(page.getByRole('option')).toHaveText([select, first, empty, current]);
+        await expect(page.getByRole('option')).toHaveText([select, current, empty, first]);
         await page.getByRole('option', { name: first, exact: true }).click();
-        await expect(oneYear).not.toBeChecked();
+        await expect(opened).not.toBeChecked();
         await expect(region(card).locator('tbody tr').first()).toContainText(first);
         await resizeTo(page, viewport, card);
         await expectHeaderInsideCard(page, card);
@@ -647,6 +651,8 @@ for (const words of [
       }
 
       // Never empty after the first training: it runs to December 31, and through a year without any.
+      const threeMonths = region(fitness).getByRole('radio', { name: words.threeMonths });
+      await expect(threeMonths).toBeChecked();
       await pickYear(page, fitness, select, first);
       await expect(region(fitness).locator('tbody tr').first()).toContainText(first);
       await resizeTo(page, viewport, fitness);
@@ -658,7 +664,7 @@ for (const words of [
       await expect(region(fitness).locator('tbody tr').first()).toContainText(empty);
       await expect(chartBox(page, fitness)).toHaveCount(0);
       await pickYear(page, fitness, select, select);
-      await expect(region(fitness).getByRole('radio', { name: words.oneYear })).toBeChecked();
+      await expect(threeMonths).toBeChecked();
     }
   });
 }

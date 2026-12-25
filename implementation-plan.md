@@ -45,30 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–93 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–94 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
-BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, and Trends on the charts) are in
-`docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, and Chart
+defaults) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Chart defaults
-
-- [ ] **94. New first periods on the charts, and the latest year first.** "Fitness, fatigue and form" and "Volume" open on 3
-      months (1 year today), and the FTP chart on 1 year (All today), with the same periods to pick from (decided in the
-      spec, 2026-12-25). "Changes over time" already opens on 3 months (task 82) and stays so. In the select of years on the
-      Progress charts the current year comes first, then each one before it, down to the oldest.
-      Also decided there: the two charts of distances stay on 1 year; "Year", the choice of none, stays first; the years
-      are turned round in the browser, so the API's answer stays as it is.
-      Watch for: `usualFirstPeriod` and `ChartChoice`, shared by the fitness and volume charts with the distance charts;
-      "Bike distance by year", whose bars stay oldest to latest; and the tests, the demo's among them, that count on 1
-      year, on All or on the order of the years.
-      Scope: Progress (Picking a year; Fitness, fatigue and form; Volume chart; Distance charts); Body measures (Changes
-      over time, FTP chart). The first periods and the order of the years are updated by
-      this task.
-      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
-      Spec: `specs/094-chart-defaults/`.
-      Done when: component tests cover the first period of every chart, an FTP chart with nothing in the last
-      year, and the order of the years; and the end-to-end tests pass, in both themes and languages, on
-      an iPad-sized and a phone-sized viewport.

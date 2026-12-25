@@ -1,6 +1,6 @@
 ---
 task: 94
-status: approved
+status: done
 ---
 
 # 94. New first periods on the charts, and the latest year first

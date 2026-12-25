@@ -21,8 +21,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   it for a line. The trend is drawn by its `changePercent` and written in kg.
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
-  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it
-  (task 82). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
+  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on
+  1 year (task 94). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
   a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
 - The BMI (task 88): `BmiTile` is plain content, or a link to `/settings` without a height (`hasHeight` tells which hint). An

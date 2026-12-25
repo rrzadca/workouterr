@@ -53,7 +53,7 @@ export class VolumeCard {
   // Those to pick from.
   readonly years = input<readonly number[]>([]);
 
-  protected readonly choice = new ChartChoice();
+  protected readonly choice = new ChartChoice('THREE_MONTHS');
   protected readonly volumes = httpResource(
     () => ({ url: '/api/progress/volumes', params: { today: isoDate(this.today()), ...this.choice.params() } }),
     { parse: GetVolumeChartResponse.parse },
