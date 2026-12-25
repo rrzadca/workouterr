@@ -45,7 +45,7 @@ describe('FitnessCard', () => {
     vi.useRealTimers();
   });
 
-  const expectDays = (period = 'ONE_YEAR', date = '2026-12-17') =>
+  const expectDays = (period = 'THREE_MONTHS', date = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/fitness?today=${date}&period=${period}`);
   const expectYear = (year: number) => httpTesting.expectOne(`/api/progress/fitness?today=2026-12-17&year=${year}`);
 
@@ -54,7 +54,7 @@ describe('FitnessCard', () => {
     fixture.componentRef.setInput('today', now);
     fixture.componentRef.setInput('years', [2024, 2025, 2026]);
     fixture.detectChanges();
-    expectDays('ONE_YEAR', isoDate(now)).flush(response);
+    expectDays('THREE_MONTHS', isoDate(now)).flush(response);
     const screen = screenOf(fixture);
     await screen.settle();
     const element = fixture.nativeElement as HTMLElement;
@@ -86,12 +86,12 @@ describe('FitnessCard', () => {
     };
   }
 
-  // AC-18 and AC-21
+  // AC-18 and AC-21; opens on 3 months since task 94 (AC-1)
   it('has the three lines in order, each with a stroke and a colour of its own, a point a day', async () => {
     const { legend, periods, draw } = await render(fourDays);
 
     expect(legend()).toEqual(['Fitness', 'Fatigue', 'Form']);
-    expect(periods().map(({ checked }) => checked)).toEqual([false, true]);
+    expect(periods().map(({ checked }) => checked)).toEqual([true, false]);
     const drawing = await draw();
     const lines = drawing.lines()!;
     expect(lines.map(({ id, stroke }) => [id, stroke])).toEqual([
@@ -108,15 +108,15 @@ describe('FitnessCard', () => {
 
   // AC-18
   it('asks for the period picked, and keeps the lines until it comes', async () => {
-    const { periods, untilAsked, settle, draw } = await render(fourDays);
+    const { periods, untilAsked, settle, draw } = await render(answer(fourDays.days.slice(2)));
     const drawing = await draw();
 
-    periods()[0].click();
+    periods()[1].click();
     await untilAsked();
-    expect(drawing.chart()!['fitness']).toHaveLength(4);
-    expectDays('THREE_MONTHS').flush(answer(fourDays.days.slice(2)));
-    await settle();
     expect(drawing.chart()!['fitness']).toHaveLength(2);
+    expectDays('ONE_YEAR').flush(fourDays);
+    await settle();
+    expect(drawing.chart()!['fitness']).toHaveLength(4);
   });
 
   // AC-18
@@ -210,7 +210,7 @@ describe('FitnessCard', () => {
     ]);
   });
 
-  // Task 92, AC-18
+  // Task 92, AC-18, and task 94, AC-2
   it('stays for an empty year, and while the period from before loads after it', async () => {
     const { fixture, element, text, legend, periods, settle } = await render(fourDays);
 
@@ -227,7 +227,7 @@ describe('FitnessCard', () => {
     expectDays().flush(fourDays);
     await settle();
     expect(text()).not.toContain('Nothing in');
-    expect(periods().map(({ checked }) => checked)).toEqual([false, true]);
+    expect(periods().map(({ checked }) => checked)).toEqual([true, false]);
   });
 
   // AC-24 and AC-29

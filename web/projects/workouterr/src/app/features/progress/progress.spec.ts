@@ -58,12 +58,12 @@ describe('Progress', () => {
   });
 
   const expectChart = (today = '2026-12-17') =>
-    httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=ONE_YEAR`);
+    httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=THREE_MONTHS`);
   const expectDistances = (chart: 'bike' | 'on-foot', today = '2026-12-17', period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=${today}&period=${period}`);
   const expectYears = (today = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/distances/bike/years?today=${today}`);
-  const expectFitness = (today = '2026-12-17', period = 'ONE_YEAR') =>
+  const expectFitness = (today = '2026-12-17', period = 'THREE_MONTHS') =>
     httpTesting.expectOne(`/api/progress/fitness?today=${today}&period=${period}`);
   // And no fitness, whose card then isn't there.
   function answerDistances(bike = noDistances, onFoot = noDistances, today?: string, years = noYears) {
@@ -193,7 +193,7 @@ describe('Progress', () => {
     expect(rows(title, 'tbody tr')).toHaveLength(2);
   });
 
-  // Task 75, AC-17; each opens on 1 year since task 78 (AC-26)
+  // Task 75, AC-17
   it('changes the period of one card only', async () => {
     const { settle, card, untilAsked } = open();
     expectChart().flush(squatVolumes);
@@ -209,12 +209,12 @@ describe('Progress', () => {
     await settle();
 
     expect(checked('Bike distances')).toEqual([true, false]);
-    expect(checked('Volume')).toEqual([false, true]);
+    expect(checked('Volume')).toEqual([true, false]);
     expect(checked('Walking and running distances')).toEqual([false, true]);
   });
 
   // Task 91, AC-18
-  it('shows fitness, fatigue and form first, on 1 year, and changes its period alone', async () => {
+  it('shows fitness, fatigue and form first, and changes its period alone', async () => {
     const { settle, card, titles, untilAsked } = open();
     const title = 'Fitness, fatigue and form';
     expectFitness().flush(oneDay);
@@ -225,10 +225,10 @@ describe('Progress', () => {
     await settle();
     expect(titles()).toEqual([title, 'Volume', 'Walking and running distances']);
 
-    card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[0].click();
+    card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
     await untilAsked();
     // `verify` finds any other request.
-    expectFitness('2026-12-17', 'THREE_MONTHS').flush(oneDay);
+    expectFitness('2026-12-17', 'ONE_YEAR').flush(oneDay);
     await settle();
   });
 
@@ -310,8 +310,27 @@ describe('Progress', () => {
     expectDistances('on-foot', today).flush(distancesOf('Walk'));
   }
 
-  // Task 92, AC-15
-  it('offers the same years on every chart but the yearly one, none picked', async () => {
+  // Task 94, AC-1: `answerAll` expects the request of each.
+  it('opens the fitness and the volume on 3 months, and the distances on 1 year', async () => {
+    const { settle, titles, card } = open();
+    answerAll();
+    await settle();
+
+    const chosen = titles().map((title) => [
+      title,
+      card(title!)!.querySelector('input[type="radio"]:checked')?.closest('rad-form-input-radio')?.textContent?.trim(),
+    ]);
+    expect(chosen).toEqual([
+      ['Fitness, fatigue and form', '3 months'],
+      ['Volume', '3 months'],
+      ['Bike distances', '1 year'],
+      ['Bike distance by year', undefined],
+      ['Walking and running distances', '1 year'],
+    ]);
+  });
+
+  // Task 92, AC-15, and task 94, AC-7
+  it('offers the same years on every chart but the yearly one, the latest first, none picked', async () => {
     const { fixture, settle, titles, card } = open([2024, 2025, 2026]);
     answerAll();
     await settle();
@@ -324,7 +343,7 @@ describe('Progress', () => {
       expect(await select.getValueText()).toBe('Year');
       await select.open();
       const options = await select.getOptions();
-      expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2024', '2025', '2026']);
+      expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2026', '2025', '2024']);
       await select.close();
     }
   });

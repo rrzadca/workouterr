@@ -176,8 +176,8 @@ for (const words of [
     // Reading the texts doesn't wait for the list to open.
     await expect(page.getByRole('option', { name: String(thisYear), exact: true })).toBeVisible();
     const years = await page.getByRole('option').allTextContents();
-    expect(years.map((year) => year.trim()).slice(-2)).toEqual([String(thisYear - 1), String(thisYear)]);
-    // With "Year" before them, and another year only for a demo made in the first weeks of one.
+    expect(years.map((year) => year.trim()).slice(0, 3)).toEqual([words.year, String(thisYear), String(thisYear - 1)]);
+    // Another year only for a demo made in the first weeks of one.
     expect([3, 4]).toContain(years.length);
     await page.getByRole('option', { name: String(thisYear - 1), exact: true }).click();
     await expect

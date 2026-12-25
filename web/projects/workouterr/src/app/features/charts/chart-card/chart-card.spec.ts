@@ -152,7 +152,7 @@ describe('ChartCard', () => {
     expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
   });
 
-  // Task 92, AC-15: the Measures charts give no years.
+  // Task 92, AC-15: the Measures charts give no years. Task 94, AC-7: the latest is first.
   it('has the select of the years only with years to pick from, and beside the switch', async () => {
     const without = await render();
     expect(await yearSelect(without.fixture)).toBeNull();
@@ -162,7 +162,7 @@ describe('ChartCard', () => {
     expect(await select.getValueText()).toBe('Year');
     await select.open();
     const options = await select.getOptions();
-    expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2024', '2025', '2026']);
+    expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2026', '2025', '2024']);
     await select.close();
 
     await setInput('period', null);

@@ -74,7 +74,7 @@ describe('Measures', () => {
   const expectChart = (period = 'THREE_MONTHS', today = '2026-12-17') =>
     httpTesting.expectOne(`/api/body/chart?today=${today}&period=${period}`);
 
-  const expectFtpChart = (period = 'ALL', today = '2026-12-17') =>
+  const expectFtpChart = (period = 'ONE_YEAR', today = '2026-12-17') =>
     httpTesting.expectOne(`/api/body/ftp/chart?today=${today}&period=${period}`);
 
   // `chart`: what its request answers, null for a failure. `ftpPoints` the same, for an overview with an FTP, whose card
@@ -601,13 +601,14 @@ describe('Measures', () => {
     const older = { date: '2025-11-10', watts: 240, wattsPerKilogram: null };
     expectOverview().flush({ ...withFtp, latestFtp: older, recentFtp: withFtp.recentFtp!.slice(1) });
     expectChart().flush(chartOf(82));
-    expectFtpChart().flush({ points: [older] });
+    // The older one is from before the last year.
+    expectFtpChart().flush({ points: [] });
     await settle();
     expect(list()!.rows).toEqual([['240 W', 'Nov 10, 2025']]);
     expect(tile('ftp')!.textContent).toContain('240 W');
     expect(tile('ftp')!.textContent).not.toContain('W/kg');
-    // Task 85: without a weighing on its date it isn't on the chart.
-    expect(ftpCard()).toContain('No result in this period has a weight from the same day.');
+    // Task 94: the card stays, as there is a result.
+    expect(ftpCard()).toContain('Nothing in this period.');
     expect(ftpCard()).not.toContain('265 W');
 
     await clickIconButton('Delete 240 W, Nov 10, 2025');
@@ -692,7 +693,7 @@ describe('Measures', () => {
     const older = { date: '2025-11-10', watts: 240, wattsPerKilogram: null };
     expectOverview().flush({ ...withoutFirstWeight, latestFtp: older, recentFtp: withFtp.recentFtp!.slice(1) });
     expectChart().flush(chartOf(77.7));
-    expectFtpChart().flush({ points: [older] });
+    expectFtpChart().flush({ points: [] });
     await settle();
 
     expect(list()!.rows).toEqual([['84 kg', 'Dec 30, 2025']]);
@@ -702,17 +703,18 @@ describe('Measures', () => {
     expect(ftpCard()).not.toContain('265 W');
   });
 
-  // Task 78, AC-16, and task 82, AC-2 and AC-3: `verify` finds any other request.
-  it('opens the FTP chart on All, and switches its period alone', async () => {
+  // Task 78, AC-16, and task 94, AC-3: `verify` finds any other request.
+  it('opens the FTP chart on 1 year and the changes on 3 months, and switches its period alone', async () => {
     const { changesPeriods, ftpPeriods, settle, untilAsked } = await renderWithFtp();
-    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([false, true]);
+    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false]);
 
-    ftpPeriods()[0].click();
+    ftpPeriods()[1].click();
     await untilAsked();
-    expectFtpChart('ONE_YEAR').flush({ points: [latestFtp] });
+    expectFtpChart('ALL').flush({ points: [latestFtp] });
     await settle();
 
-    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([false, true]);
     expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false]);
   });
 
@@ -723,9 +725,9 @@ describe('Measures', () => {
     await untilAsked();
     expectChart('ONE_YEAR').flush(chartOf(82));
     await settle();
-    ftpPeriods()[0].click();
+    ftpPeriods()[1].click();
     await untilAsked();
-    expectFtpChart('ONE_YEAR').flush({ points: [latestFtp] });
+    expectFtpChart('ALL').flush({ points: [latestFtp] });
     await settle();
 
     await clickButton('Add weight');
@@ -737,11 +739,11 @@ describe('Measures', () => {
     await untilAsked();
     expectOverview().flush(withFtp);
     expectChart('ONE_YEAR').flush(chartOf(77.7));
-    expectFtpChart('ONE_YEAR').flush({ points: [latestFtp] });
+    expectFtpChart('ALL').flush({ points: [latestFtp] });
     await settle();
 
     expect(changesPeriods().map(({ checked }) => checked)).toEqual([false, true]);
-    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([false, true]);
   });
 
   // Task 78, AC-18

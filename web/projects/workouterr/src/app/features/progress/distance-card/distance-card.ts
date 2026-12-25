@@ -51,7 +51,7 @@ export class DistanceCard {
   readonly years = input<readonly number[]>([]);
 
   protected readonly distanceChart = computed(() => distanceCharts[this.chartName()]);
-  protected readonly choice = new ChartChoice();
+  protected readonly choice = new ChartChoice('ONE_YEAR');
   protected readonly distances = httpResource(
     () => ({ url: this.distanceChart().url, params: { today: isoDate(this.today()), ...this.choice.params() } }),
     { parse: DistanceChartResponse.parse },

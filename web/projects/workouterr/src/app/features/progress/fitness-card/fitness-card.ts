@@ -69,7 +69,7 @@ export class FitnessCard {
   // Those to pick from.
   readonly years = input<readonly number[]>([]);
 
-  protected readonly choice = new ChartChoice();
+  protected readonly choice = new ChartChoice('THREE_MONTHS');
   protected readonly fitness = httpResource(
     () => ({ url: '/api/progress/fitness', params: { today: isoDate(this.today()), ...this.choice.params() } }),
     { parse: FitnessChartResponse.parse },

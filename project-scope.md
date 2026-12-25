@@ -371,10 +371,11 @@ the app with a demo account.
 - **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the fitness, volume, bike distances, and walking and
   running charts have a select with the calendar years, so older training can be seen too. "Bike distance by year" has none:
   with a year picked it would repeat the "All rides" bars of the chart above it. Nor do the charts on the Measures page
-  - The years run from the one of the user's oldest activity to the current one, oldest first, the same on every chart, those
+  - The years run from the one of the user's oldest activity to the current one, the same on every chart, those
     without training included. The oldest activity is the earliest finished session or stored activity of any sport, by its
     local start date. Without any there is no select, nor when the list can't be loaded: the charts then work without it
-  - "Year" stands first, for none picked, and every chart opens that way. A picked year takes the place of the period, so
+  - "Year" stands first, for none picked, and every chart opens that way. Then comes the current year and each one before it,
+    down to the oldest (since task 94, 2026-12-25). A picked year takes the place of the period, so
     neither period is chosen; picking a period, or "Year" again, goes back to a period (the one shown before the year).
     Each chart has its own choice, forgotten on leaving the page
   - A year has what started from January 1 to December 31 by local start date, exactly, not from a Monday as a period. On the
@@ -409,7 +410,7 @@ the app with a demo account.
     the first load. Both are kept exact from day to day and shown as whole numbers; form is the shown fitness minus the
     shown fatigue, so it can be below 0
   - A point per day from the period's first Monday, or from the first load when it is later, to today. Days before the
-    period still count, so a date has the same numbers in both periods. Periods: 1 year (at first) and 3 months, or a picked
+    period still count, so a date has the same numbers in both periods. Periods: 3 months (at first, since task 94) and 1 year, or a picked
     year, whose January 1 goes on from the days before it
   - The three lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (thick,
     thin, dashed), in the legend and the box too. A single day is a dot each. The axis has no unit and always includes 0
@@ -428,7 +429,7 @@ the app with a demo account.
     volume is 0 has no point
   - The lines show the change in percent since each line's first point in the period or picked year, rounded to one decimal, halves
     away from zero, so exercises of very different volumes share one axis
-  - Periods: 1 year (at first, since task 78) and 3 months. A period starts on the Monday of the week it reaches back
+  - Periods: 3 months (at first, since task 94) and 1 year. A period starts on the Monday of the week it reaches back
     to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
     task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78; Body measures)
@@ -584,12 +585,12 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   one date, the one added later
   - A result without a W/kg isn't on the chart, and adding that day's weight brings it there. When a period has only such
     results, the card says so
-  - Periods: All (at first, since task 82) and 1 year; All is on this chart alone: a few tests a year need longer
+  - Periods: 1 year (at first, since task 94) and All; All is on this chart alone: a few tests a year can need longer
     to make a line. Its period is its own. A period starts and ends as on "Changes over time"
   - The axis doesn't start at 0 and covers at least 0.5 W/kg, so a season's rise can be seen and one of 0.02 isn't a cliff
   - Its trend (task 93; Progress, Trend) is of the results with a W/kg in the period
   - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %
-  - One result is a marker. With none in the last year the card says so once 1 year is picked. Its load can fail,
+  - One result is a marker. With none in the last year the card says so at once, and All shows the older ones. Its load can fail,
     and be tried again, alone
 
 ### Strava

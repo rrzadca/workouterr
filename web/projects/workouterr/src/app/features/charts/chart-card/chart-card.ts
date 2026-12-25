@@ -108,13 +108,15 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly yearPicked = output<number | null>();
   readonly retry = output();
 
-  // "Year" stands first, for none picked.
+  // "Year" stands first, for none picked, then the latest year, the one picked most.
   protected readonly yearOptions = computed(() => {
     // Read for the language: the name follows a switch.
     this.language();
     return [
       { value: null, label: this.transloco.translate<string>('charts.year') },
-      ...this.years().map((year) => ({ value: year, label: String(year) })),
+      ...this.years()
+        .map((year) => ({ value: year, label: String(year) }))
+        .reverse(),
     ];
   });
   // Of the drawing, and of what stands in its place.

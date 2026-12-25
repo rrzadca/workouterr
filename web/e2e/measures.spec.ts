@@ -459,7 +459,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
 
 // Task 78, AC-20, and task 83, AC-19: a result is added with its weight, seen on the tile and the chart, its weighing in
 // the list of weights, and deleted, through the weighing too, on the iPad and on a phone.
-// Task 82, AC-7: every result is on the chart at first. Task 85, AC-9: its axis is in W/kg, the box has both values.
+// Task 94, AC-9: the chart opens on 1 year, and All has every result. Task 85, AC-9: its axis is in W/kg, the box has both values.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -478,6 +478,7 @@ for (const words of [
     list: 'Last added FTP results',
     delete: 'Delete',
     year: '1 year',
+    all: 'All',
     perKilogram: '3.31 W/kg',
     olderPerKilogram: '2.84 W/kg',
     axisLabels: ['2.8 W/kg', '2.9 W/kg', '3.0 W/kg', '3.1 W/kg', '3.2 W/kg', '3.3 W/kg', '3.4 W/kg'],
@@ -500,6 +501,7 @@ for (const words of [
     list: 'Ostatnio dodane wyniki FTP',
     delete: 'Usuń',
     year: '1 rok',
+    all: 'Wszystko',
     perKilogram: '3,31 W/kg',
     olderPerKilogram: '2,84 W/kg',
     axisLabels: ['2,8 W/kg', '2,9 W/kg', '3,0 W/kg', '3,1 W/kg', '3,2 W/kg', '3,3 W/kg', '3,4 W/kg'],
@@ -544,22 +546,24 @@ for (const words of [
         await expect(dialog).toBeHidden();
       }
       await expect(ftpTile).toContainText(/265 W\s*3[.,]31 W\/kg/);
-      await expect(card.locator('tbody tr')).toHaveCount(2);
+      await expect(card.getByRole('radio', { name: words.year })).toBeChecked();
+      await expect(card.locator('tbody tr')).toHaveCount(1);
       await expect.poll(() => drawnColours(page, 'FTP')).toContain(words.colour);
       await resizeTo(page, viewport, 'FTP');
+      await tapChart(page, 'last', 'FTP');
+      await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`265 W · ${words.perKilogram}`);
+      await expect(chartBox(page, 'FTP')).not.toContainText('%');
+      await expectBoxInsideCard(page, 'FTP');
+      await expectNoSidewaysScroll(page, 'FTP');
+
+      await card.getByRole('radio', { name: words.all }).check();
+      await expect(card.locator('tbody tr')).toHaveCount(2);
       // Each once: the other labels are the dates'.
       await expect
         .poll(async () => (await drawnLabels(page, 'FTP')).filter((label) => label.includes('W')).sort())
         .toEqual(words.axisLabels);
       await tapChart(page, 'first', 'FTP');
       await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`240 W · ${words.olderPerKilogram}`);
-      await expectBoxInsideCard(page, 'FTP');
-
-      await card.getByRole('radio', { name: words.year }).check();
-      await expect(card.locator('tbody tr')).toHaveCount(1);
-      await tapChart(page, 'last', 'FTP');
-      await expect(boxRow(page, 'FTP', 'FTP')).toContainText(`265 W · ${words.perKilogram}`);
-      await expect(chartBox(page, 'FTP')).not.toContainText('%');
       await expectBoxInsideCard(page, 'FTP');
       await expectNoSidewaysScroll(page, 'FTP');
 
