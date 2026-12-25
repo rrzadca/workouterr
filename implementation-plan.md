@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 91). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 92). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -121,3 +121,37 @@ New tasks go below, under the milestone they build.
       Done when: the add buttons on the three pages are the chosen height, at least 44 px, and look right beside the
       title and the switch, in both themes and languages, on an iPad-sized and a phone-sized viewport; and the
       end-to-end tests pass.
+
+## Fitness, fatigue and form
+
+- [ ] **91. Fitness, fatigue and form chart.** A chart on the Progress page like Strava's "Fitness & Freshness", from
+      all finished sessions and stored activities (Strava archive, Garmin). Every session and activity gets a training
+      load, one number for how hard it was; a day's load is their sum. Fitness is the load's exponentially weighted
+      average over 42 days, fatigue over 7 days, and form is fitness minus fatigue. The API works them out from the
+      whole history, never stored, test-first (the `domain-rule` skill); a new endpoint through `api-change`. After
+      task 88, whose gender and age the load can use.
+      Decide in the spec: the load of an activity with a heart rate (recommended: Banister's TRIMP, from the moving
+      time, the average heart rate, and the user's resting and maximum heart rate); where those two come from
+      (recommended: two optional fields in Settings, the maximum estimated from the age when empty); the load of an
+      activity without a heart rate, and of any while those values are missing (recommended: the moving time times a
+      fixed intensity per sport); the load of a gym session, which has no heart rate (recommended: its duration, with
+      a cap, times one fixed intensity, on the same scale, as volume in kg can't be compared with a ride); whether
+      form uses the same day's values or the day before's (recommended: the same day's, so the three numbers add up);
+      the rounding; the periods (recommended: 3 months and 1 year, as on the other charts); what the box shows on a
+      tap (recommended: the three numbers and the day's sessions and activities with their loads); whether form gets a
+      label such as "fresh" or "tired" (recommended: no, only the number); and how the card says it is an estimate.
+      Watch for: days without training, which count as a load of 0; the first weeks of a history, where fitness is
+      still building up from 0; a session left open for hours, whose duration means nothing; the average heart rate,
+      which understates intervals; a heart rate of 0 in the archive, which means none; days by the local start date;
+      form, which goes below 0, so the axis must too; the numbers, which won't match Strava's, as its formula isn't
+      public and power isn't stored; the resting and maximum heart rate as personal data (consent and privacy texts,
+      export, account deletion, demo, no logs); and the privacy policy's "no profiling", to be checked against this.
+      Scope: Progress (a new part, written by this task); Strava → Archive import; Garmin; Accounts (settings, export,
+      demo); Non-functional requirements (privacy).
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/091-fitness-form-chart/`.
+      Done when: shared domain cases cover the loads (with and without a heart rate, a gym session, the cap) and the
+      three values against hand-computed numbers (a day off, two on one day, an empty history); API tests cover the
+      new fields' limits, clearing them, the export, and that a user never sees another's data; component tests cover
+      the chart, its periods and its box; and the end-to-end tests pass, in both themes and languages, on an
+      iPad-sized and a phone-sized viewport.
