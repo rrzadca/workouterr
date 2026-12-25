@@ -432,7 +432,8 @@ the app with a demo account.
   - Periods: 3 months (at first, since task 94) and 1 year. A period starts on the Monday of the week it reaches back
     to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
-    task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78; Body measures)
+    task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78) and "Changes over time"
+    (task 95), both on the Measures page (Body measures),
     and "Bike distance by year" (task 87; Distance charts)
   - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
     lifted and the change of every line started by then, from its last point up to that date, which it names when it is
@@ -557,7 +558,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
     one added later wins, measure by measure
   - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
-  - Periods: 3 months (at first, since task 82) and 1 year ("All" left at task 76: Progress). A period starts on the
+  - Periods: 3 months (at first, since task 82), 1 year and All (gone at task 76, back since task 95, 2026-12-25), which shows
+    every entry, its changes since each line's very first value. A period starts on the
     Monday of the week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits
     for its own week
   - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
@@ -585,7 +587,7 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   one date, the one added later
   - A result without a W/kg isn't on the chart, and adding that day's weight brings it there. When a period has only such
     results, the card says so
-  - Periods: 1 year (at first, since task 94) and All; All is on this chart alone: a few tests a year can need longer
+  - Periods: 1 year (at first, since task 94) and All: a few tests a year can need longer
     to make a line. Its period is its own. A period starts and ends as on "Changes over time"
   - The axis doesn't start at 0 and covers at least 0.5 W/kg, so a season's rise can be seen and one of 0.02 isn't a cliff
   - Its trend (task 93; Progress, Trend) is of the results with a W/kg in the period

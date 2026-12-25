@@ -13,7 +13,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `AddWeightDialog`, `AddMeasuresDialog`, `AddFtpDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true;
   `EntryDateField` is the date in every form, a Signal Forms control over a native `<input type="date">` that shows its
   own error.
-- The chart (task 72) has its own request, `GET /api/body/chart`, for 3 months at first (task 82), also made again after
+- The chart (task 72) has its own request, `GET /api/body/chart`, for 3 months at first (task 82), 1 year or "All" (task 95), also made again after
   a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period loads, when a tap
   on them does nothing.
   `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
@@ -21,7 +21,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   it for a line. The trend is drawn by its `changePercent` and written in kg.
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
-  up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on
+  up, after every change: a weight's too, as it can change a W/kg. It offers 1 year and "All", and opens on
   1 year (task 94). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
   a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.

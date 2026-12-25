@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–94 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–95 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1334,3 +1334,16 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Done when: component tests cover the first period of every chart, an FTP chart with nothing in the last
       year, and the order of the years; and the end-to-end tests pass, in both themes and languages, on
       an iPad-sized and a phone-sized viewport.
+
+## All on the measures chart
+
+- [x] **95. "All" on "Changes over time".** The chart of the weight and the measures gets the period "All" beside 3 months and
+      1 year, as the FTP chart has it, and still opens on 3 months (the owner, 2026-12-25). It takes back task 76 for
+      this chart. The API already answers it, so the web app alone changes.
+      Watch for: the card's header on a phone, with a title, a button and now three periods; and the change in %, which
+      starts at each line's very first value.
+      Scope: Body measures (Changes over time, FTP chart); Progress (Volume chart: where "All" is left). Updated by this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/095-measures-chart-all/`.
+      Done when: component tests cover the three periods, the first one and a request for All; and the end-to-end tests
+      pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
