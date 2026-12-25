@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 88). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 89). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -75,3 +75,32 @@ New tasks go below, under the milestone they build.
       midnight counted on its local date, and that a user never sees another's; component tests cover the bars, the box,
       and a user without rides, who doesn't see the chart; and the end-to-end tests pass, in both themes and languages,
       on an iPad-sized and a phone-sized viewport.
+
+## Latest card: FTP, weight and BMI
+
+- [ ] **88. FTP first, BMI, body details in Settings.** The "Latest" card on the Measures page shows three tiles, in
+      this order: FTP, weight, BMI. The chest, arm, waist and leg tiles go: those values are shown only on "Changes over
+      time" (2026-12-25). "Add measures" stays, as the chart needs its entries.
+      Settings gets a new section with the user's height, gender and age. The app stores none of them yet: a migration,
+      and the API through the `api-change` skill.
+      BMI is the weight in kilograms divided by the square of the height in metres. The API works it out, never stored,
+      test-first. The overview keeps answering the last measures, for older clients.
+      Decide in the spec: whether the age is stored as a date or year of birth (recommended: the year, as a stored age
+      goes out of date); the choices for gender, and what gender and age are used for, as the BMI needs only the height;
+      whether each field can be left empty and cleared (recommended: yes); the limits, with the height in cm; which
+      weight counts (recommended: the week's average, as on the weight's tile); its rounding (recommended: one decimal,
+      halves away from zero); what the BMI tile shows without a height or a weight, and what a tap on it does; whether
+      it names a range such as "normal" (recommended: no, only the number); where a mistyped measures entry is deleted,
+      as its list opens from the tiles that go (recommended: a button on "Changes over time" that opens the same list);
+      and whether the Add buttons follow the tiles' order.
+      Watch for: `columnsClass` and `noMeasuresClass` in `LatestCard`, and the phone's rows; an account without an FTP,
+      whose first tile is the weight; the focus after a list closes (`focusTile`); and the three fields as personal
+      data: the consent and privacy texts, the export, account deletion, the demo, and none of them in the logs.
+      Scope: Body measures; Accounts (settings, export, demo).
+      Design: not in the mockups; built from the existing tiles and Settings cards (`docs/design/README.md`).
+      Spec: `specs/088-latest-card-bmi/`.
+      Done when: tests cover the BMI against hand-computed values (rounding, no height, no weight); API tests cover the
+      three fields' limits, clearing them, the export, and that a user never sees another's; component tests cover the
+      Settings section and the tiles' order with and without an FTP, a height and a weight, and that no measure has a
+      tile; a measures entry can still be deleted; and the end-to-end tests pass, in both themes and languages, on an
+      iPad-sized and a phone-sized viewport.
