@@ -173,6 +173,8 @@ for (const words of [
     const thisYear = new Date().getFullYear();
     const yearSelect = page.getByRole('region', { name: words.onFoot.card }).getByRole('combobox');
     await yearSelect.click();
+    // Reading the texts doesn't wait for the list to open.
+    await expect(page.getByRole('option', { name: String(thisYear), exact: true })).toBeVisible();
     const years = await page.getByRole('option').allTextContents();
     expect(years.map((year) => year.trim()).slice(-2)).toEqual([String(thisYear - 1), String(thisYear)]);
     // With "Year" before them, and another year only for a demo made in the first weeks of one.
