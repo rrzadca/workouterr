@@ -26,12 +26,17 @@ export async function pickYear(page: Page, card: string, selectName: string, opt
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
-// The title, the periods' switch and the years' select, all whole and none over another.
-export async function expectHeaderInsideCard(page: Page, card: string) {
+// The title, the periods' switch and what stands beside them (the years' select, unless given), all whole and none over
+// another.
+export async function expectHeaderInsideCard(
+  page: Page,
+  card: string,
+  beside = page.getByRole('region', { name: card }).getByRole('combobox'),
+) {
   const region = page.getByRole('region', { name: card });
   const edges = (await region.boundingBox())!;
   const parts = await Promise.all(
-    [region.getByRole('heading', { level: 2 }), region.getByRole('radiogroup'), region.getByRole('combobox')].map(
+    [region.getByRole('heading', { level: 2 }), region.getByRole('radiogroup'), beside].map(
       async (part) => (await part.boundingBox())!,
     ),
   );

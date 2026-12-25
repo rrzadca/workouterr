@@ -247,18 +247,22 @@ describe('ChangesCard', () => {
   });
 
   // AC-17; two of them since task 76 (AC-15)
-  it('offers two periods and passes on the one picked', async () => {
+  // Task 95, AC-1
+  it.each([
+    { language: 'en', names: ['3 months', '1 year', 'All'] },
+    { language: 'pl', names: ['3 miesiące', '1 rok', 'Wszystko'] },
+  ] as const)('offers three periods and passes on the one picked, in $language', async ({ language, names }) => {
+    await TestBed.inject(LanguageService).use(language);
     const { element, periods } = await render({});
     const radios = [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
 
-    expect([...element.querySelectorAll('rad-form-input-radio')].map((radio) => radio.textContent?.trim())).toEqual([
-      '3 months',
-      '1 year',
-    ]);
-    expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
-    radios[1].click();
+    expect([...element.querySelectorAll('rad-form-input-radio')].map((radio) => radio.textContent?.trim())).toEqual(
+      names,
+    );
+    expect(radios.map((radio) => radio.checked)).toEqual([true, false, false]);
+    radios[2].click();
 
-    expect(periods).toEqual(['ONE_YEAR']);
+    expect(periods).toEqual(['ALL']);
   });
 
   // AC-19
@@ -273,7 +277,7 @@ describe('ChangesCard', () => {
     const { element, text, legend } = await render({ chart: empty });
 
     expect(text()).toContain('Nothing in this period.');
-    expect(element.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+    expect(element.querySelectorAll('input[type="radio"]')).toHaveLength(3);
     expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
   });
 

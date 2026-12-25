@@ -6,6 +6,7 @@ import {
   drawnLabels,
   drawnTrend,
   expectBoxInsideCard,
+  expectHeaderInsideCard,
   expectNoSidewaysScroll,
   phone,
   resizeTo,
@@ -336,6 +337,73 @@ test('the card holds its values and buttons without cutting or breaking them', a
   expect(period.y).toBeGreaterThanOrEqual(button.y + button.height);
   await expectNoSidewaysScroll(page, 'Zmiany w czasie');
 });
+
+// Task 95, AC-5 and AC-6: a weight from before the last year is on All alone, and the header has room for three periods.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    card: 'Changes over time',
+    entries: 'Last added measures',
+    periods: ['3 months', '1 year', 'All'],
+    weight: 'Weight',
+    first: /82\.0 kg\s*0\.0%/,
+    last: /80\.0 kg\s*-2\.4%/,
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    card: 'Zmiany w czasie',
+    entries: 'Ostatnio dodane pomiary',
+    periods: ['3 miesiące', '1 rok', 'Wszystko'],
+    weight: 'Waga',
+    first: /82,0 kg\s*0,0%/,
+    last: /80,0 kg\s*-2,4%/,
+  },
+] as const) {
+  test(`the weight's whole history is on All, ${words.title}`, async ({ page, user }) => {
+    const { card, periods, weight } = words;
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await addThroughApi(page, 'weights', [
+      { date: daysAgo(400), weightKg: 82 },
+      { date: daysAgo(0), weightKg: 80 },
+    ]);
+    // Neither the first date nor the last: the weights have those.
+    await addThroughApi(page, 'measures', [{ date: daysAgo(30), waistCm: 86 }]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    const region = page.getByRole('region', { name: card });
+    const weights = region.locator('tbody tr', { hasText: weight });
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.goto('/measures');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      await expect(region.getByRole('radio')).toHaveCount(3);
+      await expect(region.getByRole('radio', { name: periods[0] })).toBeChecked();
+      await resizeTo(page, viewport, card);
+      await expectHeaderInsideCard(page, card, region.getByRole('button', { name: words.entries }));
+      for (const [index, points] of [1, 1, 2].entries()) {
+        const answer = index === 0 ? null : page.waitForResponse(/body\/chart/);
+        await region.getByRole('radio', { name: periods[index] }).check();
+        await answer;
+        await expect(weights).toHaveCount(points);
+      }
+      await tapChart(page, 'first', card);
+      await expect(boxRow(page, weight, card)).toContainText(words.first);
+      await expectBoxInsideCard(page, card);
+      await tapChart(page, 'last', card);
+      await expect(boxRow(page, weight, card)).toContainText(words.last);
+      await expectBoxInsideCard(page, card);
+      await expectNoSidewaysScroll(page, card);
+    }
+  });
+}
 
 // Task 73, AC-16: the box at its tallest, a row per line and a date under each name, in the longer language.
 test('the box holds all five lines inside the drawing', async ({ page, user }) => {

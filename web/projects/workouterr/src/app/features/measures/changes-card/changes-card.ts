@@ -25,6 +25,8 @@ export class ChangesCard {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly scale = changeScale;
+  // With All: this chart has no select of years to reach what is older.
+  protected readonly periods: readonly BodyChartPeriod[] = ['THREE_MONTHS', 'ONE_YEAR', 'ALL'];
 
   // The weight's point stands for its whole week, so it has the week's title in place of a date.
   protected readonly describePoint = (name: ChartLineName, { date, value }: BodyChartPointResponse): PointTexts => {

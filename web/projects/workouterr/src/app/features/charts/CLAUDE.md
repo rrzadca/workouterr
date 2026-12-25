@@ -24,7 +24,8 @@ request, keeps the last answer while another period loads, and gives the lines, 
   week, month or year of room at each end (`dateAxis`, `halfSpan`), so the end bars are whole; `containShape` is off, or ECharts would add
   its own room to it.
 - `chart-periods.ts` has `usualPeriods`, the two `ChartCard` offers unless its `periods` input says otherwise. There is no usual
-  first one: each chart names what it opens on (task 94), with no default to forget it behind. `ALL` is the FTP chart's alone; the other charts lost it at task 76.
+  first one: each chart names what it opens on (task 94), with no default to forget it behind. `ALL` is on
+  the two Measures charts alone (tasks 78 and 95), which have no select of years; the others lost it at task 76.
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
   change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the four: `changeScale` (%, Measures and "Volume"),
   `distanceScale` (km from 0, of weeks, months or years) and `ftpScale` (W/kg around the results, at least 0.5, task 85; its axis is worked out in

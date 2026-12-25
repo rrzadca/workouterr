@@ -491,7 +491,7 @@ describe('Measures', () => {
   it('asks for another period, and keeps the old lines until it is answered', async () => {
     const { pickPeriod, settle, untilAsked, changesCard, changesPeriods } = await render(filled);
     expect(changesCard()).toContain('82.0 kg');
-    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false, false]);
 
     // The harness waits for the page, which isn't stable until the answer comes.
     const picked = pickPeriod('1 year');
@@ -504,6 +504,23 @@ describe('Measures', () => {
 
     expect(changesCard()).toContain('77.7 kg');
     expect(changesCard()).not.toContain('82.0 kg');
+  });
+
+  // Task 95, AC-1 and AC-2: `verify` finds any other request.
+  it('offers All on the changes too, last, and asks for it alone', async () => {
+    const { changesPeriods, changesCard, ftpPeriods, settle, untilAsked } = await renderWithFtp();
+    const names = () => changesPeriods().map((period) => period.closest('rad-form-input-radio')?.textContent?.trim());
+    expect(names()).toEqual(['3 months', '1 year', 'All']);
+
+    changesPeriods()[2].click();
+    await untilAsked();
+    const request = expectChart('ALL');
+    expect(changesCard()).toContain('82.0 kg');
+    request.flush(chartOf(77.7));
+    await settle();
+    expect(changesCard()).toContain('77.7 kg');
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([false, false, true]);
+    expect(ftpPeriods().map(({ checked }) => checked)).toEqual([true, false]);
   });
 
   // Task 72, AC-20
@@ -707,7 +724,7 @@ describe('Measures', () => {
   it('opens the FTP chart on 1 year and the changes on 3 months, and switches its period alone', async () => {
     const { changesPeriods, ftpPeriods, settle, untilAsked } = await renderWithFtp();
     expect(ftpPeriods().map(({ checked }) => checked)).toEqual([true, false]);
-    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false, false]);
 
     ftpPeriods()[1].click();
     await untilAsked();
@@ -715,15 +732,15 @@ describe('Measures', () => {
     await settle();
 
     expect(ftpPeriods().map(({ checked }) => checked)).toEqual([false, true]);
-    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([true, false, false]);
   });
 
-  // Task 82, AC-4
+  // Task 82, AC-4, and task 95, AC-3
   it('asks for the periods picked, not the first ones, after an entry is added', async () => {
     const { changesPeriods, ftpPeriods, clickButton, type, settle, untilAsked } = await renderWithFtp();
-    changesPeriods()[1].click();
+    changesPeriods()[2].click();
     await untilAsked();
-    expectChart('ONE_YEAR').flush(chartOf(82));
+    expectChart('ALL').flush(chartOf(82));
     await settle();
     ftpPeriods()[1].click();
     await untilAsked();
@@ -738,11 +755,11 @@ describe('Measures', () => {
       .flush({ id: weightId, date: '2026-12-17', weightKg: 80 }, { status: 201, statusText: 'Created' });
     await untilAsked();
     expectOverview().flush(withFtp);
-    expectChart('ONE_YEAR').flush(chartOf(77.7));
+    expectChart('ALL').flush(chartOf(77.7));
     expectFtpChart('ALL').flush({ points: [latestFtp] });
     await settle();
 
-    expect(changesPeriods().map(({ checked }) => checked)).toEqual([false, true]);
+    expect(changesPeriods().map(({ checked }) => checked)).toEqual([false, false, true]);
     expect(ftpPeriods().map(({ checked }) => checked)).toEqual([false, true]);
   });
 
