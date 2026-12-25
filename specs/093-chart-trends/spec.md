@@ -43,7 +43,8 @@ the whole chart. A dashed straight line, the trend, shows it (plan, task 93). It
 
 **The look**
 
-- Straight, dashed, 2 pixels wide, without markers, in the colour of its line; over the bars in a darker grey.
+- Straight, dashed, 2 pixels wide, without markers, in the colour of its line; over the bars in a grey that
+  stands out from them, darker in the light theme and lighter in the dark one.
 - The axes have room for the whole trend, also when an end is above or below every point.
 - The legend has one more row, last, with a dashed piece of the line: "Trend" ("Trend"), and "Weight trend" ("Trend wagi") on
   "Changes over time". Without a trend there is no row.
@@ -178,7 +179,8 @@ From the owner's answers (2026-12-25), each the recommendation:
 - Q5: it follows the picked period, so it can be checked against the points shown. Accepted: another period can show another
   direction. Rejected: always the whole history.
 - Q6: it ends at the last point it counts. Rejected: a forecast (it would look like a promise).
-- Q7: the colour of its own line, but over the bars a darker grey, a new `--chart-*` token for both themes: the bars' own grey,
+- Q7: the colour of its own line, but over the bars another grey, a new `--chart-*` token (darker in the light theme and, since the
+  plan's Q1, lighter in the dark one, where the bars are already dark): the bars' own grey,
   as the plan had it, can't be seen on them. Accepted: where the weight's thick line lies on its trend, the dashes merge with
   it. Rejected: one neutral grey on all three charts.
 - Q8: the legend says "Trend", and "Weight trend" on "Changes over time", where "Trend" alone doesn't say whose; only when there
