@@ -79,13 +79,26 @@ public record BodyMeasuresResponse(
 /// <param name="LatestFtp">The FTP of the latest date with a result; null until one is added. Optional, like
 /// <paramref name="RecentFtp"/>, as it was added later.</param>
 /// <param name="RecentFtp">As <paramref name="RecentWeights"/>.</param>
+/// <param name="Bmi">Of the <paramref name="WeightWeek"/>'s average; null without a weight or a height. Optional, like
+/// <paramref name="HasHeight"/>, as it was added later.</param>
+/// <param name="HasHeight">Whether the user has given a height: without a BMI, it says which of the two is missing.</param>
 public record BodyOverviewResponse(
     BodyWeightWeekResponse? WeightWeek,
     LastBodyMeasuresResponse LastMeasures,
     List<RecentBodyWeightResponse> RecentWeights,
     List<BodyMeasuresResponse> RecentMeasures,
     FtpPointResponse? LatestFtp = null,
-    List<FtpResultResponse>? RecentFtp = null);
+    List<FtpResultResponse>? RecentFtp = null,
+    BmiResponse? Bmi = null,
+    bool? HasHeight = null);
+
+/// <summary>The body mass index.</summary>
+/// <param name="Value">Rounded to one decimal, halves away from zero.</param>
+/// <param name="Range">The WHO's range for adults that the rounded value is in.</param>
+public record BmiResponse(decimal Value, BmiRange Range)
+{
+    public static BmiResponse From(Bmi bmi) => new(bmi.Value, bmi.Range);
+}
 
 /// <summary>The current week's average weight, or the last week's that has one.</summary>
 /// <param name="From">The week's Monday.</param>

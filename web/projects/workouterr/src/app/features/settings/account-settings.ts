@@ -6,6 +6,8 @@ import {
   ChangeEmailResponse,
   type ChangePasswordRequest,
   GetSettingsResponse,
+  type UpdateBodyDetailsRequest,
+  UpdateBodyDetailsResponse,
   type UpdateSettingsRequest,
   UpdateSettingsResponse,
 } from '@workouterr/api-client';
@@ -14,7 +16,7 @@ import { AuthService } from '../../core/auth/auth';
 import { LanguageService } from '../../core/i18n/language';
 import { type Theme, ThemeService } from '../../core/theme/theme';
 
-// The logged-in account's settings (display name, theme, language, rest-timer sound, pending email change), the same on
+// The logged-in account's settings (display name, theme, language, rest-timer sound, body details, pending email change), the same on
 // every device. Loaded when someone logs in, and again when someone else does; every change goes to the API and comes
 // back as the new settings.
 @Injectable({ providedIn: 'root' })
@@ -58,6 +60,13 @@ export class AccountSettingsService {
   async update(changes: UpdateSettingsRequest) {
     const response = await firstValueFrom(this.http.patch('/api/settings', changes));
     this.settings.set(UpdateSettingsResponse.parse(response));
+  }
+
+  // The height, gender and year of birth: null clears one, where `update` would leave it. Rejects like `update`, with a
+  // 400 that names the field for a value the API refuses.
+  async updateBodyDetails(changes: UpdateBodyDetailsRequest) {
+    const response = await firstValueFrom(this.http.patch('/api/settings/body-details', changes));
+    this.settings.set(UpdateBodyDetailsResponse.parse(response));
   }
 
   // Asks to change the email: the API keeps the new address as pending and sends it a link. Rejects with the

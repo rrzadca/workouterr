@@ -291,6 +291,10 @@ public class AccountDeletionTests(ApiFactory factory)
         await PostAsync<BodyMeasuresResponse>(
             client, "/api/body/measures", new AddBodyMeasuresRequest(date, WaistCm: 86.5m));
         await PostAsync<FtpResultResponse>(client, "/api/body/ftp", new AddFtpResultRequest(date, 265));
+        // On the user's own row, which the deletion takes with it.
+        using var details = await client.PatchAsJsonAsync("/api/settings/body-details",
+            new { heightCm = 178.5m, gender = "MAN", birthYear = 1985 }, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
     }
 
     // Through the endpoints, as the app connects: the code is the athlete's (FakeStrava), its tokens derived from it.

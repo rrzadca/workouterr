@@ -18,8 +18,9 @@ import { expect, logIn, openFromSidebar, test } from './fixtures';
 // Plan task 71's "done when": a new user opens Measures from the sidebar, adds two weights and a set of measures, and
 // sees the average of the two and the measures. Once in English and the light theme, once in Polish and the dark one.
 // Plan task 72's: with entries from a week earlier too, the chart shows the lines, and a tap the real values.
-// Plan task 73's: one card holds the average and the last measures, its tiles open the entries, where a mistyped one is
-// deleted, and a tap on the chart opens a box inside it.
+// Plan task 73's: one card holds the average, its tile opens the entries, where a mistyped one is deleted, and a tap on
+// the chart opens a box inside it. Plan task 88's: the measures are on the chart alone, whose button opens their entries,
+// and the card has the BMI once Settings has a height.
 
 // The screen's words in each language.
 interface Words {
@@ -88,7 +89,15 @@ async function addThroughApi(
   }
 }
 
-test("shows the week's average and the last measures, in English and the light theme", async ({ page, user }) => {
+async function saveHeight(page: Page, heightCm: number) {
+  const response = await page.request.patch('/api/settings/body-details', {
+    data: { heightCm },
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+test("shows the week's average and the measures over time, in English and the light theme", async ({ page, user }) => {
   const words: Words = {
     page: 'Measures',
     addWeight: 'Add weight',
@@ -107,8 +116,6 @@ test("shows the week's average and the last measures, in English and the light t
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const latest = page.getByRole('region', { name: 'Latest' });
   await expect(latest).toContainText('No weight yet.');
-  await expect(latest).toContainText('No measures yet.');
-
   await addWeight(page, words, '82.2');
   await addWeight(page, words, '82.3');
   await addMeasures(page, words, { chest: '103.5', waist: '86' });
@@ -116,11 +123,7 @@ test("shows the week's average and the last measures, in English and the light t
   // 82.25, rounded away from zero.
   const weightTile = tile(page, 'Latest', /^Weight/);
   await expect(weightTile).toHaveAccessibleName(/^Weight 82\.3 kg This week$/);
-  await expect(tile(page, 'Latest', /^Chest 103\.5 cm/)).toBeVisible();
-  await expect(tile(page, 'Latest', /^Waist 86 cm/)).toBeVisible();
-  // Never taken: a dash, and nothing to tap.
-  await expect(latest.getByRole('listitem').filter({ hasText: 'Arm' })).toContainText('–');
-  await expect(tile(page, 'Latest', /^Arm/)).toHaveCount(0);
+  await expect(latest.getByRole('listitem')).toHaveText([/^\s*Weight/, /^\s*BMI/]);
 
   // A mistyped entry goes, and the average with it; the list stays.
   await weightTile.click();
@@ -133,7 +136,7 @@ test("shows the week's average and the last measures, in English and the light t
   await weights.getByRole('button', { name: words.close }).click();
   await expect(weightTile).toHaveAccessibleName(/^Weight 82\.2 kg This week$/);
 
-  await tile(page, 'Latest', /^Waist/).click();
+  await page.getByRole('button', { name: 'Last added measures' }).click();
   const measures = page.getByRole('dialog', { name: 'Last added measures' });
   await expect(measures.getByRole('listitem')).toContainText(/Chest 103\.5 cm,\s*Waist 86 cm/);
   await measures.getByRole('button', { name: words.close }).click();
@@ -196,10 +199,13 @@ test('the lists open by keyboard, and the focus never leaves for the page behind
     { date: daysAgo(1), weightKg: 83 },
     { date: daysAgo(0), weightKg: 82 },
   ]);
-  await addThroughApi(page, 'measures', [{ date: daysAgo(0), waistCm: 86 }]);
+  await addThroughApi(page, 'measures', [
+    { date: daysAgo(1), waistCm: 88 },
+    { date: daysAgo(0), waistCm: 86 },
+  ]);
   await page.goto('/measures');
   const weightTile = page.locator('button[data-tile="weight"]');
-  const waistTile = tile(page, 'Latest', /^Waist/);
+  const measuresButton = page.getByRole('button', { name: 'Last added measures' });
   const dialog = page.getByRole('dialog');
 
   await weightTile.focus();
@@ -218,77 +224,116 @@ test('the lists open by keyboard, and the focus never leaves for the page behind
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(weightTile).toBeFocused();
 
-  // The last entry: the list and its tile are gone.
-  await waistTile.focus();
+  // Task 88, AC-19: the measures' button, by tap and by keyboard; the chart follows the delete.
+  const waistPoints = page.getByRole('region', { name: 'Changes over time' }).locator('tbody tr', { hasText: 'Waist' });
+  await expect(waistPoints).toHaveCount(2);
+  await measuresButton.click();
+  await dialog.getByRole('button', { name: /^Delete Waist 88 cm/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(measuresButton).toBeFocused();
+  // Now, as an open dialog hides the page behind it from roles.
+  await expect(waistPoints).toHaveCount(1);
+
+  // The last entry: the list and its button are gone.
   await page.keyboard.press('Space');
   await dialog.getByRole('button', { name: /^Delete Waist 86 cm/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('region', { name: 'Latest' })).toContainText('No measures yet.');
+  await expect(measuresButton).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add measures' })).toBeFocused();
 });
 
-// Task 73: the longest usual values, on every size, in the language with the longer words.
+// Task 73: the longest usual values, on every size, in the language with the longer words. Task 88, AC-17: with and
+// without an FTP, and with each hint in the BMI's tile.
 test('the card holds its values and buttons without cutting or breaking them', async ({ page, user }) => {
   await logIn(page, user);
-  await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 102.5 }]);
-  await addThroughApi(page, 'measures', [
-    { date: daysAgo(0), chestCm: 103.5, armCm: 100.5, waistCm: 100.5, legCm: 100.5 },
-  ]);
-  await addThroughApi(page, 'ftp', [{ date: daysAgo(0), watts: 365 }]);
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'Polski' }).check();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
-  await page.goto('/measures');
   const card = page.getByRole('region', { name: 'Ostatnie wyniki' });
+  const ipad = page.viewportSize()!;
+  const buttons = ['Dodaj FTP', 'Dodaj wagę', 'Dodaj pomiary'];
 
-  for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport, 'FTP');
-    const cut = await card
-      .getByRole('button')
-      .evaluateAll((buttons) =>
-        buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => button.textContent),
-      );
-    expect(cut).toEqual([]);
-    // Task 76, AC-10, and task 78, AC-19: six equal tiles, in one row in landscape and three a row in portrait; on a
-    // phone the weight's row, then the measures two by two, then the FTP's row.
-    const tiles = await card
-      .locator('button[data-tile]')
-      .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
-    expect(tiles).toHaveLength(6);
-    const rows: DOMRect[][] = [];
-    for (const tile of tiles) {
-      const row = rows.find(([first]) => Math.abs(first.top - tile.top) < 1);
-      if (row) {
-        row.push(tile);
-      } else {
-        rows.push([tile]);
+  async function expectRows(rowsOnIpad: number[], rowsOnPhone: number[], texts: string[]) {
+    await page.goto('/measures');
+    for (const viewport of [ipad, phone]) {
+      await page.setViewportSize(viewport);
+      for (const text of [...texts, ...buttons]) {
+        const lines = await card.getByText(text, { exact: true }).evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+        });
+        expect(lines, text).toBe(1);
       }
+      const cut = await card
+        .locator('button, [data-tile]')
+        .evaluateAll((parts) =>
+          parts.filter((part) => part.scrollWidth > part.clientWidth).map((part) => part.textContent),
+        );
+      expect(cut).toEqual([]);
+
+      const tiles = await card
+        .locator('[data-tile]')
+        .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
+      const rows: DOMRect[][] = [];
+      for (const tile of tiles) {
+        const row = rows.find(([first]) => Math.abs(first.top - tile.top) < 1);
+        if (row) {
+          row.push(tile);
+        } else {
+          rows.push([tile]);
+        }
+      }
+      expect(rows.map((row) => row.length)).toEqual(viewport === phone ? rowsOnPhone : rowsOnIpad);
+      // The values and the dates of a row stand in line, though the weight has a line less.
+      for (const part of ['value', 'date']) {
+        const tops = await card
+          .locator(`[data-tile] [data-part="${part}"]`)
+          .evaluateAll((parts) => parts.map((part) => Math.round(part.getBoundingClientRect().top)));
+        expect(new Set(tops).size).toBeLessThanOrEqual(rows.length);
+      }
+      const list = (await card.getByRole('list').boundingBox())!;
+      for (const row of rows) {
+        const widths = row.map(({ width }) => width);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+        expect(row[0].left).toBeCloseTo(list.x, 0);
+        expect(row.at(-1)!.right).toBeCloseTo(list.x + list.width, 0);
+      }
+      const cardEdges = (await card.boundingBox())!;
+      for (const name of buttons) {
+        const button = (await card.getByRole('button', { name }).boundingBox())!;
+        expect(button.x + button.width).toBeLessThan(cardEdges.x + cardEdges.width);
+      }
+      await expectNoSidewaysScroll(page, 'Ostatnie wyniki');
     }
-    const isPortrait = viewport.height > viewport.width;
-    expect(rows.map((row) => row.length)).toEqual(viewport === phone ? [1, 2, 2, 1] : isPortrait ? [3, 3] : [6]);
-    const [cardLeft, cardRight] = [tiles[0].left, Math.max(...tiles.map(({ right }) => right))];
-    for (const row of rows) {
-      const widths = row.map(({ width }) => width);
-      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
-      expect(row[0].left).toBeCloseTo(cardLeft, 0);
-      expect(row.at(-1)!.right).toBeCloseTo(cardRight, 0);
-    }
-    for (const text of ['102,5 kg', '103,5 cm', '365 W', '3,56 W/kg', 'Dodaj wagę', 'Dodaj pomiary', 'Dodaj FTP']) {
-      const lines = await card.getByText(text, { exact: true }).evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
-      });
-      expect(lines, text).toBe(1);
-    }
-    const cardEdges = (await card.boundingBox())!;
-    for (const name of ['Dodaj pomiary', 'Dodaj FTP']) {
-      const button = (await card.getByRole('button', { name }).boundingBox())!;
-      expect(button.x + button.width).toBeLessThan(cardEdges.x + cardEdges.width);
-    }
-    await expectNoSidewaysScroll(page, 'Ostatnie wyniki');
+    await page.setViewportSize(ipad);
   }
+
+  await expectRows([1], [1], ['Dodaj wzrost']);
+  await saveHeight(page, 201.5);
+  await expectRows([1], [1], ['Najpierw dodaj wagę']);
+  await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 100.5 }]);
+  await expectRows([2], [2], ['100,5 kg', '24,8', 'Waga prawidłowa']);
+  await addThroughApi(page, 'ftp', [{ date: daysAgo(0), watts: 365 }]);
+  await expectRows([3], [1, 2], ['365 W', '3,63 W/kg', '100,5 kg', '24,8', 'Waga prawidłowa']);
+  // On a phone the button of the measures has a line of its own, under the title and above the switch.
+  await addThroughApi(page, 'measures', [{ date: daysAgo(0), waistCm: 100.5 }]);
+  await page.goto('/measures');
+  await page.setViewportSize(phone);
+  const changes = page.getByRole('region', { name: 'Zmiany w czasie' });
+  const [title, button, period] = await Promise.all(
+    [
+      changes.getByRole('heading'),
+      changes.getByRole('button', { name: 'Ostatnio dodane pomiary' }),
+      changes.getByRole('radiogroup'),
+    ].map(async (part) => (await part.boundingBox())!),
+  );
+  expect(button.y).toBeGreaterThan(title.y + title.height);
+  expect(period.y).toBeGreaterThanOrEqual(button.y + button.height);
+  await expectNoSidewaysScroll(page, 'Zmiany w czasie');
 });
 
 // Task 73, AC-16: the box at its tallest, a row per line and a date under each name, in the longer language.
@@ -377,8 +422,6 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   // 82.125
   const weightTile = tile(page, latest, /^Waga/);
   await expect(weightTile).toHaveAccessibleName(/^Waga 82,1 kg Ten tydzień$/);
-  await expect(tile(page, latest, /^Klatka piersiowa 103,5 cm/)).toBeVisible();
-  await expect(tile(page, latest, /^Talia 86,5 cm/)).toBeVisible();
 
   // Task 72, AC-26
   const card = 'Zmiany w czasie';
@@ -399,7 +442,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   }
 
   // On the phone still: both lists, and a mistyped entry deleted.
-  await tile(page, latest, /^Klatka piersiowa/).click();
+  await page.getByRole('button', { name: 'Ostatnio dodane pomiary' }).click();
   const measures = page.getByRole('dialog', { name: 'Ostatnio dodane pomiary' });
   await expect(measures.getByRole('listitem')).toHaveCount(2);
   await measures.getByRole('button', { name: words.close }).click();
@@ -541,6 +584,72 @@ for (const words of [
       await expect(list).toBeHidden();
       await expect(addFtp).toBeFocused();
       await expect(weightTile).toContainText(words.olderWeight);
+    }
+  });
+}
+
+// Task 88, AC-26: the BMI's tile leads to the height in Settings, and shows the BMI once it is there. Cleared again on
+// the iPad, so the phone starts the same.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    details: 'Body details',
+    height: 'Height (cm)',
+    typed: '178.5',
+    save: 'Save',
+    hint: 'Add your height',
+    bmi: /^BMI\s*25\.8\s*Overweight\s*This week$/,
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    details: 'Dane o ciele',
+    height: 'Wzrost (cm)',
+    typed: '178,5',
+    save: 'Zapisz',
+    hint: 'Dodaj wzrost',
+    bmi: /^BMI\s*25,8\s*Nadwaga\s*Ten tydzień$/,
+  },
+] as const) {
+  test(`the BMI shows once the height is in Settings, ${words.title}`, async ({ page, user }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 82.3 }]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    const details = page.locator('app-body-details-card');
+    const height = details.getByLabel(words.height);
+    const save = details.getByRole('button', { name: words.save });
+    const bmiTile = page.locator('[data-tile="bmi"]');
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/measures');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      await expect(bmiTile).toContainText(words.hint);
+      await bmiTile.click();
+
+      await expect(page).toHaveURL(/\/settings$/);
+      await expect(details.getByRole('heading', { name: words.details })).toBeVisible();
+      await height.fill(words.typed);
+      const saved = page.waitForResponse(/body-details/);
+      await save.click();
+      expect((await saved).ok()).toBe(true);
+      await page.goBack();
+      await expect(bmiTile).toHaveText(words.bmi);
+
+      await page.goto('/settings');
+      await expect(height).toHaveValue(words.typed);
+      await height.fill('');
+      const cleared = page.waitForResponse(/body-details/);
+      await save.click();
+      expect((await cleared).ok()).toBe(true);
     }
   });
 }

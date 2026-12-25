@@ -216,6 +216,37 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.All(export.BodyMeasures!, (BodyMeasuresResponse measures) => Assert.Null(measures.ChestCm));
     }
 
+    // Task 88, AC-10: with the settings, as Settings answers them; an account without them has none.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExportData_CarriesTheBodyDetails_OfAnAccountThatHasThem(bool hasDetails)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        if (hasDetails)
+        {
+            using var saved = await client.PatchAsJsonAsync("/api/settings/body-details",
+                new { heightCm = 178.5m, gender = "MAN", birthYear = 1985 }, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        }
+
+        using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var archive = new ZipArchive(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        await using var json = await archive.GetEntry(ExportEndpoints.JsonEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken);
+        using var export = await JsonDocument.ParseAsync(
+            json, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(1, export.RootElement.GetProperty("formatVersion").GetInt32());
+        var settings = export.RootElement.GetProperty("settings");
+        Assert.Equal(
+            hasDetails ? ("178.5", "\"MAN\"", "1985") : ("null", "null", "null"),
+            (settings.GetProperty("heightCm").GetRawText(), settings.GetProperty("gender").GetRawText(),
+                settings.GetProperty("birthYear").GetRawText()));
+    }
+
     [Fact]
     public async Task ExportData_WithATimeZoneTheHostDoesNotKnow_FailsBeforeTheZipStarts()
     {

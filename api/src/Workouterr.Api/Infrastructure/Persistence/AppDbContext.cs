@@ -77,6 +77,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // Stored by name, like the theme. Existing accounts become English, the default for a new one too.
             user.Property(u => u.Language).HasConversion<string>().HasMaxLength(EnumNameMaxLength)
                 .HasDefaultValue(Language.English);
+            user.Property(u => u.HeightCm).HasPrecision(User.HeightPrecision, User.HeightScale);
+            user.Property(u => u.Gender).HasConversion<string>().HasMaxLength(EnumNameMaxLength);
             // UserCreationService sets it; the default only fills the accounts that existed before the column.
             user.Property(u => u.CreatedAt).HasDefaultValueSql("now()");
         });

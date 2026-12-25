@@ -9,7 +9,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <summary>
 /// Creates a demo account (<c>project-scope.md</c>, Accounts → Demo accounts): a new user through
 /// <see cref="UserCreationService"/> (so it gets the starter exercises like any account), then the template's
-/// routines, plan, history, activities, body weights, measures and FTP results (<see cref="DemoAccountBuilder"/>), all in one transaction.
+/// body details, routines, plan, history, activities, body weights, measures and FTP results (<see cref="DemoAccountBuilder"/>), all in one transaction.
 /// </summary>
 public partial class DemoAccountService(
     AppDbContext database, UserCreationService userCreation, DemoTemplate template,
@@ -32,6 +32,8 @@ public partial class DemoAccountService(
                 $"Creating a demo user failed: {string.Join(", ", result.Errors.Select(error => error.Code))}");
         }
 
+        // The user is tracked since its creation, so this is stored with the rest.
+        template.BodyDetails.ToRequest().ApplyTo(user);
         var exercises = await database.Exercises
             .Where(exercise => exercise.UserId == user.Id)
             .ToListAsync(cancellationToken);

@@ -9,6 +9,7 @@
           <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
         }
       </div>
+      <ng-content select="[chartAction]" />
       @if (hasLines() && period(); as period) {
         <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
         <rad-form-input-radio-group

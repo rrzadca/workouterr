@@ -215,6 +215,19 @@ export const BikeYearsResponse = zod.object({
 export type BikeYearsResponse = zod.input<typeof BikeYearsResponse>;
 export type BikeYearsResponseOutput = zod.output<typeof BikeYearsResponse>;
 
+export const BmiRange = zod.enum(['UNDERWEIGHT', 'NORMAL_WEIGHT', 'OVERWEIGHT', 'OBESITY']);
+
+export type BmiRange = zod.input<typeof BmiRange>;
+export type BmiRangeOutput = zod.output<typeof BmiRange>;
+
+export const BmiResponse = zod.object({
+  value: zod.number(),
+  range: BmiRange,
+});
+
+export type BmiResponse = zod.input<typeof BmiResponse>;
+export type BmiResponseOutput = zod.output<typeof BmiResponse>;
+
 export const BodyChartPeriod = zod.enum(['THREE_MONTHS', 'ONE_YEAR', 'ALL']);
 
 export type BodyChartPeriod = zod.input<typeof BodyChartPeriod>;
@@ -316,6 +329,8 @@ export const BodyOverviewResponse = zod.object({
   recentMeasures: zod.array(BodyMeasuresResponse),
   latestFtp: zod.union([zod.null(), FtpPointResponse]).optional(),
   recentFtp: zod.array(FtpResultResponse).nullish(),
+  bmi: zod.union([zod.null(), BmiResponse]).optional(),
+  hasHeight: zod.boolean().nullish(),
 });
 
 export type BodyOverviewResponse = zod.input<typeof BodyOverviewResponse>;
@@ -429,12 +444,20 @@ export const Theme = zod.enum(['light', 'dark']);
 export type Theme = zod.input<typeof Theme>;
 export type ThemeOutput = zod.output<typeof Theme>;
 
+export const Gender = zod.enum(['WOMAN', 'MAN']);
+
+export type Gender = zod.input<typeof Gender>;
+export type GenderOutput = zod.output<typeof Gender>;
+
 export const SettingsResponse = zod.object({
   displayName: zod.string().nullable(),
   theme: zod.union([zod.null(), Theme]),
   restTimerSound: zod.boolean(),
   language: Language,
   pendingEmail: zod.string().nullish(),
+  heightCm: zod.number().nullish(),
+  gender: zod.union([zod.null(), Gender]).optional(),
+  birthYear: zod.int().nullish(),
 });
 
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
@@ -1360,6 +1383,27 @@ export const Stream = zod.instanceof(Blob);
 export type Stream = zod.input<typeof Stream>;
 export type StreamOutput = zod.output<typeof Stream>;
 
+export const updateBodyDetailsRequestHeightCmMin = 100;
+export const updateBodyDetailsRequestHeightCmMax = 250;
+export const updateBodyDetailsRequestHeightCmMultipleOf = 0.1;
+
+export const updateBodyDetailsRequestBirthYearMin = 1900;
+export const updateBodyDetailsRequestBirthYearMax = 9999;
+
+export const UpdateBodyDetailsRequest = zod.object({
+  heightCm: zod
+    .number()
+    .min(updateBodyDetailsRequestHeightCmMin)
+    .max(updateBodyDetailsRequestHeightCmMax)
+    .multipleOf(updateBodyDetailsRequestHeightCmMultipleOf)
+    .nullish(),
+  gender: zod.union([zod.null(), Gender]).optional(),
+  birthYear: zod.int().min(updateBodyDetailsRequestBirthYearMin).max(updateBodyDetailsRequestBirthYearMax).nullish(),
+});
+
+export type UpdateBodyDetailsRequest = zod.input<typeof UpdateBodyDetailsRequest>;
+export type UpdateBodyDetailsRequestOutput = zod.output<typeof UpdateBodyDetailsRequest>;
+
 export const updateSettingsRequestDisplayNameMax = 50;
 
 export const UpdateSettingsRequest = zod.object({
@@ -1655,6 +1699,17 @@ export const UpdateSettingsHeader = zod.object({
 export const UpdateSettingsBody = UpdateSettingsRequest;
 
 export const UpdateSettingsResponse = SettingsResponse;
+
+export const UpdateBodyDetailsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const UpdateBodyDetailsBody = UpdateBodyDetailsRequest;
+
+export const UpdateBodyDetailsResponse = SettingsResponse;
 
 export const listExercisesQueryArchivedDefault = false;
 

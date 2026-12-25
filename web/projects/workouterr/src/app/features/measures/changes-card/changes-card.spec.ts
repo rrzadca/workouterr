@@ -31,16 +31,24 @@ describe('ChangesCard', () => {
   afterEach(() => vi.useRealTimers());
 
   async function render(
-    inputs: Partial<{ chart: BodyChartResponse | null; failed: boolean; loading: boolean; hasEntries: boolean }>,
+    inputs: Partial<{
+      chart: BodyChartResponse | null;
+      failed: boolean;
+      loading: boolean;
+      hasEntries: boolean;
+      hasMeasures: boolean;
+    }>,
   ) {
     const fixture = TestBed.createComponent(ChangesCard);
     const periods: BodyChartPeriod[] = [];
     let retries = 0;
+    let listsOpened = 0;
     const all = {
       chart,
       failed: false,
       loading: false,
       hasEntries: true,
+      hasMeasures: true,
       period: 'THREE_MONTHS',
       today: Date.UTC(2026, 11, 17),
       ...inputs,
@@ -50,6 +58,7 @@ describe('ChangesCard', () => {
     }
     fixture.componentInstance.periodPicked.subscribe((period) => periods.push(period));
     fixture.componentInstance.retry.subscribe(() => retries++);
+    fixture.componentInstance.entriesTapped.subscribe(() => listsOpened++);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const cells = (selector: string, cell: string) =>
@@ -68,6 +77,8 @@ describe('ChangesCard', () => {
       element,
       periods,
       retries: () => retries,
+      listsOpened: () => listsOpened,
+      entriesButton: () => element.querySelector<HTMLButtonElement>('[data-entries] button'),
       text: () => element.textContent?.replace(/\s+/g, ' ').trim() ?? '',
       legend: () => [...element.querySelectorAll('li')].map((line) => line.textContent?.trim()),
       // The box at the tapped date: its heading and its rows; null while there is none.
@@ -230,6 +241,31 @@ describe('ChangesCard', () => {
     expect(text()).toContain('Add a weight or measures, and this chart will show how they change.');
     expect(text()).not.toContain('Nothing in this period.');
     expect(element.querySelectorAll('input[type="radio"]')).toHaveLength(0);
+  });
+
+  // Task 88, AC-18
+  it.each([
+    ['with its lines', {}],
+    ['with an empty period', { chart: empty }],
+    ["when its points couldn't be loaded", { failed: true, chart: null }],
+    ['while they load', { loading: true, chart: null }],
+  ])('has the button for the last added measures %s', async (_, inputs) => {
+    const { clickButton, listsOpened } = await render(inputs);
+
+    await clickButton('Last added measures');
+    expect(listsOpened()).toBe(1);
+  });
+
+  // Task 88, AC-18 and AC-19
+  it('has the button, and the focus on it, only once there are measures', async () => {
+    const { fixture, entriesButton } = await render({});
+    expect(fixture.componentInstance.focusEntriesButton()).toBe(true);
+    expect(document.activeElement).toBe(entriesButton());
+
+    fixture.componentRef.setInput('hasMeasures', false);
+    await fixture.whenStable();
+    expect(entriesButton()).toBeNull();
+    expect(fixture.componentInstance.focusEntriesButton()).toBe(false);
   });
 
   // AC-20

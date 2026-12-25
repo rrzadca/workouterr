@@ -1,0 +1,42 @@
+<ng-container *transloco="let t; prefix: 'measures'">
+  @let shown = bmi();
+  @if (shown.state === 'noHeight') {
+    <a
+      routerLink="/settings"
+      data-tile="bmi"
+      class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 [transition:var(--transition-control)] hover:border-accent focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none active:border-accent phone:px-3"
+    >
+      <span class="flex items-start justify-between gap-1">
+        <span data-part="name" class="min-w-0 text-label font-medium text-text-muted">{{ t('bmi.title') }}</span>
+        <rad-icon name="chevron-right" class="shrink-0 text-text-muted [--rad-icon-size:18px]" />
+      </span>
+      <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
+        '–'
+      }}</span>
+      <span data-part="hint" class="text-label text-text-default">{{ t('bmi.noHeight') }}</span>
+    </a>
+  } @else {
+    <div
+      data-tile="bmi"
+      class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 phone:px-3"
+    >
+      <span data-part="name" class="text-label font-medium text-text-muted">{{ t('bmi.title') }}</span>
+      @if (shown.state === 'value') {
+        <span
+          data-part="value"
+          class="font-mono text-body-lg font-semibold whitespace-nowrap text-text-strong tabular-nums phone:text-title-3"
+          >{{ shown.value }}</span
+        >
+        <span data-part="detail" class="text-label text-text-default">{{ t('bmi.ranges.' + shown.range) }}</span>
+        <span data-part="date" class="mt-auto text-caption text-text-muted">{{
+          shown.week ?? t('weight.thisWeek')
+        }}</span>
+      } @else {
+        <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
+          '–'
+        }}</span>
+        <span data-part="hint" class="text-label text-text-default">{{ t('bmi.noWeight') }}</span>
+      }
+    </div>
+  }
+</ng-container>

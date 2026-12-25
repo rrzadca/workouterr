@@ -1,0 +1,137 @@
+import { Component, computed, inject, linkedSignal, untracked } from '@angular/core';
+import { form, FormField, FormRoot, type TreeValidationResult, validateStandardSchema } from '@angular/forms/signals';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
+import { RadFormField } from '@rrzadca/radinf-ui/form-field';
+import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
+import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
+import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import {
+  Gender,
+  UpdateBodyDetailsRequest,
+  updateBodyDetailsRequestBirthYearMin,
+  updateBodyDetailsRequestHeightCmMax,
+  updateBodyDetailsRequestHeightCmMin,
+} from '@workouterr/api-client';
+import * as zod from 'zod';
+import { isFieldRejected, requestErrorKind } from '../../../core/api/request-error';
+import { formatDecimal, parseDecimal, parseWholeNumber } from '../../../core/utils/format';
+import { sentAs } from '../../../core/utils/sent-as';
+import { AccountSettingsService } from '../account-settings';
+
+// The third choice: a radio group's null means that nothing is picked, so "not given" needs a value of its own.
+const notGiven = 'NOT_GIVEN';
+type GenderChoice = Gender | typeof notGiven;
+
+// The age the terms ask for. The document can't say a limit that moves with the date, so it is here as well as in the
+// API's request, which has the last word.
+const minAge = 16;
+const latestBirthYear = () => new Date().getFullYear() - minAge;
+
+// The typed details as they are sent: an empty one is null, which clears it.
+const parseHeight = (text: string) => (text.trim() === '' ? null : parseDecimal(text));
+const parseBirthYear = (text: string) => (text.trim() === '' ? null : parseWholeNumber(text));
+
+const requestFields = UpdateBodyDetailsRequest.shape;
+const birthYearField = requestFields.birthYear.pipe(
+  zod
+    .int()
+    .nullish()
+    .refine((year) => year == null || year <= latestBirthYear()),
+);
+
+// Settings' height, gender and year of birth (project scope, Accounts): each optional, saved together with one button.
+@Component({
+  imports: [
+    FormField,
+    FormRoot,
+    RadButton,
+    RadCard,
+    RadCardHeader,
+    RadFormField,
+    RadFormInputRadio,
+    RadFormInputRadioGroup,
+    RadFormInputText,
+    RadIcon,
+    TranslocoDirective,
+  ],
+  selector: 'app-body-details-card',
+  templateUrl: './body-details-card.html',
+})
+export class BodyDetailsCard {
+  private readonly accountSettings = inject(AccountSettingsService);
+
+  private readonly settings = this.accountSettings.settings;
+  protected readonly genderOptions: readonly GenderChoice[] = [...Gender.options, notGiven];
+  // For the messages.
+  protected readonly heightLimits = {
+    min: updateBodyDetailsRequestHeightCmMin,
+    max: updateBodyDetailsRequestHeightCmMax,
+  };
+  protected readonly birthYearLimits = () => ({ min: updateBodyDetailsRequestBirthYearMin, max: latestBirthYear() });
+
+  // An API older than the three leaves them out.
+  private readonly savedHeightCm = computed(() => this.savedSettings()?.heightCm ?? null);
+  private readonly savedGender = computed(() => this.savedSettings()?.gender ?? null);
+  private readonly savedBirthYear = computed(() => this.savedSettings()?.birthYear ?? null);
+  // The form starts from the saved details and follows them alone, so saving another setting, the language too, keeps
+  // what is being typed.
+  private readonly draft = linkedSignal(() => this.savedDraft());
+  protected readonly detailsForm = form(
+    this.draft,
+    (draft) => {
+      validateStandardSchema(draft.heightCm, sentAs(parseHeight, requestFields.heightCm));
+      validateStandardSchema(draft.birthYear, sentAs(parseBirthYear, birthYearField));
+    },
+    { submission: { action: () => this.save() } },
+  );
+  protected readonly heightInvalid = computed(() => {
+    const height = this.detailsForm.heightCm();
+    return height.touched() && height.invalid();
+  });
+  protected readonly birthYearInvalid = computed(() => {
+    const birthYear = this.detailsForm.birthYear();
+    return birthYear.touched() && birthYear.invalid();
+  });
+  // The save's own error, set by `save()`; editing a field clears it.
+  protected readonly saveErrorKey = computed(() => this.detailsForm().errors()[0]?.kind ?? null);
+
+  private savedSettings() {
+    return this.settings.hasValue() ? this.settings.value() : null;
+  }
+
+  private savedDraft() {
+    const heightCm = this.savedHeightCm();
+    // The account's language, which arrives with the height; the page's own may still be loading its texts.
+    const language = untracked(() => this.savedSettings()?.language ?? 'en');
+    return {
+      heightCm: heightCm === null ? '' : formatDecimal(heightCm, language),
+      gender: (this.savedGender() ?? notGiven) as GenderChoice,
+      birthYear: String(this.savedBirthYear() ?? ''),
+    };
+  }
+
+  // Runs only when the form is valid. A returned error goes on the form, or on the field the API refused.
+  private async save(): Promise<TreeValidationResult> {
+    const { heightCm, gender, birthYear } = this.draft();
+    try {
+      await this.accountSettings.updateBodyDetails({
+        heightCm: parseHeight(heightCm),
+        gender: gender === notGiven ? null : gender,
+        birthYear: parseBirthYear(birthYear),
+      });
+    } catch (error) {
+      for (const field of ['heightCm', 'birthYear'] as const) {
+        if (isFieldRejected(error, field)) {
+          return { kind: 'refused', fieldTree: this.detailsForm[field] };
+        }
+      }
+      const kind = requestErrorKind(error);
+      return kind ? { kind } : undefined;
+    }
+    // As the app writes them ("180,0" is "180"), even when the saved values didn't change.
+    this.draft.set(this.savedDraft());
+    return undefined;
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "description": "The body mass index (project-scope.md, Body measures). input.weightKg is the week's average weight as the overview answers it, rounded to one decimal; input.heightCm is the height from Settings; either can be null, and then there is no BMI. The BMI is the weight in kg divided by the square of the height in metres, rounded to one decimal, a half away from zero. range is the WHO's for adults, read from the rounded value. C# only (the API answers it with the overview).",
+  "cases": [
+    {
+      "description": "82.3 kg at 180 cm: 25.401… is 25.4",
+      "input": {
+        "weightKg": 82.3,
+        "heightCm": 180
+      },
+      "expected": {
+        "value": 25.4,
+        "range": "OVERWEIGHT"
+      }
+    },
+    {
+      "description": "A height with a decimal is used exactly: 82.3 kg at 178.5 cm is 25.8",
+      "input": {
+        "weightKg": 82.3,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 25.8,
+        "range": "OVERWEIGHT"
+      }
+    },
+    {
+      "description": "A half rounds away from zero: 82.6 kg at 200 cm, 20.65, is 20.7",
+      "input": {
+        "weightKg": 82.6,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 20.7,
+        "range": "NORMAL_WEIGHT"
+      }
+    },
+    {
+      "description": "The range is the rounded value's: 99.8 kg at 200 cm, 24.95, is 25.0, so overweight",
+      "input": {
+        "weightKg": 99.8,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 25.0,
+        "range": "OVERWEIGHT"
+      }
+    },
+    {
+      "description": "18.4 is underweight",
+      "input": {
+        "weightKg": 73.6,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 18.4,
+        "range": "UNDERWEIGHT"
+      }
+    },
+    {
+      "description": "18.5 is a normal weight",
+      "input": {
+        "weightKg": 74,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 18.5,
+        "range": "NORMAL_WEIGHT"
+      }
+    },
+    {
+      "description": "24.9 is a normal weight",
+      "input": {
+        "weightKg": 99.6,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 24.9,
+        "range": "NORMAL_WEIGHT"
+      }
+    },
+    {
+      "description": "25.0 is overweight",
+      "input": {
+        "weightKg": 100,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 25.0,
+        "range": "OVERWEIGHT"
+      }
+    },
+    {
+      "description": "29.9 is overweight",
+      "input": {
+        "weightKg": 119.6,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 29.9,
+        "range": "OVERWEIGHT"
+      }
+    },
+    {
+      "description": "30.0 is obesity",
+      "input": {
+        "weightKg": 120,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 30.0,
+        "range": "OBESITY"
+      }
+    },
+    {
+      "description": "The highest BMI the limits allow: 400 kg at 100 cm",
+      "input": {
+        "weightKg": 400,
+        "heightCm": 100
+      },
+      "expected": {
+        "value": 400,
+        "range": "OBESITY"
+      }
+    },
+    {
+      "description": "The lowest BMI the limits allow: 20 kg at 250 cm",
+      "input": {
+        "weightKg": 20,
+        "heightCm": 250
+      },
+      "expected": {
+        "value": 3.2,
+        "range": "UNDERWEIGHT"
+      }
+    },
+    {
+      "description": "No height: no BMI",
+      "input": {
+        "weightKg": 82.3,
+        "heightCm": null
+      },
+      "expected": null
+    },
+    {
+      "description": "No weight: no BMI",
+      "input": {
+        "weightKg": null,
+        "heightCm": 180
+      },
+      "expected": null
+    },
+    {
+      "description": "Neither: no BMI",
+      "input": {
+        "weightKg": null,
+        "heightCm": null
+      },
+      "expected": null
+    }
+  ]
+}

@@ -44,6 +44,9 @@ const withFtp: BodyOverviewResponse = {
   ],
 };
 
+// Task 88: 82 kg at 181 cm.
+const bmi = { bmi: { value: 25, range: 'OVERWEIGHT' as const }, hasHeight: true };
+
 const chartOf = (weightKg: number): BodyChartResponse => ({
   weight: [{ date: '2026-12-19', value: weightKg, changePercent: 0 }],
   chest: [],
@@ -124,6 +127,10 @@ describe('Measures', () => {
       changesPeriods: () => periodsOf('measures-changes'),
       ftpPeriods: () => periodsOf('measures-ftp'),
       tile,
+      partsOf: (name: string) =>
+        [...tile(name)!.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
+      entriesButton: () => element.querySelector<HTMLButtonElement>('[data-entries] button'),
+      openMeasuresList: () => screen.clickButton('Last added measures'),
       async openList(name: string) {
         (tile(name) as HTMLButtonElement).click();
         await screen.settle();
@@ -147,24 +154,47 @@ describe('Measures', () => {
     };
   }
 
-  // Task 73, AC-1
-  it("shows the week's average and the last measures in one card, without a list of entries", async () => {
-    const { element, latestCard } = await render(filled);
+  // Task 88, AC-12 and AC-13: `filled` is also an answer of an API older than the BMI, which gives it no tile.
+  it.each([
+    { kind: 'an FTP, a weight and a height', overview: { ...withFtp, ...bmi }, tiles: ['ftp', 'weight', 'bmi'] },
+    { kind: 'a weight and a height', overview: { ...filled, ...bmi }, tiles: ['weight', 'bmi'] },
+    { kind: 'a weight', overview: { ...filled, bmi: null, hasHeight: false }, tiles: ['weight', 'bmi'] },
+    { kind: 'a height', overview: { ...empty, bmi: null, hasHeight: true }, tiles: ['bmi'] },
+    { kind: 'nothing', overview: { ...empty, bmi: null, hasHeight: false }, tiles: ['bmi'] },
+    { kind: 'an API without the BMI', overview: withFtp, tiles: ['ftp', 'weight'] },
+  ])('has its tiles in order with $kind, and none of a measure', async ({ overview, tiles }) => {
+    const { element } = await render(overview, chartOf(82), overview.latestFtp ? [latestFtp] : undefined);
 
-    // The average has one decimal even when it is a zero. Task 76, AC-10: the same three lines in every tile.
-    const values = [...element.querySelectorAll('[data-tile]')].map((tile) =>
-      [...tile.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
+    expect([...element.querySelectorAll<HTMLElement>('[data-tile]')].map((tile) => tile.dataset['tile'])).toEqual(
+      tiles,
     );
-    expect(values).toEqual([
-      ['Weight', '82.0 kg', 'This week'],
-      ['Chest', '103.5 cm', 'Nov 20'],
-      ['Arm', '36 cm', 'Dec 15'],
-      ['Waist', '86.5 cm', 'Dec 15'],
-      ['Leg', '–'],
-    ]);
-    expect(latestCard()).not.toMatch(/entries|the week before/);
-    expect(element.textContent).not.toContain('81.85 kg');
-    expect(element.textContent).not.toContain('No measures yet');
+  });
+
+  // Task 73, AC-1; without the measures since task 88
+  it("shows the week's average and its BMI, without a list of entries", async () => {
+    const { latestCard, partsOf } = await render({ ...filled, ...bmi });
+
+    // Both have one decimal even when it is a zero.
+    expect(partsOf('weight')).toEqual(['Weight', '82.0 kg', 'This week']);
+    expect(partsOf('bmi')).toEqual(['BMI', '25.0', 'Overweight', 'This week']);
+    expect(latestCard()).not.toMatch(/entries|the week before|cm|81\.85 kg|No measures yet/);
+  });
+
+  // Task 88, AC-14
+  it.each([
+    { missing: 'the height', overview: { ...filled, bmi: null, hasHeight: false }, hint: 'Add your height', tag: 'A' },
+    { missing: 'both', overview: { ...empty, bmi: null, hasHeight: false }, hint: 'Add your height', tag: 'A' },
+    {
+      missing: 'the weight',
+      overview: { ...empty, bmi: null, hasHeight: true },
+      hint: 'Add a weight first',
+      tag: 'DIV',
+    },
+  ])('says that $missing is missing for the BMI', async ({ overview, hint, tag }) => {
+    const { tile, partsOf } = await render(overview);
+
+    expect(partsOf('bmi')).toEqual(['BMI', '–', hint]);
+    expect(tile('bmi')!.tagName).toBe(tag);
   });
 
   // Task 73, AC-5
@@ -186,80 +216,79 @@ describe('Measures', () => {
     expect(list()).toBeNull();
   });
 
-  // Task 73, AC-5
-  it.each(['chest', 'arm', 'waist'])(
-    'opens the last added measures, whole entries, from the tile of %s',
-    async (name) => {
-      const { openList, list } = await render(filled);
+  // Task 88, AC-19: from the button on "Changes over time".
+  it('opens the last added measures, whole entries, and gives the focus back to the button', async () => {
+    const { openMeasuresList, list, clickButton, settle, entriesButton } = await render(filled);
 
-      await openList(name);
+    await openMeasuresList();
+    expect(list()).toEqual({ title: 'Last added measures', rows: [['Arm 36 cm, Waist 86.5 cm', 'Dec 15']] });
 
-      expect(list()).toEqual({ title: 'Last added measures', rows: [['Arm 36 cm, Waist 86.5 cm', 'Dec 15']] });
-    },
-  );
+    await clickButton('Close');
+    await settle();
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(entriesButton());
+  });
+
+  // Task 88, AC-18
+  it.each([
+    { kind: 'measures', overview: filled, chart: chartOf(82), hasButton: true },
+    { kind: "measures and a chart that can't be loaded", overview: filled, chart: null, hasButton: true },
+    { kind: 'only weights', overview: { ...filled, recentMeasures: [] }, chart: chartOf(82), hasButton: false },
+    { kind: 'no entries', overview: empty, chart: { ...chartOf(0), weight: [] }, hasButton: false },
+  ])('has the button for them with $kind: $hasButton', async ({ overview, chart, hasButton }) => {
+    const { entriesButton } = await render(overview, chart);
+
+    expect(entriesButton() !== null).toBe(hasButton);
+  });
 
   // Task 73, AC-6 and AC-7
-  it('makes a button of every tile with a value, named by what it says, and not of a dash', async () => {
+  it('makes a button of the tile of the weight, named by what it says', async () => {
     const { tile } = await render(filled);
 
-    for (const name of ['weight', 'chest', 'arm', 'waist']) {
-      expect(tile(name)!.tagName).toBe('BUTTON');
-      expect(tile(name)!.getAttribute('aria-haspopup')).toBe('dialog');
-      // No label of its own, which would replace the values.
-      expect(tile(name)!.hasAttribute('aria-label')).toBe(false);
-    }
+    expect(tile('weight')!.tagName).toBe('BUTTON');
+    expect(tile('weight')!.getAttribute('aria-haspopup')).toBe('dialog');
+    // No label of its own, which would replace the values.
+    expect(tile('weight')!.hasAttribute('aria-label')).toBe(false);
     expect(tile('weight')!.textContent).toContain('82.0 kg');
-    expect(tile('waist')!.textContent).toContain('86.5 cm');
-    expect(tile('leg')!.tagName).not.toBe('BUTTON');
-    expect(tile('leg')!.querySelector('button, rad-icon')).toBeNull();
   });
 
   // Task 73, AC-2
   it("labels an earlier week's average with its dates", async () => {
-    const { latestCard } = await render({
+    const { latestCard, partsOf } = await render({
       ...filled,
+      ...bmi,
       weightWeek: { from: '2026-12-07', to: '2026-12-13', averageKg: 82.3, entryCount: 1, changeKg: null },
     });
 
-    expect(latestCard()).toMatch(/Dec 7\s*–\s*13/);
+    expect(partsOf('weight').at(-1)).toMatch(/Dec 7\s*–\s*13/);
+    // Task 88, AC-15
+    expect(partsOf('bmi').at(-1)).toMatch(/Dec 7\s*–\s*13/);
     expect(latestCard()).not.toContain('This week');
   });
 
   it('writes in Polish with decimal commas', async () => {
     await TestBed.inject(LanguageService).use('pl');
-    const { latestCard } = await render(filled);
+    const { latestCard, changesCard, partsOf } = await render({ ...filled, ...bmi });
 
     expect(latestCard()).toContain('82,0 kg');
     expect(latestCard()).toContain('Ten tydzień');
-    expect(latestCard()).toContain('86,5 cm');
+    expect(partsOf('bmi')).toEqual(['BMI', '25,0', 'Nadwaga', 'Ten tydzień']);
+    expect(changesCard()).toContain('82,0 kg');
   });
 
   // Task 73, AC-3
   it.each([
-    { kind: 'neither', overview: empty, weightTile: false, measuresTiles: 0 },
-    {
-      kind: 'only weights',
-      overview: { ...filled, lastMeasures: empty.lastMeasures, recentMeasures: [] },
-      weightTile: true,
-      measuresTiles: 0,
-    },
-    {
-      kind: 'only measures',
-      overview: { ...filled, weightWeek: null, recentWeights: [] },
-      weightTile: false,
-      measuresTiles: 4,
-    },
-  ])('says what is missing with $kind, and keeps both buttons', async ({ overview, weightTile, measuresTiles }) => {
-    const { element, latestCard, tile } = await render(overview);
+    { kind: 'nothing', overview: empty, hasWeight: false },
+    { kind: 'only weights', overview: { ...filled, recentMeasures: [] }, hasWeight: true },
+    { kind: 'only measures', overview: { ...filled, weightWeek: null, recentWeights: [] }, hasWeight: false },
+  ])('says that the weight is missing with $kind, and keeps the buttons', async ({ overview, hasWeight }) => {
+    const { latestCard, tile } = await render(overview);
 
-    const noWeight = "No weight yet. Add one to see your week's average.";
-    const noMeasures = 'No measures yet. Add your chest, arm, waist or leg.';
-    expect(latestCard()!.includes(noWeight)).toBe(!weightTile);
-    expect(tile('weight') !== null).toBe(weightTile);
-    expect(latestCard()!.includes(noMeasures)).toBe(measuresTiles === 0);
-    expect(element.querySelectorAll('[data-tile]:not([data-tile="weight"])')).toHaveLength(measuresTiles);
-    expect(latestCard()).toContain('Add weight');
-    expect(latestCard()).toContain('Add measures');
+    expect(latestCard()!.includes("No weight yet. Add one to see your week's average.")).toBe(!hasWeight);
+    expect(tile('weight') !== null).toBe(hasWeight);
+    expect(latestCard()).not.toContain('No measures yet');
+    // Task 88, AC-16
+    expect(latestCard()).toMatch(/Add FTP.*Add weight.*Add measures/);
   });
 
   // AC-21
@@ -298,7 +327,7 @@ describe('Measures', () => {
 
   // Task 73, AC-4
   it('shows the new values after measures are added, and asks nothing when the dialog is cancelled', async () => {
-    const { clickButton, type, settle, untilAsked, latestCard, changesCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, entriesButton, changesCard } = await render(empty);
     await clickButton('Add measures');
     await clickButton('Cancel');
     await settle();
@@ -312,7 +341,7 @@ describe('Measures', () => {
     expectChart().flush({ ...chartOf(82), waist: [{ date: '2026-12-15', value: 86.5, changePercent: 0 }] });
     await settle();
 
-    expect(latestCard()).toContain('86.5 cm');
+    expect(entriesButton()).not.toBeNull();
     expect(changesCard()).toContain('86.5 cm');
   });
 
@@ -373,9 +402,9 @@ describe('Measures', () => {
 
   // Task 73, AC-8 and AC-10
   it('counts an entry already deleted on another device as deleted, and closes the list with its last one', async () => {
-    const { openList, list, clickIconButton, clickButton, settle, untilAsked, latestCard, changesCard } =
+    const { openMeasuresList, list, clickIconButton, clickButton, settle, untilAsked, entriesButton, changesCard } =
       await render(filled);
-    await openList('waist');
+    await openMeasuresList();
 
     await clickIconButton('Delete Arm 36 cm, Waist 86.5 cm, Dec 15');
     await clickButton('Delete');
@@ -389,7 +418,9 @@ describe('Measures', () => {
 
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
     expect(list()).toBeNull();
-    expect(latestCard()).toContain('No measures yet.');
+    // Task 88, AC-19: the button is gone with the last entry.
+    expect(entriesButton()).toBeNull();
+    expect(document.activeElement?.textContent).toContain('Add measures');
     expect(changesCard()).toContain('77.7 kg');
   });
 
@@ -481,7 +512,6 @@ describe('Measures', () => {
     expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(changesCard()).toContain("Couldn't load the chart.");
     expect(latestCard()).toContain('82.0 kg');
-    expect(latestCard()).toContain('86.5 cm');
 
     [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Try again'))!.click();
     await untilAsked();

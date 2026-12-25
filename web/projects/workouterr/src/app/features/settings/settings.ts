@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { LegalLinks } from '../legal/legal-links/legal-links';
 import { AccountSettingsService } from './account-settings';
+import { BodyDetailsCard } from './body-details-card/body-details-card';
 import { DeleteAccountCard } from './delete-account-card/delete-account-card';
 import { ExportCard } from './export-card/export-card';
 import { GarminCard } from './garmin-card/garmin-card';
@@ -18,6 +19,7 @@ import { StravaCard } from './strava-card/strava-card';
 // for everyone: the links to the privacy policy and the terms.
 @Component({
   imports: [
+    BodyDetailsCard,
     DeleteAccountCard,
     ExportCard,
     GarminCard,

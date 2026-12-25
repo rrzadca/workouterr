@@ -7,6 +7,16 @@
       <!-- Tighter buttons on a phone, where the first two have to fit on one line; the third has the next. -->
       <div class="flex gap-3 whitespace-nowrap phone:flex-wrap phone:gap-2 phone:[--rad-space-4:10px]">
         <rad-button
+          data-add="ftp"
+          class="phone:grow"
+          [fullWidth]="true"
+          variant="primary"
+          icon="plus"
+          (click)="addFtp.emit()"
+        >
+          {{ t('measures.ftp.add') }}
+        </rad-button>
+        <rad-button
           data-add="weights"
           class="phone:grow"
           [fullWidth]="true"
@@ -26,65 +36,14 @@
         >
           {{ t('measures.body.add') }}
         </rad-button>
-        <rad-button
-          data-add="ftp"
-          class="phone:grow"
-          [fullWidth]="true"
-          variant="primary"
-          icon="plus"
-          (click)="addFtp.emit()"
-        >
-          {{ t('measures.ftp.add') }}
-        </rad-button>
       </div>
     </div>
 
-    <!-- One row of equal tiles, or three a row on an upright iPad once the FTP makes them six: a value would not fit in a
-      sixth. On a phone the weight has the first row, the measures go two by two under it, and the FTP has the last. The
-      weight's sentence has a row of its own, as a tile's width is too narrow for it. -->
-    <ul class="grid gap-3 landscape:gap-2 phone:grid-cols-2 phone:gap-3" [class]="columnsClass()">
-      @if (week(); as week) {
-        <li class="flex phone:col-span-2">
-          <app-latest-tile-button
-            tile="weight"
-            [label]="t('measures.weight.title')"
-            [value]="week.average"
-            [date]="week.title ?? t('measures.weight.thisWeek')"
-            (tapped)="tileTapped.emit('weight')"
-          />
-        </li>
-      } @else {
+    <!-- One row of equal tiles; on a phone the FTP has the first row and the weight and the BMI share the next. A tile
+      alone in its row there takes it whole. The weight's sentence stands above them, or it would split the row. -->
+    <ul class="grid gap-3 phone:grid-cols-2" [class]="columnsClass()">
+      @if (!week()) {
         <li class="col-span-full py-4 text-text-muted">{{ t('measures.weight.none') }}</li>
-      }
-
-      @for (last of lastValues(); track last.name) {
-        <li class="flex">
-          @if (last.value !== null && last.date !== null) {
-            <app-latest-tile-button
-              [tile]="last.name"
-              [label]="t('measures.names.' + last.name)"
-              [value]="last.value"
-              [date]="last.date"
-              (tapped)="tileTapped.emit(last.name)"
-            />
-          } @else {
-            <div
-              class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 phone:px-3"
-              [attr.data-tile]="last.name"
-            >
-              <span data-part="name" class="text-label font-medium text-text-muted">
-                {{ t('measures.names.' + last.name) }}
-              </span>
-              <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
-                '–'
-              }}</span>
-            </div>
-          }
-        </li>
-      } @empty {
-        <li class="py-4 text-text-muted phone:col-span-2" [class]="noMeasuresClass()">
-          {{ t('measures.body.none') }}
-        </li>
       }
 
       @if (ftp(); as ftp) {
@@ -97,6 +56,24 @@
             [date]="ftp.date"
             (tapped)="tileTapped.emit('ftp')"
           />
+        </li>
+      }
+
+      @if (week(); as week) {
+        <li class="flex" [class.phone:col-span-2]="!bmi()">
+          <app-latest-tile-button
+            tile="weight"
+            [label]="t('measures.weight.title')"
+            [value]="week.average"
+            [date]="week.title ?? t('measures.weight.thisWeek')"
+            (tapped)="tileTapped.emit('weight')"
+          />
+        </li>
+      }
+
+      @if (bmi(); as bmi) {
+        <li class="flex" [class.phone:col-span-2]="!week()">
+          <app-bmi-tile [bmi]="bmi" />
         </li>
       }
     </ul>

@@ -15,6 +15,10 @@ public class User : IdentityUser<Guid>
     /// <summary>Identity's own limit on an email address (its user name and email columns).</summary>
     public const int EmailMaxLength = 256;
 
+    // numeric(4, 1): room for the request's 250 cm limit, with at most 1 decimal.
+    public const int HeightPrecision = 4;
+    public const int HeightScale = 1;
+
     /// <summary>When the account was created. Accounts older than the column carry the time it was added.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 
@@ -56,6 +60,16 @@ public class User : IdentityUser<Guid>
     /// <summary>Chosen when the account is created (English unless told otherwise); the starter exercises are copied
     /// in it.</summary>
     public Language Language { get; set; }
+
+    /// <summary>Given in Settings, like <see cref="Gender"/> and <see cref="BirthYear"/>; each null until then. The BMI
+    /// needs it.</summary>
+    public decimal? HeightCm { get; set; }
+
+    /// <summary>Nothing uses it yet.</summary>
+    public Gender? Gender { get; set; }
+
+    /// <summary>The year, not the age, which would go out of date. Nothing uses it yet.</summary>
+    public int? BirthYear { get; set; }
 }
 
 // Lower-case names on the wire, the values the app's `data-theme` attribute takes. The converter sits on the type, so

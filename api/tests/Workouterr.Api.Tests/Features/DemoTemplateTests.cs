@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Exercises;
@@ -288,6 +290,33 @@ public class DemoTemplateTests
         }
     }
 
+    // Task 88, AC-25: whatever the weekday, the week shown has a weight, and the demo's BMI is an ordinary one.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void ADemoMadeOnAnyWeekday_HasABmi(int daysAfterMonday)
+    {
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+        // Monday 14 December 2026.
+        var now = new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.FromHours(1)).AddDays(daysAfterMonday);
+        var account = Build(template, Language.English, now, Warsaw);
+        // The week the overview shows: the latest weight's.
+        var (monday, sunday) = BodyWeek.Of(account.BodyWeights.Max(weight => weight.Date));
+        var weights = account.BodyWeights
+            .Where(weight => weight.Date >= monday && weight.Date <= sunday)
+            .Select(weight => weight.WeightKg)
+            .ToList();
+
+        var bmi = BmiRules.Of(BodyWeek.Average(weights), template.BodyDetails.HeightCm);
+
+        Assert.Equal(BmiRange.NormalWeight, bmi!.Range);
+    }
+
     // Task 78, AC-10
     [Theory]
     [InlineData(Language.English)]
@@ -365,6 +394,12 @@ public class DemoTemplateTests
         Broken(template => template["ftpResults"]![0]!["daysAgo"] = 0),
         Broken(template => template["ftpResults"]![0]!["watts"] = 49),
         Broken(template => template["ftpResults"]![0]!["watts"] = 601),
+        // Task 88
+        Broken(template => template.AsObject().Remove("bodyDetails")),
+        Broken(template => template["bodyDetails"]!["heightCm"] = 250.1),
+        Broken(template => template["bodyDetails"]!["heightCm"] = 183.25),
+        Broken(template => template["bodyDetails"]!["birthYear"] = 1899),
+        Broken(template => template["bodyDetails"]!["birthYear"] = 2011),
     };
 
     [Theory]
@@ -415,6 +450,7 @@ public class DemoTemplateTests
             var routineRequests = template.Routines.Select(routine => routine.ToRequest(language, exerciseIds)).ToList();
             // The validator doesn't step into lists, so each entry is checked too.
             var requests = routineRequests.Cast<object>()
+                .Append(template.BodyDetails.ToRequest())
                 .Concat(routineRequests.SelectMany(request => request.Entries))
                 .Append(template.Plan.ToRequest(language, routineIds))
                 .Concat(template.BodyWeights.Select(weight => weight.ToRequest(DateOnly.FromDateTime(Now.Date))))
@@ -424,7 +460,7 @@ public class DemoTemplateTests
             {
                 var results = new List<ValidationResult>();
                 // Annotations first, then IValidatableObject, as the API checks a request.
-                if (!Validator.TryValidateObject(request, new ValidationContext(request), results, true))
+                if (!Validator.TryValidateObject(request, new ValidationContext(request, Services, null), results, true))
                 {
                     problems.AddRange(results.Select(result => $"{language}: {result.ErrorMessage}"));
                 }
@@ -432,6 +468,11 @@ public class DemoTemplateTests
         }
         return problems;
     }
+
+    // The latest year of birth depends on the clock.
+    private static readonly ServiceProvider Services = new ServiceCollection()
+        .AddSingleton<TimeProvider>(new FakeTimeProvider(Now))
+        .BuildServiceProvider();
 
     private static DemoAccount Build(DemoTemplate template, Language language) =>
         Build(template, language, Now, Warsaw);

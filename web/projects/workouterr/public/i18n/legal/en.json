@@ -16,6 +16,7 @@
           "Your account: email address, password (stored only as a one-way hash), optional display name, language, theme and rest-timer sound settings, when the account was created, and the version of these documents you accepted with the time you accepted it.",
           "Your training: exercises, routines, training plans and sessions, with the logged sets (weights, repetitions, times), targets, marks, notes, start and finish times and the time zone.",
           "Your body measures, if you add them: your body weight and your chest, arm, waist and leg measurements, each with its date.",
+          "Your body details, if you add them in Settings: height, gender and year of birth. The height is used to work out your body mass index (BMI), which is not stored.",
           "Your FTP test results, if you add them: the power in watts, each with its date.",
           "Your Strava connection, if you connect one: the Strava athlete's ID and name, the access tokens Strava gives us, and the status of each upload.",
           "The activities of a Strava archive you import (see Strava).",

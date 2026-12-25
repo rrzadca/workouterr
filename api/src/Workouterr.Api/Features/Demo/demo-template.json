@@ -1,5 +1,6 @@
 {
   "displayName": { "en": "Demo", "pl": "Demo" },
+  "bodyDetails": { "heightCm": 183, "gender": "MAN", "birthYear": 1990 },
   "routines": [
     {
       "key": "full-body-a",
