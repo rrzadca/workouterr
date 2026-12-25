@@ -1,4 +1,5 @@
-<!-- Each link is 44 px tall for touch. A phone has no room for one row: the copyright line goes under the links. -->
+<!-- Each link is 44 px tall for touch, and the copyright line as tall. A phone has no room for one row: that line goes
+     under the links. -->
 <footer
   class="flex flex-wrap items-center justify-center gap-x-6 border-t border-border-hairline px-gutter-screen text-label text-text-muted"
   *transloco="let t"
@@ -9,8 +10,5 @@
   <a routerLink="/terms" [target]="legalLinkTarget()" class="flex h-control-sm items-center">
     {{ t('legalPage.terms') }}
   </a>
-  <p>
-    {{ t('footer.copyright', { year }) }}
-    <a [href]="ownerSite.address" target="_blank" class="inline-flex h-control-sm items-center">{{ ownerSite.name }}</a>
-  </p>
+  <p class="flex h-control-sm items-center">{{ t('footer.copyright', { year }) }} {{ ownerName }}</p>
 </footer>

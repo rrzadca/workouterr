@@ -711,9 +711,10 @@ and analysing one's own data.
   - Numbers and dates are formatted per language (e.g. Polish uses a decimal comma: 1,25 kg), and number input
     accepts both; the Measures chart's axes, dates and values follow the language on screen too
   - User data (exercise, routine and plan names, notes) is not translated
-- Footer (task 89): the links to the privacy policy and the terms, and "© <current year> radinf.pl", which opens
-  https://radinf.pl in a new tab. At the end of the page's content, or at the bottom of the screen on a short page; on
-  History always on screen. On every page; on the live session and the consent page its legal links open in a new tab
+- Footer (task 89): the links to the privacy policy and the terms, and "© <current year> radinf.pl", plain
+  text until https://radinf.pl answers, then a link to it in a new tab. At the end of the page's content, or at the
+  bottom of the screen on a short page; on History always on screen. On every page; on the live session and the
+  consent page its legal links open in a new tab
 - Privacy:
   - User data hosted in the EU
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner

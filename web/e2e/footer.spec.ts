@@ -12,7 +12,7 @@ import {
   test,
 } from './fixtures';
 
-// Task 89: the footer with the privacy policy, the terms and the owner's site, at the end of every page.
+// Task 89: the footer with the privacy policy, the terms and the owner's name, at the end of every page.
 
 const phone = { width: 375, height: 667 };
 const phoneSideways = { width: phone.height, height: phone.width };
@@ -134,7 +134,7 @@ test('the footer ends the pages after login', async ({ page, user }) => {
 async function expectRoomForTouch(page: Page, legalTitle: string) {
   await expect(footerOf(page).getByRole('link', { name: legalTitle })).toBeVisible();
   const links = await footerOf(page).getByRole('link').all();
-  expect(links).toHaveLength(3);
+  expect(links).toHaveLength(2);
   for (const link of links) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }

@@ -41,8 +41,8 @@ same place on every page (2026-12-25, the plan task).
   is reached by scrolling. It never covers anything.
 - History has no page end, so there it is always on screen, under the list and the card, which get that much lower.
 - The two legal links open in the same tab, as today. On the live session and the consent page they open in a new one, so a
-  tap loses neither a value being typed nor a tick. "radinf.pl" opens in a new tab everywhere.
-- Each of the three links is at least 44 px tall. On a phone, the copyright line may go under the links.
+  tap loses neither a value being typed nor a tick. "radinf.pl" is plain text for now (Q7).
+- Each of the two links is at least 44 px tall. On a phone, the copyright line may go under the links.
 - The login page, Settings and the legal pages lose the links they have now, so each page has them once. The consent
   page's checkbox keeps its own, as they are part of what is accepted.
 - A legal page opens at its top, also from the other one. The browser's Back returns to where the reader was.
@@ -51,8 +51,8 @@ same place on every page (2026-12-25, the plan task).
 
 - **AC-1** Given the footer, then it links "Privacy policy" to `/privacy` and "Terms of service" to `/terms`, with
   their Polish titles in Polish; in the same tab, or in a new one where the page asks for it. _(web unit test)_
-- **AC-2** Given the footer in any year, then it reads "© <that year> radinf.pl", where "radinf.pl" links to
-  `https://radinf.pl` in a new tab. _(web unit test, with a set clock)_
+- **AC-2** Given the footer in any year, then it reads "© <that year> radinf.pl", as plain text. _(web unit test,
+  with a set clock)_
 - **AC-3** Given the shell, when a page that scrolls in `main` is open, the live session included, then the footer follows
   the page; when Progress, Measures or History is open, then the shell adds none, as the page has its own; and moving
   between the two kinds never leaves two or none. _(web unit test)_
@@ -73,8 +73,8 @@ same place on every page (2026-12-25, the plan task).
 - **AC-10** Given Progress, Measures and the live session, then their layout and scrolling are as before, apart from the
   footer at the end: the live session's rest timer and exercise list still stay on screen. _(the existing end-to-end tests,
   and the iPad checklist after the deploy)_
-- **AC-11** Before the merge, `https://radinf.pl` opens without a certificate warning and shows the owner's site.
-  _(manual check: the site is outside this repository)_
+- **AC-11** Dropped on 2026-12-25 with the link (Q7): `https://radinf.pl` no longer has to answer before the merge. It
+  does before "radinf.pl" becomes a link, without a certificate warning.
 - **AC-12** Given the live session or the consent page, when a legal link in the footer is tapped, then the text opens in a
   new tab and the page keeps what was typed or ticked. _(end-to-end)_
 - **AC-13** Given History with more entries than fit, on an iPad both ways and a phone both ways, then the footer is on
@@ -111,9 +111,10 @@ From the owner's answers (2026-12-25):
 - Q3: on every other page it is at the end of the content, or at the bottom of the screen on a short page.
 - Q4: it replaces the links on the login page, in Settings and at the end of the legal pages.
 - Q5: the line reads "© <current year> radinf.pl", the year from the device's clock.
-- Q6: radinf.pl opens in a new tab.
+- Q6: radinf.pl opens in a new tab, once it is a link.
 - Q7: built now, merged once https://radinf.pl answers, as the merge deploys. If the site is far off, "radinf.pl" goes live
-  as plain text and becomes a link later.
+  as plain text and becomes a link later. Later that day the site still refused connections, so the owner chose the plain
+  text.
 
 ## Open questions
 
@@ -126,7 +127,7 @@ To apply to `project-scope.md` when built:
 - Non-functional requirements → Privacy: the public pages `/privacy` and `/terms` are linked from the footer of every
   page, instead of "from the login page and from Settings", and from the consent page's checkbox.
 - Non-functional requirements, add: **Footer** (task 89): the links to the privacy policy and the terms, and "© <current
-  year> radinf.pl", which opens https://radinf.pl in a new tab. At the end of the page's content, or at the bottom of the
+  year> radinf.pl", plain text until https://radinf.pl answers, then a link to it in a new tab. At the end of the page's content, or at the bottom of the
   screen on a short page; on History always on screen. On every page; on the live session and the consent page its legal
   links open in a new tab.
 
@@ -168,8 +169,8 @@ auto`.
 the old links go (AC-5, AC-6); 4. the scroll position (AC-9); 5. the other end-to-end tests (AC-7, AC-8, AC-12, AC-13);
 6. the notes and the scope; 7. `npm run lint`, `npm run build`, `npm test -- --watch=false` and `npm run e2e` (AC-10).
 
-**Deploy and risks**: no migration or configuration. Merge once https://radinf.pl answers (Q7): AC-11 is checked before
-the merge, not after it.
+**Deploy and risks**: no migration or configuration. The merge doesn't wait for https://radinf.pl:
+"radinf.pl" is plain text for now (Q7).
 
 - The shell's `main` holds every page after login, so a mistake there shows everywhere. The existing end-to-end tests of
   History, the charts and the live session cover it.

@@ -64,7 +64,6 @@ describe('PageFooter', () => {
     expect(links().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       [titles.privacy, '/privacy'],
       [titles.terms, '/terms'],
-      ['radinf.pl', 'https://radinf.pl'],
     ]);
   });
 
@@ -95,11 +94,12 @@ describe('PageFooter', () => {
   });
 
   // Task 89, AC-2
-  it.each([2026, 2031])('names the owner and the year %i, with a link to the site in a new tab', async (year) => {
+  it.each([2026, 2031])('names the owner and the year %i, as plain text', async (year) => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(year, 5, 15) });
-    const { harness, linkTo } = await open();
+    const { harness } = await open();
+    const copyright = harness.routeNativeElement!.querySelector('p');
 
-    expect(harness.routeNativeElement!.querySelector('p')?.textContent?.trim()).toBe(`© ${year} radinf.pl`);
-    expect(linkTo('https://radinf.pl')?.target).toBe('_blank');
+    expect(copyright?.textContent?.trim()).toBe(`© ${year} radinf.pl`);
+    expect(copyright?.querySelector('a')).toBeNull();
   });
 });
