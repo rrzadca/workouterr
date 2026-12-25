@@ -131,3 +131,8 @@ export function drawnColours(page: Page, card?: string) {
     .locator('[data-testid="drawn-lines"] svg path')
     .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
 }
+
+// The dashed line of a trend, on a chart where nothing else is dashed.
+export function drawnTrend(page: Page, card: string) {
+  return drawingOf(page, card).locator('[data-testid="drawn-lines"] svg path[stroke-dasharray]');
+}

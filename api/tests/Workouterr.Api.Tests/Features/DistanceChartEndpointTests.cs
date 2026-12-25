@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Activities;
@@ -370,6 +371,45 @@ public class DistanceChartEndpointTests(ApiFactory factory)
         Assert.Empty(await GetYearsAsync(client, "0001-01-01"));
     }
 
+    // Task 93, AC-9 and AC-11: 900, 0 and 0 km, and a current year that would lift the line.
+    [Fact]
+    public async Task TheYearsTrend_IsOfTheUsersWholeYears_AndCanEndBelowZero()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        var (otherId, other) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2023-05-01T10:00", 400_000m),
+            NewActivity(userId, "GravelRide", "2023-06-01T10:00", 500_000m),
+            NewActivity(userId, "Ride", "2026-05-01T10:00", 2_000_000m),
+            NewActivity(otherId, "Ride", "2024-05-01T10:00", 700_000m),
+            NewActivity(otherId, "Ride", "2025-05-01T10:00", 700_000m));
+
+        Assert.Equal(
+            new BikeYearsTrendResponse(new(2023, 750m), new(2025, -150m)), (await GetBikeYearsAsync(client)).Trend);
+        Assert.Null((await GetBikeYearsAsync(other)).Trend);
+    }
+
+    // Task 93, AC-9
+    [Fact]
+    public async Task WithFewerThanThreeWholeYears_TheTrendIsNull_InTheJsonToo()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await AssertNoTrendAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2024-05-01T10:00", 5000m),
+            NewActivity(userId, "Ride", "2025-05-01T10:00", 6000m),
+            NewActivity(userId, "Ride", "2026-05-01T10:00", 7000m));
+        await AssertNoTrendAsync();
+
+        async Task AssertNoTrendAsync()
+        {
+            var years = await client.GetFromJsonAsync<JsonObject>(
+                $"/api/progress/distances/bike/years?today={Today}", CancellationToken);
+            Assert.True(years!.TryGetPropertyValue("trend", out var trend));
+            Assert.Null(trend);
+        }
+    }
+
     // Task 92, AC-8 and AC-9: half an hour either side of the New Year, each still or already in the other year in UTC.
     [Theory]
     [InlineData(Bike, "Ride", "GravelRide")]
@@ -472,12 +512,15 @@ public class DistanceChartEndpointTests(ApiFactory factory)
     private static string RangeQuery(string periodOrYear) =>
         char.IsAsciiDigit(periodOrYear[0]) ? $"year={periodOrYear}" : $"period={periodOrYear}";
 
-    private static async Task<IReadOnlyList<BikeYearResponse>> GetYearsAsync(HttpClient client, string today = Today)
+    private static async Task<IReadOnlyList<BikeYearResponse>> GetYearsAsync(HttpClient client, string today = Today) =>
+        (await GetBikeYearsAsync(client, today)).Years;
+
+    private static async Task<BikeYearsResponse> GetBikeYearsAsync(HttpClient client, string today = Today)
     {
         using var response = await client.GetAsync(
             $"/api/progress/distances/bike/years?today={today}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<BikeYearsResponse>(CancellationToken))!.Years;
+        return (await response.Content.ReadFromJsonAsync<BikeYearsResponse>(CancellationToken))!;
     }
 
     private static async Task<DistanceChartResponse> GetChartAsync(

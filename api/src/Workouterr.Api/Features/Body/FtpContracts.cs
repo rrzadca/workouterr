@@ -35,4 +35,15 @@ public record FtpPointResponse(DateOnly Date, int Watts, decimal? WattsPerKilogr
 }
 
 /// <param name="Points">One per date with a result in the period, oldest first.</param>
-public record FtpChartResponse(IReadOnlyList<FtpPointResponse> Points);
+/// <param name="Trend">The straight line that fits the W/kg of the period's points best; null with fewer than three that
+/// have one. Optional in the document, as it was added later (task 93).</param>
+public record FtpChartResponse(IReadOnlyList<FtpPointResponse> Points, FtpTrendResponse? Trend = null);
+
+/// <summary>The trend's two ends, at the first and the last point with a W/kg.</summary>
+public record FtpTrendResponse(FtpTrendEndResponse From, FtpTrendEndResponse To);
+
+/// <param name="WattsPerKilogram">The line's height at the date, rounded to two decimals, halves away from zero.</param>
+public record FtpTrendEndResponse(DateOnly Date, decimal WattsPerKilogram)
+{
+    public static FtpTrendEndResponse From(FtpTrendEnd end) => new(end.Date, end.WattsPerKilogram);
+}

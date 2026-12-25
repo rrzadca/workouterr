@@ -17,7 +17,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period loads, when a tap
   on them does nothing.
   `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
-  each with its look and width.
+  each with its look and width. It hands on those five alone: the answer has `weightTrend` too, and `ChartCard` would take
+  it for a line. The trend is drawn by its `changePercent` and written in kg.
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
   up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it

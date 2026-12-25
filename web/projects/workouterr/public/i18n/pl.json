@@ -486,6 +486,8 @@
     "noneInPeriod": "Brak wpisów w tym okresie.",
     "year": "Rok",
     "noneInYear": "Brak wpisów w {{year}} roku.",
+    "trend": "Trend",
+    "trendSentence": "Trend: od {{from}} do {{to}}.",
     "drawFailed": "Nie udało się narysować wykresu.",
     "reload": "Odśwież stronę",
     "tryAgain": "Spróbuj ponownie",
@@ -548,6 +550,7 @@
       "title": "Zmiany w czasie",
       "subtitle": "Od pierwszej wartości w okresie. Waga to średnia z każdego tygodnia.",
       "none": "Dodaj wagę lub pomiary, a ten wykres pokaże, jak się zmieniają.",
+      "weightTrend": "Trend wagi",
       "line": "Pomiar"
     },
     "form": {

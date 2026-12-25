@@ -5,6 +5,7 @@ import {
   type ChartPeriod,
   type FtpChartResponse,
   type FtpPointResponse,
+  type FtpTrendEndResponse,
   GetFtpChartResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
@@ -12,8 +13,8 @@ import { formatDecimal } from '../../../core/utils/format';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { ftpScale } from '../../charts/chart-format';
-import type { ChartLine } from '../../charts/chart-line';
-import { lineLooks } from '../../charts/line-looks';
+import type { ChartLine, ChartTrend } from '../../charts/chart-line';
+import { lineLooks, trendLook } from '../../charts/line-looks';
 import { formatWattsPerKilogram } from '../measures-format';
 
 const lineWidth = 2.5;
@@ -46,9 +47,7 @@ export class FtpCard {
     const language = this.languages.language();
     const values = [
       this.transloco.translate<string>('measures.watts', { value: formatDecimal(watts, language) }),
-      this.transloco.translate<string>('measures.wattsPerKilogram', {
-        value: formatWattsPerKilogram(wattsPerKilogram, language),
-      }),
+      this.wattsPerKilogramText(wattsPerKilogram),
     ];
     return { value: values.join(' · '), date: formatIsoDate(date, this.today(), language) };
   };
@@ -84,9 +83,31 @@ export class FtpCard {
     const answer = this.lastAnswer();
     return answer && { ftp: answer.points.filter(hasWattsPerKilogram) };
   });
+  // Null without one, and from an older API, whose answer lacks the field.
+  protected readonly trend = computed((): ChartTrend | null => {
+    const trend = this.lastAnswer()?.trend;
+    if (!trend) {
+      return null;
+    }
+    const endOf = ({ date, wattsPerKilogram }: FtpTrendEndResponse) => ({ date, height: wattsPerKilogram });
+    const [from, to] = [trend.from, trend.to].map((end) => this.wattsPerKilogramText(end.wattsPerKilogram));
+    return {
+      label: this.transloco.translate('charts.trend'),
+      look: trendLook(lineLooks.star),
+      from: endOf(trend.from),
+      to: endOf(trend.to),
+      sentence: this.transloco.translate('charts.trendSentence', { from, to }),
+    };
+  });
   // The period has results, but none that can be drawn.
   protected readonly lacksWeights = computed(() => {
     const results = this.lastAnswer()?.points ?? [];
     return results.length > 0 && !results.some(hasWattsPerKilogram);
   });
+
+  private wattsPerKilogramText(wattsPerKilogram: number) {
+    return this.transloco.translate<string>('measures.wattsPerKilogram', {
+      value: formatWattsPerKilogram(wattsPerKilogram, this.languages.language()),
+    });
+  }
 }

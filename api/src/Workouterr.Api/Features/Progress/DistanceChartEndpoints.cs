@@ -87,12 +87,17 @@ public static class DistanceChartEndpoints
             .Select(activity => new { activity.LocalStartedAt, activity.DistanceMeters })
             .ToListAsync(cancellationToken);
 
+        var currentDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
         var years = DistanceChartRules.Years(
-            LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow()),
+            currentDay,
             rides.Select(ride => new DatedDistance(
                 DateOnly.FromDateTime(ride.LocalStartedAt), ride.DistanceMeters!.Value)));
         return TypedResults.Ok(new BikeYearsResponse(
-            years.Select(year => new BikeYearResponse(year.Year, year.Kilometers)).ToList()));
+            years.Select(year => new BikeYearResponse(year.Year, year.Kilometers)).ToList(),
+            DistanceChartRules.YearsTrend(currentDay, years) is { } trend
+                ? new BikeYearsTrendResponse(
+                    BikeYearsTrendEndResponse.From(trend.From), BikeYearsTrendEndResponse.From(trend.To))
+                : null));
     }
 
     private static async Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetDistanceChartAsync(
@@ -168,7 +173,20 @@ public record DistancePointResponse(DateOnly Date, decimal Kilometers)
 /// <summary>The bars of the yearly bike chart.</summary>
 /// <param name="Years">Oldest first: every year from the first ride's to the current one. Empty without a ride with a
 /// distance.</param>
-public record BikeYearsResponse(IReadOnlyList<BikeYearResponse> Years);
+/// <param name="Trend">The straight line that fits the whole years best, so without the current one; null with fewer than
+/// three. Optional in the document, as it was added later (task 93).</param>
+public record BikeYearsResponse(IReadOnlyList<BikeYearResponse> Years, BikeYearsTrendResponse? Trend = null);
+
+/// <summary>The trend's two ends, at the first and the last whole year.</summary>
+public record BikeYearsTrendResponse(BikeYearsTrendEndResponse From, BikeYearsTrendEndResponse To);
+
+/// <param name="Year">A calendar year.</param>
+/// <param name="Kilometers">The line's height there, rounded to one decimal, halves away from zero; below 0 when the line
+/// is.</param>
+public record BikeYearsTrendEndResponse(int Year, decimal Kilometers)
+{
+    public static BikeYearsTrendEndResponse From(YearDistance end) => new(end.Year, end.Kilometers);
+}
 
 /// <param name="Year">A calendar year, of the rides' local start dates.</param>
 /// <param name="Kilometers">Added up exactly, then rounded to one decimal, halves away from zero; at least 0.1 with any

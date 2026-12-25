@@ -1,20 +1,20 @@
 import { Component, signal } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
-import type { BodyChartResponse } from '@workouterr/api-client';
+import type { BodyChartPointResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
-import { chartLineNames, chartLines } from '../../measures/chart-lines';
+import { type ChartLineName, chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import type { ChartLine, ChartPoint, ChartPoints, PointSpan } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartTrend, PointSpan } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
 import { changeScale, distanceScale, ftpScale, loadScale } from '../chart-format';
-import { barLook, lineLooks, lineStrokes } from '../line-looks';
+import { barLook, barTrendLook, lineLooks, lineStrokes, trendLook } from '../line-looks';
 import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
 const distance = (date: string, kilometers: number) => ({ date, kilometers });
 const ftpResult = (date: string, wattsPerKilogram: number) => ({ date, wattsPerKilogram });
-const chart: BodyChartResponse = {
+const chart: ChartPoints<ChartLineName, BodyChartPointResponse> = {
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   chest: [],
   arm: [point('2026-12-05', 35, 0), point('2026-12-12', 36, 2.9)],
@@ -96,7 +96,12 @@ describe('LinesChart', () => {
 
   async function render(
     reducedMotion = true,
-    drawn: { chart: ChartPoints<string, ChartPoint>; scale: unknown; lines?: readonly ChartLine[] } = {
+    drawn: {
+      chart: ChartPoints<string, ChartPoint>;
+      scale: unknown;
+      lines?: readonly ChartLine[];
+      trend?: ChartTrend;
+    } = {
       chart,
       scale: changeScale,
     },
@@ -108,6 +113,7 @@ describe('LinesChart', () => {
     fixture.componentRef.setInput('chart', drawn.chart);
     fixture.componentRef.setInput('scale', drawn.scale);
     fixture.componentRef.setInput('lines', drawn.lines ?? lines);
+    fixture.componentRef.setInput('trend', drawn.trend ?? null);
     fixture.componentRef.setInput('markedDate', null);
     fixture.componentRef.setInput('language', 'en');
     const picked: string[] = [];
@@ -496,6 +502,126 @@ describe('LinesChart', () => {
         expect(bar.right - bar.left).toBeGreaterThan(4);
         expect(index === 0 || bar.left > bars[index - 1].right).toBe(true);
       }
+    });
+  });
+
+  // Task 93
+  describe('trend', () => {
+    const years = ['2022-01-01', '2023-01-01', '2024-01-01', '2025-01-01', '2026-01-01'];
+    const chart = {
+      total: [1000, 1900, 1600, 2300, 400].map((kilometers, index) => distance(years[index], kilometers)),
+      ride: [900, 1500, 1200, 2000, 300].map((kilometers, index) => distance(years[index], kilometers)),
+    };
+    const trendLines: ChartLine[] = [
+      { id: 'total', label: 'All rides', isBars: true, width: 0, ...barLook },
+      { id: 'ride', label: 'Ride', width: 2, ...lineLooks.circle },
+    ];
+    const barColour = '#c0ffee';
+    const trendColour = '#decade';
+    const trendOf = (from: number, to: number, look = barTrendLook): ChartTrend => ({
+      label: 'Trend',
+      look,
+      from: { date: years[0], height: from },
+      to: { date: years[3], height: to },
+      sentence: '',
+    });
+
+    async function renderTrend(trend?: ChartTrend) {
+      style.textContent += ` :root { --chart-total: ${barColour}; --chart-total-trend: ${trendColour}; }`;
+      const rendered = await render(true, { chart, scale: distanceScale('year'), lines: trendLines, trend });
+      const drawing = getInstanceByDom(rendered.element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
+      // Without the shapes that only clip others.
+      const paths = () => [...rendered.svg().querySelectorAll('path')].filter((path) => !path.closest('defs'));
+      return {
+        ...rendered,
+        paths,
+        trends: () => paths().filter((path) => path.hasAttribute('stroke-dasharray')),
+        place: (date: string, height: number) =>
+          drawing.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [Date.parse(date), height]),
+        xAxis: () => (drawing.getOption()['xAxis'] as { min: number; max: number }[])[0],
+      };
+    }
+    const placesOf = (path: SVGPathElement) => {
+      const numbers = path
+        .getAttribute('d')!
+        .match(/-?\d+(\.\d+)?/g)!
+        .map(Number);
+      return Array.from({ length: numbers.length / 2 }, (_, index) => numbers.slice(2 * index, 2 * index + 2));
+    };
+
+    // AC-13
+    it('is one straight dashed line between its two ends, over the bars and the lines, which keep their curves', async () => {
+      const plain = await renderTrend();
+      expect(plain.trends()).toEqual([]);
+      const drawnWithout = plain.paths().map((path) => path.getAttribute('d'));
+      plain.fixture.destroy();
+
+      const { trends, paths, place } = await renderTrend(trendOf(1160, 2240));
+
+      expect(trends()).toHaveLength(1);
+      const [trend] = trends();
+      expect(trend.getAttribute('stroke')).toBe(trendColour);
+      expect(trend.getAttribute('stroke-width')).toBe('2');
+      expect(trend.getAttribute('stroke-dasharray')).toMatch(/^5[ ,]3\.5$/);
+      expect(trend.getAttribute('d')).not.toContain('C');
+      const places = placesOf(trend);
+      expect(places).toHaveLength(2);
+      for (const [index, end] of [place(years[0], 1160), place(years[3], 2240)].entries()) {
+        expect(places[index][0]).toBeCloseTo(end[0], 0);
+        expect(places[index][1]).toBeCloseTo(end[1], 0);
+      }
+      // One more path, so no marker either, and every other as it was.
+      expect(paths()).toHaveLength(drawnWithout.length + 1);
+      expect(
+        paths()
+          .filter((path) => path !== trend)
+          .map((path) => path.getAttribute('d')),
+      ).toEqual(drawnWithout);
+      const isUnder = (path: SVGPathElement) =>
+        path.getAttribute('fill') === barColour ||
+        (path.getAttribute('stroke') === colours.light.circle && !path.hasAttribute('transform'));
+      expect(paths().filter(isUnder)).toHaveLength(6);
+      expect(paths().map(isUnder).lastIndexOf(true)).toBeLessThan(paths().indexOf(trend));
+    });
+
+    // AC-13
+    it("has its line's colour with that line's look, and goes with a null", async () => {
+      const { fixture, trends } = await renderTrend(trendOf(1160, 2240, trendLook(lineLooks.circle)));
+      expect(trends().map((path) => path.getAttribute('stroke'))).toEqual([colours.light.circle]);
+
+      fixture.componentRef.setInput('trend', null);
+      await fixture.whenStable();
+      expect(trends()).toEqual([]);
+    });
+
+    // AC-14
+    it('has room above every bar, and is cut at 0 km where it goes below', async () => {
+      const { trends, place, svg, labels } = await renderTrend(trendOf(2600, -300));
+
+      expect(labels()).toEqual(expect.arrayContaining(['0 km', '3000 km']));
+      const [trend] = trends();
+      // Not moved: it keeps its slope.
+      expect(placesOf(trend)[1][1]).toBeCloseTo(place(years[3], -300)[1], 0);
+      const clipId = /url\(#(.+)\)/.exec(trend.closest('[clip-path]')!.getAttribute('clip-path')!)![1];
+      const edges = placesOf(svg().querySelector<SVGPathElement>(`[id="${clipId}"] path`)!);
+      // `M x y l width 0 l 0 height …`: the lower edge is one height below the corner.
+      const lowerEdge = edges[0][1] + edges[2][1];
+      expect(Math.abs(lowerEdge - place(years[0], 0)[1])).toBeLessThanOrEqual(1.5);
+    });
+
+    // AC-16
+    it('adds no date for a tap to find, nor to the date axis', async () => {
+      const plain = await renderTrend();
+      const axis = plain.xAxis();
+      plain.fixture.destroy();
+      // Between two points, which no real trend is, so that a date of its own would be found.
+      const trend = { ...trendOf(1160, 2240), from: { date: '2022-07-02', height: 0 } };
+      const { svg, picked, place, xAxis } = await renderTrend(trend);
+
+      svg().dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: place('2022-06-20', 0)[0], clientY: 90 }));
+
+      expect(picked).toEqual(['2022-01-01']);
+      expect([xAxis().min, xAxis().max]).toEqual([axis.min, axis.max]);
     });
   });
 

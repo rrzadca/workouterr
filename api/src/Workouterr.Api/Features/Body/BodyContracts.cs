@@ -125,12 +125,19 @@ public record BodyMeasureValueResponse(decimal Cm, DateOnly Date);
 /// <param name="Arm">As <paramref name="Chest"/>.</param>
 /// <param name="Waist">As <paramref name="Chest"/>.</param>
 /// <param name="Leg">As <paramref name="Chest"/>.</param>
+/// <param name="WeightTrend">The straight line that fits the weight's points best; null with fewer than three. Optional in
+/// the document, as it was added later (task 93).</param>
 public record BodyChartResponse(
     IReadOnlyList<BodyChartPointResponse> Weight,
     IReadOnlyList<BodyChartPointResponse> Chest,
     IReadOnlyList<BodyChartPointResponse> Arm,
     IReadOnlyList<BodyChartPointResponse> Waist,
-    IReadOnlyList<BodyChartPointResponse> Leg);
+    IReadOnlyList<BodyChartPointResponse> Leg,
+    BodyChartTrendResponse? WeightTrend = null);
+
+/// <summary>The trend's two ends, at the line's first and last point. Their changes are since the line's first point too,
+/// so the first end needn't be at 0%.</summary>
+public record BodyChartTrendResponse(BodyChartPointResponse From, BodyChartPointResponse To);
 
 /// <param name="Value">The real value, in kg or cm.</param>
 /// <param name="ChangePercent">The change since the line's first point, rounded to one decimal, halves away from

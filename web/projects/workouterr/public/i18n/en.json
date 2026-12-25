@@ -486,6 +486,8 @@
     "noneInPeriod": "Nothing in this period.",
     "year": "Year",
     "noneInYear": "Nothing in {{year}}.",
+    "trend": "Trend",
+    "trendSentence": "Trend: from {{from}} to {{to}}.",
     "drawFailed": "Couldn't draw the chart.",
     "reload": "Reload the page",
     "tryAgain": "Try again",
@@ -548,6 +550,7 @@
       "title": "Changes over time",
       "subtitle": "Since the first value in the period. The weight is each week's average.",
       "none": "Add a weight or measures, and this chart will show how they change.",
+      "weightTrend": "Weight trend",
       "line": "Measure"
     },
     "form": {

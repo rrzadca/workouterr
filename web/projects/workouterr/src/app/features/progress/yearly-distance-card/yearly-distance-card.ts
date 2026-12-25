@@ -1,16 +1,19 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { BikeYearsResponse } from '@workouterr/api-client';
+import { BikeYearsResponse, type BikeYearsTrendEndResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { isoDate } from '../../../core/utils/week';
 import { formatKilometers } from '../../activities/activity-format';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { type DistancePoint, distanceScale } from '../../charts/chart-format';
-import type { ChartLine } from '../../charts/chart-line';
-import { barLook } from '../../charts/line-looks';
+import type { ChartLine, ChartTrend } from '../../charts/chart-line';
+import { barLook, barTrendLook } from '../../charts/line-looks';
 
 const totalId = 'total';
+
+// Where a year's point is.
+const firstDayOf = (year: number) => `${year}-01-01`;
 
 // The distance of all rides together in each calendar year (project scope, Progress), a bar a year on the shared
 // `ChartCard`, from `GET /api/progress/distances/bike/years`: the whole history, so without a period switch. A year is a
@@ -29,10 +32,7 @@ export class YearlyDistanceCard {
   // The year a point stands for, the current one like any other.
   protected readonly titleOf = (date: string) => date.slice(0, 4);
   protected readonly describePoint = (_lineId: string, { date, kilometers }: DistancePoint): PointTexts => ({
-    value: formatKilometers(kilometers, {
-      language: this.languages.language(),
-      translate: (key, params) => this.transloco.translate(key, params),
-    }),
+    value: this.kilometersText(kilometers),
     date: this.titleOf(date),
   });
 
@@ -59,6 +59,32 @@ export class YearlyDistanceCard {
   });
   protected readonly chart = computed(() => {
     const answer = this.lastAnswer();
-    return answer && { [totalId]: answer.years.map(({ year, kilometers }) => ({ date: `${year}-01-01`, kilometers })) };
+    return (
+      answer && { [totalId]: answer.years.map(({ year, kilometers }) => ({ date: firstDayOf(year), kilometers })) }
+    );
   });
+  // Of the whole years. Null without one, and from an older API, whose answer lacks the field.
+  protected readonly trend = computed((): ChartTrend | null => {
+    const trend = this.lastAnswer()?.trend;
+    if (!trend) {
+      return null;
+    }
+    // An end below 0 is drawn there, so the line keeps its slope and is cut at 0, but nobody rides less than 0 km.
+    const endOf = ({ year, kilometers }: BikeYearsTrendEndResponse) => ({ date: firstDayOf(year), height: kilometers });
+    const [from, to] = [trend.from, trend.to].map(({ kilometers }) => this.kilometersText(Math.max(0, kilometers)));
+    return {
+      label: this.transloco.translate('charts.trend'),
+      look: barTrendLook,
+      from: endOf(trend.from),
+      to: endOf(trend.to),
+      sentence: this.transloco.translate('charts.trendSentence', { from, to }),
+    };
+  });
+
+  private kilometersText(kilometers: number) {
+    return formatKilometers(kilometers, {
+      language: this.languages.language(),
+      translate: (key, params) => this.transloco.translate(key, params),
+    });
+  }
 }

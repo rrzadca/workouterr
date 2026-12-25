@@ -3,6 +3,7 @@ import type { BodyChartPeriod, BodyChartResponse } from '@workouterr/api-client'
 import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
+import { lineLooks, trendLook } from '../../charts/line-looks';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { ChangesCard } from './changes-card';
 
@@ -111,6 +112,47 @@ describe('ChangesCard', () => {
 
     const shown = await drawing(DeferBlockState.Complete);
     expect(shown.chart()).toEqual(chart);
+  });
+
+  // Task 93, AC-15 to AC-17
+  it("has the weight's trend, in % on the chart and in kg for screen readers", async () => {
+    const { legend, drawing, fixture, text, tableRows } = await render({
+      chart: {
+        ...chart,
+        weightTrend: { from: point('2026-12-05', 83, 0.1), to: point('2026-12-19', 81.6, -1.6) },
+      },
+    });
+
+    expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg', 'Weight trend']);
+    const shown = await drawing(DeferBlockState.Complete);
+    expect(shown.trend()).toMatchObject({
+      look: trendLook(lineLooks.circle),
+      from: { date: '2026-12-05', height: 0.1 },
+      to: { date: '2026-12-19', height: -1.6 },
+    });
+    // The five lines alone.
+    expect(shown.chart()).toEqual(chart);
+    expect(tableRows()).toHaveLength(6);
+    expect(text()).toContain('Trend: from 83.0 kg to 81.6 kg.');
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(legend().at(-1)).toBe('Trend wagi');
+    expect(text()).toContain('Trend: od 83,0 kg do 81,6 kg.');
+  });
+
+  // Task 93, AC-15
+  it.each([
+    ['a null', { ...chart, weightTrend: null }],
+    ['an answer without the field', chart],
+  ])('has no trend with %s', async (_, answer) => {
+    const { legend, drawing, text } = await render({ chart: answer });
+
+    expect(legend()).toEqual(['Weight', 'Chest', 'Arm', 'Waist', 'Leg']);
+    const shown = await drawing(DeferBlockState.Complete);
+    expect(shown.trend()).toBeNull();
+    expect(shown.chart()).toEqual(chart);
+    expect(text()).not.toContain('Trend');
   });
 
   // Task 73, AC-14

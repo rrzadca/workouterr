@@ -4,7 +4,7 @@ import { type ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/cor
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { LinesChart } from './lines-chart/lines-chart';
 import { ChartCard } from './chart-card/chart-card';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from './chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend } from './chart-line';
 
 // What the specs of the cards on `ChartCard` share.
 
@@ -14,6 +14,7 @@ export class FakeLinesChart {
   readonly chart = input<ChartPoints<string, ChartPoint>>();
   readonly scale = input<ChartScale<ChartPoint>>();
   readonly lines = input<readonly ChartLine[]>();
+  readonly trend = input<ChartTrend | null>();
   readonly markedDate = input<string | null>();
   readonly language = input<string>();
   readonly datePicked = output<string>();

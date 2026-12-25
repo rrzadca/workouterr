@@ -18,7 +18,8 @@ export type PointSpan = 'day' | 'week' | 'month' | 'year';
 export interface ChartScale<Point extends ChartPoint> {
   // How high the point is drawn.
   readonly height: (point: Point) => number;
-  readonly axis: (chart: ChartPoints<string, Point>) => ValueAxis;
+  // With room for the ends of a trend too, which can be above or below every point.
+  readonly axis: (chart: ChartPoints<string, Point>, trendHeights?: readonly number[]) => ValueAxis;
   readonly formatAxisLabel: (height: number, language: string) => string;
   // The point's change as the box and the table write it; null for a chart without one, which then has no such column.
   readonly formatChange: ((point: Point, language: string) => string) | null;
@@ -42,4 +43,22 @@ export interface ChartLine<Id extends string = string> extends LineLook {
   readonly width: number;
   // Drawn as bars behind the lines, one a point: the total of them all.
   readonly isBars?: boolean;
+}
+
+// The straight line through a chart's points that shows which way they go, worked out by the API. Not one of the chart's
+// lines: those are in the box, in the table and among the dates a tap finds, and are curves.
+export interface ChartTrend {
+  readonly label: string;
+  // With a `stroke`.
+  readonly look: LineLook;
+  readonly from: TrendEnd;
+  readonly to: TrendEnd;
+  // What screen readers get in place of the line.
+  readonly sentence: string;
+}
+
+export interface TrendEnd {
+  readonly date: string;
+  // On the chart's scale, so not always what `sentence` says.
+  readonly height: number;
 }

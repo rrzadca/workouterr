@@ -2,6 +2,7 @@ import {
   boxRow,
   chartBox,
   drawnColours,
+  drawnTrend,
   expectBoxInsideCard,
   expectNoSidewaysScroll,
   phone,
@@ -96,6 +97,7 @@ for (const words of [
     measures: {
       card: 'Latest',
       changes: 'Changes over time',
+      weightTrend: 'Weight trend',
       tiles: [/^FTP\s*260 W\s*3\.15 W\/kg/, /^Weight\s*\d+\.\d kg/, /^BMI\s*24\.\d\s*Normal weight/],
     },
     years: 'Bike distance by year',
@@ -119,6 +121,7 @@ for (const words of [
     measures: {
       card: 'Ostatnie wyniki',
       changes: 'Zmiany w czasie',
+      weightTrend: 'Trend wagi',
       tiles: [/^FTP\s*260 W\s*3,15 W\/kg/, /^Waga\s*\d+,\d kg/, /^BMI\s*24,\d\s*Waga prawidłowa/],
     },
     years: 'Dystans rowerowy według lat',
@@ -170,6 +173,8 @@ for (const words of [
     const thisYear = new Date().getFullYear();
     const yearSelect = page.getByRole('region', { name: words.onFoot.card }).getByRole('combobox');
     await yearSelect.click();
+    // Reading the texts doesn't wait for the list to open.
+    await expect(page.getByRole('option', { name: String(thisYear), exact: true })).toBeVisible();
     const years = await page.getByRole('option').allTextContents();
     expect(years.map((year) => year.trim()).slice(-2)).toEqual([String(thisYear - 1), String(thisYear)]);
     // With "Year" before them, and another year only for a demo made in the first weeks of one.
@@ -219,6 +224,15 @@ for (const words of [
     await page.goto('/measures');
     // Task 78, AC-10: the FTP's own chart, with the four results of the year.
     await expect(page.getByRole('region', { name: 'FTP', exact: true }).locator('tbody tr')).toHaveCount(4);
+    // Task 93, AC-20
+    for (const [card, trend] of [
+      ['FTP', 'Trend'],
+      [words.measures.changes, words.measures.weightTrend],
+    ]) {
+      const region = page.getByRole('region', { name: card, exact: true });
+      await expect(region.getByRole('listitem').last()).toHaveText(trend);
+      await expect(drawnTrend(page, card)).toHaveCount(1);
+    }
     const tiles = page.getByRole('region', { name: words.measures.card }).locator('[data-tile]');
     for (const viewport of [ipad, phone]) {
       await resizeTo(page, viewport, words.measures.changes);

@@ -6170,6 +6170,48 @@
             "items": {
               "$ref": "#/components/schemas/BikeYearResponse"
             }
+          },
+          "trend": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BikeYearsTrendResponse"
+              }
+            ]
+          }
+        }
+      },
+      "BikeYearsTrendEndResponse": {
+        "required": [
+          "year",
+          "kilometers"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kilometers": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BikeYearsTrendResponse": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/BikeYearsTrendEndResponse"
+          },
+          "to": {
+            "$ref": "#/components/schemas/BikeYearsTrendEndResponse"
           }
         }
       },
@@ -6265,6 +6307,31 @@
             "items": {
               "$ref": "#/components/schemas/BodyChartPointResponse"
             }
+          },
+          "weightTrend": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyChartTrendResponse"
+              }
+            ]
+          }
+        }
+      },
+      "BodyChartTrendResponse": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/BodyChartPointResponse"
+          },
+          "to": {
+            "$ref": "#/components/schemas/BodyChartPointResponse"
           }
         }
       },
@@ -7359,6 +7426,16 @@
             "items": {
               "$ref": "#/components/schemas/FtpPointResponse"
             }
+          },
+          "trend": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FtpTrendResponse"
+              }
+            ]
           }
         }
       },
@@ -7406,6 +7483,38 @@
           "watts": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FtpTrendEndResponse": {
+        "required": [
+          "date",
+          "wattsPerKilogram"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "wattsPerKilogram": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FtpTrendResponse": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/FtpTrendEndResponse"
+          },
+          "to": {
+            "$ref": "#/components/schemas/FtpTrendEndResponse"
           }
         }
       },

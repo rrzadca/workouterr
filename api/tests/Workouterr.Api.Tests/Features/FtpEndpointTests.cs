@@ -278,6 +278,68 @@ public partial class FtpEndpointTests(ApiFactory factory)
         }
     }
 
+    // Task 93, AC-9 and AC-10: 3.00, 3.10 and 3.20 W/kg, the worked example, after a result that would turn the line.
+    [Fact]
+    public async Task TheTrend_IsOfThePeriodsPoints()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AddFtpAsync(client, "2025-12-21", 400, 80m);
+        await AddFtpAsync(client, "2026-01-01", 240, 80m);
+        await AddFtpAsync(client, "2026-01-11", 248, 80m);
+        await AddFtpAsync(client, "2026-02-10", 256, 80m);
+
+        Assert.Equal(
+            new FtpTrendResponse(new(Date("2026-01-01"), 3.02m), new(Date("2026-02-10"), 3.21m)),
+            (await GetChartAsync(client, OneYear)).Trend);
+        var ofAll = (await GetChartAsync(client, All)).Trend!;
+        Assert.Equal((Date("2025-12-21"), Date("2026-02-10")), (ofAll.From.Date, ofAll.To.Date));
+        Assert.True(ofAll.From.WattsPerKilogram > ofAll.To.WattsPerKilogram);
+    }
+
+    // Task 93, AC-9
+    [Fact]
+    public async Task WithFewerThanThreePointsWithAWeighing_TheTrendIsNull_InTheJsonToo()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await AssertNoTrendAsync();
+        await AddFtpAsync(client, "2026-01-01", 240, 80m);
+        await AddFtpAsync(client, "2026-01-11", 248, 80m);
+        await AddFtpAsync(client, "2026-02-10", 256);
+        await AssertNoTrendAsync();
+
+        await AddWeightAsync(client, "2026-02-10", 80m);
+        Assert.NotNull((await GetChartAsync(client, All)).Trend);
+
+        async Task AssertNoTrendAsync()
+        {
+            var chart = await client.GetFromJsonAsync<JsonObject>(
+                $"{Ftp}/chart?today={Today}&period={All}", CancellationToken);
+            Assert.True(chart!.TryGetPropertyValue("trend", out var trend));
+            Assert.Null(trend);
+        }
+    }
+
+    // Task 93, AC-11
+    [Fact]
+    public async Task AnotherUsersResultsAndWeighings_ChangeNoTrend()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        await AddFtpAsync(other, "2026-01-01", 400, 60m);
+        await AddFtpAsync(client, "2026-01-01", 240, 80m);
+        await AddFtpAsync(client, "2026-01-11", 248, 80m);
+        Assert.Null((await GetChartAsync(client, All)).Trend);
+
+        await AddFtpAsync(client, "2026-02-10", 256, 80m);
+        var trend = (await GetChartAsync(client, All)).Trend;
+        await AddFtpAsync(other, "2026-02-10", 500, 60m);
+        await AddWeightAsync(other, "2026-01-11", 60m);
+
+        Assert.NotNull(trend);
+        Assert.Equal(trend, (await GetChartAsync(client, All)).Trend);
+        Assert.Null((await GetChartAsync(other, All)).Trend);
+    }
+
     // Task 83, AC-5
     [Fact]
     public async Task AWeightSentWithAResult_IsAnOrdinaryWeighing()

@@ -1,14 +1,23 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import type { ChartPoint } from '../chart-line';
+import type { ChartPoint, ChartTrend } from '../chart-line';
 import { changeScale } from '../chart-format';
 import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../charts.testing';
-import { lineLooks } from '../line-looks';
+import { lineLooks, trendLook } from '../line-looks';
 import { ChartCard } from './chart-card';
 
 const point = (date: string, changePercent: number) => ({ date, changePercent });
 const chart = { weight: [point('2026-12-05', 0), point('2026-12-12', -0.7), point('2026-12-19', -1.7)] };
+
+// Its ends at dates without a point, so that they would show anywhere they are taken for points.
+const trend: ChartTrend = {
+  label: 'Weight trend',
+  look: trendLook(lineLooks.circle),
+  from: { date: '2026-12-04', height: 0.1 },
+  to: { date: '2026-12-20', height: -1.8 },
+  sentence: 'Trend: from 83.1 kg to 81.5 kg.',
+};
 
 // The date marked on the shared card. What each page shows in it is in the specs of the pages' cards.
 describe('ChartCard', () => {
@@ -216,6 +225,31 @@ describe('ChartCard', () => {
     expect(tableCaption()).toBe('Some of the points');
     await tap('2026-12-05');
     expect(dayRows()).toEqual([]);
+  });
+
+  // Task 93, AC-15 and AC-16
+  it('names a trend last in the legend and in one sentence for screen readers, and nowhere else', async () => {
+    const { fixture, drawing, tap, tableDates, setInput } = await render({
+      lines: ['weight', 'chest'].map((id) => ({ id, label: id, width: 2, ...lineLooks.circle })),
+      trend,
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    const legend = () => [...element.querySelectorAll('li')].map((item) => item.textContent?.trim());
+    const hidden = () => element.querySelector('.sr-only')!;
+
+    expect(drawing.trend()).toBe(trend);
+    expect(legend()).toEqual(['weight', 'chest', 'Weight trend']);
+    expect(element.querySelector('li:last-child svg path')?.getAttribute('stroke-dasharray')).toBe('5 3.5');
+    expect(hidden().firstElementChild?.textContent?.trim()).toBe(trend.sentence);
+    expect(tableDates()).toEqual(['2026-12-05', '2026-12-12', '2026-12-19']);
+    await tap('2026-12-19');
+    expect(element.querySelectorAll('[data-testid="chart-box"] [data-row]')).toHaveLength(1);
+    expect(element.querySelector('[data-testid="chart-box"]')?.textContent).not.toContain('trend');
+
+    await setInput('trend', null);
+    expect(drawing.trend()).toBeNull();
+    expect(legend()).toEqual(['weight', 'chest']);
+    expect(hidden().firstElementChild?.tagName).toBe('TABLE');
   });
 
   // Task 85, AC-6

@@ -69,8 +69,8 @@ export function boxLeft(lineX: number, boxWidth: number, chartWidth: number) {
 }
 
 // The change axis: both ends are whole steps.
-export function changeAxis(chart: ChartPoints<string, ChangePoint>) {
-  const changes = everyPoint(chart).map(({ changePercent }) => changePercent);
+export function changeAxis(chart: ChartPoints<string, ChangePoint>, trendHeights: readonly number[] = []) {
+  const changes = [...everyPoint(chart).map(({ changePercent }) => changePercent), ...trendHeights];
   const lowest = Math.min(-leastChangeShown, ...changes);
   const highest = Math.max(leastChangeShown, ...changes);
   return axisInSteps((interval) => ({
@@ -79,17 +79,18 @@ export function changeAxis(chart: ChartPoints<string, ChangePoint>) {
   }));
 }
 
-// The distance axis: from 0 to the first whole step above the longest one.
-export function distanceAxis(chart: ChartPoints<string, DistancePoint>) {
-  const longest = Math.max(0, ...everyPoint(chart).map(({ kilometers }) => kilometers));
+// The distance axis: from 0 to the first whole step above the longest one. A trend that goes below 0 is cut there.
+export function distanceAxis(chart: ChartPoints<string, DistancePoint>, trendHeights: readonly number[] = []) {
+  const longest = Math.max(0, ...everyPoint(chart).map(({ kilometers }) => kilometers), ...trendHeights);
   return axisInSteps((interval) => ({ min: 0, max: (Math.floor(longest / interval) + 1) * interval }));
 }
 
 // The FTP axis: around the results, not from 0, where a season's rise would be a flat line. A narrower range than the
 // least shown is widened evenly on both sides; both ends are whole steps. Worked out in whole hundredths, which the API's
 // two decimals are, and divided only at the end: a rounding error in the decimals would move an end by a step.
-export function ftpAxis(chart: ChartPoints<string, FtpPoint>): ValueAxis {
-  const hundredths = everyPoint(chart).map(({ wattsPerKilogram }) => Math.round(wattsPerKilogram * 100));
+export function ftpAxis(chart: ChartPoints<string, FtpPoint>, trendHeights: readonly number[] = []): ValueAxis {
+  const heights = [...everyPoint(chart).map(({ wattsPerKilogram }) => wattsPerKilogram), ...trendHeights];
+  const hundredths = heights.map((height) => Math.round(height * 100));
   const lowest = Math.min(...hundredths);
   const highest = Math.max(...hundredths);
   const room = Math.max(0, leastHundredthsShown - (highest - lowest)) / 2;
@@ -105,8 +106,8 @@ export function ftpAxis(chart: ChartPoints<string, FtpPoint>): ValueAxis {
 
 // The axis of the loads: always with 0, and below it when a value is. From the whole step at or below the lowest one to
 // the first above the highest.
-export function loadAxis(chart: ChartPoints<string, LoadPoint>) {
-  const values = everyPoint(chart).map(({ value }) => value);
+export function loadAxis(chart: ChartPoints<string, LoadPoint>, trendHeights: readonly number[] = []) {
+  const values = [...everyPoint(chart).map(({ value }) => value), ...trendHeights];
   const lowest = Math.min(0, ...values);
   const highest = Math.max(0, ...values);
   return axisInSteps((interval) => ({

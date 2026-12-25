@@ -125,8 +125,12 @@ public static class FtpEndpoints
         var dates = results.Select(result => result.Date).Distinct().ToList();
         var weights = await WeightsOfAsync(dates, database, userId, cancellationToken);
 
+        var points = FtpRules.Points(results, weights);
         return TypedResults.Ok(new FtpChartResponse(
-            FtpRules.Points(results, weights).Select(FtpPointResponse.From).ToList()));
+            points.Select(FtpPointResponse.From).ToList(),
+            FtpRules.Trend(points) is { } trend
+                ? new FtpTrendResponse(FtpTrendEndResponse.From(trend.From), FtpTrendEndResponse.From(trend.To))
+                : null));
     }
 
     /// <summary>The weighings of the results' dates, in the order they were added, which decides between two of one

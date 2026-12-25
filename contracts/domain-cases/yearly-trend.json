@@ -1,0 +1,184 @@
+{
+  "description": "The trend of the yearly bike chart (project-scope.md, Progress): the straight line of trend.json through the whole years' km, as shown, a step a year. The input is that of yearly-distances.json. The year of input.today isn't over and doesn't count; a year without a ride counts with 0. Both ends in km to one decimal, below 0 when the line is, and without the least 0.1 km a bar has. C# only.",
+  "cases": [
+    {
+      "description": "No rides: no trend",
+      "input": {
+        "today": "2026-12-25",
+        "distances": []
+      },
+      "expected": null
+    },
+    {
+      "description": "The spec's worked example: four whole years, 1,160 to 2,240 km; the current year doesn't pull it down",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2022-06-10",
+            "meters": 1000000
+          },
+          {
+            "date": "2023-06-10",
+            "meters": 1900000
+          },
+          {
+            "date": "2024-06-10",
+            "meters": 1600000
+          },
+          {
+            "date": "2025-06-10",
+            "meters": 2300000
+          },
+          {
+            "date": "2026-06-10",
+            "meters": 400000
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "year": 2022,
+          "kilometers": 1160
+        },
+        "to": {
+          "year": 2025,
+          "kilometers": 2240
+        }
+      }
+    },
+    {
+      "description": "Two whole years and the current one: no trend",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2024-06-10",
+            "meters": 1000000
+          },
+          {
+            "date": "2025-06-10",
+            "meters": 1100000
+          },
+          {
+            "date": "2026-06-10",
+            "meters": 1200000
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "description": "A year without a ride between others counts with 0",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2023-06-10",
+            "meters": 300000
+          },
+          {
+            "date": "2025-06-10",
+            "meters": 600000
+          },
+          {
+            "date": "2026-06-10",
+            "meters": 100000
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "year": 2023,
+          "kilometers": 150
+        },
+        "to": {
+          "year": 2025,
+          "kilometers": 450
+        }
+      }
+    },
+    {
+      "description": "An end below 0: 900, 0 and 0 km",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2023-06-10",
+            "meters": 900000
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "year": 2023,
+          "kilometers": 750
+        },
+        "to": {
+          "year": 2025,
+          "kilometers": -150
+        }
+      }
+    },
+    {
+      "description": "An end above every bar: 300, 900 and 900 km",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2023-06-10",
+            "meters": 300000
+          },
+          {
+            "date": "2024-06-10",
+            "meters": 900000
+          },
+          {
+            "date": "2025-06-10",
+            "meters": 900000
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "year": 2023,
+          "kilometers": 400
+        },
+        "to": {
+          "year": 2025,
+          "kilometers": 1000
+        }
+      }
+    },
+    {
+      "description": "An end just above 0 is 0, not a bar's least 0.1: 0.1, 0.1 and 0.5 km",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2023-06-10",
+            "meters": 100
+          },
+          {
+            "date": "2024-06-10",
+            "meters": 100
+          },
+          {
+            "date": "2025-06-10",
+            "meters": 500
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "year": 2023,
+          "kilometers": 0
+        },
+        "to": {
+          "year": 2025,
+          "kilometers": 0.4
+        }
+      }
+    }
+  ]
+}

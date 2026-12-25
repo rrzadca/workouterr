@@ -1,0 +1,167 @@
+{
+  "description": "The trend of the FTP chart (project-scope.md, Body measures): the straight line of trend.json through the chart's points in W/kg, as shown, spaced by days. The input is that of ftp-chart.json. A date without a weighing has no W/kg and doesn't count, neither for the line nor for the three points it needs. Both ends are at counted dates, in W/kg to two decimals. C# only.",
+  "cases": [
+    {
+      "description": "No results: no trend",
+      "input": {
+        "results": [],
+        "weights": []
+      },
+      "expected": null
+    },
+    {
+      "description": "The spec's worked example: three results at uneven distances in time, 3.02 to 3.21",
+      "input": {
+        "results": [
+          {
+            "date": "2026-01-01",
+            "watts": 240
+          },
+          {
+            "date": "2026-01-11",
+            "watts": 248
+          },
+          {
+            "date": "2026-02-10",
+            "watts": 256
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-01-01",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-01-11",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-02-10",
+            "weightKg": 80
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "date": "2026-01-01",
+          "wattsPerKilogram": 3.02
+        },
+        "to": {
+          "date": "2026-02-10",
+          "wattsPerKilogram": 3.21
+        }
+      }
+    },
+    {
+      "description": "Four results added in any order, the last date's without a weighing: the line of the other three, ending at the last of them",
+      "input": {
+        "results": [
+          {
+            "date": "2026-03-01",
+            "watts": 300
+          },
+          {
+            "date": "2026-02-10",
+            "watts": 256
+          },
+          {
+            "date": "2026-01-01",
+            "watts": 240
+          },
+          {
+            "date": "2026-01-11",
+            "watts": 248
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-01-01",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-01-11",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-02-10",
+            "weightKg": 80
+          }
+        ]
+      },
+      "expected": {
+        "from": {
+          "date": "2026-01-01",
+          "wattsPerKilogram": 3.02
+        },
+        "to": {
+          "date": "2026-02-10",
+          "wattsPerKilogram": 3.21
+        }
+      }
+    },
+    {
+      "description": "Three results, one without a weighing: no trend",
+      "input": {
+        "results": [
+          {
+            "date": "2026-01-01",
+            "watts": 240
+          },
+          {
+            "date": "2026-01-11",
+            "watts": 248
+          },
+          {
+            "date": "2026-02-10",
+            "watts": 256
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-01-01",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-01-11",
+            "weightKg": 80
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "description": "Three results on two dates: no trend, as a date is one point",
+      "input": {
+        "results": [
+          {
+            "date": "2026-01-01",
+            "watts": 240
+          },
+          {
+            "date": "2026-01-11",
+            "watts": 248
+          },
+          {
+            "date": "2026-01-11",
+            "watts": 250
+          }
+        ],
+        "weights": [
+          {
+            "date": "2026-01-01",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-01-11",
+            "weightKg": 80
+          },
+          {
+            "date": "2026-02-10",
+            "weightKg": 80
+          }
+        ]
+      },
+      "expected": null
+    }
+  ]
+}

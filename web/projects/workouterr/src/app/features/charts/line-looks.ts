@@ -49,3 +49,15 @@ export const barLook: LineLook = {
   colourClass: 'text-chart-total',
   marker: 'M2 0H8V10H2Z',
 };
+
+// The look of a line's trend: the line's own colour, dashed.
+export function trendLook(look: LineLook): LineLook {
+  return { ...look, stroke: 'dashed' };
+}
+
+// The look of a trend over the bars: another grey, as the bars' own can't be seen on them.
+export const barTrendLook: LineLook = trendLook({
+  ...barLook,
+  token: '--chart-total-trend',
+  colourClass: 'text-chart-total-trend',
+});
