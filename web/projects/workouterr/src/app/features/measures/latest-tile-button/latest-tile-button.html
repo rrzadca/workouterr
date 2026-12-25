@@ -5,8 +5,7 @@
   [attr.data-tile]="tile()"
   (click)="tapped.emit()"
 >
-  <!-- It takes the spare height, so the values of a row stand in line when one name needs two lines. -->
-  <span class="flex grow items-start justify-between gap-1">
+  <span class="flex items-start justify-between gap-1">
     <span data-part="name" class="min-w-0 text-label font-medium text-text-muted">{{ label() }}</span>
     <rad-icon name="chevron-right" class="shrink-0 text-text-muted [--rad-icon-size:18px]" />
   </span>
@@ -21,5 +20,6 @@
       detail
     }}</span>
   }
-  <span data-part="date" class="text-caption text-text-muted">{{ date() }}</span>
+  <!-- At the bottom, so the dates of a row stand in line, as the values do, when a tile beside it has a line more. -->
+  <span data-part="date" class="mt-auto text-caption text-text-muted">{{ date() }}</span>
 </button>

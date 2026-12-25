@@ -96,7 +96,7 @@ for (const words of [
     measures: {
       card: 'Latest',
       changes: 'Changes over time',
-      tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/, /^FTP 260 W 3\.15 W\/kg/],
+      tiles: [/^FTP\s*260 W\s*3\.15 W\/kg/, /^Weight\s*\d+\.\d kg/, /^BMI\s*24\.\d\s*Normal weight/],
     },
     years: 'Bike distance by year',
     bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
@@ -118,7 +118,7 @@ for (const words of [
     measures: {
       card: 'Ostatnie wyniki',
       changes: 'Zmiany w czasie',
-      tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/, /^FTP 260 W 3,15 W\/kg/],
+      tiles: [/^FTP\s*260 W\s*3,15 W\/kg/, /^Waga\s*\d+,\d kg/, /^BMI\s*24,\d\s*Waga prawidłowa/],
     },
     years: 'Dystans rowerowy według lat',
     bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
@@ -198,12 +198,12 @@ for (const words of [
     await page.goto('/measures');
     // Task 78, AC-10: the FTP's own chart, with the four results of the year.
     await expect(page.getByRole('region', { name: 'FTP', exact: true }).locator('tbody tr')).toHaveCount(4);
-    const tiles = page.getByRole('region', { name: words.measures.card }).locator('button[data-tile]');
+    const tiles = page.getByRole('region', { name: words.measures.card }).locator('[data-tile]');
     for (const viewport of [ipad, phone]) {
       await resizeTo(page, viewport, words.measures.changes);
-      await expect(tiles).toHaveCount(6);
+      await expect(tiles).toHaveCount(3);
       for (const [index, name] of words.measures.tiles.entries()) {
-        await expect(tiles.nth(index)).toHaveAccessibleName(name);
+        await expect(tiles.nth(index)).toHaveText(name);
       }
       await expectNoSidewaysScroll(page, words.measures.card);
     }

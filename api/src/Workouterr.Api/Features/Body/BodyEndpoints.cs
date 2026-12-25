@@ -59,7 +59,7 @@ public static class BodyEndpoints
 
     /// <summary>
     /// What the Measures page shows (project-scope.md, Body measures): the week's average weight, the last value of each
-    /// measure, the latest FTP and the entries added last. Worked out on every call, so an entry added or deleted shows at once.
+    /// measure, the latest FTP, the BMI and the entries added last. Worked out on every call, so an entry added or deleted shows at once.
     /// </summary>
     /// <param name="today">The date on the user's device, which the API can't know: it says which week is the current
     /// one.</param>
@@ -93,8 +93,14 @@ public static class BodyEndpoints
             .Take(RecentCount)
             .ToListAsync(cancellationToken);
 
+        var weightWeek = await FindWeightWeekAsync(database, userId, today, cancellationToken);
+        var heightCm = await database.Users
+            .Where(account => account.Id == userId)
+            .Select(account => account.HeightCm)
+            .SingleOrDefaultAsync(cancellationToken);
+
         return TypedResults.Ok(new BodyOverviewResponse(
-            await FindWeightWeekAsync(database, userId, today, cancellationToken),
+            weightWeek,
             new LastBodyMeasuresResponse(
                 LastValue(measures, entry => entry.ChestCm),
                 LastValue(measures, entry => entry.ArmCm),
@@ -104,7 +110,9 @@ public static class BodyEndpoints
                 weight.Id, weight.Date, weight.WeightKg, resultsOfOnlyWeighings[weight.Date].ToList())).ToList(),
             measures.Take(RecentCount).Select(BodyMeasuresResponse.From).ToList(),
             await FtpEndpoints.FindLatestAsync(database, userId, cancellationToken),
-            recentFtp.Select(FtpResultResponse.From).ToList()));
+            recentFtp.Select(FtpResultResponse.From).ToList(),
+            BmiRules.Of(weightWeek?.AverageKg, heightCm) is { } bmi ? BmiResponse.From(bmi) : null,
+            heightCm is not null));
     }
 
     /// <summary>

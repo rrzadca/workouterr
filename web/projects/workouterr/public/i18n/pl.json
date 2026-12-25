@@ -519,10 +519,20 @@
       "recent": "Ostatnio dodane wagi",
       "none": "Nie ma jeszcze wagi. Dodaj ją, aby zobaczyć średnią z tygodnia."
     },
+    "bmi": {
+      "title": "BMI",
+      "ranges": {
+        "UNDERWEIGHT": "Niedowaga",
+        "NORMAL_WEIGHT": "Waga prawidłowa",
+        "OVERWEIGHT": "Nadwaga",
+        "OBESITY": "Otyłość"
+      },
+      "noHeight": "Dodaj wzrost",
+      "noWeight": "Najpierw dodaj wagę"
+    },
     "body": {
       "add": "Dodaj pomiary",
-      "recent": "Ostatnio dodane pomiary",
-      "none": "Nie ma jeszcze pomiarów. Dodaj klatkę piersiową, ramię, talię lub nogę."
+      "recent": "Ostatnio dodane pomiary"
     },
     "ftp": {
       "title": "FTP",
@@ -632,6 +642,20 @@
     "restTimerSoundDescription": "Komunikat na ekranie pojawia się zawsze.",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
+    "bodyDetails": {
+      "title": "Dane o ciele",
+      "description": "Wzrost służy do obliczania BMI na stronie Pomiary. Płeć i rok urodzenia nie są jeszcze do niczego używane. Każde z tych pól możesz zostawić puste.",
+      "height": "Wzrost (cm)",
+      "heightInvalid": "Wpisz wzrost od {{min}} do {{max}} cm, z najwyżej 1 miejscem po przecinku.",
+      "gender": "Płeć",
+      "genders": {
+        "WOMAN": "Kobieta",
+        "MAN": "Mężczyzna",
+        "NOT_GIVEN": "Nie podano"
+      },
+      "birthYear": "Rok urodzenia",
+      "birthYearInvalid": "Wpisz rok od {{min}} do {{max}}."
+    },
     "strava": {
       "title": "Strava",
       "connectDescription": "Połącz ze Stravą",

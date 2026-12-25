@@ -23,6 +23,11 @@ public static class SettingsEndpoints
         settings.MapPatch("", UpdateSettings)
             .WithName("UpdateSettings")
             .ProducesValidationProblem();
+
+        // Its own endpoint, as null clears a detail here, and leaves a setting as it is above.
+        settings.MapPatch("/body-details", UpdateBodyDetails)
+            .WithName("UpdateBodyDetails")
+            .ProducesValidationProblem();
     }
 
     private static async Task<Results<Ok<SettingsResponse>, ProblemHttpResult>> GetSettings(
@@ -61,13 +66,33 @@ public static class SettingsEndpoints
             user.Language = language;
         }
 
+        return TypedResults.Ok(await SaveAsync(user, userManager));
+    }
+
+    /// <summary>Changes the height, gender and year of birth the body has, and answers all the settings.</summary>
+    private static async Task<Results<Ok<SettingsResponse>, ProblemHttpResult>> UpdateBodyDetails(
+        UpdateBodyDetailsRequest request, ClaimsPrincipal principal, UserManager<User> userManager)
+    {
+        // As in UpdateSettings.
+        var user = await userManager.GetUserAsync(principal);
+        if (user is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        request.ApplyTo(user);
+        return TypedResults.Ok(await SaveAsync(user, userManager));
+    }
+
+    private static async Task<SettingsResponse> SaveAsync(User user, UserManager<User> userManager)
+    {
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException(
                 $"Updating the settings failed: {string.Join(", ", result.Errors.Select(error => error.Code))}");
         }
-        return TypedResults.Ok(SettingsResponse.From(user));
+        return SettingsResponse.From(user);
     }
 }
 
@@ -82,13 +107,19 @@ public record UpdateSettingsRequest(
 
 /// <param name="Language">The account's language: the app's text and the emails.</param>
 /// <param name="PendingEmail">The address an email change waits to confirm (Settings' email card), or null.</param>
+/// <param name="HeightCm">Null when not given, like <paramref name="Gender"/> and <paramref name="BirthYear"/>. All three
+/// are optional, as they were added later.</param>
 public record SettingsResponse(
     string? DisplayName,
     Theme? Theme,
     bool RestTimerSound,
     Language Language,
-    string? PendingEmail = null)
+    string? PendingEmail = null,
+    decimal? HeightCm = null,
+    Gender? Gender = null,
+    int? BirthYear = null)
 {
     public static SettingsResponse From(User user) =>
-        new(user.DisplayName, user.Theme, user.RestTimerSound, user.Language, user.PendingEmail);
+        new(user.DisplayName, user.Theme, user.RestTimerSound, user.Language, user.PendingEmail, user.HeightCm,
+            user.Gender, user.BirthYear);
 }

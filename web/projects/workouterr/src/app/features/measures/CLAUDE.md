@@ -4,8 +4,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
 
 - Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
   after every add or delete, so the average is always the API's. It owns the data and the texts: `LatestCard` only shows
-  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the same for every kind
-  since task 76), and `EntriesDialog` (the last added
+  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the FTP's and the weight's), and `EntriesDialog` (the last added
   entries of a kind, each with Delete) gets its entries as a signal, so the open list follows the next answer. The page
   keeps the last overview (`lastOverview`), so a delete after midnight doesn't empty the list; it closes the list when
   no entry is left or the load fails, and then sets the focus itself, as Safari doesn't focus a tapped button. It sends
@@ -23,8 +22,12 @@ Loaded when you work on this folder. The conventions every feature shares are in
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
   up, after every change: a weight's too, as it can change a W/kg. It alone offers "All", and opens on it
   (task 82). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
-  a period has only those (task 85). The Latest card's columns depend on which tiles there are (`columnsClass`); `e2e/measures.spec.ts` checks
+  a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
+- The BMI (task 88): `BmiTile` is plain content, or a link to `/settings` without a height (`hasHeight` tells which hint). An
+  API without `hasHeight` gives no tile. The measures have no tile: `ChangesCard` has the button for their list, in
+  `ChartCard`'s header, there whatever the chart shows. `openEntries` takes where the focus goes on closing: that button
+  (`focusEntriesButton`), or "Add measures" once it is gone.
 - `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`
   on the form's date. One `effect` writes it with the field's `reset(value)`, which leaves the field not `dirty`; so
   `dirty` and not empty means the user's own weight, which is never replaced. A new date empties a filled-in weight before

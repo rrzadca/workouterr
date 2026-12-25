@@ -1607,6 +1607,91 @@
         }
       }
     },
+    "/api/settings/body-details": {
+      "patch": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "UpdateBodyDetails",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBodyDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/exercises": {
       "get": {
         "tags": [
@@ -5920,6 +6005,30 @@
           }
         }
       },
+      "BmiRange": {
+        "enum": [
+          "UNDERWEIGHT",
+          "NORMAL_WEIGHT",
+          "OVERWEIGHT",
+          "OBESITY"
+        ]
+      },
+      "BmiResponse": {
+        "required": [
+          "value",
+          "range"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "range": {
+            "$ref": "#/components/schemas/BmiRange"
+          }
+        }
+      },
       "BodyChartPeriod": {
         "enum": [
           "THREE_MONTHS",
@@ -6109,6 +6218,22 @@
             "items": {
               "$ref": "#/components/schemas/FtpResultResponse"
             }
+          },
+          "bmi": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BmiResponse"
+              }
+            ]
+          },
+          "hasHeight": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -7079,6 +7204,12 @@
             ]
           }
         }
+      },
+      "Gender": {
+        "enum": [
+          "WOMAN",
+          "MAN"
+        ]
       },
       "HealthResponse": {
         "required": [
@@ -8864,6 +8995,30 @@
               "null",
               "string"
             ]
+          },
+          "heightCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gender": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ]
+          },
+          "birthYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9191,6 +9346,40 @@
           "TIME",
           "WEIGHT_TIME"
         ]
+      },
+      "UpdateBodyDetailsRequest": {
+        "type": "object",
+        "properties": {
+          "heightCm": {
+            "multipleOf": 0.1,
+            "maximum": 250,
+            "minimum": 100,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gender": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ]
+          },
+          "birthYear": {
+            "maximum": 9999,
+            "minimum": 1900,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "UpdateSettingsRequest": {
         "type": "object",

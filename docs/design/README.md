@@ -28,7 +28,7 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   every edit form in a dialog over the list.
 - **Settings in one column.** The mockup puts the settings cards in two columns; the app stacks them in one, at every
   screen size and no wider than the Home page's column: preferences (which also hold the display name and
-  the email), password, Strava, export, delete account.
+  the email), body details, password, Strava, export, delete account.
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Routines start from the Routines page.** The mockup's start page lists every routine under the suggestion
   ("Inna rutyna"); the app leaves that card out and puts a Start button on each row of the Routines list.
@@ -43,4 +43,4 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   own otherwise.
 - **Not in the mockups** (designed from the existing components when built): the start page's week card,
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
-  Measures page and the charts there and on the Progress page (changes, the FTP in W/kg, and the distances of rides, with bars for their total, of rides by year, and of walks and runs; their colours are the `--chart-*` tokens of the app's `tokens.css`).
+  "Body details" card in Settings, the Measures page and the charts there and on the Progress page (changes, the FTP in W/kg, and the distances of rides, with bars for their total, of rides by year, and of walks and runs; their colours are the `--chart-*` tokens of the app's `tokens.css`).

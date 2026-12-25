@@ -26,6 +26,11 @@ the app with a demo account.
   version shown and the time. Demo accounts are never asked (task 61, 2026-12-21)
 - Optional display name (1–50 characters, trimmed), set in settings; saving it empty removes it. Used for the avatar
   initials and the greeting in emails; without one the app shows the email address and its first letter
+- **Body details** in Settings (task 88, 2026-12-25), for demos too: the height (100–250 cm, at most 1 decimal), the
+  gender (woman, man or not given) and the year of birth (1900 to the current year minus 16, the age the terms ask for).
+  Each is optional and can be cleared; one button saves them. The height is used for the BMI (Body measures). Nothing
+  uses the other two yet, and the card says so
+  - The year, not the age, which would go out of date, nor the date of birth, more than anything needs
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
   - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
     nothing), then creates a separate, temporary demo user and logs the visitor straight in; visitors never share data.
@@ -33,7 +38,7 @@ the app with a demo account.
   - The new user gets a copy of a demo template (exercises, routines, a training plan, a few weeks of sessions, about a
     year of activities: rides, runs and walks (tasks 70 and 78), twelve weeks of weights and of body measures (tasks 71
     and 72), and four FTP results of the past year (task 78), each with a weighing on its date (task 83)) in the chosen
-    language. History dates are generated relative to the
+    language, and body details, so it has a BMI (task 88: 183 cm, a man, born in 1990). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
     rides by year too, in one or two years (task 87)
@@ -68,7 +73,7 @@ the app with a demo account.
 - Export all data (exercises, routines, training plans, sessions, activities, body measures, FTP results) as a ZIP download, streamed
   by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
-    format version: the email, the settings, every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
+    format version: the email, the settings (with the body details since task 88; the BMI isn't stored, so it isn't in it), every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
     with their current entries), every session, the one in progress too, and the imported and Garmin activities in
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
     Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1),
@@ -454,23 +459,31 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - A week with no weight yet shows the last week that has one, labelled with its dates
   - The number of entries and the difference from the week before show nowhere since task 76; the API still answers them
 - **The last value of each measure**, with its own date, whichever entry holds it; of two on one date, the one added
-  later
+  later. It shows nowhere since task 88; the API still answers it, for older clients
 - **The latest FTP** (task 78): the one with the latest date; of two on one date, the one added later. Under it stands
   the W/kg: the FTP divided by the weight of the test's own date (task 83; the week's average before), exactly as
   entered, rounded to two decimals, halves away from zero. Of two weighings on the date, the one added later
   - A date without a weighing has only the watts: no other day's weight counts. So have the results from before task 83,
     unless their date has a weighing; nothing was migrated
   - Worked out in the API each time, never stored, so a weighing added to the date or deleted later changes it
-- **One card**, "Latest" (task 73, 2026-12-23), holds the week's average, the last measures and the latest FTP, with an
-  Add button for each kind.
-  Five equal tiles (task 76), the weight first: the name, the value and its date, for the weight its week. All in one
-  row on the iPad; on a phone the weight has a row, and the measures go two by two under it. The FTP is a sixth tile, only
-  once there is a result: then an upright iPad has two rows of three, and a phone one more row. A
-  tap on the weight opens the last five added weights, on any measure the last five added measures entries, whole, and on
-  the FTP the last five added results.
+- **BMI** (task 88, 2026-12-25): the weight in kilograms divided by the square of the height in metres. The weight is the
+  shown week's average, as rounded on its tile; the result has one decimal, halves away from zero. Worked out in the API
+  each time, never stored
+  - A short description follows the WHO's ranges for adults, read from the rounded number: below 18.5 underweight, from
+    18.5 a normal weight, from 25.0 overweight, from 30.0 obesity. All in the same neutral colour. The same ranges for
+    everyone; accepted that a BMI can't tell muscle from fat
+  - Without a height or a weight there is none, and its tile says which is missing: the height first
+- **One card**, "Latest" (task 73, 2026-12-23), holds the latest FTP, the week's average weight and the BMI, in this order
+  (task 88), with an Add button for each kind of entry, in the order FTP, weight, measures. Three equal tiles: the name,
+  the value and its date, for the weight and the BMI the week. All in one row on the iPad; on a phone the FTP has a row,
+  and the weight and the BMI share the next. The FTP has a tile only once there is a result; without a weight a sentence
+  stands above the tiles. The measures have no tile: they are on "Changes over time". A tap on the FTP opens the last five
+  added results, on the weight the last five added weights. The BMI's tile opens Settings without a height, and does
+  nothing else. The last five added measures entries, whole, open from a button on "Changes over time", there once there
+  is an entry.
   Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
-  - The list stays open after a delete and closes with its last entry. A measure never taken is a dash, with nothing to
-    tap. An entry older than the last five can't be corrected
+  - The list stays open after a delete and closes with its last entry. An entry older than the last five can't be
+    corrected
   - Deleting a date's only weighing deletes the FTP results of that date too (task 83): the confirmation names them
     first. With another weighing left on the date, only the chosen one goes. A result that the confirmation didn't name
     stays, as after an older client's delete. Deleting an FTP result keeps the weighing
@@ -706,12 +719,13 @@ and analysing one's own data.
     - It doesn't mention Garmin: only the owner's own account can be connected, and the owner is the controller, so no
       other user's data is involved (decided 2026-12-22, task 65). Opening Garmin to others needs a new version of the
       policy, and Garmin's business programme
+    - It names the height, the gender and the year of birth, and what the height is used for (task 88)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
       from the login page and from Settings
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
-    - Workout data (an FTP result is part of it, task 78) and body measures (task 71) are processed on the user's explicit consent (GDPR Article 9(2)(a));
+    - Workout data (an FTP result is part of it, task 78) and body measures (task 71; the height is one, task 88) are processed on the user's explicit consent (GDPR Article 9(2)(a));
       deleting the account withdraws it. It is given in the app after the first login, and again when the texts change
       (task 61). The processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no
       automated decisions with legal or similar effects and no profiling (its target and routine suggestions are only

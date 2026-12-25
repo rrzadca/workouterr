@@ -15,6 +15,10 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   their forms; an error only the API can find (a wrong password, an address it refuses) is returned from the
   submission's action with the field's `fieldTree`, so it shows on that field (`isFieldRejected` in
   `core/api/request-error.ts` reads the 400's field names).
+- Body details (`body-details-card/`, task 88, under the preferences, for demos too): `BodyDetailsCard` sends the height, gender
+  and year of birth together through `updateBodyDetails()`, an empty one as null, which clears it. Its draft follows the three
+  saved values alone, so saving another setting keeps what is typed. "Not given" is a value of its own, as a radio group's
+  null picks nothing. The youngest age (`minAge`) is also the API's: the document can't say a year that moves.
 - Data export (`src/app/features/settings/export-card/export-card.ts`): `ExportCard` (in Settings, under Strava)
   downloads `/api/export` through `HttpClient` as a blob (so it carries the client version header) and hands it to
   `saveFile` (a token: an object URL and a link's `download`; specs replace it), named `workouterr-export.zip`.

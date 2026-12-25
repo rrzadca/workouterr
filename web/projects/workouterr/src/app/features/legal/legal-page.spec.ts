@@ -195,6 +195,22 @@ describe('LegalPage', () => {
     expect(JSON.stringify(texts.privacy)).toContain(item);
   });
 
+  // Task 88, AC-24
+  it.each([
+    {
+      language: 'en',
+      texts: englishLegal,
+      item: 'Your body details, if you add them in Settings: height, gender and year of birth. The height is used to work out your body mass index (BMI), which is not stored.',
+    },
+    {
+      language: 'pl',
+      texts: polishLegal,
+      item: 'Twoje dane o ciele, jeśli podasz je w Ustawieniach: wzrost, płeć i rok urodzenia. Wzrost służy do obliczania wskaźnika masy ciała (BMI), którego nie zapisujemy.',
+    },
+  ])('the $language privacy policy names the body details', ({ texts, item }) => {
+    expect(texts.privacy.sections.flatMap((section) => ('items' in section ? section.items : []))).toContain(item);
+  });
+
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');
 

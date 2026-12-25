@@ -20,19 +20,20 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { AddFtpDialog } from './add-ftp-dialog/add-ftp-dialog';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
+import type { BmiView } from './bmi-tile/bmi-tile';
 import type { BodyEntryKind } from './body-api';
 import { ChangesCard } from './changes-card/changes-card';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
 import { FtpCard } from './ftp-card/ftp-card';
-import { type FtpView, LatestCard, type LastValueView, type WeekView } from './latest-card/latest-card';
+import { type FtpView, LatestCard, type WeekView } from './latest-card/latest-card';
 import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
 import { formatAverage, formatWattsPerKilogram, measureNames, valueIn } from './measures-format';
 
-// Body weight and measures (project scope, Body measures): the week's average weight, the last value of each measure
-// and the latest FTP (`LatestCard`), and behind its tiles the entries added last (`EntriesDialog`), all from `GET
-// /api/body`, asked again after every change, so the average is always the API's. The API takes this device's date from
-// the page, read again when the page is shown again: a page left open into a new week moves on to it. The chart under
-// the card (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail,
+// Body weight and measures (project scope, Body measures): the latest FTP, the week's average weight and the BMI
+// (`LatestCard`), and behind the first two the entries added last (`EntriesDialog`), all from `GET /api/body`, asked
+// again after every change, so the average is always the API's. The measures' list opens from the chart under the card. The API takes this device's date from
+// the page, read again when the page is shown again: a page left open into a new week moves on to it. The chart
+// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail,
 // without the card. So does the FTP's (`FtpCard`), there once a result is.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
@@ -48,6 +49,7 @@ export class Measures {
   // The list of entries, while it is open.
   private openList: { kind: BodyEntryKind; dialogRef: RadDialogRef<unknown, EntriesDialog> } | null = null;
 
+  private readonly changesCard = viewChild(ChangesCard);
   private readonly latestCard = viewChild(LatestCard);
   private readonly now = signal(new Date());
   // Counts the page's changes of the entries, for the FTP card.
@@ -88,22 +90,16 @@ export class Measures {
       return null;
     }
     // An API older than task 78 has no FTP.
-    const { weightWeek, lastMeasures, recentWeights, recentMeasures, latestFtp, recentFtp } = overview;
+    const { weightWeek, recentWeights, recentMeasures, latestFtp, recentFtp } = overview;
+    const week = weightWeek && this.weekView(weightWeek);
     return {
-      week: weightWeek && this.weekView(weightWeek),
+      week,
+      bmi: this.bmiView(overview, week),
       weights: recentWeights.map(({ id, date, weightKg, ftpResults }) => ({
         ...this.entryView(id, date, [this.kilograms(weightKg)]),
         // An API older than task 83 names none, and deletes none.
         ftpResults: (ftpResults ?? []).map((result) => ({ id: result.id, watts: this.watts(result.watts) })),
       })),
-      // None until measures are first added: the card then says so instead of four dashes.
-      lastValues:
-        recentMeasures.length === 0
-          ? []
-          : measureNames.map((name): LastValueView => {
-              const last = lastMeasures[name];
-              return { name, value: last && this.centimetres(last.cm), date: last && this.entryDate(last.date) };
-            }),
       measures: recentMeasures.map((measures) =>
         this.entryView(
           measures.id,
@@ -144,10 +140,20 @@ export class Measures {
     this.dialog.open<boolean>(AddFtpDialog).closed.subscribe((added) => this.reloadIf(added));
   }
 
-  // The weight's tile opens the last added weights, the FTP's the last added results, any measure's the last added
-  // measures, as an entry is deleted whole.
-  protected openEntries(tile: LatestTile) {
-    const kind = entryKindOf(tile);
+  protected openTileEntries(tile: LatestTile) {
+    this.openEntries(entryKindOf(tile), () => this.latestCard()?.focusTile(tile));
+  }
+
+  // Whole entries, as one is deleted whole.
+  protected openMeasuresEntries() {
+    this.openEntries('measures', () => {
+      if (!this.changesCard()?.focusEntriesButton()) {
+        this.latestCard()?.focusAddButton('measures');
+      }
+    });
+  }
+
+  private openEntries(kind: BodyEntryKind, returnFocus: () => void) {
     const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
       data: {
         kind,
@@ -160,7 +166,7 @@ export class Measures {
       this.openList = null;
       // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to
       // return.
-      this.latestCard()?.focusTile(tile);
+      returnFocus();
     });
   }
 
@@ -187,6 +193,18 @@ export class Measures {
       title: weekTitle(Date.parse(from), this.today(), language),
       average: this.transloco.translate('measures.kilograms', { value: formatAverage(averageKg, language) }),
     };
+  }
+
+  // Null from an API older than task 88, which doesn't say whether there is a height.
+  private bmiView({ bmi, hasHeight }: BodyOverviewResponse, week: WeekView | null): BmiView | null {
+    if (bmi) {
+      const value = formatAverage(bmi.value, this.languages.language());
+      return { state: 'value', value, range: bmi.range, week: week?.title ?? null };
+    }
+    if (hasHeight == null) {
+      return null;
+    }
+    return { state: hasHeight ? 'noWeight' : 'noHeight' };
   }
 
   private ftpView({ date, watts, wattsPerKilogram }: FtpPointResponse): FtpView {

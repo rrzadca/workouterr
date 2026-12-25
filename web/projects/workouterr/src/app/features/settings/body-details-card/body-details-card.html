@@ -1,0 +1,38 @@
+<rad-card *transloco="let t; prefix: 'settings'" class="shadow-card">
+  <rad-card-header>
+    <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('bodyDetails.title') }}</h2>
+  </rad-card-header>
+  <form [formRoot]="detailsForm" class="flex flex-col gap-3">
+    <p class="text-label text-text-muted">{{ t('bodyDetails.description') }}</p>
+    <rad-form-field
+      [label]="t('bodyDetails.height')"
+      [error]="heightInvalid() ? t('bodyDetails.heightInvalid', heightLimits) : undefined"
+    >
+      <rad-form-input-text size="lg" inputmode="decimal" autocomplete="off" [formField]="detailsForm.heightCm" />
+    </rad-form-field>
+    <rad-form-field [label]="t('bodyDetails.gender')">
+      <rad-form-input-radio-group size="lg" orientation="horizontal" [formField]="detailsForm.gender">
+        @for (option of genderOptions; track option) {
+          <rad-form-input-radio [value]="option">{{ t('bodyDetails.genders.' + option) }}</rad-form-input-radio>
+        }
+      </rad-form-input-radio-group>
+    </rad-form-field>
+    <rad-form-field
+      [label]="t('bodyDetails.birthYear')"
+      [error]="birthYearInvalid() ? t('bodyDetails.birthYearInvalid', birthYearLimits()) : undefined"
+    >
+      <rad-form-input-text size="lg" inputmode="numeric" autocomplete="off" [formField]="detailsForm.birthYear" />
+    </rad-form-field>
+
+    @if (saveErrorKey(); as saveError) {
+      <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+        <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+        {{ t(saveError) }}
+      </p>
+    }
+
+    <rad-button type="submit" variant="primary" class="self-start" [loading]="detailsForm().submitting()">
+      {{ t('save') }}
+    </rad-button>
+  </form>
+</rad-card>

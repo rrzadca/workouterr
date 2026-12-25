@@ -6,9 +6,9 @@ import { LatestTileButton } from './latest-tile-button';
 @Component({
   imports: [LatestTileButton],
   template: `<app-latest-tile-button
-    tile="waist"
-    label="Waist"
-    value="86.5 cm"
+    tile="weight"
+    label="Weight"
+    value="86.5 kg"
     date="Dec 15"
     (tapped)="taps.set(taps() + 1)"
   />`,
@@ -27,8 +27,8 @@ describe('LatestTileButton', () => {
     const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
 
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(button.dataset['tile']).toBe('waist');
-    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Waist ?86\.5 cm ?Dec 15$/);
+    expect(button.dataset['tile']).toBe('weight');
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Weight ?86\.5 kg ?Dec 15$/);
     button.click();
     expect(fixture.componentInstance.taps()).toBe(1);
   });

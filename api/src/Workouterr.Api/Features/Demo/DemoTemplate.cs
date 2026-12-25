@@ -4,6 +4,7 @@ using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Plans;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
+using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Domain.Progression;
@@ -18,6 +19,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <c>DemoTemplateTests</c> checks it against the API's limits.
 /// </summary>
 /// <param name="DisplayName">The demo user's display name: the sidebar shows it, as the address is a placeholder.</param>
+/// <param name="BodyDetails">What Settings has under "Body details"; the BMI needs the height.</param>
 /// <param name="ProgressExercises">The starter exercises shown in progress (the volume chart's lines), by English name:
 /// two of each routine, with different ladders, so no two lines lie on each other.</param>
 /// <param name="Sessions">One finished session per item, done for the plan's routines in turn, oldest first.</param>
@@ -27,6 +29,7 @@ namespace Workouterr.Api.Features.Demo;
 /// <param name="FtpResults">Oldest first.</param>
 public record DemoTemplate(
     TranslatedText DisplayName,
+    DemoBodyDetails BodyDetails,
     List<DemoRoutine> Routines,
     DemoPlan Plan,
     List<string> ProgressExercises,
@@ -41,6 +44,13 @@ public record DemoTemplate(
     public static DemoTemplate Parse(string json) => EmbeddedJson.Parse<DemoTemplate>(json, "demo template");
 
     public static string ReadResource() => EmbeddedJson.Read(ResourceName);
+}
+
+public record DemoBodyDetails(decimal HeightCm, Gender Gender, int BirthYear)
+{
+    /// <summary>As <see cref="DemoRoutine.ToRequest"/>.</summary>
+    public UpdateBodyDetailsRequest ToRequest() =>
+        new() { HeightCm = HeightCm, Gender = Gender, BirthYear = BirthYear };
 }
 
 /// <param name="Key">How the plan names the routine; never shown.</param>

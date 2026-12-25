@@ -25,7 +25,8 @@ the Features section below.
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
-  per date with its watts and the W/kg of that date's weight) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
+  BMI and its range, or null) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
   prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
@@ -39,7 +40,7 @@ the Features section below.
 - Errors are Problem Details (`application/problem+json`), never ad-hoc error bodies.
 - Logging (`Infrastructure/Diagnostics/`): `ILogger` with `[LoggerMessage]` methods. Outside Development the console
   writes one JSON object per line (`appsettings.json`; Development keeps the readable `simple` format). `UserLogScope`
-  adds the logged-in user's `UserId` to every line of a request; never log an email, a note or a workout value.
+  adds the logged-in user's `UserId` to every line of a request; never log an email, a note, a workout value or a body detail.
   `UnhandledExceptionLogger` logs each unhandled exception once, at Error, with the user's ID and the failed route's
   pattern (from `IExceptionHandlerFeature.Endpoint`, never the path, which can hold a token), and answers 500 Problem
   Details; `BadRequestExceptionHandler`, registered before it, answers `BadHttpRequestException` 400 without
@@ -178,6 +179,13 @@ the Features section below.
   The overview's `recentWeights` carry `ftpResults`, the results that go with a date's only weighing, and
   `DELETE /weights/{id}?ftpResultIds=` deletes those named, in one transaction, only when no weighing is left on the date:
   named by ID, so a result the user wasn't told about is never deleted.
+  BMI (task 88): the overview's `bmi` is `BmiRules.Of` the `weightWeek`'s average and `User.HeightCm`; `hasHeight` says which
+  of the two is missing. Both are optional in the document. `lastMeasures` stays for older clients.
+- Settings (`Features/Settings/`): `PATCH /api/settings` leaves a missing or null field as it is. The height, gender and year
+  of birth, columns of the user's row, have an endpoint of their own, `PATCH /api/settings/body-details`
+  (`UpdateBodyDetails`, task 88), where null clears one and a missing one stays (`Has…` flags, as on `StravaExerciseType`).
+  The latest year of birth moves with the date, so `UpdateBodyDetailsRequest.Validate` checks it (`LatestDate`), and the
+  document doesn't have it: the web repeats the age of 16. All three are in `SettingsResponse`, and so in the export.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only

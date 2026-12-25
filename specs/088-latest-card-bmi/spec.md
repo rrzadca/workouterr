@@ -1,6 +1,6 @@
 ---
 task: 88
-status: approved
+status: done
 ---
 
 # 88. FTP first, BMI, body details in Settings

@@ -474,6 +474,64 @@ public partial class BodyEndpointTests(ApiFactory factory)
         Assert.Equal(new FtpPointResponse(new DateOnly(2026, 12, 2), 265, null), overview.LatestFtp);
     }
 
+    // Task 88, AC-3: from the average the overview answers (82.33… is 82.3; the last weighing alone would give 25.6).
+    [Fact]
+    public async Task TheBmi_IsOfTheShownWeeksAverage()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        await SaveHeightAsync(client, 180);
+        await AddWeightAsync(client, Monday, 82m);
+        await AddWeightAsync(client, Wednesday, 82m);
+        await AddWeightAsync(client, Sunday, 83m);
+
+        var thisWeek = await GetBmiAsync(client, Sunday);
+        var twoWeeksLater = await GetBmiAsync(client, "2026-12-16");
+
+        Assert.Equal((25.4m, "OVERWEIGHT", true), thisWeek);
+        Assert.Equal(thisWeek, twoWeeksLater);
+    }
+
+    // Task 88, AC-2 and AC-4
+    [Fact]
+    public async Task TheBmi_FollowsTheWeightsAndTheHeight()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+        var first = await AddWeightAsync(client, Monday, 82.3m);
+        Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+
+        await SaveHeightAsync(client, 180);
+        Assert.Equal((25.4m, "OVERWEIGHT", true), await GetBmiAsync(client, Sunday));
+        var second = await AddWeightAsync(client, Wednesday, 78.3m);
+        Assert.Equal((24.8m, "NORMAL_WEIGHT", true), await GetBmiAsync(client, Sunday));
+        await SaveHeightAsync(client, 178.5m);
+        Assert.Equal((25.2m, "OVERWEIGHT", true), await GetBmiAsync(client, Sunday));
+        await DeleteAsync(client, Weights, second.Id);
+        Assert.Equal((25.8m, "OVERWEIGHT", true), await GetBmiAsync(client, Sunday));
+
+        await DeleteAsync(client, Weights, first.Id);
+        Assert.Equal((null, null, true), await GetBmiAsync(client, Sunday));
+        await AddWeightAsync(client, Monday, 82.3m);
+        await SaveHeightAsync(client, null);
+        Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+    }
+
+    // Task 88, AC-4
+    [Fact]
+    public async Task TheBmi_NeverCountsAnotherUsersWeightOrHeight()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using var withBoth = await factory.LogInNewUserAsync();
+        await SaveHeightAsync(withBoth, 180);
+        await AddWeightAsync(withBoth, Monday, 82.3m);
+
+        Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+        await AddWeightAsync(client, Monday, 60m);
+        Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+
+        Assert.Equal((25.4m, "OVERWEIGHT", true), await GetBmiAsync(withBoth, Sunday));
+    }
+
     // AC-17
     [Fact]
     public async Task TheLogs_HoldNoWeightOrMeasure()
@@ -542,6 +600,21 @@ public partial class BodyEndpointTests(ApiFactory factory)
         using var response = await client.GetAsync($"/api/body?today={today}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<BodyOverviewResponse>(CancellationToken))!;
+    }
+
+    private static async Task SaveHeightAsync(HttpClient client, decimal? heightCm)
+    {
+        using var response = await client.PatchAsJsonAsync(
+            "/api/settings/body-details", new { heightCm }, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // As the wire writes them.
+    private static async Task<(decimal? Value, string? Range, bool? HasHeight)> GetBmiAsync(
+        HttpClient client, string today)
+    {
+        var overview = (await client.GetFromJsonAsync<JsonObject>($"/api/body?today={today}", CancellationToken))!;
+        return ((decimal?)overview["bmi"]?["value"], (string?)overview["bmi"]?["range"], (bool?)overview["hasHeight"]);
     }
 
     private static async Task AssertAcceptedAsync(HttpResponseMessage response, bool accepted, string field)

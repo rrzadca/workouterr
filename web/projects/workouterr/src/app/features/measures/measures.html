@@ -13,13 +13,13 @@
     } @else if (view(); as view) {
       <div class="flex flex-col gap-4">
         <app-latest-card
-          [week]="view.week"
-          [lastValues]="view.lastValues"
           [ftp]="view.latestFtp"
+          [week]="view.week"
+          [bmi]="view.bmi"
+          (addFtp)="addFtp()"
           (addWeight)="addWeight()"
           (addMeasures)="addMeasures()"
-          (addFtp)="addFtp()"
-          (tileTapped)="openEntries($event)"
+          (tileTapped)="openTileEntries($event)"
         />
 
         <app-changes-card
@@ -27,10 +27,12 @@
           [failed]="!!chart.error()"
           [loading]="chart.isLoading()"
           [hasEntries]="view.weights.length > 0 || view.measures.length > 0"
+          [hasMeasures]="view.measures.length > 0"
           [period]="period()"
           [today]="today()"
           (periodPicked)="period.set($event)"
           (retry)="chart.reload()"
+          (entriesTapped)="openMeasuresEntries()"
         />
 
         @if (view.latestFtp) {

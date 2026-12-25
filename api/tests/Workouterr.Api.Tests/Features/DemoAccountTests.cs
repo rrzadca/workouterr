@@ -79,6 +79,12 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Equal(new BodyMeasureValueResponse(86.5m, today.AddDays(-2)), body.LastMeasures.Waist);
             Assert.NotNull(body.WeightWeek!.ChangeKg);
 
+            // Task 88, AC-25: the template's details, and so a BMI.
+            var details = (await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken))!;
+            Assert.Equal((183m, Gender.Man, 1990), (details.HeightCm, details.Gender, details.BirthYear));
+            Assert.Equal(BmiRange.NormalWeight, body.Bmi!.Range);
+            Assert.True(body.HasHeight);
+
             // Task 78, AC-10, and task 83, AC-18: the four results, each with the W/kg of its date's weighing.
             Assert.Equal(new FtpPointResponse(today.AddDays(-19), 260, 3.15m), body.LatestFtp);
             Assert.Equal([260, 251, 244, 236], body.RecentFtp!.Select(result => result.Watts));
@@ -207,6 +213,11 @@ public class DemoAccountTests(ApiFactory factory)
         using var settings = await client.PatchAsJsonAsync(
             "/api/settings", new UpdateSettingsRequest(Theme: Theme.Dark), CancellationToken);
         Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
+        // Task 88, AC-23
+        using var details = await client.PatchAsJsonAsync(
+            "/api/settings/body-details", new { heightCm = 171m }, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        Assert.Equal(171m, (await details.Content.ReadFromJsonAsync<SettingsResponse>(CancellationToken))!.HeightCm);
         var accountChanges = new (string Path, object? Body)[]
         {
             ("/api/account/password", new ChangePasswordRequest("anything", "A-new-password-1")),
