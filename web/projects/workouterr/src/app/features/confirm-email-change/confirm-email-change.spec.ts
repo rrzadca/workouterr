@@ -104,4 +104,12 @@ describe('ConfirmEmailChange', () => {
 
     expect(element.textContent).toContain('Email changed');
   });
+
+  // Task 89, AC-5
+  it('has the footer', async () => {
+    const { element, settle } = await render('');
+    await settle();
+
+    expect(element.querySelectorAll('app-page-footer')).toHaveLength(1);
+  });
 });

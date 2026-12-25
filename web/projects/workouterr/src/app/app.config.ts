@@ -8,7 +8,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
+import { PreloadAllModules, provideRouter, withInMemoryScrolling, withPreloading } from '@angular/router';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +28,13 @@ export const appConfig: ApplicationConfig = {
     // Uncaught errors also go to the API's log.
     { provide: ErrorHandler, useClass: ClientErrorHandler },
     // Every lazy page is downloaded in the background once the app has started, so opening one doesn't wait for it.
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    // A page that scrolls the window (a legal page) opens at its top, and Back returns to where it was left; the shell's
+    // pages scroll inside it, so this doesn't move them.
+    provideRouter(
+      routes,
+      withPreloading(PreloadAllModules),
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+    ),
     provideRadIcons(appIcons),
     provideHttpClient(withFetch(), withInterceptors([clientVersionInterceptor, loginEndedInterceptor])),
     provideTransloco({

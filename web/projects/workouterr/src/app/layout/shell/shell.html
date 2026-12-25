@@ -209,7 +209,12 @@
     </div>
   </nav>
 
-  <main class="min-w-0 flex-1 overflow-y-auto">
-    <router-outlet />
+  <!-- A column only with the footer in it, which `mt-auto` takes to the bottom under a short page: as one, it would break
+       the full height of the pages that scroll in their own box. -->
+  <main class="min-w-0 flex-1 overflow-y-auto" [class]="showsFooter() ? 'flex flex-col' : ''">
+    <router-outlet #outlet="outlet" (activate)="pageData.set(outlet.activatedRouteData)" />
+    @if (showsFooter()) {
+      <app-page-footer [legalLinksInNewTab]="legalLinksInNewTab()" />
+    }
   </main>
 </div>

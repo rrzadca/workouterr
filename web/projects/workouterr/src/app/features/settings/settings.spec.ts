@@ -86,14 +86,11 @@ describe('Settings', () => {
   });
 
   // For everyone, a demo too: with the login page, the one place a logged-in user reaches them.
-  it.each([
-    ['a regular user', {}],
-    ['a demo user', { email: 'demo-1@demo.invalid', isDemo: true }],
-  ])('links the privacy policy and the terms for %s', async (_, currentUser) => {
-    const { element } = await render(currentUser);
+  // Task 89, AC-6: the shell's footer has them.
+  it('links neither the privacy policy nor the terms itself', async () => {
+    const { element } = await render();
 
-    const links = [...element.querySelectorAll('app-legal-links a')].map((link) => link.getAttribute('href'));
-    expect(links).toEqual(['/privacy', '/terms']);
+    expect(element.querySelectorAll('a[href="/privacy"], a[href="/terms"]')).toHaveLength(0);
   });
 
   it('hides the email and the password and delete cards from a demo user', async () => {

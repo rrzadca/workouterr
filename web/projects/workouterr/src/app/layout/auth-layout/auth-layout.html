@@ -5,9 +5,12 @@
     <p class="max-w-70 text-center text-text-on-accent/60">{{ t('authLayout.tagline') }}</p>
   </div>
 
-  <main class="flex flex-1 items-center justify-center p-10">
-    <div class="flex w-full max-w-sm flex-col gap-6">
-      <ng-content />
-    </div>
-  </main>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <main class="flex flex-1 items-center justify-center px-10 py-8">
+      <div class="flex w-full max-w-sm flex-col gap-6">
+        <ng-content />
+      </div>
+    </main>
+    <app-page-footer [legalLinksInNewTab]="legalLinksInNewTab()" />
+  </div>
 </div>

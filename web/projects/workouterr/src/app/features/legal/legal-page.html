@@ -1,33 +1,32 @@
-<main class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-8 px-6 py-10" *transloco="let t">
-  <a routerLink="/" class="flex items-center gap-1 self-start text-label">
-    <rad-icon name="chevron-left" class="[--rad-icon-size:18px]" />
-    {{ t('app.name') }}
-  </a>
+<div class="flex min-h-dvh flex-col" *transloco="let t">
+  <main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-10">
+    <a routerLink="/" class="flex items-center gap-1 self-start text-label">
+      <rad-icon name="chevron-left" class="[--rad-icon-size:18px]" />
+      {{ t('app.name') }}
+    </a>
 
-  @if (legalDocument(); as legal) {
-    <header>
-      <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ legal.title }}</h1>
-      <p class="mt-1.5 text-text-muted">{{ t('legalPage.effective', { date: effectiveDate() }) }}</p>
-    </header>
+    @if (legalDocument(); as legal) {
+      <header>
+        <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ legal.title }}</h1>
+        <p class="mt-1.5 text-text-muted">{{ t('legalPage.effective', { date: effectiveDate() }) }}</p>
+      </header>
 
-    @for (section of legal.sections; track $index) {
-      <section class="flex flex-col gap-3">
-        <h2 class="text-title-3 font-semibold text-text-strong">{{ section.heading }}</h2>
-        @for (paragraph of section.paragraphs; track $index) {
-          <p>{{ paragraph }}</p>
-        }
-        @if (section.items) {
-          <ul class="flex list-disc flex-col gap-1.5 pl-5">
-            @for (item of section.items; track $index) {
-              <li>{{ item }}</li>
-            }
-          </ul>
-        }
-      </section>
+      @for (section of legal.sections; track $index) {
+        <section class="flex flex-col gap-3">
+          <h2 class="text-title-3 font-semibold text-text-strong">{{ section.heading }}</h2>
+          @for (paragraph of section.paragraphs; track $index) {
+            <p>{{ paragraph }}</p>
+          }
+          @if (section.items) {
+            <ul class="flex list-disc flex-col gap-1.5 pl-5">
+              @for (item of section.items; track $index) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
     }
-
-    <p class="border-t border-border-hairline pt-6 text-label text-text-muted">
-      <a [routerLink]="'/' + otherPage">{{ t('legalPage.' + otherPage) }}</a>
-    </p>
-  }
-</main>
+  </main>
+  <app-page-footer />
+</div>

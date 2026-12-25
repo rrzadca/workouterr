@@ -1,4 +1,5 @@
-<app-auth-layout *transloco="let t">
+<!-- The footer's legal links open in new tabs too, for the ticks. -->
+<app-auth-layout [legalLinksInNewTab]="true" *transloco="let t">
   <div>
     <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('consent.title') }}</h1>
     <p class="mt-1.5 text-text-muted">{{ t('consent.intro') }}</p>

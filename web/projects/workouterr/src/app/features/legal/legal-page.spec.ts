@@ -56,11 +56,13 @@ describe('LegalPage', () => {
     expect(page.textContent).toContain('leaves the European Union, at your request');
   });
 
-  it('links to the other page', async () => {
-    const page = await open('/privacy');
+  // Task 89, AC-5 and AC-6
+  it.each(['/privacy', '/terms'])('has the footer on %s, whose legal links are the only ones', async (path) => {
+    const page = await open(path);
 
-    const link = [...page.querySelectorAll('a')].at(-1)!;
-    expect([link.textContent?.trim(), link.getAttribute('href')]).toEqual(['Terms of service', '/terms']);
+    expect(page.querySelectorAll('app-page-footer')).toHaveLength(1);
+    expect(page.querySelectorAll('a[href="/privacy"]')).toHaveLength(1);
+    expect(page.querySelectorAll('a[href="/terms"]')).toHaveLength(1);
   });
 
   // Spec 061: the texts say consent is given in the app after login, and drop what the service no longer does

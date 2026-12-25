@@ -958,6 +958,9 @@
       }
     }
   },
+  "footer": {
+    "copyright": "© {{year}}"
+  },
   "legalPage": {
     "effective": "Obowiązuje od {{date}}",
     "privacy": "Polityka prywatności",

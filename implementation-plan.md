@@ -45,35 +45,13 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–88 and 90 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–90 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
-BMI, and Top bar) are in `docs/history/completed-tasks.md`;
+BMI, Footer and Top bar) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Footer
-
-- [ ] **89. Footer.** The app gets a footer with links to the privacy policy (`/privacy`) and the terms (`/terms`), and
-      a copyright line: "©" and a link to https://radinf.pl. One component, web only: no API change.
-      Decide in the spec: which pages show it (recommended: the pages in the shell except the live session, where it
-      takes room and invites a mistaken tap; the login and password pages; and the legal pages); whether it sits at the
-      end of the page's content or stays on screen (recommended: at the end, and at the bottom of the screen on a short
-      page); whether it replaces the links on the login page and in Settings (recommended: yes, so each page has them
-      once); the copyright's wording (recommended: "© <year> radinf.pl", the whole address as the link) and its year
-      (recommended: the current one); and whether radinf.pl opens in a new tab (recommended: yes, so the app stays
-      open).
-      Watch for: `main` in `shell.html` is what scrolls, not the window, so a short page needs its height filled for the
-      footer to reach the bottom; the consent page, whose own links open in a new tab to keep the ticks; the legal
-      page's link back to the app; tap targets on the iPad; and the tests that look for the links on the login page and
-      in Settings.
-      Scope: Non-functional requirements (privacy: where `/privacy` and `/terms` are linked from, updated by this task).
-      Design: not in the mockups; built from the existing tokens and `LegalLinks` (`docs/design/README.md`).
-      Spec: `specs/089-footer/`.
-      Done when: component tests cover the three links, their addresses and the copyright line; tests cover which pages
-      show the footer and that the live session doesn't, if the spec keeps it out; and the end-to-end tests pass, in
-      both themes and languages, on an iPad-sized and a phone-sized viewport, on a short page and on one that scrolls.
 
 ## Fitness, fatigue and form
 

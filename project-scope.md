@@ -711,6 +711,10 @@ and analysing one's own data.
   - Numbers and dates are formatted per language (e.g. Polish uses a decimal comma: 1,25 kg), and number input
     accepts both; the Measures chart's axes, dates and values follow the language on screen too
   - User data (exercise, routine and plan names, notes) is not translated
+- Footer (task 89): the links to the privacy policy and the terms, and "© <current year> radinf.pl", plain
+  text until https://radinf.pl answers, then a link to it in a new tab. At the end of the page's content, or at the
+  bottom of the screen on a short page; on History always on screen. On every page; on the live session and the
+  consent page its legal links open in a new tab
 - Privacy:
   - User data hosted in the EU
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner
@@ -722,7 +726,7 @@ and analysing one's own data.
       policy, and Garmin's business programme
     - It names the height, the gender and the year of birth, and what the height is used for (task 88)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
-      from the login page and from Settings
+      from the footer of every page and from the consent page's checkbox
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over

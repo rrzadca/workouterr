@@ -61,6 +61,13 @@ other pages' notes are in the Pages section below.
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`); every page is lazy-loaded (`loadComponent`).
+- Footer (`src/app/layout/page-footer/`, task 89): `PageFooter`, once on every page, placed by the page's frame: the shell
+  after the outlet, `AuthLayout`, and the legal and unreachable pages. A new page in the shell gets it without doing
+  anything, unless it scrolls in a box of its own: then its route has `data: { ownFooter: true }` and the page puts
+  `<app-page-footer />` last in that box (Progress, Measures) or under it (History, always on screen).
+  `data: { legalLinksInNewTab: true }` (the live session) and `AuthLayout`'s input of that name (consent) keep a tap from
+  losing what was typed or ticked. The footer's `mt-auto` takes it to the bottom under a short page, so its parent must be
+  a flex column; the shell's `main` is one only while it shows the footer. `e2e/footer.spec.ts` checks its place and size.
 - Layout variants: the orientation is Tailwind's `landscape:` / `portrait:` variants, so every narrow-only class
   carries `landscape:`; `phone:` (either way up) and `beside:` / `stacked:` are defined in `styles/global.css`. Hide a
   radinf-ui component with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility
@@ -189,8 +196,8 @@ other pages' notes are in the Pages section below.
   `legalVersion`: the date the texts took effect, shown on both pages, and the one copy of the current version. A
   change to either text gets a new date (the day it is deployed), which asks every account to accept again (Consent).
   `legal-page.spec` checks the texts mention nothing the service no longer does.
-  `LegalLinks` (`legal-links/`, the two titles as links, same tab) sits under the login page's demo button and under
-  the last card in Settings, for every account; the consent page links them too, in its first checkbox (new tabs).
+  Every page's footer links both; the consent page links them too, in its first checkbox (new tabs). They scroll the
+  window, whose position the router resets and restores on Back (`withInMemoryScrolling` in `app.config.ts`).
 - Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
   suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
   holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves

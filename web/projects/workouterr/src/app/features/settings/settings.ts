@@ -4,7 +4,6 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { AuthService } from '../../core/auth/auth';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
-import { LegalLinks } from '../legal/legal-links/legal-links';
 import { AccountSettingsService } from './account-settings';
 import { BodyDetailsCard } from './body-details-card/body-details-card';
 import { DeleteAccountCard } from './delete-account-card/delete-account-card';
@@ -15,15 +14,13 @@ import { PreferencesCard } from './preferences-card/preferences-card';
 import { StravaCard } from './strava-card/strava-card';
 
 // The account's settings, in cards. A demo account has no email or password to change and expires by itself, so it gets
-// no password or delete card, and no email in the preferences (the API refuses their requests too). Under the cards,
-// for everyone: the links to the privacy policy and the terms.
+// no password or delete card, and no email in the preferences (the API refuses their requests too).
 @Component({
   imports: [
     BodyDetailsCard,
     DeleteAccountCard,
     ExportCard,
     GarminCard,
-    LegalLinks,
     PasswordCard,
     PreferencesCard,
     RadButton,

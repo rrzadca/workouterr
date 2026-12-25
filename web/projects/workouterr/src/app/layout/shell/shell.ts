@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { type Data, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
@@ -11,6 +11,7 @@ import type { AppIconName } from '../../core/icons';
 import { ActivePlanService } from '../../features/plans/active-plan';
 import { AccountSettingsService } from '../../features/settings/account-settings';
 import { type Theme, ThemeService } from '../../core/theme/theme';
+import { PageFooter } from '../page-footer/page-footer';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
 
 // A sidebar link, 44 px tall for touch. RouterLinkActive marks the current page with aria-current="page", which both
@@ -39,7 +40,7 @@ const themeChoices = {
 // The layout around every page once logged in: the sidebar (iPad landscape first) and the page beside it.
 @Component({
   host: { '(document:keydown.escape)': 'sidebar.closeDrawer()' },
-  imports: [RadButton, RadIcon, RadTooltip, RouterLink, RouterLinkActive, RouterOutlet, TranslocoDirective],
+  imports: [PageFooter, RadButton, RadIcon, RadTooltip, RouterLink, RouterLinkActive, RouterOutlet, TranslocoDirective],
   selector: 'app-shell',
   templateUrl: './shell.html',
 })
@@ -50,6 +51,10 @@ export class Shell {
   protected readonly sidebar = inject(SidebarState);
   private readonly themes = inject(ThemeService);
 
+  // The open page's route `data` (app.routes.ts), read as the outlet puts the page in place, so the footer changes with it.
+  protected readonly pageData = signal<Data>({});
+  protected readonly showsFooter = computed(() => !this.pageData()['ownFooter']);
+  protected readonly legalLinksInNewTab = computed(() => !!this.pageData()['legalLinksInNewTab']);
   protected readonly loggingOut = signal(false);
   // Icons only, without the text, to give the page more room: switched by the toggle in each page's toolbar. Only in
   // landscape: the portrait panel is always full width, so every narrow class carries `landscape:`.

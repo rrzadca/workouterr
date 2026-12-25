@@ -52,4 +52,12 @@ describe('Unreachable', () => {
 
     expect(router.url).toBe('/');
   });
+
+  // Task 89, AC-5
+  it('has the footer', async () => {
+    const fixture = TestBed.createComponent(Unreachable);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-page-footer')).toHaveLength(1);
+  });
 });

@@ -5,7 +5,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { BodyChartResponse, BodyOverviewResponse, FtpPointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { Measures } from './measures';
-import { configurePageTests, screenOf } from '../../core/testing/page.testing';
+import { configurePageTests, footerPlacesIn, screenOf } from '../../core/testing/page.testing';
 
 const weightId = '5c1d0a2e-0000-4000-8000-000000000001';
 const measuresId = '5c1d0a2e-0000-4000-8000-0000000000a1';
@@ -758,5 +758,25 @@ describe('Measures', () => {
     await settle();
 
     expect(ftpCard()).toContain('265 W');
+  });
+
+  // Task 89, AC-4
+  it('has the footer last in its scrolling box, whatever the page shows', async () => {
+    const loading = TestBed.createComponent(Measures);
+    loading.detectChanges();
+    expect(footerPlacesIn(loading.nativeElement as HTMLElement)).toEqual(['last in the scrolling box']);
+    expectOverview();
+    expectChart();
+    loading.destroy();
+
+    const { element } = await render(filled);
+    expect(footerPlacesIn(element)).toEqual(['last in the scrolling box']);
+  });
+
+  // Task 89, AC-4
+  it("has the footer when the measures can't be loaded", async () => {
+    const { element } = await render(null);
+
+    expect(footerPlacesIn(element)).toEqual(['last in the scrolling box']);
   });
 });

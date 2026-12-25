@@ -29,6 +29,7 @@ import {
   type SessionResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
+import { PageFooter } from '../../layout/page-footer/page-footer';
 import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 import { activityView } from '../activities/activity-format';
 import { ActivePlanService } from '../plans/active-plan';
@@ -77,6 +78,7 @@ function loadState(...requests: Resource<unknown>[]): LoadState {
 @Component({
   imports: [
     ActivityCard,
+    PageFooter,
     RadBadge,
     RadButton,
     RadFormInputRadio,

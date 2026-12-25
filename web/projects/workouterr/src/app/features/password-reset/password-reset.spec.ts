@@ -153,4 +153,12 @@ describe('Password reset pages', () => {
       expect(element.textContent).toContain("This link can't be used");
     });
   });
+
+  // Task 89, AC-5
+  it.each([ForgotPassword, ResetPassword])('has the footer on %o', async (page) => {
+    const fixture = TestBed.createComponent<ForgotPassword | ResetPassword>(page);
+    await settleFor(fixture);
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-page-footer')).toHaveLength(1);
+  });
 });
