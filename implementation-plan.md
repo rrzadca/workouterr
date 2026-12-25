@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 90). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 91). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -102,3 +102,22 @@ New tasks go below, under the milestone they build.
       Done when: component tests cover the three links, their addresses and the copyright line; tests cover which pages
       show the footer and that the live session doesn't, if the spec keeps it out; and the end-to-end tests pass, in
       both themes and languages, on an iPad-sized and a phone-sized viewport, on a short page and on one that scrolls.
+
+## Top bar
+
+- [ ] **90. Smaller buttons in the top bar.** The add buttons in the top bar of Exercises, Routines and Plans fill
+      almost its full height: they are `size="lg"` (56 px) in a 60 px bar (`h-toolbar`). They get smaller, with clear
+      space above and below. Web only: no API change.
+      Decide in the spec: the size (recommended: `sm`, 44 px, the smallest touch target the scope allows, which leaves
+      8 px above and below; the bar's height stays); whether the Active / Archived switch beside the button shrinks
+      with it (recommended: yes, so the two match); and whether Discard and Finish session in the live session's bar
+      (the default size, 48 px) change too (recommended: no, as they are tapped mid-workout).
+      Watch for: the font size, which may change with the button's size; the bar's second row on a phone
+      (`phone:flex-wrap`); and the buttons outside the bar, which keep their size, so the size changes on these
+      buttons and not in the `--rad-control-height-*` tokens.
+      Scope: Non-functional requirements (controls at least 44 px tall).
+      Design: the mockups' toolbar, scaled for touch (`docs/design/README.md`).
+      Spec: `specs/090-top-bar-buttons/`.
+      Done when: the add buttons on the three pages are the chosen height, at least 44 px, and look right beside the
+      title and the switch, in both themes and languages, on an iPad-sized and a phone-sized viewport; and the
+      end-to-end tests pass.
