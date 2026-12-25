@@ -280,7 +280,104 @@ public class DistanceChartEndpointTests(ApiFactory factory)
         }
     }
 
+    // Task 87, AC-6: 1, 2, 4, … km, so the sum tells which activities are in it.
+    [Fact]
+    public async Task TheYears_AddUpTheSixKindsOfRide_AndNothingElse()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        string?[] sportTypes =
+        [
+            "Ride", "GravelRide", "MountainBikeRide", "EMountainBikeRide", "VirtualRide", "EBikeRide",
+            "Walk", "Hike", "Run", "TrailRun", "VirtualRun", "Swim", "Handcycle", "Velomobile", null,
+        ];
+        await StoreAsync([.. sportTypes.Select(
+            (sportType, index) => NewActivity(userId, sportType, "2026-11-17T10:00", (1 << index) * 1000m))]);
+
+        Assert.Equal([new(2026, 1m + 2m + 4m + 8m + 16m + 32m)], await GetYearsAsync(client));
+    }
+
+    // Task 87, AC-7
+    [Fact]
+    public async Task ARideNearMidnightOnNewYearsEve_CountsInTheYearOfItsLocalDate()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            // Already 2025 in UTC.
+            NewActivity(userId, "Ride", "2024-12-31T23:30", 1000m, hoursFromUtc: -5),
+            // Still 2025 in UTC.
+            NewActivity(userId, "Ride", "2026-01-01T00:30", 2000m, hoursFromUtc: 1));
+
+        Assert.Equal([new(2024, 1m), new(2025, 0m), new(2026, 2m)], await GetYearsAsync(client));
+    }
+
+    // Task 87, AC-8
+    [Fact]
+    public async Task ARideWithoutADistance_AddsNothingToAYear_AndIsNotTheFirst()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2023-05-01T10:00", null),
+            NewActivity(userId, "Ride", "2024-05-01T10:00", 0m),
+            NewActivity(userId, "Ride", "2025-05-01T10:00", 5000m),
+            NewActivity(userId, "Ride", "2026-05-01T10:00", 0m));
+
+        Assert.Equal([new(2025, 5m), new(2026, 0m)], await GetYearsAsync(client));
+    }
+
+    // Task 87, AC-9
+    [Fact]
+    public async Task AnotherUsersRides_AreInNoYear_AndALoginIsRequired()
+    {
+        var (ownerId, owner) = await LogInNewUserAsync();
+        var (_, other) = await LogInNewUserAsync();
+        await StoreAsync(NewActivity(ownerId, "Ride", "2026-11-17T10:00", 5000m));
+
+        Assert.Empty(await GetYearsAsync(other));
+        Assert.Equal([new(2026, 5m)], await GetYearsAsync(owner));
+        using var loggedOut = await factory.CreateClient().GetAsync(
+            $"/api/progress/distances/bike/years?today={Today}", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+    }
+
+    // Task 87, AC-9
+    [Theory]
+    [InlineData("")]
+    [InlineData("?today=yesterday")]
+    public async Task TheYears_WithoutADate_Are400(string query)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        using var response = await client.GetAsync($"/api/progress/distances/bike/years{query}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // Task 87, AC-10
+    [Fact]
+    public async Task TheYears_EndWithTheCurrentOneOnEarth_WhateverTheDevicesDate()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(NewActivity(userId, "Ride", "2024-05-01T10:00", 5000m));
+        // Before and after the call, as the year can turn during the test; the latest place is 14 hours ahead of UTC.
+        var earliest = DateTime.UtcNow.AddHours(14).Year;
+
+        var years = await GetYearsAsync(client, "9999-12-31");
+
+        Assert.Equal(new(2024, 5m), years[0]);
+        Assert.InRange(years[^1].Year, earliest, DateTime.UtcNow.AddHours(14).Year);
+        Assert.Empty(await GetYearsAsync(client, "0001-01-01"));
+    }
+
     // Helpers
+
+    private static async Task<IReadOnlyList<BikeYearResponse>> GetYearsAsync(HttpClient client, string today = Today)
+    {
+        using var response = await client.GetAsync(
+            $"/api/progress/distances/bike/years?today={today}", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<BikeYearsResponse>(CancellationToken))!.Years;
+    }
 
     private static async Task<DistanceChartResponse> GetChartAsync(
         HttpClient client, string chart, string period, string today = Today)

@@ -200,6 +200,21 @@ export const AddFtpResultRequest = zod.object({
 export type AddFtpResultRequest = zod.input<typeof AddFtpResultRequest>;
 export type AddFtpResultRequestOutput = zod.output<typeof AddFtpResultRequest>;
 
+export const BikeYearResponse = zod.object({
+  year: zod.int(),
+  kilometers: zod.number(),
+});
+
+export type BikeYearResponse = zod.input<typeof BikeYearResponse>;
+export type BikeYearResponseOutput = zod.output<typeof BikeYearResponse>;
+
+export const BikeYearsResponse = zod.object({
+  years: zod.array(BikeYearResponse),
+});
+
+export type BikeYearsResponse = zod.input<typeof BikeYearsResponse>;
+export type BikeYearsResponseOutput = zod.output<typeof BikeYearsResponse>;
+
 export const BodyChartPeriod = zod.enum(['THREE_MONTHS', 'ONE_YEAR', 'ALL']);
 
 export type BodyChartPeriod = zod.input<typeof BodyChartPeriod>;
@@ -2038,6 +2053,19 @@ export const GetOnFootDistanceChartHeader = zod.object({
 });
 
 export const GetOnFootDistanceChartResponse = DistanceChartResponse;
+
+export const GetBikeYearsQueryParams = zod.object({
+  today: zod.iso.date(),
+});
+
+export const GetBikeYearsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetBikeYearsResponse = BikeYearsResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

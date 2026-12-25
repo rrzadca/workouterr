@@ -1,0 +1,318 @@
+{
+  "description": "The bars of the yearly bike chart of the Progress page (project-scope.md, Progress): the distance of all the user's rides together in each calendar year. input.distances holds the rides' exact metres, above 0, by the local date the ride started on, in any order, from the user's whole history. The years run from the one of the first ride to the one of input.today, one each, oldest first, 0 without a ride. Rides in a later year than today's are dropped first; those later in today's year count. No rides, no years. kilometers is the sum of the metres, rounded once to one decimal, a half away from zero, and at least 0.1 when above 0. C# only (the chart is online, from the API).",
+  "cases": [
+    {
+      "description": "No rides: no years",
+      "input": {
+        "today": "2026-12-25",
+        "distances": []
+      },
+      "expected": {
+        "years": []
+      }
+    },
+    {
+      "description": "The spec's worked example: added before rounding, an empty year at 0, the current year so far, a ride next year left out",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2026-03-14",
+            "meters": 58340
+          },
+          {
+            "date": "2023-12-31",
+            "meters": 40000
+          },
+          {
+            "date": "2027-01-01",
+            "meters": 9000
+          },
+          {
+            "date": "2025-01-01",
+            "meters": 30000
+          },
+          {
+            "date": "2023-06-10",
+            "meters": 25050
+          },
+          {
+            "date": "2026-12-20",
+            "meters": 5610
+          },
+          {
+            "date": "2025-07-05",
+            "meters": 1200000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2023,
+            "kilometers": 65.1
+          },
+          {
+            "year": 2024,
+            "kilometers": 0
+          },
+          {
+            "year": 2025,
+            "kilometers": 1230
+          },
+          {
+            "year": 2026,
+            "kilometers": 64.0
+          }
+        ]
+      }
+    },
+    {
+      "description": "December 31 and January 1 count each in its own year",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2025-12-31",
+            "meters": 10000
+          },
+          {
+            "date": "2026-01-01",
+            "meters": 20000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2025,
+            "kilometers": 10
+          },
+          {
+            "year": 2026,
+            "kilometers": 20
+          }
+        ]
+      }
+    },
+    {
+      "description": "Several years without a ride between two others are there with 0",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2022-05-01",
+            "meters": 10000
+          },
+          {
+            "date": "2026-05-01",
+            "meters": 20000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2022,
+            "kilometers": 10
+          },
+          {
+            "year": 2023,
+            "kilometers": 0
+          },
+          {
+            "year": 2024,
+            "kilometers": 0
+          },
+          {
+            "year": 2025,
+            "kilometers": 0
+          },
+          {
+            "year": 2026,
+            "kilometers": 20
+          }
+        ]
+      }
+    },
+    {
+      "description": "On January 1 the current year is there with 0 before its first ride",
+      "input": {
+        "today": "2027-01-01",
+        "distances": [
+          {
+            "date": "2026-12-31",
+            "meters": 10000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "kilometers": 10
+          },
+          {
+            "year": 2027,
+            "kilometers": 0
+          }
+        ]
+      }
+    },
+    {
+      "description": "A ride later in the current year than today counts",
+      "input": {
+        "today": "2026-03-01",
+        "distances": [
+          {
+            "date": "2026-02-01",
+            "meters": 10000
+          },
+          {
+            "date": "2026-12-31",
+            "meters": 5000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "kilometers": 15
+          }
+        ]
+      }
+    },
+    {
+      "description": "A ride in a later year is left out",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2026-02-01",
+            "meters": 10000
+          },
+          {
+            "date": "2027-01-01",
+            "meters": 5000
+          },
+          {
+            "date": "2030-06-01",
+            "meters": 7000
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "kilometers": 10
+          }
+        ]
+      }
+    },
+    {
+      "description": "Only rides in later years: no years",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2027-01-01",
+            "meters": 5000
+          },
+          {
+            "date": "2028-01-01",
+            "meters": 5000
+          }
+        ]
+      },
+      "expected": {
+        "years": []
+      }
+    },
+    {
+      "description": "A half is rounded away from zero, not to the even tenth",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2026-02-01",
+            "meters": 12250
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "kilometers": 12.3
+          }
+        ]
+      }
+    },
+    {
+      "description": "Three rides of 0.04 km are 0.1 km: rounded once, after adding up",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2025-02-01",
+            "meters": 100040
+          },
+          {
+            "date": "2025-02-02",
+            "meters": 40
+          },
+          {
+            "date": "2025-02-03",
+            "meters": 40
+          },
+          {
+            "date": "2026-02-01",
+            "meters": 40
+          },
+          {
+            "date": "2026-02-02",
+            "meters": 40
+          },
+          {
+            "date": "2026-02-03",
+            "meters": 40
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2025,
+            "kilometers": 100.1
+          },
+          {
+            "year": 2026,
+            "kilometers": 0.1
+          }
+        ]
+      }
+    },
+    {
+      "description": "A total too short to round to 0.1 km is still 0.1 km",
+      "input": {
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "date": "2026-02-01",
+            "meters": 0.5
+          }
+        ]
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "kilometers": 0.1
+          }
+        ]
+      }
+    }
+  ]
+}

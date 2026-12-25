@@ -605,6 +605,8 @@
       "subtitle": "Suma z każdego tygodnia, a dla dłuższego okresu z każdego miesiąca.",
       "line": "Sport",
       "allRides": "Wszystkie jazdy",
+      "yearsTitle": "Dystans rowerowy według lat",
+      "yearsSubtitle": "Wszystkie jazdy razem w każdym roku kalendarzowym.",
       "thisWeek": "Ten tydzień",
       "thisMonth": "Ten miesiąc"
     }

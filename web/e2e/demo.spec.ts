@@ -98,6 +98,7 @@ for (const words of [
       changes: 'Changes over time',
       tiles: [/^Weight \d+\.\d kg/, /^Chest/, /^Arm/, /^Waist/, /^Leg/, /^FTP 260 W 3\.15 W\/kg/],
     },
+    years: 'Bike distance by year',
     bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
     onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run' },
     // Of the first line, in the theme.
@@ -119,6 +120,7 @@ for (const words of [
       changes: 'Zmiany w czasie',
       tiles: [/^Waga \d+,\d kg/, /^Klatka/, /^Ramię/, /^Talia/, /^Noga/, /^FTP 260 W 3,15 W\/kg/],
     },
+    years: 'Dystans rowerowy według lat',
     bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
     onFoot: {
       card: 'Dystanse spacerów i biegów',
@@ -156,6 +158,11 @@ for (const words of [
       const months = await pointsOf(card, line);
       expect(months.filter(([, date]) => words.month.test(date)).length).toBeGreaterThanOrEqual(11);
     }
+
+    // Task 87, AC-18: a demo's rides are of the past year, so of this calendar year alone late in December.
+    const yearCells = page.getByRole('region', { name: words.years }).locator('tbody tr td:nth-child(2)');
+    await expect(yearCells.last()).toHaveText(String(new Date().getFullYear()));
+    expect([1, 2]).toContain(await yearCells.count());
 
     const ipad = page.viewportSize()!;
     for (const viewport of [ipad, phone]) {

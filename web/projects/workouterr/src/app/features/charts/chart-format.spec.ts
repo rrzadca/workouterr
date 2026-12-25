@@ -199,8 +199,11 @@ describe('texts', () => {
 
   it('writes the axes', () => {
     expect([-2, 0, 2].map((change) => formatAxisChange(change, 'en'))).toEqual(['-2%', '0%', '+2%']);
-    expect(formatAxisDate(day('2026-12-05'), false, 'en')).toBe('Dec 5');
-    expect(formatAxisDate(day('2026-12-05'), false, 'pl')).toBe('5 gru');
-    expect(formatAxisDate(day('2026-12-05'), true, 'en')).toBe('Dec 2026');
+    expect(formatAxisDate(day('2026-12-05'), 'day', 'en')).toBe('Dec 5');
+    expect(formatAxisDate(day('2026-12-05'), 'day', 'pl')).toBe('5 gru');
+    expect(formatAxisDate(day('2026-12-05'), 'month', 'en')).toBe('Dec 2026');
+    // Task 87, AC-12
+    expect(formatAxisDate(day('2026-01-01'), 'year', 'en')).toBe('2026');
+    expect(formatAxisDate(day('2026-01-01'), 'year', 'pl')).toBe('2026');
   });
 });

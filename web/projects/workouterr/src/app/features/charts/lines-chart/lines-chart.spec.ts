@@ -5,7 +5,7 @@ import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import type { ChartLine, ChartPoint, ChartPoints } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, PointSpan } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
 import { changeScale, distanceScale, ftpScale } from '../chart-format';
 import { barLook, lineLooks } from '../line-looks';
@@ -157,7 +157,7 @@ describe('LinesChart', () => {
       chart: {
         weight: [distance('2026-12-07', 0), distance('2026-12-14', 64)],
       },
-      scale: distanceScale(false),
+      scale: distanceScale('week'),
     });
 
     expect(labels()).toEqual(expect.arrayContaining(['0 km', '20 km', '80 km']));
@@ -185,7 +185,7 @@ describe('LinesChart', () => {
   ])('names each of the months $dates once', async ({ dates, months }) => {
     const { labels } = await render(true, {
       chart: { weight: dates.map((date) => distance(date, 50)) },
-      scale: distanceScale(true),
+      scale: distanceScale('month'),
     });
 
     expect(labels().filter((label) => /\d{4}$/.test(label!))).toEqual(months);
@@ -211,7 +211,7 @@ describe('LinesChart', () => {
     async function renderLine(points: readonly ReturnType<typeof distance>[]) {
       const { element, svg } = await render(true, {
         chart: { ride: points },
-        scale: distanceScale(false),
+        scale: distanceScale('week'),
         lines: oneLine,
       });
       const drawing = getInstanceByDom(element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
@@ -258,7 +258,7 @@ describe('LinesChart', () => {
     it('is the same on every line, and never on the bars', async () => {
       const { element } = await render(true, {
         chart: { all: uneven, ride: uneven, run: uneven },
-        scale: distanceScale(false),
+        scale: distanceScale('week'),
         lines: [
           { id: 'all', label: 'All rides', isBars: true, width: 0, ...barLook },
           ...oneLine,
@@ -333,16 +333,19 @@ describe('LinesChart', () => {
     const months = Array.from({ length: 13 }, (_, month) =>
       new Date(Date.UTC(2025, 11 + month, 1)).toISOString().slice(0, 10),
     );
+    // Leap years among them.
+    const yearsTo2026 = (count: number) => Array.from({ length: count }, (_, index) => `${2027 - count + index}`);
+    const firstDays = (years: readonly string[]) => years.map((year) => `${year}-01-01`);
     const totalColour = '#c0ffee';
 
-    async function renderBars(dates: string[], isMonthly: boolean, total: number) {
+    async function renderBars(dates: readonly string[], pointSpan: PointSpan, total: number) {
       style.textContent += ` :root { --chart-total: ${totalColour}; }`;
       const rendered = await render(true, {
         chart: {
           all: dates.map((date) => distance(date, total)),
           ride: dates.map((date) => distance(date, total / 2)),
         },
-        scale: distanceScale(isMonthly),
+        scale: distanceScale(pointSpan),
         lines: barLines,
       });
       const paths = [...rendered.svg().querySelectorAll('path')];
@@ -360,12 +363,16 @@ describe('LinesChart', () => {
     }
 
     it.each([
-      { what: '14 weeks', dates: weeks, isMonthly: false },
-      { what: '13 months', dates: months, isMonthly: true },
-      { what: 'one week', dates: weeks.slice(0, 1), isMonthly: false },
-      { what: 'one month', dates: months.slice(0, 1), isMonthly: true },
-    ])('are whole and apart, for $what', async ({ dates, isMonthly }) => {
-      const { bars, drawing } = await renderBars(dates, isMonthly, 64);
+      { what: '14 weeks', dates: weeks, pointSpan: 'week' },
+      { what: '13 months', dates: months, pointSpan: 'month' },
+      { what: 'one week', dates: weeks.slice(0, 1), pointSpan: 'week' },
+      { what: 'one month', dates: months.slice(0, 1), pointSpan: 'month' },
+      // Task 87, AC-12
+      { what: '16 years', dates: firstDays(yearsTo2026(16)), pointSpan: 'year' },
+      { what: '3 years', dates: firstDays(yearsTo2026(3)), pointSpan: 'year' },
+      { what: 'one year', dates: firstDays(yearsTo2026(1)), pointSpan: 'year' },
+    ] as const)('are whole and apart, for $what', async ({ dates, pointSpan }) => {
+      const { bars, drawing } = await renderBars(dates, pointSpan, 64);
 
       expect(bars).toHaveLength(dates.length);
       const { min, max } = (drawing.getOption()['xAxis'] as { min: number; max: number }[])[0];
@@ -384,25 +391,58 @@ describe('LinesChart', () => {
     });
 
     it('stand behind the lines', async () => {
-      const { paths, isBar } = await renderBars(weeks, false, 64);
+      const { paths, isBar } = await renderBars(weeks, 'week', 64);
       const ofTheLine = paths.findIndex((path) => path.getAttribute('stroke') === colours.light.circle);
 
       expect(paths.map(isBar).lastIndexOf(true)).toBeLessThan(ofTheLine);
     });
 
     it('are under the end of the axis, which counts the total', async () => {
-      const { labels } = await renderBars(weeks, false, 64);
+      const { labels } = await renderBars(weeks, 'week', 64);
 
       expect(labels()).toEqual(expect.arrayContaining(['0 km', '80 km']));
     });
 
     it('leave each month named once, and none without a bar', async () => {
-      const { labels } = await renderBars(months, true, 64);
+      const { labels } = await renderBars(months, 'month', 64);
       const named = labels().filter((label) => /\d{4}$/.test(label!));
 
       expect(new Set(named).size).toBe(named.length);
       expect(named).not.toContain('Nov 2025');
       expect(named.length).toBeGreaterThan(2);
+    });
+
+    // Task 87, AC-12. The date axis' labels are those without a unit.
+    const datesNamed = (labels: (string | null)[]) => labels.filter((label) => !label!.includes('km'));
+
+    it.each([
+      { count: 1, width: 330 },
+      { count: 3, width: 330 },
+      { count: 16, width: 700 },
+      { count: 16, width: 900 },
+    ])('have each of $count years under them, once, on $width px', async ({ count, width }) => {
+      size.width = width;
+      const { labels } = await renderBars(firstDays(yearsTo2026(count)), 'year', 1230);
+
+      expect(datesNamed(labels())).toEqual(yearsTo2026(count));
+      expect(labels()).toEqual(expect.arrayContaining(['0 km', '1500 km']));
+    });
+
+    it('have only some of the years under them where not all fit, and still are whole and apart', async () => {
+      size.width = 330;
+      const years = yearsTo2026(16);
+      const { labels, bars } = await renderBars(firstDays(years), 'year', 1230);
+      const named = datesNamed(labels());
+
+      expect(named.length).toBeGreaterThan(2);
+      expect(named.length).toBeLessThan(16);
+      expect(new Set(named).size).toBe(named.length);
+      expect(years).toEqual(expect.arrayContaining(named));
+      expect(bars).toHaveLength(16);
+      for (const [index, bar] of bars.entries()) {
+        expect(bar.right - bar.left).toBeGreaterThan(4);
+        expect(index === 0 || bar.left > bars[index - 1].right).toBe(true);
+      }
     });
   });
 

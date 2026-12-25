@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 89). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 93). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,36 +45,12 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–86 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–87 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
-with weight, FTP chart in W/kg, Smoothed chart lines and Strava recording app) are in `docs/history/completed-tasks.md`;
+with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app and Yearly ride distances) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Yearly ride distances
-
-- [ ] **87. Total bike distance per year.** A new chart on the Progress page, under "Bike distances": one bar per calendar
-      year, with the distance of all the user's rides together in that year (2026-12-25).
-      The rides are those of the bike chart (`BikeLines` in `DistanceChartEndpoints.cs`), from the same stored activities,
-      by local start date, with the same rounding. It covers the whole history, so it has no period switch.
-      The API adds up the years: the rule test-first through the `domain-rule` skill, the endpoint through the
-      `api-change` skill. No schema change.
-      Decide in the spec: whether virtual and e-bike rides count (recommended: yes, as in "All rides"); whether a year
-      without a ride between two others is a 0 (recommended: yes); how the current, unfinished year is shown
-      (recommended: the last bar, with what is in it so far, named as such in the box); whether each bar has its km
-      written on it; and whether a user with rides in only one year sees the chart.
-      Watch for: `ChartCard` and `LinesChart`, which expect a period, a date axis of days and a line beside the bars;
-      `DistanceStep`, where a new value must not reach the answers older clients read; and the demo, whose activities
-      cover one year, so it has two bars at most.
-      Scope: Progress (Distance charts); Accounts (demo).
-      Design: not in the mockups; built from the bike chart's bars and the existing cards (`docs/design/README.md`).
-      Spec: `specs/087-yearly-ride-distances/`.
-      Done when: domain cases cover the totals against hand-computed ones (rides on December 31 and January 1, an empty
-      year, the current year, rounding, none); API tests cover every kind of ride, walks and runs left out, a ride near
-      midnight counted on its local date, and that a user never sees another's; component tests cover the bars, the box,
-      and a user without rides, who doesn't see the chart; and the end-to-end tests pass, in both themes and languages,
-      on an iPad-sized and a phone-sized viewport.
 
 ## Latest card: FTP, weight and BMI
 
@@ -104,3 +80,112 @@ New tasks go below, under the milestone they build.
       Settings section and the tiles' order with and without an FTP, a height and a weight, and that no measure has a
       tile; a measures entry can still be deleted; and the end-to-end tests pass, in both themes and languages, on an
       iPad-sized and a phone-sized viewport.
+
+## Footer
+
+- [ ] **89. Footer.** The app gets a footer with links to the privacy policy (`/privacy`) and the terms (`/terms`), and
+      a copyright line: "©" and a link to https://radinf.pl. One component, web only: no API change.
+      Decide in the spec: which pages show it (recommended: the pages in the shell except the live session, where it
+      takes room and invites a mistaken tap; the login and password pages; and the legal pages); whether it sits at the
+      end of the page's content or stays on screen (recommended: at the end, and at the bottom of the screen on a short
+      page); whether it replaces the links on the login page and in Settings (recommended: yes, so each page has them
+      once); the copyright's wording (recommended: "© <year> radinf.pl", the whole address as the link) and its year
+      (recommended: the current one); and whether radinf.pl opens in a new tab (recommended: yes, so the app stays
+      open).
+      Watch for: `main` in `shell.html` is what scrolls, not the window, so a short page needs its height filled for the
+      footer to reach the bottom; the consent page, whose own links open in a new tab to keep the ticks; the legal
+      page's link back to the app; tap targets on the iPad; and the tests that look for the links on the login page and
+      in Settings.
+      Scope: Non-functional requirements (privacy: where `/privacy` and `/terms` are linked from, updated by this task).
+      Design: not in the mockups; built from the existing tokens and `LegalLinks` (`docs/design/README.md`).
+      Spec: `specs/089-footer/`.
+      Done when: component tests cover the three links, their addresses and the copyright line; tests cover which pages
+      show the footer and that the live session doesn't, if the spec keeps it out; and the end-to-end tests pass, in
+      both themes and languages, on an iPad-sized and a phone-sized viewport, on a short page and on one that scrolls.
+
+## Top bar
+
+- [ ] **90. Smaller buttons in the top bar.** The add buttons in the top bar of Exercises, Routines and Plans fill
+      almost its full height: they are `size="lg"` (56 px) in a 60 px bar (`h-toolbar`). They get smaller, with clear
+      space above and below. Web only: no API change.
+      Decide in the spec: the size (recommended: `sm`, 44 px, the smallest touch target the scope allows, which leaves
+      8 px above and below; the bar's height stays); whether the Active / Archived switch beside the button shrinks
+      with it (recommended: yes, so the two match); and whether Discard and Finish session in the live session's bar
+      (the default size, 48 px) change too (recommended: no, as they are tapped mid-workout).
+      Watch for: the font size, which may change with the button's size; the bar's second row on a phone
+      (`phone:flex-wrap`); and the buttons outside the bar, which keep their size, so the size changes on these
+      buttons and not in the `--rad-control-height-*` tokens.
+      Scope: Non-functional requirements (controls at least 44 px tall).
+      Design: the mockups' toolbar, scaled for touch (`docs/design/README.md`).
+      Spec: `specs/090-top-bar-buttons/`.
+      Done when: the add buttons on the three pages are the chosen height, at least 44 px, and look right beside the
+      title and the switch, in both themes and languages, on an iPad-sized and a phone-sized viewport; and the
+      end-to-end tests pass.
+
+## Fitness, fatigue and form
+
+- [ ] **91. Fitness, fatigue and form chart.** A chart on the Progress page like Strava's "Fitness & Freshness", from
+      all finished sessions and stored activities (Strava archive, Garmin). Every session and activity gets a training
+      load, one number for how hard it was; a day's load is their sum. Fitness is the load's exponentially weighted
+      average over 42 days, fatigue over 7 days, and form is fitness minus fatigue. The API works them out from the
+      whole history, never stored, test-first (the `domain-rule` skill); a new endpoint through `api-change`. After
+      task 88, whose gender and age the load can use.
+      Decide in the spec: the load of an activity with a heart rate (recommended: Banister's TRIMP, from the moving
+      time, the average heart rate, and the user's resting and maximum heart rate); where those two come from
+      (recommended: two optional fields in Settings, the maximum estimated from the age when empty); the load of an
+      activity without a heart rate, and of any while those values are missing (recommended: the moving time times a
+      fixed intensity per sport); the load of a gym session, which has no heart rate (recommended: its duration, with
+      a cap, times one fixed intensity, on the same scale, as volume in kg can't be compared with a ride); whether
+      form uses the same day's values or the day before's (recommended: the same day's, so the three numbers add up);
+      the rounding; the periods (recommended: 3 months and 1 year, as on the other charts); what the box shows on a
+      tap (recommended: the three numbers and the day's sessions and activities with their loads); whether form gets a
+      label such as "fresh" or "tired" (recommended: no, only the number); and how the card says it is an estimate.
+      Watch for: days without training, which count as a load of 0; the first weeks of a history, where fitness is
+      still building up from 0; a session left open for hours, whose duration means nothing; the average heart rate,
+      which understates intervals; a heart rate of 0 in the archive, which means none; days by the local start date;
+      form, which goes below 0, so the axis must too; the numbers, which won't match Strava's, as its formula isn't
+      public and power isn't stored; the resting and maximum heart rate as personal data (consent and privacy texts,
+      export, account deletion, demo, no logs); and the privacy policy's "no profiling", to be checked against this.
+      Scope: Progress (a new part, written by this task); Strava → Archive import; Garmin; Accounts (settings, export,
+      demo); Non-functional requirements (privacy).
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/091-fitness-form-chart/`.
+      Done when: shared domain cases cover the loads (with and without a heart rate, a gym session, the cap) and the
+      three values against hand-computed numbers (a day off, two on one day, an empty history); API tests cover the
+      new fields' limits, clearing them, the export, and that a user never sees another's data; component tests cover
+      the chart, its periods and its box; and the end-to-end tests pass, in both themes and languages, on an
+      iPad-sized and a phone-sized viewport.
+
+## Year on the Progress charts
+
+- [ ] **92. Pick a year on the Progress charts.** Every chart on the Progress page gets a select with the calendar
+      years, from the year of the user's oldest activity to the current one. Picking a year shows that year's values,
+      January to December, in place of the last 3 months or 1 year. Today anything older than a year is on no chart but
+      "Bike distance by year". Each chart keeps its own choice, as with the periods. The API works the values out,
+      test-first (the `domain-rule` skill); the year goes through `api-change`.
+      Decide in the spec: what the oldest activity is (recommended: the earliest finished session or stored activity,
+      one list for every chart, so a year can be empty on one of them and the card says so); how the select and the
+      period's switch work together (recommended: the select beside the switch, with "Year" as its empty choice; picking
+      one clears the other); the order of the years (recommended: oldest first); what "Bike distance by year" does, as it
+      already has a bar for every year (recommended: with a year picked, its rides by month, and a choice that goes back
+      to all years); the step of a picked year on the distance charts (recommended: months); where the volume chart's
+      change in % starts (recommended: at each line's first point in the year, as in a period); whether the axis runs
+      the whole year or ends today for the current one (recommended: ends at the current month); whether the choice is
+      kept after leaving the page (recommended: no, like the periods); and whether the chart of task 91 gets the select
+      too (recommended: yes, in whichever of the two tasks is built last).
+      Watch for: `period`, required by the endpoints today, which older clients keep sending; a year that isn't one or
+      is out of range (400); a year's edges by the local start date, 1 January exactly, not the Monday of its week as
+      for the periods; 0 km in the months before the first distance ever; `ChartCard`, shared with the Measures page,
+      whose charts don't get the select; the marked date, forgotten when the year changes; the titles in the box, which
+      need the year; the card's header on a phone, with a title, a switch and a select; and the demo, whose data covers
+      one or two years.
+      Scope: Progress (Volume chart, Distance charts: the periods, and "what is older than a year is on no chart",
+      updated by this task); Accounts (demo).
+      Design: not in the mockups; built from the existing charts and the select of `@rrzadca/radinf-ui`
+      (`docs/design/README.md`).
+      Spec: `specs/092-progress-chart-years/`.
+      Done when: shared domain cases cover a picked year (its first and last day, a year without data, the current year,
+      the change in % from the year's first point); API tests cover the list of years (sessions only, activities only,
+      neither), a wrong year, an older client's request without one, and that a user never sees another's data;
+      component tests cover the select, going back to a period and an empty year; and the end-to-end tests pass, in both
+      themes and languages, on an iPad-sized and a phone-sized viewport.

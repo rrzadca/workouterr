@@ -20,7 +20,8 @@ the Features section below.
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
   `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume, the change since the
   first, its heaviest weight and the sets done with it), and `DistanceChartRules.Chart` (activities' metres by sport and
-  date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
+  date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
+  date → the km of every calendar year); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
@@ -148,7 +149,9 @@ the Features section below.
   `topWeightSets`, it is optional in the document, as it was added at task 76. The query
   reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the
   period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
-  answer megabytes.
+  answer megabytes. `GET /api/progress/distances/bike/years?today=` (`GetBikeYears`, task 87) answers the km of all the
+  same rides in every calendar year (`DistanceChartRules.Years`), empty without any. It is an address of its own, not a
+  `YEAR` step: an open tab's zod schema refuses a `step` it doesn't know.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.

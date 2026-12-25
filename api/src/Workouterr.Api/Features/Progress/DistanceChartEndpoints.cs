@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Charts;
 using Workouterr.Api.Infrastructure.Json;
@@ -45,6 +46,9 @@ public static class DistanceChartEndpoints
             .WithName("GetOnFootDistanceChart")
             .ProducesValidationProblem()
             .DescribePeriod(nameof(ChartPeriod));
+        progress.MapGet("/distances/bike/years", GetBikeYears)
+            .WithName("GetBikeYears")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
     /// <summary>How far the user rode in each week or month (project-scope.md, Progress), a line per kind of
@@ -65,6 +69,25 @@ public static class DistanceChartEndpoints
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
         GetDistanceChartAsync(OnFootLines, hasTotals: false, today, periodName, user, database, clock, cancellationToken);
 
+    /// <summary>How far the user rode in each calendar year (project-scope.md, Progress), every kind of ride
+    /// together.</summary>
+    /// <param name="today">The date on the user's device, which the API can't know: its year is the last one.</param>
+    private static async Task<Ok<BikeYearsResponse>> GetBikeYears(
+        [FromQuery] DateOnly today, ClaimsPrincipal user, AppDbContext database, TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var rides = await ActivitiesWithADistance(database, user.UserId(), BikeLines)
+            .Select(activity => new { activity.LocalStartedAt, activity.DistanceMeters })
+            .ToListAsync(cancellationToken);
+
+        var years = DistanceChartRules.Years(
+            NoLaterThanOnEarth(today, clock),
+            rides.Select(ride => new DatedDistance(
+                DateOnly.FromDateTime(ride.LocalStartedAt), ride.DistanceMeters!.Value)));
+        return TypedResults.Ok(new BikeYearsResponse(
+            years.Select(year => new BikeYearResponse(year.Year, year.Kilometers)).ToList()));
+    }
+
     private static async Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetDistanceChartAsync(
         IReadOnlyDictionary<string, string> lineBySportType, bool hasTotals, DateOnly today, string periodName,
         ClaimsPrincipal user, AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
@@ -76,17 +99,11 @@ public static class DistanceChartEndpoints
 
         // The whole history, whatever the period: the answer names every sport ever done, and the first distance ever can
         // be where the points start.
-        var userId = user.UserId();
-        var sportTypes = lineBySportType.Keys.ToList();
-        var activities = await database.Activities.AsNoTracking()
-            .Where(activity => activity.UserId == userId && activity.DistanceMeters > 0
-                && sportTypes.Contains(activity.SportType!))
+        var activities = await ActivitiesWithADistance(database, user.UserId(), lineBySportType)
             .Select(activity => new { activity.SportType, activity.LocalStartedAt, activity.DistanceMeters })
             .ToListAsync(cancellationToken);
 
-        // Every week or month up to today has a point, so a date from a wrong clock can't ask for thousands of years.
-        var latest = LatestDate.OnEarth(clock.GetUtcNow());
-        var lastDay = today < latest ? today : latest;
+        var lastDay = NoLaterThanOnEarth(today, clock);
         var step = period == ChartPeriod.ThreeMonths ? DistanceStep.Week : DistanceStep.Month;
         var chart = DistanceChartRules.Chart(
             step,
@@ -103,6 +120,24 @@ public static class DistanceChartEndpoints
                     line.Sport, line.Points.Select(DistancePointResponse.From).ToList()))
                 .ToList(),
             hasTotals ? chart.Totals.Select(DistancePointResponse.From).ToList() : null));
+    }
+
+    // The user's activities of a chart's sports that count on it.
+    private static IQueryable<Activity> ActivitiesWithADistance(
+        AppDbContext database, Guid userId, IReadOnlyDictionary<string, string> lineBySportType)
+    {
+        var sportTypes = lineBySportType.Keys.ToList();
+        return database.Activities.AsNoTracking()
+            .Where(activity => activity.UserId == userId && activity.DistanceMeters > 0
+                && sportTypes.Contains(activity.SportType!));
+    }
+
+    // Every week, month or year up to today is in the answer, so a date from a wrong clock can't ask for thousands of
+    // years.
+    private static DateOnly NoLaterThanOnEarth(DateOnly today, TimeProvider clock)
+    {
+        var latest = LatestDate.OnEarth(clock.GetUtcNow());
+        return today < latest ? today : latest;
     }
 }
 
@@ -129,3 +164,13 @@ public record DistancePointResponse(DateOnly Date, decimal Kilometers)
 {
     public static DistancePointResponse From(DistancePoint point) => new(point.Date, point.Kilometers);
 }
+
+/// <summary>The bars of the yearly bike chart.</summary>
+/// <param name="Years">Oldest first: every year from the first ride's to the current one. Empty without a ride with a
+/// distance.</param>
+public record BikeYearsResponse(IReadOnlyList<BikeYearResponse> Years);
+
+/// <param name="Year">A calendar year, of the rides' local start dates.</param>
+/// <param name="Kilometers">Added up exactly, then rounded to one decimal, halves away from zero; at least 0.1 with any
+/// distance, 0 without.</param>
+public record BikeYearResponse(int Year, decimal Kilometers);

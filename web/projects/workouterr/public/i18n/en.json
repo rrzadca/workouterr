@@ -605,6 +605,8 @@
       "subtitle": "The total of each week, or of each month over a longer period.",
       "line": "Sport",
       "allRides": "All rides",
+      "yearsTitle": "Bike distance by year",
+      "yearsSubtitle": "All rides together in each calendar year.",
       "thisWeek": "This week",
       "thisMonth": "This month"
     }

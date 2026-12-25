@@ -20,7 +20,7 @@ import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, PointSpan } from '../chart-line';
 import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../chart-format';
 
 // Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
@@ -29,12 +29,20 @@ use([BarChart, LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
 
 type LinesOption = ComposeOption<BarSeriesOption | LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
-// Between two labels of the date axis: with months, the shortest month, or one month would be named more than once.
-const leastLabelStep = dayMs;
-const leastMonthStep = 28 * dayMs;
-// Half of what a bar stands for, a week or the longest month: the room the axis has at each end for the end bars.
-const halfWeek = 3.5 * dayMs;
-const halfMonth = 15.5 * dayMs;
+// Between two labels of the date axis: with months or years, the shortest one, or it would be named more than once.
+const leastLabelStep: Readonly<Record<PointSpan, number>> = {
+  day: dayMs,
+  week: dayMs,
+  month: 28 * dayMs,
+  year: 365 * dayMs,
+};
+// Half of what a bar stands for, at its longest: the room the axis has at each end for the end bars.
+const halfSpan: Readonly<Record<PointSpan, number>> = {
+  day: 0.5 * dayMs,
+  week: 3.5 * dayMs,
+  month: 15.5 * dayMs,
+  year: 183 * dayMs,
+};
 // Of the room between two points, and in pixels, so a single bar isn't as wide as the chart.
 const barWidth = '60%';
 const mostBarWidth = 40;
@@ -155,14 +163,26 @@ export class LinesChart<Point extends ChartPoint> {
     }
   }
 
+  // Which dates the axis names. ECharts' own steps skip years that fit, and beside a single year name months, so with years
+  // it is told every one, and `hideOverlap` drops those that don't fit. Else, with room for bars at the ends, the ends are
+  // no point's date and stay without a label.
+  private namedDates(dates: readonly string[], hasBars: boolean) {
+    if (this.scale().pointSpan === 'year') {
+      return { customValues: dates.map((date) => Date.parse(date)) };
+    }
+    return hasBars ? { showMinLabel: false, showMaxLabel: false } : {};
+  }
+
   private option(): LinesOption {
     const chart = this.chart();
     const dates = this.dates();
     const language = this.language();
     const markedDate = this.markedDate();
     const scale = this.scale();
+    const { pointSpan } = scale;
     const hasBars = this.lines().some(({ isBars }) => isBars);
-    const { min, max, isLong } = dateAxis(dates, hasBars ? (scale.isMonthly ? halfMonth : halfWeek) : 0);
+    const { min, max, isLong } = dateAxis(dates, hasBars ? halfSpan[pointSpan] : 0);
+    const named = pointSpan === 'year' ? 'year' : isLong || pointSpan === 'month' ? 'month' : 'day';
     const styles = getComputedStyle(this.element);
     const colour = (token: string) => styles.getPropertyValue(token).trim();
     const axisLabel = { color: colour('--text-muted'), fontFamily: styles.fontFamily, fontSize: 13 };
@@ -180,15 +200,14 @@ export class LinesChart<Point extends ChartPoint> {
         max,
         // The room for the bars is `dateAxis`'s: ECharts would add its own to it.
         containShape: false,
-        minInterval: scale.isMonthly ? leastMonthStep : leastLabelStep,
+        minInterval: leastLabelStep[pointSpan],
         axisLine: { onZero: false, lineStyle: { color: colour('--border-strong') } },
         axisTick: { show: false },
         axisLabel: {
           ...axisLabel,
           hideOverlap: true,
-          // With room at the ends, they are no point's date.
-          ...(hasBars ? { showMinLabel: false, showMaxLabel: false } : {}),
-          formatter: (time: number) => formatAxisDate(time, isLong || scale.isMonthly, language),
+          ...this.namedDates(dates, hasBars),
+          formatter: (time: number) => formatAxisDate(time, named, language),
         },
         splitLine: { show: false },
       },

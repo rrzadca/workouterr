@@ -35,7 +35,8 @@ the app with a demo account.
     and 72), and four FTP results of the past year (task 78), each with a weighing on its date (task 83)) in the chosen
     language. History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
-    on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75)
+    on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
+    rides by year too, in one or two years (task 87)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -367,8 +368,8 @@ the app with a demo account.
   - Periods: 1 year (at first, since task 78) and 3 months. A period starts on the Monday of the week it reaches back
     to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
-    in the export. The API still answers it, for tabs left open. The one exception is the FTP chart (task 78; Body
-    measures)
+    in the export. The API still answers it, for tabs left open. The exceptions are the FTP chart (task 78; Body
+    measures) and "Bike distance by year" (task 87; Distance charts)
   - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
     lifted and the change of every line started by then, from its last point up to that date, which it names when it is
     earlier; the same date again closes it, as does another period
@@ -398,7 +399,17 @@ the app with a demo account.
     ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
   - A tap or a hover (task 79) marks the nearest week or month and opens a box named after it ("This week", "Dec 14 –
     20", "November 2026"), with the km of every line
-  - Each chart has its own period (1 year at first, task 78), and isn't shown to a user without any distance in its sports
+  - Each of these two charts has its own period (1 year at first, task 78), and isn't shown to a user without any distance
+    in its sports
+  - "Bike distance by year" (task 87, 2026-12-25), under "Bike distances": one bar per calendar year with the distance of
+    all rides together, the same six kinds as "All rides" and in its colour, by local start date and with the same
+    rounding. It covers the whole history, so it has no period switch
+    - The bars run from the year of the first ride to the current one. A year without a ride is 0 km, the current one
+      too until its first ride. The current year has what is in it so far, and nothing says that it isn't over; rides of
+      later years wait
+    - Under the bars stand the years, some left out where they don't all fit. A tap or a hover opens the box with the
+      year alone ("2026") and its km; no km are written on the bars
+    - One year with rides is one bar; without a ride with a distance the chart isn't shown
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
     for 5, best for 8). No estimated 1RM
@@ -742,7 +753,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
   code the Content-Security-Policy blocks. The Progress page's volume chart (task 74) and distance
-  charts (task 75) use the same component
+  charts (tasks 75 and 87) use the same component
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
 - Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal

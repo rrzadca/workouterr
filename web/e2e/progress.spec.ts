@@ -3,6 +3,7 @@ import {
   boxRow,
   chartBox,
   drawnColours,
+  drawnLabels,
   expectBoxInsideCard,
   expectNoSidewaysScroll,
   phone,
@@ -277,3 +278,65 @@ test('the box holds all six kinds of rides and their total inside the drawing', 
     await expect(chartBox(page, card)).toHaveCount(0);
   }
 });
+
+// Task 87, AC-17: two rides the year before last, none last year and one this year, of 34.709 km each. Not from a demo,
+// whose rides can all be in one year.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: null,
+    colorScheme: 'light',
+    card: 'Bike distance by year',
+    total: 'All rides',
+    kilometers: { first: '69.4 km', last: '34.7 km' },
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: { name: 'Polski', settings: 'Ustawienia' },
+    colorScheme: 'dark',
+    card: 'Dystans rowerowy według lat',
+    total: 'Wszystkie jazdy',
+    kilometers: { first: '69,4 km', last: '34,7 km' },
+  },
+] as const) {
+  test(`charts the rides of each year, ${words.title}`, async ({ page, user }) => {
+    const { card, total, kilometers } = words;
+    const thisYear = new Date().getFullYear();
+    // At noon UTC, so on the same date on this device.
+    const ride = (year: number, month: number) => ({ name: 'Ride', startedAt: new Date(Date.UTC(year, month, 1, 12)) });
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await importActivityArchive(page, [ride(thisYear - 2, 3), ride(thisYear - 2, 6), ride(thisYear, 0)]);
+    if (words.language) {
+      await page.goto('/settings');
+      await page.getByRole('radio', { name: words.language.name }).check();
+      await expect(page.getByRole('heading', { name: words.language.settings })).toBeVisible();
+    }
+
+    await page.goto('/progress');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    const region = page.getByRole('region', { name: card });
+    await expect(region.getByRole('listitem')).toHaveText([total]);
+    await expect(region.getByRole('radio')).toHaveCount(0);
+    const years = [thisYear - 2, thisYear - 1, thisYear].map(String);
+    await expect(region.locator('tbody tr td:nth-child(2)')).toHaveText(years);
+    await expect(region.locator('tbody tr td:nth-child(3)')).toHaveText([kilometers.first, '0 km', kilometers.last]);
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await resizeTo(page, viewport, card);
+      await expect.poll(() => drawnLabels(page, card)).toEqual(expect.arrayContaining(['0 km', ...years]));
+      for (const [end, year] of [
+        ['first', years[0]],
+        ['last', years[2]],
+      ] as const) {
+        await tapChart(page, end, card);
+        await expect(chartBox(page, card).locator('[data-part="heading"]')).toHaveText(year);
+        await expect(boxRow(page, total, card)).toContainText(kilometers[end]);
+        await expectBoxInsideCard(page, card);
+        await expectNoSidewaysScroll(page, card);
+        await tapChart(page, end, card);
+        await expect(chartBox(page, card)).toHaveCount(0);
+      }
+    }
+  });
+}

@@ -32,9 +32,18 @@ public sealed record DistanceLine(string Sport, IReadOnlyList<DistancePoint> Poi
 /// distance in the period.</param>
 public sealed record DistanceChart(IReadOnlyList<DistanceLine> Lines, IReadOnlyList<DistancePoint> Totals);
 
+/// <summary>One ride as the yearly chart needs it.</summary>
+/// <param name="Date">The local date it started on.</param>
+/// <param name="Meters">Exact, above 0.</param>
+public sealed record DatedDistance(DateOnly Date, decimal Meters);
+
+/// <param name="Year">A calendar year.</param>
+/// <param name="Kilometers">To one decimal; 0 only without any distance.</param>
+public sealed record YearDistance(int Year, decimal Kilometers);
+
 /// <summary>
 /// The values of a distance chart (<c>project-scope.md</c>, Progress): how far the user went in each week or month, by
-/// sport and together. Runs in the API only.
+/// sport and together, and in each year. Runs in the API only.
 /// </summary>
 public static class DistanceChartRules
 {
@@ -84,6 +93,29 @@ public static class DistanceChartRules
         return new DistanceChart(
             metersBySport.Select(sport => new DistanceLine(sport.Key, PointsOf(starts, sport.Value))).ToList(),
             PointsOf(starts, metersTogether));
+    }
+
+    /// <summary>
+    /// The distance of every calendar year from the first one with any to today's, oldest first, with 0 for a year
+    /// without. None without a distance up to the end of today's year.
+    /// </summary>
+    /// <param name="distances">From the whole history, in any order. Those in a later year than today's are left
+    /// out.</param>
+    public static IReadOnlyList<YearDistance> Years(DateOnly today, IEnumerable<DatedDistance> distances)
+    {
+        var metersByYear = distances
+            .Where(distance => distance.Date.Year <= today.Year)
+            .GroupBy(distance => distance.Date.Year, distance => distance.Meters)
+            .ToDictionary(year => year.Key, year => year.Sum());
+        if (metersByYear.Count == 0)
+        {
+            return [];
+        }
+
+        var first = metersByYear.Keys.Min();
+        return Enumerable.Range(first, today.Year - first + 1)
+            .Select(year => new YearDistance(year, Kilometers(metersByYear.GetValueOrDefault(year))))
+            .ToList();
     }
 
     // One for every start, or none at all without a distance among them.

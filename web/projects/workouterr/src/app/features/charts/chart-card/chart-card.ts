@@ -73,7 +73,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly hasLines = input.required<boolean>();
   // Those the switch offers.
   readonly periods = input(usualPeriods);
-  readonly period = input.required<ChartPeriod>();
+  // Null for a chart of the whole history, which has no switch.
+  readonly period = input<ChartPeriod | null>(null);
   // As `localDay` gives it.
   readonly today = input.required<number>();
   // How the box's heading writes the marked date, for points that stand for a week or a month; else as a date.

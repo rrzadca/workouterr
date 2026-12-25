@@ -62,7 +62,7 @@ export class DistanceCard {
   });
   // The API's word, not the period's: the old weeks stay on screen while months load.
   private readonly isMonthly = computed(() => this.lastAnswer()?.step === 'MONTH');
-  protected readonly scale = computed(() => distanceScale(this.isMonthly()));
+  protected readonly scale = computed(() => distanceScale(this.isMonthly() ? 'month' : 'week'));
 
   // The answer's lines that this build knows, in the order of the legend: the API may learn one after it.
   private readonly knownLines = computed(() =>
