@@ -69,7 +69,8 @@ tiring the last days were, and the balance of the two.
   sessions and activities wait.
 - The history before the period always counts, so a day has the same numbers in both periods.
 - The axis has whole numbers without a unit. It always includes 0, and goes below it when form does.
-- The lines have no markers, as a year has 366 points. They differ in colour and in stroke: fitness thick, fatigue thin, form
+- The lines have no markers, as a year has 366 points. Only a chart with a single day, the first of a history, has a round dot
+  for each line, as there is no line to draw yet. They differ in colour and in stroke: fitness thick, fatigue thin, form
   dashed. The legend shows the strokes (Q6).
 - A tap or a hover opens the box: the date, the three numbers, and under them that day's sessions and activities, each with
   its name and load (Q7). A day without training has only the three numbers.
@@ -176,7 +177,7 @@ A new history, for a man: the ride on day 1, nothing on day 2, the gym session (
 - **AC-20** Given a tapped or hovered day, then the box has its date, the three numbers (a negative one with a minus) and its
   trainings with their loads, by start time. With more than four, it has the first three and "N more" with the sum of their
   loads. A day off has no trainings. _(web unit test)_
-- **AC-21** The lines have no markers and differ in stroke as well as colour, in the drawing, the legend and the box. The
+- **AC-21** The lines have no markers, except a dot each when there is only one day, and differ in stroke as well as colour, in the drawing, the legend and the box. The
   other charts look as before. _(web unit test)_
 - **AC-22** The screen readers' table has the three numbers of every Sunday in the period and of today. _(web unit test)_
 - **AC-23** Given a failed load, then the card says so and can try again, and the other cards still show. _(web unit test)_
@@ -248,6 +249,10 @@ From the owner's answers (2026-12-25), each the recommendation:
   the owner's is the only real account (confirmed 2026-12-25). If another is created before the merge, this is decided again. Rejected: naming the heart
   rates only.
 - Q11: the demo has a resting heart rate of 60 and a maximum of 185. Rejected: only the resting one.
+
+From the plan stop (2026-12-25):
+
+- A chart with a single day draws a dot for each line (plan, Q1). Rejected: an empty drawing; no card until the second day.
 
 ## Open questions
 
