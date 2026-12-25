@@ -484,6 +484,8 @@
     "loading": "Wczytywanie wykresu…",
     "loadFailed": "Nie udało się wczytać wykresu.",
     "noneInPeriod": "Brak wpisów w tym okresie.",
+    "year": "Rok",
+    "noneInYear": "Brak wpisów w {{year}} roku.",
     "drawFailed": "Nie udało się narysować wykresu.",
     "reload": "Odśwież stronę",
     "tryAgain": "Spróbuj ponownie",
@@ -614,7 +616,7 @@
       "subtitle": "Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały.",
       "addRestingHeartRate": "Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.",
       "line": "Wartość",
-      "table": "Każda niedziela na wykresie i dzisiejszy dzień",
+      "table": "Każda niedziela na wykresie i jego ostatni dzień",
       "lines": {
         "fitness": "Kondycja",
         "fatigue": "Zmęczenie",

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
 using Workouterr.Domain.Body;
@@ -58,5 +59,17 @@ public static class ChartPeriods
             var parameter = (OpenApiParameter)operation.Parameters!.Single(
                 parameter => parameter.Name == Parameter);
             parameter.Schema = new OpenApiSchemaReference(schemaName, context.Document);
+        });
+
+    /// <summary>Shows the year in the document as the whole number it is: it is bound as text too
+    /// (<see cref="ChartRange.TryRead"/>).</summary>
+    public static RouteHandlerBuilder DescribeYear(this RouteHandlerBuilder endpoint) =>
+        endpoint.AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
+        {
+            var schema = await context.GetOrCreateSchemaAsync(typeof(int), cancellationToken: cancellationToken);
+            schema.Minimum = DateOnly.MinValue.Year.ToString(CultureInfo.InvariantCulture);
+            var parameter = (OpenApiParameter)operation.Parameters!.Single(
+                parameter => parameter.Name == ChartRange.YearParameter);
+            parameter.Schema = schema;
         });
 }

@@ -1,4 +1,4 @@
-@if (hasDays()) {
+@if (isShown()) {
   <app-chart-card
     *transloco="let t"
     titleId="progress-fitness"
@@ -7,6 +7,7 @@
       subtitle: t('progress.fitness.subtitle'),
       lineColumn: t('progress.fitness.line'),
       table: t('progress.fitness.table'),
+      emptyPeriod: shownYear() === null ? undefined : t('charts.noneInYear', { year: shownYear() }),
     }"
     [chart]="chart()"
     [lines]="lines()"
@@ -17,10 +18,13 @@
     [failed]="!!fitness.error()"
     [loading]="fitness.isLoading()"
     [hasLines]="true"
-    [period]="period()"
+    [period]="choice.period()"
+    [years]="years()"
+    [year]="choice.year()"
     [today]="today()"
     [isTall]="true"
-    (periodPicked)="period.set($event)"
+    (periodPicked)="choice.pickPeriod($event)"
+    (yearPicked)="choice.pickYear($event)"
     (retry)="fitness.reload()"
   >
     @if (needsRestingHeartRate()) {

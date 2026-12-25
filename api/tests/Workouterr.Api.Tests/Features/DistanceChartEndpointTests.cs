@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Progress;
@@ -369,7 +370,107 @@ public class DistanceChartEndpointTests(ApiFactory factory)
         Assert.Empty(await GetYearsAsync(client, "0001-01-01"));
     }
 
+    // Task 92, AC-8 and AC-9: half an hour either side of the New Year, each still or already in the other year in UTC.
+    [Theory]
+    [InlineData(Bike, "Ride", "GravelRide")]
+    [InlineData(OnFoot, "Walk", "Run")]
+    public async Task AYear_HasItsOwnMonths_ByLocalDates_AndNamesEverySportEverDone(
+        string chart, string sport, string sportOfAnotherYear)
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, sport, "2024-12-31T23:30", 1000m, hoursFromUtc: -5),
+            NewActivity(userId, sport, "2025-01-01T00:30", 2000m, hoursFromUtc: 1),
+            NewActivity(userId, sport, "2025-12-31T23:30", 4000m, hoursFromUtc: -5),
+            NewActivity(userId, sport, "2026-01-01T00:30", 8000m, hoursFromUtc: 1),
+            NewActivity(userId, sportOfAnotherYear, "2026-11-17T10:00", 16000m));
+        async Task<IReadOnlyList<DistancePointResponse>> PointsAsync(string year)
+        {
+            var answer = await GetChartAsync(client, chart, year);
+            Assert.Equal(DistanceStep.Month, answer.Step);
+            Assert.Equal(2, answer.Lines.Count);
+            return answer.Lines.Single(line => line.SportType == sport).Points;
+        }
+
+        Assert.Equal([Point("2024-12-01", 1m)], await PointsAsync("2024"));
+        var whole = await PointsAsync("2025");
+        Assert.Equal(12, whole.Count);
+        Assert.Equal((Point("2025-01-01", 2m), Point("2025-12-01", 4m)), (whole[0], whole[^1]));
+        Assert.Equal(6m, whole.Sum(point => point.Kilometers));
+        // The current one ends with the current month.
+        var current = await PointsAsync("2026");
+        Assert.Equal((11, Point("2026-01-01", 8m), Point("2026-11-01", 0m)), (current.Count, current[0], current[^1]));
+        Assert.Empty(await PointsAsync("2023"));
+        Assert.Empty(await PointsAsync("1"));
+    }
+
+    // Task 92, AC-9
+    [Fact]
+    public async Task TheTotals_AreOfTheYear()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2025-05-01T10:00", 1000m),
+            NewActivity(userId, "VirtualRide", "2025-05-02T10:00", 2000m),
+            NewActivity(userId, "Ride", "2026-05-01T10:00", 4000m));
+
+        var totals = (await GetChartAsync(client, Bike, "2025")).Totals!;
+
+        Assert.Equal((8, Point("2025-05-01", 3m)), (totals.Count, totals[0]));
+        Assert.Empty((await GetChartAsync(client, Bike, "2024")).Totals!);
+    }
+
+    // Task 92, AC-10 and AC-11: digits only, from 1 to the device's year, which can't be later than Earth's. A chart takes a
+    // period or a year.
+    [Theory]
+    [InlineData("today=2026-11-18&year=abc", "year")]
+    [InlineData("today=2026-11-18&year=2024.5", "year")]
+    [InlineData("today=2026-11-18&year=%2B2024", "year")]
+    [InlineData("today=2026-11-18&year=", "year")]
+    [InlineData("today=2026-11-18&year=0", "year")]
+    [InlineData("today=2026-11-18&year=-1", "year")]
+    [InlineData("today=2026-11-18&year=99999999999", "year")]
+    [InlineData("today=2026-11-18&year=2027", "year")]
+    [InlineData("today=9999-12-31&year=9999", "year")]
+    [InlineData("today=2026-11-18&period=ONE_YEAR&year=2025", "year")]
+    [InlineData("today=2026-11-18", "period")]
+    public async Task AYearThatIsNotOne_OrBothAYearAndAPeriod_OrNeither_Is400(string query, string field)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        foreach (var chart in new[] { Bike, OnFoot })
+        {
+            using var response = await client.GetAsync($"/api/progress/distances/{chart}?{query}", CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(CancellationToken);
+            Assert.Equal([field], problem!.Errors.Keys);
+        }
+    }
+
+    // Task 92, AC-13
+    [Fact]
+    public async Task AnotherUsersYear_IsNeverSeen_AndALoginIsRequired()
+    {
+        var (ownerId, _) = await LogInNewUserAsync();
+        var (_, other) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(ownerId, "Ride", "2025-11-17T10:00", 5000m), NewActivity(ownerId, "Run", "2025-11-17T12:00", 5000m));
+
+        foreach (var chart in new[] { Bike, OnFoot })
+        {
+            Assert.Empty((await GetChartAsync(other, chart, "2025")).Lines);
+            using var loggedOut = await factory.CreateClient().GetAsync(
+                $"/api/progress/distances/{chart}?today={Today}&year=2025", CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+        }
+    }
+
     // Helpers
+
+    // A period by its wire name, or a year.
+    private static string RangeQuery(string periodOrYear) =>
+        char.IsAsciiDigit(periodOrYear[0]) ? $"year={periodOrYear}" : $"period={periodOrYear}";
 
     private static async Task<IReadOnlyList<BikeYearResponse>> GetYearsAsync(HttpClient client, string today = Today)
     {
@@ -380,10 +481,10 @@ public class DistanceChartEndpointTests(ApiFactory factory)
     }
 
     private static async Task<DistanceChartResponse> GetChartAsync(
-        HttpClient client, string chart, string period, string today = Today)
+        HttpClient client, string chart, string periodOrYear, string today = Today)
     {
         using var response = await client.GetAsync(
-            $"/api/progress/distances/{chart}?today={today}&period={period}", CancellationToken);
+            $"/api/progress/distances/{chart}?today={today}&{RangeQuery(periodOrYear)}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<DistanceChartResponse>(CancellationToken))!;
     }

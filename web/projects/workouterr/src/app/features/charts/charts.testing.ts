@@ -1,5 +1,7 @@
 import { Component, input, output } from '@angular/core';
-import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { LinesChart } from './lines-chart/lines-chart';
 import { ChartCard } from './chart-card/chart-card';
 import type { ChartLine, ChartPoint, ChartPoints, ChartScale } from './chart-line';
@@ -27,4 +29,22 @@ export async function useFakeLinesChart() {
   });
   // A component with a deferred block is overridden asynchronously.
   await TestBed.compileComponents();
+}
+
+// The select of the years, of the one card (`ancestor`, its selector) or the only one; null when there is none.
+export function yearSelect(fixture: ComponentFixture<unknown>, ancestor?: string) {
+  return TestbedHarnessEnvironment.loader(fixture).getHarnessOrNull(
+    RadFormInputSelectHarness.with(ancestor === undefined ? {} : { ancestor }),
+  );
+}
+
+// Picks a year, or "Year", as a user does. The page then asks for its points and isn't stable until they come, so nothing
+// here waits for that.
+export async function pickYear(fixture: ComponentFixture<unknown>, year: string, ancestor?: string) {
+  const select = (await yearSelect(fixture, ancestor))!;
+  await select.open();
+  const [option] = await select.getOptions({ text: year });
+  void option.click();
+  await new Promise((resolve) => setTimeout(resolve));
+  TestBed.tick();
 }

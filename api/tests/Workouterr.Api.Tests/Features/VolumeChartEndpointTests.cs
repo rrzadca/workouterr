@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Progress;
 using Workouterr.Api.Features.Routines;
@@ -18,6 +19,7 @@ public class VolumeChartEndpointTests(ApiFactory factory)
     private const string OneYear = "ONE_YEAR";
     private const string All = "ALL";
     private const string Warsaw = "Europe/Warsaw";
+    private const string NewYork = "America/New_York";
 
     // Three months back is Tuesday 18 August 2026, a year back Tuesday 18 November 2025.
     private const string Today = "2026-11-18";
@@ -197,13 +199,80 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
     }
 
+    // Task 92, AC-8 and AC-9: half an hour either side of the New Year, each still or already in the other year in UTC.
+    [Fact]
+    public async Task AYear_HasItsOwnSessions_ByTheirLocalDates_AndTheChangeSinceItsFirst()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var bench = await CreateExerciseAsync(client, "Bench press", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, bench);
+        await FinishAsync(client, routine, "2024-12-31T23:30", NewYork, InRoutine(routine, 0, Set(100m, 10)));
+        await FinishAsync(client, routine, "2025-01-01T00:30", Warsaw, InRoutine(routine, 0, Set(50m, 10)));
+        await FinishAsync(client, routine, "2025-12-31T23:30", NewYork, InRoutine(routine, 0, Set(55m, 10)));
+        await FinishAsync(client, routine, "2026-01-01T00:30", Warsaw, InRoutine(routine, 0, Set(80m, 10)));
+        async Task<IReadOnlyList<VolumePointResponse>> PointsAsync(string year) =>
+            Assert.Single((await GetChartAsync(client, year)).Lines).Points;
+
+        Assert.Equal([Point("2024-12-31", 1000m, 0m, 100m)], await PointsAsync("2024"));
+        Assert.Equal([Point("2025-01-01", 500m, 0m, 50m), Point("2025-12-31", 550m, 10m, 55m)], await PointsAsync("2025"));
+        Assert.Equal([Point("2026-01-01", 800m, 0m, 80m)], await PointsAsync("2026"));
+        // Before the history, and the first year there is.
+        Assert.Empty(await PointsAsync("2023"));
+        Assert.Empty(await PointsAsync("1"));
+    }
+
+    // Task 92, AC-10 and AC-11: digits only, from 1 to the device's year, which can't be later than Earth's. A chart takes a
+    // period or a year.
+    [Theory]
+    [InlineData("today=2026-11-18&year=abc", "year")]
+    [InlineData("today=2026-11-18&year=2024.5", "year")]
+    [InlineData("today=2026-11-18&year=%2B2024", "year")]
+    [InlineData("today=2026-11-18&year=", "year")]
+    [InlineData("today=2026-11-18&year=0", "year")]
+    [InlineData("today=2026-11-18&year=-1", "year")]
+    [InlineData("today=2026-11-18&year=99999999999", "year")]
+    [InlineData("today=2026-11-18&year=2027", "year")]
+    [InlineData("today=9999-12-31&year=9999", "year")]
+    [InlineData("today=2026-11-18&period=ONE_YEAR&year=2025", "year")]
+    [InlineData("today=2026-11-18", "period")]
+    public async Task AYearThatIsNotOne_OrBothAYearAndAPeriod_OrNeither_Is400(string query, string field)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        using var response = await client.GetAsync($"/api/progress/volumes?{query}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(CancellationToken);
+        Assert.Equal([field], problem!.Errors.Keys);
+    }
+
+    // Task 92, AC-13
+    [Fact]
+    public async Task AnotherUsersYear_IsNeverSeen_AndALoginIsRequired()
+    {
+        using var owner = await factory.LogInNewUserAsync();
+        using var other = await factory.LogInNewUserAsync();
+        var routine = await CreateRoutineAsync(owner, await CreateExerciseAsync(owner, "Bench press", showInProgress: true));
+        await FinishAsync(owner, routine, "2025-05-02T18:00", Warsaw, InRoutine(routine, 0, Set(60m, 10)));
+        await CreateExerciseAsync(other, "Bench press", showInProgress: true);
+
+        Assert.Empty(Assert.Single((await GetChartAsync(other, "2025")).Lines).Points);
+        using var loggedOut = await factory.CreateClient().GetAsync(
+            $"/api/progress/volumes?today={Today}&year=2025", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+    }
+
     // Helpers
 
+    // A period by its wire name, or a year.
+    private static string RangeQuery(string periodOrYear) =>
+        char.IsAsciiDigit(periodOrYear[0]) ? $"year={periodOrYear}" : $"period={periodOrYear}";
+
     private static async Task<VolumeChartResponse> GetChartAsync(
-        HttpClient client, string period, string today = Today)
+        HttpClient client, string periodOrYear, string today = Today)
     {
         using var response = await client.GetAsync(
-            $"/api/progress/volumes?today={today}&period={period}", CancellationToken);
+            $"/api/progress/volumes?today={today}&{RangeQuery(periodOrYear)}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<VolumeChartResponse>(CancellationToken))!;
     }

@@ -20,14 +20,16 @@ public static class FitnessRules
 
     /// <summary>
     /// A point per day, oldest first, from the later of <paramref name="from"/> and the first date with a load above 0, to
-    /// today. None without such a load. The days before <paramref name="from"/> still count, so a date has the same
+    /// <paramref name="to"/>. None without such a load. The days before <paramref name="from"/> still count, so a date has the same
     /// numbers whatever the period.
     /// </summary>
-    /// <param name="loads">From the whole history, in any order. Those after today are left out.</param>
-    public static IReadOnlyList<FitnessPoint> Points(DateOnly from, DateOnly today, IEnumerable<DatedLoad> loads)
+    /// <param name="to">The last day shown: today, or December 31 of a past year.</param>
+    /// <param name="loads">From the whole history, in any order. Those after <paramref name="to"/> are left
+    /// out.</param>
+    public static IReadOnlyList<FitnessPoint> Points(DateOnly from, DateOnly to, IEnumerable<DatedLoad> loads)
     {
         var loadByDate = loads
-            .Where(training => training.Date <= today && training.Load > 0)
+            .Where(training => training.Date <= to && training.Load > 0)
             .GroupBy(training => training.Date, training => training.Load)
             .ToDictionary(day => day.Key, day => day.Sum());
         if (loadByDate.Count == 0)
@@ -40,7 +42,7 @@ public static class FitnessRules
         var fitness = 0.0;
         var fatigue = 0.0;
         var first = loadByDate.Keys.Min();
-        for (var daysAfterFirst = 0; daysAfterFirst <= today.DayNumber - first.DayNumber; daysAfterFirst++)
+        for (var daysAfterFirst = 0; daysAfterFirst <= to.DayNumber - first.DayNumber; daysAfterFirst++)
         {
             var date = first.AddDays(daysAfterFirst);
             var load = loadByDate.GetValueOrDefault(date);

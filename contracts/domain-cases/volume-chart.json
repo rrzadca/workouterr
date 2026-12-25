@@ -1,5 +1,5 @@
 {
-  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. topWeight is the heaviest weight of the date's logged sets with at least 1 rep, and topWeightSets how many of those sets had it. Points oldest first. C# only (the chart is online, from the API).",
+  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. input.from and input.to are the first and the last day shown; left out, there is no such edge. The days outside are dropped first. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. topWeight is the heaviest weight of the date's logged sets with at least 1 rep, and topWeightSets how many of those sets had it. Points oldest first. C# only (the chart is online, from the API).",
   "cases": [
     {
       "description": "No days: no points",
@@ -866,6 +866,156 @@
           "topWeightSets": 2
         }
       ]
+    },
+    {
+      "description": "A year's change is since its own first point, not the last one of the year before",
+      "input": {
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "days": [
+          {
+            "date": "2025-11-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 118.8,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2024-12-30",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2025-01-02",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 108,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2025-01-02",
+          "volume": 1080,
+          "changePercent": 0,
+          "topWeight": 108,
+          "topWeightSets": 1
+        },
+        {
+          "date": "2025-11-03",
+          "volume": 1188.0,
+          "changePercent": 10,
+          "topWeight": 118.8,
+          "topWeightSets": 1
+        }
+      ]
+    },
+    {
+      "description": "The first and the last day shown count, the days beside them don't",
+      "input": {
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "days": [
+          {
+            "date": "2024-12-31",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2025-01-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2025-12-31",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 90,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-01-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 70,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2025-01-01",
+          "volume": 600,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 1
+        },
+        {
+          "date": "2025-12-31",
+          "volume": 900,
+          "changePercent": 50,
+          "topWeight": 90,
+          "topWeightSets": 1
+        }
+      ]
+    },
+    {
+      "description": "Only days outside those shown: no points",
+      "input": {
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "days": [
+          {
+            "date": "2024-12-31",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-01-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 70,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
     }
   ]
 }

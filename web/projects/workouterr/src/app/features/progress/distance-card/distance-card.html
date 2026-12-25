@@ -6,6 +6,7 @@
       title: t(distanceChart().titleKey),
       subtitle: t('progress.distances.subtitle'),
       lineColumn: t('progress.distances.line'),
+      emptyPeriod: shownYear() === null ? undefined : t('charts.noneInYear', { year: shownYear() }),
     }"
     [chart]="chart()"
     [lines]="lines()"
@@ -15,10 +16,13 @@
     [failed]="!!distances.error()"
     [loading]="distances.isLoading()"
     [hasLines]="true"
-    [period]="period()"
+    [period]="choice.period()"
+    [years]="years()"
+    [year]="choice.year()"
     [today]="today()"
     [isTall]="true"
-    (periodPicked)="period.set($event)"
+    (periodPicked)="choice.pickPeriod($event)"
+    (yearPicked)="choice.pickYear($event)"
     (retry)="distances.reload()"
   />
 }

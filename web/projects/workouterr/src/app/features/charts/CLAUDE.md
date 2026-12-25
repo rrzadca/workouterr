@@ -7,7 +7,7 @@ request, keeps the last answer while another period loads, and gives the lines, 
 
 - `ChartCard` is the whole card: the period's switch, the legend, the messages (an empty period's can be the
   page's own, `emptyPeriod`), the screen readers' table and the box at the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`), except an element marked `chartAction`, always in the header, and `chartHint`, under the subtitle. `describeDay` adds rows under the lines in the box, and `isInTable` picks the dates of the table, whose caption is then the page's (`texts.table`): the fitness chart has a point a day (task 91). It forgets the marked
-  date when another period is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
+  date when another period or a year is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
 - `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,
   only the parts used), so the library stays out of the first load. It draws the lines and places the box (content
@@ -32,7 +32,10 @@ request, keeps the last answer while another period loads, and gives the lines, 
   whole hundredths, as decimals would move an end by a step). `loadScale` (no unit, always with 0, below it when a value is) is the fitness chart's. Without a change, the box and the table have no such column.
   `pointSpan` decides the labels of the date axis: months are at least 28 days apart, or ECharts writes one several times.
   Years are all given to it (`customValues`), as its own steps skip some that fit; `hideOverlap` drops those that don't.
-- `ChartCard` without a `period` has no switch: "Bike distance by year" (task 87), which shows the whole history.
+- `years` puts a select of calendar years beside the switch (task 92, the Progress charts alone). While `year` has one, the switch
+  shows no period; `ChartCard` only tells what was picked, and the page's `ChartChoice` decides what that does. The two stand
+  in one wrapper, so a narrow header moves them under the title together.
+- `ChartCard` without a `period` has no switch, and no select: "Bike distance by year" (task 87), which shows the whole history.
 - `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.

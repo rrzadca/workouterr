@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Charts;
-using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Charts;
@@ -41,11 +40,13 @@ public static class DistanceChartEndpoints
         progress.MapGet("/distances/bike", GetBikeDistanceChart)
             .WithName("GetBikeDistanceChart")
             .ProducesValidationProblem()
-            .DescribePeriod(nameof(ChartPeriod));
+            .DescribePeriod(nameof(ChartPeriod))
+            .DescribeYear();
         progress.MapGet("/distances/on-foot", GetOnFootDistanceChart)
             .WithName("GetOnFootDistanceChart")
             .ProducesValidationProblem()
-            .DescribePeriod(nameof(ChartPeriod));
+            .DescribePeriod(nameof(ChartPeriod))
+            .DescribeYear();
         progress.MapGet("/distances/bike/years", GetBikeYears)
             .WithName("GetBikeYears")
             .ProducesProblem(StatusCodes.Status400BadRequest);
@@ -54,20 +55,26 @@ public static class DistanceChartEndpoints
     /// <summary>How far the user rode in each week or month (project-scope.md, Progress), a line per kind of
     /// ride, and all of them together.</summary>
     /// <param name="today">The date on the user's device, which the API can't know: the period goes back from it.</param>
-    /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
+    /// <param name="periodName">This or a year: see <see cref="ChartRange.TryRead"/>.</param>
+    /// <param name="yearText">See <see cref="ChartPeriods.DescribeYear"/>.</param>
     private static Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetBikeDistanceChart(
-        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string? periodName,
+        [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetDistanceChartAsync(BikeLines, hasTotals: true, today, periodName, user, database, clock, cancellationToken);
+        GetDistanceChartAsync(BikeLines, hasTotals: true, today, periodName, yearText, user, database, clock,
+            cancellationToken);
 
     /// <summary>How far the user walked, hiked and ran in each week or month (project-scope.md, Progress), a line
     /// each.</summary>
     /// <param name="today">The date on the user's device, which the API can't know: the period goes back from it.</param>
-    /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
+    /// <param name="periodName">This or a year: see <see cref="ChartRange.TryRead"/>.</param>
+    /// <param name="yearText">See <see cref="ChartPeriods.DescribeYear"/>.</param>
     private static Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetOnFootDistanceChart(
-        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string? periodName,
+        [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetDistanceChartAsync(OnFootLines, hasTotals: false, today, periodName, user, database, clock, cancellationToken);
+        GetDistanceChartAsync(OnFootLines, hasTotals: false, today, periodName, yearText, user, database, clock,
+            cancellationToken);
 
     /// <summary>How far the user rode in each calendar year (project-scope.md, Progress), every kind of ride
     /// together.</summary>
@@ -89,26 +96,27 @@ public static class DistanceChartEndpoints
     }
 
     private static async Task<Results<Ok<DistanceChartResponse>, ValidationProblem>> GetDistanceChartAsync(
-        IReadOnlyDictionary<string, string> lineBySportType, bool hasTotals, DateOnly today, string periodName,
-        ClaimsPrincipal user, AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, string> lineBySportType, bool hasTotals, DateOnly today, string? periodName,
+        string? yearText, ClaimsPrincipal user, AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (!WireNames.TryParse<ChartPeriod>(periodName, out var period))
+        if (!ChartRange.TryRead(periodName, yearText, today, clock.GetUtcNow(), out var range, out var errors))
         {
-            return TypedResults.ValidationProblem(ChartPeriods.UnknownPeriod(periodName));
+            return TypedResults.ValidationProblem(errors);
         }
 
-        // The whole history, whatever the period: the answer names every sport ever done, and the first distance ever can
+        // The whole history, whatever the period or year: the answer names every sport ever done, and the first distance ever can
         // be where the points start.
         var activities = await ActivitiesWithADistance(database, user.UserId(), lineBySportType)
             .Select(activity => new { activity.SportType, activity.LocalStartedAt, activity.DistanceMeters })
             .ToListAsync(cancellationToken);
 
-        var lastDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
-        var step = period == ChartPeriod.ThreeMonths ? DistanceStep.Week : DistanceStep.Month;
+        var currentDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
+        var step = range.Period == ChartPeriod.ThreeMonths ? DistanceStep.Week : DistanceStep.Month;
         var chart = DistanceChartRules.Chart(
             step,
-            ChartPeriods.ReachesBackTo(period, lastDay),
-            lastDay,
+            range.ReachesBackTo(currentDay),
+            range.LastDayUpTo(currentDay),
+            currentDay,
             activities.Select(activity => new SportDistance(
                 lineBySportType[activity.SportType!],
                 DateOnly.FromDateTime(activity.LocalStartedAt),
@@ -134,11 +142,11 @@ public static class DistanceChartEndpoints
 }
 
 /// <summary>The distances of one chart, a line per sport.</summary>
-/// <param name="Step">What every point stands for: weeks for 3 months, months for the longer periods.</param>
+/// <param name="Step">What every point stands for: weeks for 3 months, months for the longer periods and a year.</param>
 /// <param name="Lines">In no order. One for every sport the user ever had a distance in, without points when it has none
-/// in the period.</param>
+/// in the period or year.</param>
 /// <param name="Totals">All kinds of ride together, on the same dates as the lines; empty without any distance in the
-/// period. Null on the chart of walks and runs, which has none. Optional in the document, as it was added later (task
+/// period or year. Null on the chart of walks and runs, which has none. Optional in the document, as it was added later (task
 /// 76).</param>
 public record DistanceChartResponse(
     DistanceStep Step, IReadOnlyList<DistanceLineResponse> Lines, IReadOnlyList<DistancePointResponse>? Totals = null);

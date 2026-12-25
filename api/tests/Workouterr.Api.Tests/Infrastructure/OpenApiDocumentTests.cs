@@ -75,24 +75,45 @@ public class OpenApiDocumentTests(ApiFactory factory)
 
     // Two names for one enum: the first is what clients have known since task 72.
     [Theory]
-    [InlineData("/api/body/chart", "BodyChartPeriod")]
-    [InlineData("/api/progress/volumes", "ChartPeriod")]
-    [InlineData("/api/progress/distances/bike", "ChartPeriod")]
-    [InlineData("/api/progress/distances/on-foot", "ChartPeriod")]
-    public async Task AChart_TakesAPeriodByItsWireName(string path, string schemaName)
+    [InlineData("/api/body/chart", "BodyChartPeriod", true)]
+    [InlineData("/api/body/ftp/chart", "ChartPeriod", true)]
+    // Optional since task 92: a year can take its place.
+    [InlineData("/api/progress/volumes", "ChartPeriod", false)]
+    [InlineData("/api/progress/distances/bike", "ChartPeriod", false)]
+    [InlineData("/api/progress/distances/on-foot", "ChartPeriod", false)]
+    [InlineData("/api/progress/fitness", "ChartPeriod", false)]
+    public async Task AChart_TakesAPeriodByItsWireName(string path, string schemaName, bool isRequired)
     {
         using var document = await GetDocumentAsync();
 
         var parameter = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty("get")
             .GetProperty("parameters").EnumerateArray()
             .Single(parameter => parameter.TryGetProperty("name", out var name) && name.GetString() == "period");
-        Assert.True(parameter.GetProperty("required").GetBoolean());
+        Assert.Equal(isRequired, parameter.TryGetProperty("required", out var required) && required.GetBoolean());
         Assert.Equal($"#/components/schemas/{schemaName}",
             parameter.GetProperty("schema").GetProperty("$ref").GetString());
         var period = document.RootElement.GetProperty("components").GetProperty("schemas")
             .GetProperty(schemaName);
         Assert.Equal(["THREE_MONTHS", "ONE_YEAR", "ALL"],
             period.GetProperty("enum").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    // Task 92: bound as text, but a whole number to a client.
+    [Theory]
+    [InlineData("/api/progress/volumes")]
+    [InlineData("/api/progress/distances/bike")]
+    [InlineData("/api/progress/distances/on-foot")]
+    [InlineData("/api/progress/fitness")]
+    public async Task AProgressChart_TakesAYearInPlaceOfThePeriod(string path)
+    {
+        using var document = await GetDocumentAsync();
+
+        var parameter = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty("get")
+            .GetProperty("parameters").EnumerateArray()
+            .Single(parameter => parameter.TryGetProperty("name", out var name) && name.GetString() == "year");
+        Assert.False(parameter.TryGetProperty("required", out var required) && required.GetBoolean());
+        Assert.Equal("integer", parameter.GetProperty("schema").GetProperty("type").GetString());
+        Assert.Equal(1, parameter.GetProperty("schema").GetProperty("minimum").GetInt32());
     }
 
     // The browser's zod schema gets the 2-decimal rule from here.

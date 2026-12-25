@@ -1,6 +1,6 @@
 ---
 task: 92
-status: approved
+status: done
 ---
 
 # 92. Pick a year on the Progress charts

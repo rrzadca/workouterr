@@ -3,7 +3,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { VolumeChartResponse, VolumeLineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
-import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
+import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
 import { lineLooks } from '../../charts/line-looks';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { VolumeCard } from './volume-card';
@@ -53,12 +53,14 @@ describe('VolumeCard', () => {
 
   const expectChart = (period = 'ONE_YEAR', today = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=${period}`);
+  const expectYear = (year: number) => httpTesting.expectOne(`/api/progress/volumes?today=2026-12-17&year=${year}`);
   const answer = (...lines: VolumeLineResponse[]): VolumeChartResponse => ({ lines });
 
   async function render(...lines: VolumeLineResponse[]) {
     const fixture = TestBed.createComponent(VolumeCard);
     // Thursday 17 December 2026.
     fixture.componentRef.setInput('today', Date.UTC(2026, 11, 17));
+    fixture.componentRef.setInput('years', [2024, 2025, 2026]);
     fixture.detectChanges();
     expectChart().flush(answer(...lines));
     const screen = screenOf(fixture);
@@ -98,12 +100,11 @@ describe('VolumeCard', () => {
 
   // AC-21
   it('has a line for every chosen exercise, by name, each with its own colour and marker', async () => {
-    const { element, legend, markers, draw } = await render(squat, neverDone, oldPress, bench);
+    const { legend, markers, draw } = await render(squat, neverDone, oldPress, bench);
 
     expect(legend()).toEqual(['Bench press', 'Curl', 'Press (archived)', 'Squat']);
     const looks = Object.values(lineLooks).slice(0, 4);
     expect(markers()).toEqual(looks.map(({ marker }) => marker));
-    expect(element.querySelector('rad-form-input-select, select')).toBeNull();
     // The real values are only in the box and the screen readers' table.
     expect(legend().join(' ')).not.toMatch(/kg|%/);
 
@@ -163,9 +164,53 @@ describe('VolumeCard', () => {
     expect(tableRows()).toEqual([['Squat', 'Oct 5', '45 kg × 2 sets', '0.0%']]);
   });
 
+  // Task 92, AC-16 to AC-18
+  it('asks for a picked year, says when it is empty, and goes back to the period from before', async () => {
+    const { fixture, box, draw, periods, text, legend, tableRows, settle, untilAsked } = await render(squat);
+    const drawing = await draw();
+    drawing.datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+
+    await pickYear(fixture, '2024');
+    expect(box()).toBeNull();
+    expect(periods().map((period) => period.checked)).toEqual([false, false]);
+    expect(tableRows()).toHaveLength(2);
+    expectYear(2024).flush(answer(line(1, 'Squat')));
+    await settle();
+    expect(text()).toContain('Nothing in 2024.');
+    expect(legend()).toEqual(['Squat']);
+
+    // The empty year on screen, not the one that loads.
+    await pickYear(fixture, '2025');
+    expect(text()).toContain('Nothing in 2024.');
+    expectYear(2025).flush(answer(line(1, 'Squat', [['2025-12-30', 900, 0, 45, 2]])));
+    await settle();
+    expect(tableRows()).toEqual([['Squat', 'Dec 30, 2025', '45 kg × 2 sets', '0.0%']]);
+
+    periods()[1].click();
+    await untilAsked();
+    expectChart().flush(answer(squat));
+    await settle();
+    expect(await (await yearSelect(fixture))!.getValueText()).toBe('Year');
+    expect(periods().map((period) => period.checked)).toEqual([false, true]);
+    expect(tableRows()).toHaveLength(2);
+  });
+
+  // Task 92, AC-18
+  it('says that a year is empty in Polish', async () => {
+    await TestBed.inject(LanguageService).use('pl');
+    const { fixture, text, settle } = await render(squat);
+    await pickYear(fixture, '2024');
+    expectYear(2024).flush(answer(line(1, 'Squat')));
+    await settle();
+
+    expect(text()).toContain('Brak wpisów w 2024 roku.');
+  });
+
   // AC-23
   it('says how to choose an exercise when none is, with a link, and no switch or legend', async () => {
-    const { element, text, legend, periods } = await render();
+    const { fixture, element, text, legend, periods } = await render();
+    expect(await yearSelect(fixture)).toBeNull();
 
     expect(text()).toContain(
       'No exercise is shown here yet. Turn on “Show in progress” in an exercise to add its line.',

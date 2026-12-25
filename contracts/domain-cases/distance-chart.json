@@ -1,5 +1,5 @@
 {
-  "description": "The lines of one distance chart of the Progress page (project-scope.md, Progress): a line per sport, which share their first point. input.distances holds the activities' exact metres, above 0, by sport and by the local date the activity started on, in any order, from the user's whole history. input.step is what a point stands for: WEEK (Monday to Sunday, dated on its Monday) or MONTH (dated on its 1st). input.from is the day the period reaches back to, whose week or month is taken whole; null for no start. The points run from the later of that and the first distance of any sport, to the week or month of input.today, one each, 0 without the sport. Distances after it are dropped first. A sport with distances only before the period is a line without points; one with none is no line. kilometers is the sum of the metres, rounded once to one decimal, a half away from zero, and at least 0.1 when above 0. expected.totals holds the distance of all the sports together, on the same dates as the lines' points: exact metres added up, then rounded once in the same way, so a total can differ by 0.1 from the sum of the lines; none without any distance in the period. Points oldest first; expected.lines are by sport, though the rule promises no order. C# only (the chart is online, from the API).",
+  "description": "The lines of one distance chart of the Progress page (project-scope.md, Progress): a line per sport, which share their first point. input.distances holds the activities' exact metres, above 0, by sport and by the local date the activity started on, in any order, from the user's whole history. input.step is what a point stands for: WEEK (Monday to Sunday, dated on its Monday) or MONTH (dated on its 1st). input.from is the day the period reaches back to, whose week or month is taken whole; null for no start. input.to is the last day shown, as of a past year; left out, it is input.today. The points run from the later of the start and the first distance of any sport, to the week or month of input.to, one each, 0 without the sport; there are none when the first distance is after it. Distances after the week or month of input.today are dropped first. A sport with distances only before or only after the days shown is a line without points; one with none is no line. kilometers is the sum of the metres, rounded once to one decimal, a half away from zero, and at least 0.1 when above 0. expected.totals holds the distance of all the sports together, on the same dates as the lines' points: exact metres added up, then rounded once in the same way, so a total can differ by 0.1 from the sum of the lines; none without any distance in the days shown. Points oldest first; expected.lines are by sport, though the rule promises no order. C# only (the chart is online, from the API).",
   "cases": [
     {
       "description": "No distances: no lines",
@@ -1094,6 +1094,535 @@
             "kilometers": 5
           }
         ]
+      }
+    },
+    {
+      "description": "The first year with a distance: from its month, with December 31 in it and the sport of later years without points",
+      "input": {
+        "step": "MONTH",
+        "from": "2024-01-01",
+        "to": "2024-12-31",
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2025-01-01",
+            "meters": 30000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-06-14",
+            "meters": 40000
+          },
+          {
+            "sport": "GravelRide",
+            "date": "2025-03-03",
+            "meters": 12340
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-05-02",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-12-31",
+            "meters": 25050
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "sport": "GravelRide",
+            "points": []
+          },
+          {
+            "sport": "Ride",
+            "points": [
+              {
+                "date": "2024-06-01",
+                "kilometers": 40
+              },
+              {
+                "date": "2024-07-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2024-08-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2024-09-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2024-10-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2024-11-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2024-12-01",
+                "kilometers": 25.1
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "date": "2024-06-01",
+            "kilometers": 40
+          },
+          {
+            "date": "2024-07-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2024-08-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2024-09-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2024-10-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2024-11-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2024-12-01",
+            "kilometers": 25.1
+          }
+        ]
+      }
+    },
+    {
+      "description": "A whole year between two others: January to December, with January 1 in it",
+      "input": {
+        "step": "MONTH",
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2025-01-01",
+            "meters": 30000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-06-14",
+            "meters": 40000
+          },
+          {
+            "sport": "GravelRide",
+            "date": "2025-03-03",
+            "meters": 12340
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-05-02",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-12-31",
+            "meters": 25050
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "sport": "GravelRide",
+            "points": [
+              {
+                "date": "2025-01-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-02-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-03-01",
+                "kilometers": 12.3
+              },
+              {
+                "date": "2025-04-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-05-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-06-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-07-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-08-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-09-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-10-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-11-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-12-01",
+                "kilometers": 0
+              }
+            ]
+          },
+          {
+            "sport": "Ride",
+            "points": [
+              {
+                "date": "2025-01-01",
+                "kilometers": 30
+              },
+              {
+                "date": "2025-02-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-03-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-04-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-05-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-06-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-07-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-08-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-09-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-10-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-11-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2025-12-01",
+                "kilometers": 0
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "date": "2025-01-01",
+            "kilometers": 30
+          },
+          {
+            "date": "2025-02-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-03-01",
+            "kilometers": 12.3
+          },
+          {
+            "date": "2025-04-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-05-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-06-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-07-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-08-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-09-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-10-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-11-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2025-12-01",
+            "kilometers": 0
+          }
+        ]
+      }
+    },
+    {
+      "description": "The current year: to the current month, with the sport of an earlier year without points",
+      "input": {
+        "step": "MONTH",
+        "from": "2026-01-01",
+        "to": "2026-12-25",
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2025-01-01",
+            "meters": 30000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-06-14",
+            "meters": 40000
+          },
+          {
+            "sport": "GravelRide",
+            "date": "2025-03-03",
+            "meters": 12340
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-05-02",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-12-31",
+            "meters": 25050
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "sport": "GravelRide",
+            "points": []
+          },
+          {
+            "sport": "Ride",
+            "points": [
+              {
+                "date": "2026-01-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-02-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-03-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-04-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-05-01",
+                "kilometers": 10
+              },
+              {
+                "date": "2026-06-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-07-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-08-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-09-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-10-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-11-01",
+                "kilometers": 0
+              },
+              {
+                "date": "2026-12-01",
+                "kilometers": 0
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "date": "2026-01-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-02-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-03-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-04-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-05-01",
+            "kilometers": 10
+          },
+          {
+            "date": "2026-06-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-07-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-08-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-09-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-10-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-11-01",
+            "kilometers": 0
+          },
+          {
+            "date": "2026-12-01",
+            "kilometers": 0
+          }
+        ]
+      }
+    },
+    {
+      "description": "A year before any distance: every sport is a line without points",
+      "input": {
+        "step": "MONTH",
+        "from": "2023-01-01",
+        "to": "2023-12-31",
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2025-01-01",
+            "meters": 30000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-06-14",
+            "meters": 40000
+          },
+          {
+            "sport": "GravelRide",
+            "date": "2025-03-03",
+            "meters": 12340
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-05-02",
+            "meters": 10000
+          },
+          {
+            "sport": "Ride",
+            "date": "2024-12-31",
+            "meters": 25050
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "sport": "GravelRide",
+            "points": []
+          },
+          {
+            "sport": "Ride",
+            "points": []
+          }
+        ],
+        "totals": []
+      }
+    },
+    {
+      "description": "A year without a distance between two with one: lines without points",
+      "input": {
+        "step": "MONTH",
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "today": "2026-12-25",
+        "distances": [
+          {
+            "sport": "Ride",
+            "date": "2024-06-14",
+            "meters": 40000
+          },
+          {
+            "sport": "Ride",
+            "date": "2026-05-02",
+            "meters": 10000
+          }
+        ]
+      },
+      "expected": {
+        "lines": [
+          {
+            "sport": "Ride",
+            "points": []
+          }
+        ],
+        "totals": []
       }
     }
   ]

@@ -3860,9 +3860,17 @@
           {
             "name": "period",
             "in": "query",
-            "required": true,
             "schema": {
               "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -3932,9 +3940,17 @@
           {
             "name": "period",
             "in": "query",
-            "required": true,
             "schema": {
               "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -4004,9 +4020,17 @@
           {
             "name": "period",
             "in": "query",
-            "required": true,
             "schema": {
               "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -4140,9 +4164,17 @@
           {
             "name": "period",
             "in": "query",
-            "required": true,
             "schema": {
               "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -4176,6 +4208,70 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress/years": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetProgressYears",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressYearsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -8068,6 +8164,21 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ProgressYearsResponse": {
+        "required": [
+          "years"
+        ],
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },

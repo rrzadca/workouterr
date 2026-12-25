@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Charts;
-using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Domain.Charts;
 using Workouterr.Domain.Sessions;
@@ -18,22 +17,25 @@ public static class VolumeChartEndpoint
         progress.MapGet("/volumes", GetVolumeChart)
             .WithName("GetVolumeChart")
             .ProducesValidationProblem()
-            .DescribePeriod(nameof(ChartPeriod));
+            .DescribePeriod(nameof(ChartPeriod))
+            .DescribeYear();
 
     /// <summary>
     /// The volume over time of every exercise shown in progress (project-scope.md, Progress), archived ones too: each
-    /// line's points in the period, worked out by <see cref="VolumeChartRules"/> on every call, so a history edit shows
+    /// line's points in the period or year, worked out by <see cref="VolumeChartRules"/> on every call, so a history edit shows
     /// at once.
     /// </summary>
     /// <param name="today">The date on the user's device, which the API can't know: the period goes back from it.</param>
-    /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
+    /// <param name="periodName">This or a year: see <see cref="ChartRange.TryRead"/>.</param>
+    /// <param name="yearText">See <see cref="ChartPeriods.DescribeYear"/>.</param>
     private static async Task<Results<Ok<VolumeChartResponse>, ValidationProblem>> GetVolumeChart(
-        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
-        AppDbContext database, CancellationToken cancellationToken)
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string? periodName,
+        [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
+        AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (!WireNames.TryParse<ChartPeriod>(periodName, out var period))
+        if (!ChartRange.TryRead(periodName, yearText, today, clock.GetUtcNow(), out var range, out var errors))
         {
-            return TypedResults.ValidationProblem(ChartPeriods.UnknownPeriod(periodName));
+            return TypedResults.ValidationProblem(errors);
         }
 
         var userId = user.UserId();
@@ -46,13 +48,19 @@ public static class VolumeChartEndpoint
             return TypedResults.Ok(new VolumeChartResponse([]));
         }
 
-        var firstMonday = ChartPeriods.FirstMondayOf(period, today);
+        var firstDay = range.FirstDay(today);
         var sessions = database.Sessions.AsNoTracking()
             .Where(session => session.UserId == userId && session.FinishedAt != null);
-        if (firstMonday > DateOnly.MinValue)
+        // A day wider on each side than the dates shown, which the rule cuts exactly.
+        if (firstDay > DateOnly.MinValue)
         {
-            var earliest = SessionDates.EarliestStart(firstMonday);
+            var earliest = SessionDates.EarliestStart(firstDay);
             sessions = sessions.Where(session => session.StartedAt >= earliest);
+        }
+        if (range.LastDay is { } lastDay)
+        {
+            var latest = SessionDates.LatestStart(lastDay);
+            sessions = sessions.Where(session => session.StartedAt < latest);
         }
         var exerciseIds = exercises.Select(exercise => exercise.Id).ToList();
         // Only the logged sets travel, as for one exercise's progress.
@@ -75,21 +83,22 @@ public static class VolumeChartEndpoint
             .Select(entry => (
                 entry.ExerciseId,
                 Day: new DaySets(SessionDates.LocalStartDate(entry.StartedAt, entry.TimeZone), entry.Sets)))
-            .Where(entry => entry.Day.Date >= firstMonday)
             .ToLookup(entry => entry.ExerciseId, entry => entry.Day);
         return TypedResults.Ok(new VolumeChartResponse(exercises
             .Select(exercise => new VolumeLineResponse(
                 exercise.Id,
                 exercise.Name,
                 exercise.IsArchived,
-                VolumeChartRules.Points(daysByExercise[exercise.Id]).Select(VolumePointResponse.From).ToList()))
+                VolumeChartRules.Points(firstDay, range.LastDay, daysByExercise[exercise.Id])
+                    .Select(VolumePointResponse.From)
+                    .ToList()))
             .ToList()));
     }
 }
 
 /// <summary>The volume of every exercise shown in progress, a line each.</summary>
 /// <param name="Lines">In no order: the client sorts by name in the language on screen. One without a point in the
-/// period is there too.</param>
+/// period or year is there too.</param>
 public record VolumeChartResponse(IReadOnlyList<VolumeLineResponse> Lines);
 
 /// <param name="Points">Oldest first.</param>

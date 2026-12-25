@@ -1,8 +1,9 @@
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard } from '@rrzadca/radinf-ui/card';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
+import { RadFormInputSelect } from '@rrzadca/radinf-ui/form-inputs/form-input-select';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import type { ChartPeriod } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
@@ -20,7 +21,7 @@ export interface ChartTexts {
   readonly subtitle: string;
   // The heading of the lines' names in the screen readers' table.
   readonly lineColumn: string;
-  // What stands in place of the drawing when the period has no point; else a general sentence.
+  // What stands in place of the drawing when the period or year has no point; else a general sentence.
   readonly emptyPeriod?: string;
   // The caption of the screen readers' table, when it doesn't have every point (`isInTable`).
   readonly table?: string;
@@ -41,8 +42,8 @@ export interface PointTexts {
   readonly isAlwaysDated?: boolean;
 }
 
-// A card with a chart, a line for each thing followed: the period's switch, the drawing (`LinesChart`,
-// loaded apart from the app) and under it the legend. A tap or a mouse over it marks the nearest date and opens a box
+// A card with a chart, a line for each thing followed: the period's switch and the select of a year, the drawing
+// (`LinesChart`, loaded apart from the app) and under it the legend. A tap or a mouse over it marks the nearest date and opens a box
 // there with the real values. Screen readers get a table of the points instead of the drawing and its box. The page
 // gives it the points, the lines, its words and how a point is written; the card's content is what it shows while there
 // is nothing to chart (`hasLines`), except what is marked `chartAction`, which stands in the header, always, and
@@ -56,6 +57,7 @@ export interface PointTexts {
     RadCard,
     RadFormInputRadio,
     RadFormInputRadioGroup,
+    RadFormInputSelect,
     RadSpinner,
     TranslocoDirective,
   ],
@@ -63,6 +65,7 @@ export interface PointTexts {
   templateUrl: './chart-card.html',
 })
 export class ChartCard<Id extends string, Point extends ChartPoint> {
+  private readonly transloco = inject(TranslocoService);
   protected readonly reloadPage = inject(reloadPage);
   protected readonly language = inject(LanguageService).language;
 
@@ -84,6 +87,10 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly periods = input(usualPeriods);
   // Null for a chart of the whole history, which has no switch.
   readonly period = input<ChartPeriod | null>(null);
+  // The calendar years to pick from beside the switch, oldest first; none for a chart without that choice.
+  readonly years = input<readonly number[]>([]);
+  // The year picked in place of the period, which the page goes back to once none is; null for none.
+  readonly year = input<number | null>(null);
   // As `localDay` gives it.
   readonly today = input.required<number>();
   // How the box's heading writes the marked date, for points that stand for a week or a month; else as a date.
@@ -95,8 +102,19 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   // A higher drawing, for a box with more rows.
   readonly isTall = input(false);
   readonly periodPicked = output<ChartPeriod>();
+  // Null for "Year", which goes back to the period.
+  readonly yearPicked = output<number | null>();
   readonly retry = output();
 
+  // "Year" stands first, for none picked.
+  protected readonly yearOptions = computed(() => {
+    // Read for the language: the name follows a switch.
+    this.language();
+    return [
+      { value: null, label: this.transloco.translate<string>('charts.year') },
+      ...this.years().map((year) => ({ value: year, label: String(year) })),
+    ];
+  });
   // Of the drawing, and of what stands in its place.
   protected readonly heightClass = computed(() => (this.isTall() ? 'h-72' : 'h-64'));
   protected readonly dates = computed(() => chartDates(this.chart() ?? {}));
@@ -155,6 +173,11 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
       this.markedDate.set(null);
       this.periodPicked.emit(period);
     }
+  }
+
+  protected pickYear(year: number | null) {
+    this.markedDate.set(null);
+    this.yearPicked.emit(year);
   }
 
   // A tap on the marked date closes its box. While other points load, a tap does nothing: the old lines are still
