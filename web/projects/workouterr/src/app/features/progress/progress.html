@@ -6,6 +6,7 @@
 
   <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
     <div class="flex flex-col gap-4 p-gutter-screen">
+      <app-fitness-card [today]="today()" />
       <app-volume-card [today]="today()" />
       <app-distance-card chartName="bike" [today]="today()" />
       <app-yearly-distance-card [today]="today()" />

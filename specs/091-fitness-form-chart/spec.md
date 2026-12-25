@@ -1,6 +1,6 @@
 ---
 task: 91
-status: approved
+status: done
 ---
 
 # 91. Fitness, fatigue and form chart

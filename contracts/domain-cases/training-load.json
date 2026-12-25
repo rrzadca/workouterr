@@ -1,0 +1,874 @@
+{
+  "description": "The training load of one session or activity (project-scope.md, Progress, Fitness, fatigue and form): Banister's TRIMP. The minutes are the moving time, or the elapsed time when the moving time is missing or 0; with neither the load is 0. fraction is how far the average heart rate lies between the resting one (0) and the maximum (1), kept within those ends. Without a maximum it is estimated: 208 - 0.7 x age, rounded, the age being the training's year minus the year of birth. Without an average (missing or 0), a resting heart rate or any maximum, the fraction is the sport's fixed one: Walk 0.3; Hike, EBikeRide, EMountainBikeRide 0.4; Ride, GravelRide, MountainBikeRide, VirtualRide 0.6; Run, TrailRun, VirtualRun 0.7; anything else 0.5. Gym training, a SESSION or a WeightTraining activity, always has 0.4 and at most 2 hours; a session without a logged set is 0. MAN: minutes x fraction x 0.64 x e^(1.92 x fraction). WOMAN: minutes x fraction x 0.86 x e^(1.67 x fraction). No gender: the mean of the two. Rounded once to a whole number, a half away from zero. A field left out of input.training is one the source didn't have. C# only (the chart is online, from the API). Times in whole seconds, heart rates in beats per minute.",
+  "cases": [
+    {
+      "description": "The spec's example: an hour's ride at 140, for a man",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "The spec's example: the same ride for a woman",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "WOMAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 96
+    },
+    {
+      "description": "The spec's example: without a gender, the mean of the two formulas",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": null,
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 90
+    },
+    {
+      "description": "The spec's example: without a maximum, it is estimated from the year of birth",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": null,
+          "birthYear": 1990
+        }
+      },
+      "expected": 87
+    },
+    {
+      "description": "The spec's example: a ride without a heart rate has its sport's fraction",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "The spec's example: a 45 min walk without a heart rate",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Walk",
+          "movingTimeSeconds": 2700
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 15
+    },
+    {
+      "description": "The spec's example: a gym session of 72 min",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 4320,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 40
+    },
+    {
+      "description": "The spec's example: a gym session left open for 5 hours counts as 2",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 18000,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 66
+    },
+    {
+      "description": "The spec's example: an average above the maximum counts as the maximum",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 190
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 262
+    },
+    {
+      "description": "The spec's example: an average below the resting heart rate is a load of 0",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Walk",
+          "movingTimeSeconds": 2700,
+          "averageHeartRate": 58
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 0
+    },
+    {
+      "description": "An average with a decimal is used as it is",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140.5
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 85
+    },
+    {
+      "description": "An average of 0 means none: the sport's fraction",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 0
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "No resting heart rate: the sport's fraction, whatever the average",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": null,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "Neither a maximum nor a year of birth: the sport's fraction, whatever the average",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": null,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "No detail at all: the sport's fraction and the mean of the two formulas",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": null,
+          "restingHeartRate": null,
+          "maxHeartRate": null,
+          "birthYear": null
+        }
+      },
+      "expected": 79
+    },
+    {
+      "description": "An hour without a heart rate: Walk",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Walk",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 20
+    },
+    {
+      "description": "An hour without a heart rate: Hike",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Hike",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 33
+    },
+    {
+      "description": "An hour without a heart rate: EBikeRide",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "EBikeRide",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 33
+    },
+    {
+      "description": "An hour without a heart rate: EMountainBikeRide",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "EMountainBikeRide",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 33
+    },
+    {
+      "description": "An hour without a heart rate: Ride",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "An hour without a heart rate: GravelRide",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "GravelRide",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "An hour without a heart rate: MountainBikeRide",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "MountainBikeRide",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "An hour without a heart rate: VirtualRide",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "VirtualRide",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 73
+    },
+    {
+      "description": "An hour without a heart rate: Run",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Run",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 103
+    },
+    {
+      "description": "An hour without a heart rate: TrailRun",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "TrailRun",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 103
+    },
+    {
+      "description": "An hour without a heart rate: VirtualRun",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "VirtualRun",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 103
+    },
+    {
+      "description": "An hour without a heart rate: a sport not in the table",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Swim",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 50
+    },
+    {
+      "description": "An hour without a heart rate: an activity without a sport type",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "movingTimeSeconds": 3600
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 50
+    },
+    {
+      "description": "The moving time counts, not the elapsed one",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "elapsedTimeSeconds": 7200,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "No moving time: the elapsed one counts",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "elapsedTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "A moving time of 0 means none: the elapsed one counts",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 0,
+          "elapsedTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "Neither time: a load of 0",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 0
+    },
+    {
+      "description": "Both times 0: a load of 0",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 0,
+          "elapsedTimeSeconds": 0,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 0
+    },
+    {
+      "description": "A gym session of an hour",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 3600,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 33
+    },
+    {
+      "description": "A gym session just under 2 hours",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 7199,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 66
+    },
+    {
+      "description": "A gym session of exactly 2 hours",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 7200,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 66
+    },
+    {
+      "description": "A gym session of 100 min, under the cap",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 6000,
+          "hasLoggedSet": true
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 55
+    },
+    {
+      "description": "A gym session without a logged set is a load of 0",
+      "input": {
+        "training": {
+          "kind": "SESSION",
+          "date": "2026-12-01",
+          "elapsedTimeSeconds": 4320,
+          "hasLoggedSet": false
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 0
+    },
+    {
+      "description": "Weight Training from the archive has the load of a session as long",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "WeightTraining",
+          "movingTimeSeconds": 4320
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 40
+    },
+    {
+      "description": "Weight Training with a heart rate has the same load",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "WeightTraining",
+          "movingTimeSeconds": 4320,
+          "averageHeartRate": 150
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 40
+    },
+    {
+      "description": "Weight Training over 2 hours counts as 2",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "WeightTraining",
+          "movingTimeSeconds": 18000,
+          "averageHeartRate": 150
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 66
+    },
+    {
+      "description": "Weight Training without a moving time has its elapsed one",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "WeightTraining",
+          "elapsedTimeSeconds": 4320
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": null
+        }
+      },
+      "expected": 40
+    },
+    {
+      "description": "The estimated maximum is of the activity's own year: 2016",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2016-06-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": null,
+          "birthYear": 1990
+        }
+      },
+      "expected": 77
+    },
+    {
+      "description": "The estimated maximum is of the activity's own year: 2026",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-06-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": null,
+          "birthYear": 1990
+        }
+      },
+      "expected": 87
+    },
+    {
+      "description": "A maximum wins over the estimate: 2016",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2016-06-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": 1990
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "A maximum wins over the estimate: 2026",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-06-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 3600,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": 185,
+          "birthYear": 1990
+        }
+      },
+      "expected": 84
+    },
+    {
+      "description": "An estimated maximum of exactly half a beat is rounded up (age 35: 183.5 is 184)",
+      "input": {
+        "training": {
+          "kind": "ACTIVITY",
+          "date": "2026-12-01",
+          "sportType": "Ride",
+          "movingTimeSeconds": 14400,
+          "averageHeartRate": 140
+        },
+        "details": {
+          "gender": "MAN",
+          "restingHeartRate": 60,
+          "maxHeartRate": null,
+          "birthYear": 1991
+        }
+      },
+      "expected": 342
+    }
+  ]
+}

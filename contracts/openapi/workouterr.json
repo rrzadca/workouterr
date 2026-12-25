@@ -4121,6 +4121,78 @@
         }
       }
     },
+    "/api/progress/fitness": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetFitnessChart",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitnessChartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/body": {
       "get": {
         "tags": [
@@ -6627,6 +6699,26 @@
           }
         }
       },
+      "DayTrainingResponse": {
+        "required": [
+          "name",
+          "kind",
+          "load"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TrainingKind"
+          },
+          "load": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DeleteAccountRequest": {
         "required": [
           "password"
@@ -7100,6 +7192,63 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "FitnessChartResponse": {
+        "required": [
+          "hasRestingHeartRate",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "hasRestingHeartRate": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FitnessDayResponse"
+            }
+          }
+        }
+      },
+      "FitnessDayResponse": {
+        "required": [
+          "date",
+          "load",
+          "fitness",
+          "fatigue",
+          "form",
+          "trainings"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "load": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fitness": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fatigue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "form": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trainings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayTrainingResponse"
+            }
           }
         }
       },
@@ -9019,6 +9168,20 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "restingHeartRate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxHeartRate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9347,6 +9510,12 @@
           "WEIGHT_TIME"
         ]
       },
+      "TrainingKind": {
+        "enum": [
+          "SESSION",
+          "ACTIVITY"
+        ]
+      },
       "UpdateBodyDetailsRequest": {
         "type": "object",
         "properties": {
@@ -9373,6 +9542,24 @@
           "birthYear": {
             "maximum": 9999,
             "minimum": 1900,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "restingHeartRate": {
+            "maximum": 100,
+            "minimum": 30,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxHeartRate": {
+            "maximum": 230,
+            "minimum": 120,
             "type": [
               "null",
               "integer"

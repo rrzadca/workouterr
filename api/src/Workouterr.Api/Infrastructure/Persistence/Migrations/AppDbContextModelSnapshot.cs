@@ -1134,6 +1134,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_end");
 
+                    b.Property<int?>("MaxHeartRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_heart_rate");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -1166,6 +1170,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true)
                         .HasColumnName("rest_timer_sound");
+
+                    b.Property<int?>("RestingHeartRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("resting_heart_rate");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text")

@@ -39,7 +39,7 @@
     "acceptTermsBetween": "i",
     "privacyLink": "politykę prywatności",
     "acceptTermsAfter": ".",
-    "workoutData": "Wyrażam zgodę na przetwarzanie przez Workouterr danych o moich treningach i pomiarów mojego ciała, które mogą mówić coś o moim zdrowiu, w celu pokazywania mi ich w aplikacji. Mogę ją w każdej chwili wycofać, usuwając konto.",
+    "workoutData": "Wyrażam zgodę na przetwarzanie przez Workouterr danych o moich treningach i pomiarów mojego ciała, które mogą mówić coś o moim zdrowiu, w celu pokazywania mi ich w aplikacji i obliczania na ich podstawie szacunkowych wartości. Mogę ją w każdej chwili wycofać, usuwając konto.",
     "continue": "Dalej",
     "logOut": "Wyloguj się",
     "unreachable": "Nie udało się połączyć z Workouterr. Sprawdź połączenie i spróbuj ponownie.",
@@ -609,6 +609,26 @@
         "other": "{{weight}} × {{count}} serii"
       }
     },
+    "fitness": {
+      "title": "Kondycja, zmęczenie i forma",
+      "subtitle": "Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały.",
+      "addRestingHeartRate": "Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.",
+      "line": "Wartość",
+      "table": "Każda niedziela na wykresie i dzisiejszy dzień",
+      "lines": {
+        "fitness": "Kondycja",
+        "fatigue": "Zmęczenie",
+        "form": "Forma"
+      },
+      "more": {
+        "zero": "jeszcze {{count}}",
+        "one": "jeszcze {{count}}",
+        "two": "jeszcze {{count}}",
+        "few": "jeszcze {{count}}",
+        "many": "jeszcze {{count}}",
+        "other": "jeszcze {{count}}"
+      }
+    },
     "distances": {
       "bikeTitle": "Dystanse rowerowe",
       "onFootTitle": "Dystanse spacerów i biegów",
@@ -644,7 +664,7 @@
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "bodyDetails": {
       "title": "Dane o ciele",
-      "description": "Wzrost służy do obliczania BMI na stronie Pomiary. Płeć i rok urodzenia nie są jeszcze do niczego używane. Każde z tych pól możesz zostawić puste.",
+      "description": "Wzrost służy do obliczania BMI na stronie Pomiary. Płeć i tętno służą do szacowania kondycji, zmęczenia i formy na stronie Postęp, a z roku urodzenia szacujemy tętno maksymalne, jeśli go nie podasz. Każde z tych pól możesz zostawić puste.",
       "height": "Wzrost (cm)",
       "heightInvalid": "Wpisz wzrost od {{min}} do {{max}} cm, z najwyżej 1 miejscem po przecinku.",
       "gender": "Płeć",
@@ -654,7 +674,10 @@
         "NOT_GIVEN": "Nie podano"
       },
       "birthYear": "Rok urodzenia",
-      "birthYearInvalid": "Wpisz rok od {{min}} do {{max}}."
+      "birthYearInvalid": "Wpisz rok od {{min}} do {{max}}.",
+      "restingHeartRate": "Tętno spoczynkowe (ud./min)",
+      "maxHeartRate": "Tętno maksymalne (ud./min)",
+      "heartRateInvalid": "Wpisz liczbę całkowitą od {{min}} do {{max}}."
     },
     "strava": {
       "title": "Strava",

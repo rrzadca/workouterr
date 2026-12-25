@@ -38,7 +38,7 @@ export interface ChartLine<Id extends string = string> extends LineLook {
   // Tells the lines of a chart apart: an exercise's ID, or a body measure's name.
   readonly id: Id;
   readonly label: string;
-  // Of the line, in pixels.
+  // Of the line, in pixels. With a `stroke`, that stroke's.
   readonly width: number;
   // Drawn as bars behind the lines, one a point: the total of them all.
   readonly isBars?: boolean;

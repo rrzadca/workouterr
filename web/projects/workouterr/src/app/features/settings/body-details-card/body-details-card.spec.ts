@@ -10,7 +10,18 @@ import { AccountSettingsService } from '../account-settings';
 import { BodyDetailsCard } from './body-details-card';
 
 const withoutDetails: SettingsResponse = { displayName: 'Rad', theme: null, restTimerSound: true, language: 'en' };
-const withDetails: SettingsResponse = { ...withoutDetails, heightCm: 178.5, gender: 'MAN', birthYear: 1985 };
+const storedDetails = {
+  heightCm: 178.5,
+  gender: 'MAN',
+  birthYear: 1985,
+  restingHeartRate: 58,
+  maxHeartRate: 188,
+} as const;
+const withDetails: SettingsResponse = { ...withoutDetails, ...storedDetails };
+const resting = 'Resting heart rate (bpm)';
+const maximum = 'Maximum heart rate (bpm)';
+const restingError = 'Enter a whole number from 30 to 100.';
+const maximumError = 'Enter a whole number from 120 to 230.';
 const heightError = 'Enter a height from 100 to 250 cm, with at most 1 decimal.';
 // Today is in 2026.
 const birthYearError = 'Enter a year from 1900 to 2010.';
@@ -63,43 +74,60 @@ describe('BodyDetailsCard', () => {
     expect(await typed('Year of birth')).toBe('1985');
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Body details');
     expect(element.textContent).toContain('Your height is used to work out your BMI');
-    expect(element.textContent).toContain('Nothing uses your gender or year of birth yet.');
+    // Task 91, AC-25
+    expect(await typed(resting)).toBe('58');
+    expect(await typed(maximum)).toBe('188');
+    expect(element.textContent).toContain('to estimate your fitness, fatigue and form on the Progress page');
+    expect(element.textContent).not.toContain('Nothing uses');
   });
 
-  // AC-20; `withoutDetails` is also an answer of an API older than the three fields (AC-12).
+  // AC-20; `withoutDetails` is also an answer of an API older than the fields (AC-12; task 91, AC-17).
   it.each([
     ['fields the API left out', withoutDetails],
-    ['nulls', { ...withoutDetails, heightCm: null, gender: null, birthYear: null }],
+    [
+      'nulls',
+      { ...withoutDetails, heightCm: null, gender: null, birthYear: null, restingHeartRate: null, maxHeartRate: null },
+    ],
   ])('is empty without details: %s', async (_, settings) => {
     const { typed, gender } = await render(settings);
 
     expect(await typed('Height (cm)')).toBe('');
     expect(await gender()).toBe('Not given');
     expect(await typed('Year of birth')).toBe('');
+    expect(await typed(resting)).toBe('');
+    expect(await typed(maximum)).toBe('');
   });
 
   // AC-20: a comma too, as the iPad's Polish keyboard has no point.
-  it('sends all three, and shows what the API kept', async () => {
+  it('sends all of them, and shows what the API kept', async () => {
     const { type, typed, pickGender, gender, save, expectSave, settle } = await render(withoutDetails);
 
     await type('Height (cm)', ' 180,0 ');
     await pickGender('Woman');
     await type('Year of birth', '1990');
+    await type(resting, ' 60 ');
+    await type(maximum, '185');
     await save();
     const request = expectSave();
-    expect(request.request.body).toEqual({ heightCm: 180, gender: 'WOMAN', birthYear: 1990 });
-    request.flush({ ...withoutDetails, heightCm: 180, gender: 'WOMAN', birthYear: 1990 });
+    const sent = { heightCm: 180, gender: 'WOMAN', birthYear: 1990, restingHeartRate: 60, maxHeartRate: 185 };
+    expect(request.request.body).toEqual(sent);
+    request.flush({ ...withoutDetails, ...sent });
     await settle();
 
     expect(await typed('Height (cm)')).toBe('180');
     expect(await gender()).toBe('Woman');
     expect(await typed('Year of birth')).toBe('1990');
+    expect(await typed(resting)).toBe('60');
+    expect(await typed(maximum)).toBe('185');
   });
 
   // AC-20
   it.each([
     { label: 'Height (cm)', accepted: ['100', '250', '178.5'], error: heightError },
     { label: 'Year of birth', accepted: ['1900', '2010'], error: birthYearError },
+    // Task 91, AC-25
+    { label: resting, accepted: ['30', '100'], error: restingError },
+    { label: maximum, accepted: ['120', '230'], error: maximumError },
   ])('accepts the limits of "$label"', async ({ label, accepted }) => {
     const { type, fieldError, save, expectSave, settle } = await render(withoutDetails);
 
@@ -116,6 +144,9 @@ describe('BodyDetailsCard', () => {
   it.each([
     { label: 'Height (cm)', refused: ['99.9', '250.1', '178.55', '1.80 m', '-180'], error: heightError },
     { label: 'Year of birth', refused: ['1899', '2011', '1985.5', '85', 'x'], error: birthYearError },
+    // Task 91, AC-25
+    { label: resting, refused: ['29', '101', '60.5', '-60', 'x'], error: restingError },
+    { label: maximum, refused: ['119', '231', '185,5', 'x'], error: maximumError },
   ])('refuses a value outside the limits of "$label", and sends nothing', async ({ label, refused, error }) => {
     const { type, fieldError, save, expectNoSave } = await render(withDetails);
 
@@ -129,16 +160,20 @@ describe('BodyDetailsCard', () => {
 
   // AC-21
   it.each([
-    { cleared: 'height', body: { heightCm: null, gender: 'MAN', birthYear: 1985 } },
-    { cleared: 'gender', body: { heightCm: 178.5, gender: null, birthYear: 1985 } },
-    { cleared: 'year of birth', body: { heightCm: 178.5, gender: 'MAN', birthYear: null } },
-  ])('clears the $cleared, and keeps the others', async ({ cleared, body }) => {
+    { cleared: 'height', label: 'Height (cm)', field: 'heightCm' },
+    { cleared: 'gender', label: null, field: 'gender' },
+    { cleared: 'year of birth', label: 'Year of birth', field: 'birthYear' },
+    // Task 91, AC-25
+    { cleared: 'resting heart rate', label: resting, field: 'restingHeartRate' },
+    { cleared: 'maximum heart rate', label: maximum, field: 'maxHeartRate' },
+  ])('clears the $cleared, and keeps the others', async ({ label, field }) => {
     const { type, pickGender, save, expectSave, settle, typed, gender } = await render(withDetails);
+    const body: Partial<SettingsResponse> = { ...storedDetails, [field]: null };
 
-    if (cleared === 'gender') {
+    if (label === null) {
       await pickGender('Not given');
     } else {
-      await type(cleared === 'height' ? 'Height (cm)' : 'Year of birth', '');
+      await type(label, '');
     }
     await save();
     const request = expectSave();
@@ -149,6 +184,8 @@ describe('BodyDetailsCard', () => {
     expect(await typed('Height (cm)')).toBe(body.heightCm === null ? '' : '178.5');
     expect(await gender()).toBe(body.gender === null ? 'Not given' : 'Man');
     expect(await typed('Year of birth')).toBe(body.birthYear === null ? '' : '1985');
+    expect(await typed(resting)).toBe(body.restingHeartRate === null ? '' : '58');
+    expect(await typed(maximum)).toBe(body.maxHeartRate === null ? '' : '188');
   });
 
   // AC-22
@@ -170,6 +207,8 @@ describe('BodyDetailsCard', () => {
   it.each([
     { field: 'BirthYear', label: 'Year of birth', other: 'Height (cm)', error: birthYearError },
     { field: 'HeightCm', label: 'Height (cm)', other: 'Year of birth', error: heightError },
+    { field: 'RestingHeartRate', label: resting, other: maximum, error: restingError },
+    { field: 'MaxHeartRate', label: maximum, other: resting, error: maximumError },
   ])('shows on its field that the API refused $field', async ({ field, label, other, error }) => {
     const { save, expectSave, settle, fieldError, alert } = await render(withDetails);
 

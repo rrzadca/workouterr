@@ -18,6 +18,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
     for `date-time` refuses, so every answer with an activity would fail to parse.
 - The Progress page's distance charts read the stored activities too (`Features/Progress/DistanceChartEndpoints`), by
   sport type and local start: an activity without a type, or without a distance, is on none.
+  The fitness chart (`FitnessChartEndpoint`, task 91) reads every one, by its times, sport type and average heart rate.
 - Strava archive import (`/api/activities/strava-archive`, tag `Activities`; every endpoint 403 for a demo through
   `DemoUsersRejected`, and none needs Strava configured or connected):
   - Reading is pure (`StravaArchiveReader`: text, zone, `StravaSportTypes` → rows or a refusal; unit tests, no

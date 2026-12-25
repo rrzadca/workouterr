@@ -7,6 +7,7 @@
         </h2>
         @if (hasLines()) {
           <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
+          <ng-content select="[chartHint]" />
         }
       </div>
       <ng-content select="[chartAction]" />
@@ -79,6 +80,21 @@
                       }
                     </div>
                   }
+                  @if (box.dayRows.length > 0) {
+                    <div class="mt-1.5 border-t border-border-hairline pt-0.5">
+                      @for (row of box.dayRows; track $index) {
+                        <div data-day-row class="mt-1 flex items-start gap-2 leading-snug">
+                          <span data-part="text" class="min-w-0 flex-1 truncate text-text-default">{{ row.text }}</span>
+                          <span
+                            data-part="value"
+                            class="font-mono font-semibold whitespace-nowrap text-text-strong tabular-nums"
+                          >
+                            {{ row.value }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  }
                 </div>
               }
             </app-lines-chart>
@@ -95,13 +111,13 @@
           }
         </div>
 
-        <!-- Every point, in place of the drawing. `relative`, so the hidden table takes no room on the page. -->
+        <!-- The points, in place of the drawing. `relative`, so the hidden table takes no room on the page. -->
         <div class="relative">
           <div class="sr-only">
             <table>
               <caption>
                 {{
-                  t('charts.table')
+                  texts().table ?? t('charts.table')
                 }}
               </caption>
               <thead>

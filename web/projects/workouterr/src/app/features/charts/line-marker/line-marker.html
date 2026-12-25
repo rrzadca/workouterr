@@ -1,3 +1,9 @@
-<svg viewBox="0 0 10 10" class="block size-full fill-current" [class]="look().colourClass" aria-hidden="true">
-  <path [attr.d]="look().marker" />
-</svg>
+@if (stroke(); as stroke) {
+  <svg viewBox="0 0 22 10" class="block size-full stroke-current" [class]="look().colourClass" aria-hidden="true">
+    <path d="M0 5H22" [attr.stroke-width]="stroke.width" [attr.stroke-dasharray]="stroke.dashes?.join(' ')" />
+  </svg>
+} @else {
+  <svg viewBox="0 0 10 10" class="block size-full fill-current" [class]="look().colourClass" aria-hidden="true">
+    <path [attr.d]="look().marker" />
+  </svg>
+}

@@ -22,6 +22,7 @@ import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
 import type { ChartLine, ChartPoint, ChartPoints, ChartScale, PointSpan } from '../chart-line';
 import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../chart-format';
+import { lineStrokes } from '../line-looks';
 
 // Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
 // Content-Security-Policy blocks.
@@ -219,7 +220,7 @@ export class LinesChart<Point extends ChartPoint> {
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
       series: [
-        ...this.lines().map(({ id, token, marker, width, isBars }): BarSeriesOption | LineSeriesOption => {
+        ...this.lines().map(({ id, token, marker, width, stroke, isBars }): BarSeriesOption | LineSeriesOption => {
           const drawn = {
             id,
             data: (chart[id] ?? []).map((point) => [Date.parse(point.date), scale.height(point)]),
@@ -229,6 +230,20 @@ export class LinesChart<Point extends ChartPoint> {
           if (isBars) {
             // Under every line, whose `z` is higher.
             return { ...drawn, type: 'bar', barWidth, barMaxWidth: mostBarWidth, z: 1 };
+          }
+          if (stroke) {
+            const { dashes } = lineStrokes[stroke];
+            return {
+              ...drawn,
+              type: 'line',
+              smooth: smoothing,
+              lineStyle: { width, type: dashes ? [...dashes] : 'solid' },
+              // One point alone makes no line, so then it is a dot.
+              showSymbol: dates.length === 1,
+              symbol: 'circle',
+              symbolSize: 9,
+              clip: false,
+            };
           }
           return {
             ...drawn,

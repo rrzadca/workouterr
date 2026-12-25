@@ -89,11 +89,12 @@ test('charts the volume of the chosen exercises, in English and the light theme'
   await logIn(page, user);
   await saveTwoSessions(page);
 
-  // Nothing is chosen yet: the card leads to the exercises. It is alone on the page: no records (task 76).
+  // Nothing is chosen yet: the card leads to the exercises. Above it only what the sessions'
+  // loads make (task 91): no records (task 76).
   await openFromSidebar(page, words.link);
   const card = page.getByRole('region', { name: words.card });
   await expect(card).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([words.card]);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Fitness, fatigue and form', words.card]);
   await card.getByRole('link', { name: 'Go to Exercises' }).click();
   await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
   await setOption(page, words, 'Back squat', true);
@@ -102,38 +103,38 @@ test('charts the volume of the chosen exercises, in English and the light theme'
   await openFromSidebar(page, words.link);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(card.getByRole('listitem')).toHaveText(['Back squat', 'Bench press']);
-  await expect.poll(() => drawnColours(page)).toContain('rgb(184, 50, 95)');
-  expect(await drawnColours(page)).toContain('rgb(60, 65, 174)');
-  await expect(chartBox(page)).toHaveCount(0);
+  await expect.poll(() => drawnColours(page, words.card)).toContain('rgb(184, 50, 95)');
+  expect(await drawnColours(page, words.card)).toContain('rgb(60, 65, 174)');
+  await expect(chartBox(page, words.card)).toHaveCount(0);
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
+    await resizeTo(page, viewport, words.card);
     // Task 79, AC-9: with a mouse.
-    await hoverChart(page, 'first');
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await hoverChart(page, 'first', words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
     await expectBoxInsideCard(page, words.card);
-    await hoverFirstBox(page);
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
-    await hoverChart(page, 'last');
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
+    await hoverFirstBox(page, words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await hoverChart(page, 'last', words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
     await expectBoxInsideCard(page, words.card);
-    await leaveChart(page);
-    await expect(chartBox(page)).toHaveCount(0);
+    await leaveChart(page, words.card);
+    await expect(chartBox(page, words.card)).toHaveCount(0);
     // With a finger.
-    await tapChart(page, 'first');
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await tapChart(page, 'first', words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
     await expectBoxInsideCard(page, words.card);
-    await tapChart(page, 'last');
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
-    await expect(boxRow(page, 'Bench press')).toContainText(/52\.5 kg × 3 sets\s*-12\.5%/);
+    await tapChart(page, 'last', words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
+    await expect(boxRow(page, 'Bench press', words.card)).toContainText(/52\.5 kg × 3 sets\s*-12\.5%/);
     await expectBoxInsideCard(page, words.card);
     // The marked date again.
-    await tapChart(page, 'last');
-    await expect(chartBox(page)).toHaveCount(0);
+    await tapChart(page, 'last', words.card);
+    await expect(chartBox(page, words.card)).toHaveCount(0);
   }
-  await tapChart(page, 'last');
-  await page.getByRole('radio', { name: '3 months' }).check();
-  await expect(chartBox(page)).toHaveCount(0);
+  await tapChart(page, 'last', words.card);
+  await card.getByRole('radio', { name: '3 months' }).check();
+  await expect(chartBox(page, words.card)).toHaveCount(0);
 
   await page.goto('/exercises');
   await setOption(page, words, 'Back squat', false);
@@ -167,16 +168,16 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const card = page.getByRole('region', { name: words.card });
   await expect(card.getByRole('listitem')).toHaveText(['Back squat', 'Bench press']);
-  await expect.poll(() => drawnColours(page)).toContain('rgb(210, 77, 117)');
+  await expect.poll(() => drawnColours(page, words.card)).toContain('rgb(210, 77, 117)');
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
-    await tapChart(page, 'last');
-    await expect(boxRow(page, 'Back squat')).toContainText(/60 kg × 3 serie\s*\+33,3%/);
-    await expect(boxRow(page, 'Bench press')).toContainText(/52,5 kg × 3 serie\s*-12,5%/);
+    await resizeTo(page, viewport, words.card);
+    await tapChart(page, 'last', words.card);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 serie\s*\+33,3%/);
+    await expect(boxRow(page, 'Bench press', words.card)).toContainText(/52,5 kg × 3 serie\s*-12,5%/);
     await expectBoxInsideCard(page, words.card);
-    await tapChart(page, 'last');
-    await expect(chartBox(page)).toHaveCount(0);
+    await tapChart(page, 'last', words.card);
+    await expect(chartBox(page, words.card)).toHaveCount(0);
   }
 
   await page.goto('/exercises');
@@ -226,23 +227,22 @@ test('the box holds six lines with long names inside the drawing', async ({ page
   await page.getByRole('radio', { name: 'Polski' }).check();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
   await page.goto('/progress');
-  await expect(page.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+  const card = 'Objętość';
+  const region = page.getByRole('region', { name: card });
+  await expect(region.getByTestId('drawn-lines').locator('svg')).toBeVisible();
   // The legend has every name whole.
-  await expect(page.getByRole('region', { name: 'Objętość' }).getByRole('listitem')).toHaveText([
-    `${names[0]} (zarchiwizowane)`,
-    ...names.slice(1),
-  ]);
+  await expect(region.getByRole('listitem')).toHaveText([`${names[0]} (zarchiwizowane)`, ...names.slice(1)]);
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
-    await tapChart(page, 'last');
-    await expect(chartBox(page).locator('[data-row]')).toHaveCount(6);
-    await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
-    await expect(boxRow(page, names[1])).toContainText(/374,5 kg × 10 serii\s*\+173,4%/);
-    await expectBoxInsideCard(page, 'Objętość');
-    await expectNoSidewaysScroll(page, 'Objętość');
-    await tapChart(page, 'last');
-    await expect(chartBox(page)).toHaveCount(0);
+    await resizeTo(page, viewport, card);
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(6);
+    await expect(chartBox(page, card).locator('[data-part="date"]')).toHaveCount(5);
+    await expect(boxRow(page, names[1], card)).toContainText(/374,5 kg × 10 serii\s*\+173,4%/);
+    await expectBoxInsideCard(page, card);
+    await expectNoSidewaysScroll(page, card);
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page, card)).toHaveCount(0);
   }
 });
 
@@ -337,6 +337,116 @@ for (const words of [
         await tapChart(page, end, card);
         await expect(chartBox(page, card)).toHaveCount(0);
       }
+    }
+  });
+}
+
+// Task 91, AC-28: a day with a session and a ride, then the ride's load from its heart rate once Settings has a resting
+// one. Cleared again on the iPad, so the phone starts the same. The loads by hand: a gym hour is 37, the ride of 5548 s
+// 121 by its sport, and 140 at 140 bpm between 50 and 190.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: 'English',
+    colorScheme: 'light',
+    settings: 'Settings',
+    card: 'Fitness, fatigue and form',
+    lines: ['Fitness', 'Fatigue', 'Form'],
+    hint: 'Add your resting heart rate in Settings for a better estimate.',
+    restingHeartRate: 'Resting heart rate (bpm)',
+    save: 'Save',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: 'Polski',
+    colorScheme: 'dark',
+    settings: 'Ustawienia',
+    card: 'Kondycja, zmęczenie i forma',
+    lines: ['Kondycja', 'Zmęczenie', 'Forma'],
+    hint: 'Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.',
+    restingHeartRate: 'Tętno spoczynkowe (ud./min)',
+    save: 'Zapisz',
+  },
+] as const) {
+  test(`charts fitness, fatigue and form, ${words.title}`, async ({ page, user }) => {
+    const { card, lines } = words;
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    const noon = daysAgo(8);
+    noon.setHours(12);
+    await importActivityArchive(page, [{ name: 'Forest ride', startedAt: noon }]);
+    const squat = await findExercise(page, 'Back squat');
+    const routine = await createRoutine(page, {
+      name: 'Push',
+      entries: [{ exerciseId: squat.id, sets: 3, repLadder: [6, 8, 10] }],
+    });
+    await saveFinishedSession(page, routine.id, daysAgo(8), [{ exerciseId: squat.id, sets: threeSets(60, 6) }]);
+    const maximum = await page.request.patch('/api/settings/body-details', {
+      data: { maxHeartRate: 190 },
+      headers: { Origin: new URL(page.url()).origin },
+    });
+    expect(maximum.ok()).toBe(true);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+
+    const region = page.getByRole('region', { name: card });
+    const hint = region.getByRole('link', { name: words.hint });
+    const details = page.locator('app-body-details-card');
+    const restingHeartRate = details.getByLabel(words.restingHeartRate);
+    async function saveRestingHeartRate(typed: string) {
+      await restingHeartRate.fill(typed);
+      const saved = page.waitForResponse(/body-details/);
+      await details.getByRole('button', { name: words.save }).click();
+      expect((await saved).ok()).toBe(true);
+    }
+    async function expectFirstDay(numbers: string[], loads: [string, string][]) {
+      await tapChart(page, 'first', card);
+      for (const [index, line] of lines.entries()) {
+        await expect(boxRow(page, line, card).locator('[data-part="value"]')).toHaveText(numbers[index]);
+      }
+      const trainings = chartBox(page, card).locator('[data-day-row]');
+      await expect(trainings).toHaveCount(loads.length);
+      for (const [index, [name, load]] of loads.entries()) {
+        await expect(trainings.nth(index).locator('[data-part]')).toHaveText([name, load]);
+      }
+      await expectBoxInsideCard(page, card);
+      await expectNoSidewaysScroll(page, card);
+      await tapChart(page, 'first', card);
+      await expect(chartBox(page, card)).toHaveCount(0);
+    }
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.goto('/progress');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(card);
+      await expect(region.getByRole('listitem')).toHaveText([...lines]);
+      await resizeTo(page, viewport, card);
+      await expectFirstDay(
+        ['4', '23', '-19'],
+        [
+          ['Push', '37'],
+          ['Forest ride', '121'],
+        ],
+      );
+
+      await hint.click();
+      await expect(page).toHaveURL(/\/settings$/);
+      await saveRestingHeartRate('50');
+      await page.goto('/progress');
+      await resizeTo(page, viewport, card);
+      await expect(hint).toHaveCount(0);
+      await expectFirstDay(
+        ['4', '25', '-21'],
+        [
+          ['Push', '37'],
+          ['Forest ride', '140'],
+        ],
+      );
+
+      await page.goto('/settings');
+      await expect(restingHeartRate).toHaveValue('50');
+      await saveRestingHeartRate('');
     }
   });
 }

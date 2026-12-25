@@ -7,8 +7,8 @@ import { chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartLine, ChartPoint, ChartPoints, PointSpan } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
-import { changeScale, distanceScale, ftpScale } from '../chart-format';
-import { barLook, lineLooks } from '../line-looks';
+import { changeScale, distanceScale, ftpScale, loadScale } from '../chart-format';
+import { barLook, lineLooks, lineStrokes } from '../line-looks';
 import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
@@ -318,6 +318,59 @@ describe('LinesChart', () => {
 
       expect(markers).toHaveLength(1);
       expect(drawn.filter((path) => /[LC]/.test(path))).toEqual([]);
+    });
+  });
+
+  // Task 91, AC-21
+  describe('strokes', () => {
+    const strokeLines: ChartLine[] = [
+      { id: 'fitness', label: 'Fitness', width: lineStrokes.thick.width, ...lineLooks.circle, stroke: 'thick' },
+      { id: 'fatigue', label: 'Fatigue', width: lineStrokes.thin.width, ...lineLooks.triangle, stroke: 'thin' },
+      { id: 'form', label: 'Form', width: lineStrokes.dashed.width, ...lineLooks.diamond, stroke: 'dashed' },
+    ];
+    const { circle, triangle, diamond } = colours.light;
+
+    async function renderDays(count: number) {
+      const days = Array.from({ length: count }, (_, day) =>
+        new Date(Date.UTC(2026, 11, 17 - (count - 1 - day))).toISOString().slice(0, 10),
+      );
+      const wave = (height: number) => days.map((date, day) => ({ date, value: Math.round(height * Math.sin(day)) }));
+      const { svg } = await render(true, {
+        chart: { fitness: wave(40), fatigue: wave(60), form: wave(-20) },
+        scale: loadScale,
+        lines: strokeLines,
+      });
+      const paths = [...svg().querySelectorAll('path')];
+      return {
+        dots: paths.filter((path) => path.hasAttribute('transform')).map((path) => path.getAttribute('fill')),
+        // A line of one point is written as a path too, with nowhere to go.
+        drawn: paths
+          .filter((path) => !path.hasAttribute('transform') && /[LC]/.test(path.getAttribute('d')!))
+          .filter((path) => [circle, triangle, diamond].includes(path.getAttribute('stroke')!))
+          .map((path) => ({
+            colour: path.getAttribute('stroke'),
+            width: path.getAttribute('stroke-width'),
+            dashes: path.getAttribute('stroke-dasharray'),
+          })),
+      };
+    }
+
+    it.each([372, 2])('tell the lines of %i days apart, without markers', async (count) => {
+      const { drawn, dots } = await renderDays(count);
+
+      expect(drawn).toEqual([
+        { colour: circle, width: '4', dashes: null },
+        { colour: triangle, width: '1.5', dashes: null },
+        { colour: diamond, width: '2', dashes: expect.stringMatching(/^5[ ,]3\.5$/) },
+      ]);
+      expect(dots).toEqual([]);
+    });
+
+    it('leave a dot for each line on a single day', async () => {
+      const { drawn, dots } = await renderDays(1);
+
+      expect(drawn).toEqual([]);
+      expect(dots).toEqual([circle, triangle, diamond]);
     });
   });
 

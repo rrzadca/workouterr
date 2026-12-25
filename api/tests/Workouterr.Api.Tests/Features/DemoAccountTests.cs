@@ -82,6 +82,8 @@ public class DemoAccountTests(ApiFactory factory)
             // Task 88, AC-25: the template's details, and so a BMI.
             var details = (await client.GetFromJsonAsync<SettingsResponse>("/api/settings", CancellationToken))!;
             Assert.Equal((183m, Gender.Man, 1990), (details.HeightCm, details.Gender, details.BirthYear));
+            // Task 91, AC-27
+            Assert.Equal((60, 185), (details.RestingHeartRate, details.MaxHeartRate));
             Assert.Equal(BmiRange.NormalWeight, body.Bmi!.Range);
             Assert.True(body.HasHeight);
 
@@ -122,6 +124,19 @@ public class DemoAccountTests(ApiFactory factory)
                     $"/api/progress/distances/{chart}?today={today:yyyy-MM-dd}&period={period}", CancellationToken))!
                 .Lines.ToDictionary(line => line.SportType, line => line.Points.ToList());
             var firstMonday = BodyWeek.Of(today.AddMonths(-3)).Monday;
+            // Task 91, AC-27: a point for every day of both periods.
+            foreach (var (period, firstDay) in new[]
+                     {
+                         ("THREE_MONTHS", firstMonday), ("ONE_YEAR", BodyWeek.Of(today.AddYears(-1)).Monday),
+                     })
+            {
+                var fitness = await client.GetFromJsonAsync<FitnessChartResponse>(
+                    $"/api/progress/fitness?today={today:yyyy-MM-dd}&period={period}", CancellationToken);
+                Assert.True(fitness!.HasRestingHeartRate);
+                Assert.Equal(
+                    Enumerable.Range(0, today.DayNumber - firstDay.DayNumber + 1).Select(firstDay.AddDays),
+                    fitness.Days.Select(day => day.Date));
+            }
             foreach (var (period, firstDay) in new[]
             {
                 ("THREE_MONTHS", firstMonday),

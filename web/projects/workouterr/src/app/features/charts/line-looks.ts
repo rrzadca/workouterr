@@ -6,7 +6,18 @@ export interface LineLook {
   readonly token: string;
   readonly colourClass: string;
   readonly marker: string;
+  // For a chart with too many points for markers: the line is told apart by its stroke instead.
+  readonly stroke?: LineStroke;
 }
+
+export type LineStroke = 'thick' | 'thin' | 'dashed';
+
+// Widths in pixels; the dashes and the gaps between them too.
+export const lineStrokes: Readonly<Record<LineStroke, { width: number; dashes: readonly number[] | null }>> = {
+  thick: { width: 4, dashes: null },
+  thin: { width: 1.5, dashes: null },
+  dashed: { width: 2, dashes: [5, 3.5] },
+};
 
 const looks = {
   circle: {

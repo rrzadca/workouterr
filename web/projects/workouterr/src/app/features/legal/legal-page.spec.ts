@@ -197,21 +197,42 @@ describe('LegalPage', () => {
     expect(JSON.stringify(texts.privacy)).toContain(item);
   });
 
-  // Task 88, AC-24
+  // Task 88, AC-24, and task 91, AC-26
   it.each([
     {
       language: 'en',
       texts: englishLegal,
-      item: 'Your body details, if you add them in Settings: height, gender and year of birth. The height is used to work out your body mass index (BMI), which is not stored.',
+      details:
+        'Your body details, if you add them in Settings: height, gender, year of birth, and resting and maximum heart rate. The height is used to work out your body mass index (BMI), the others to estimate your training load, fitness, fatigue and form. None of these results is stored.',
+      decisions:
+        'The app suggests your next targets and routine from your own history, and estimates your BMI, fitness, fatigue and form from your data. The estimates can count as profiling under the GDPR. They are only shown to you, and we make no automated decisions about you with legal or similar effects.',
+      purpose: 'only to show it back to you in the app and to work out estimates from it.',
+      stale: 'no profiling',
     },
     {
       language: 'pl',
       texts: polishLegal,
-      item: 'Twoje dane o ciele, jeśli podasz je w Ustawieniach: wzrost, płeć i rok urodzenia. Wzrost służy do obliczania wskaźnika masy ciała (BMI), którego nie zapisujemy.',
+      details:
+        'Twoje dane o ciele, jeśli podasz je w Ustawieniach: wzrost, płeć, rok urodzenia oraz tętno spoczynkowe i maksymalne. Wzrost służy do obliczania wskaźnika masy ciała (BMI), a pozostałe do szacowania obciążenia treningowego, kondycji, zmęczenia i formy. Żadnego z tych wyników nie zapisujemy.',
+      decisions:
+        'Aplikacja podpowiada kolejne cele i rutynę na podstawie Twojej własnej historii oraz szacuje Twoje BMI, kondycję, zmęczenie i formę na podstawie Twoich danych. Takie szacowanie może być profilowaniem w rozumieniu RODO. Wyniki widzisz tylko Ty, a my nie podejmujemy wobec Ciebie zautomatyzowanych decyzji wywołujących skutki prawne lub podobnie istotne.',
+      purpose: 'tylko po to, by pokazać je Tobie w aplikacji i obliczać na ich podstawie szacunkowe wartości.',
+      stale: 'nie profilujemy',
     },
-  ])('the $language privacy policy names the body details', ({ texts, item }) => {
-    expect(texts.privacy.sections.flatMap((section) => ('items' in section ? section.items : []))).toContain(item);
-  });
+  ])(
+    'the $language privacy policy names the body details and the estimates made from them',
+    ({ texts, details, decisions, purpose, stale }) => {
+      const items = texts.privacy.sections.flatMap((section) => ('items' in section ? section.items : []));
+      const paragraphs = texts.privacy.sections.flatMap((section) =>
+        'paragraphs' in section ? section.paragraphs : [],
+      );
+
+      expect(items).toContain(details);
+      expect(paragraphs).toContain(decisions);
+      expect(paragraphs.filter((paragraph) => paragraph?.includes(purpose))).toHaveLength(1);
+      expect(JSON.stringify(texts)).not.toContain(stale);
+    },
+  );
 
   it('shows the terms in the language on screen', async () => {
     await TestBed.inject(LanguageService).use('pl');

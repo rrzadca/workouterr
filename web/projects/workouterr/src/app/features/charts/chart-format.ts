@@ -1,3 +1,4 @@
+import { formatDecimal } from '../../core/utils/format';
 import { dayMs } from '../../core/utils/week';
 import type { ChartPoint, ChartPoints, ChartScale, PointSpan, ValueAxis } from './chart-line';
 
@@ -28,6 +29,11 @@ export interface DistancePoint extends ChartPoint {
 
 export interface FtpPoint extends ChartPoint {
   readonly wattsPerKilogram: number;
+}
+
+// A training load, or what is worked out from loads: whole numbers without a unit, below 0 too.
+export interface LoadPoint extends ChartPoint {
+  readonly value: number;
 }
 
 // Every date with a point, once, oldest first.
@@ -95,6 +101,18 @@ export function ftpAxis(chart: ChartPoints<string, FtpPoint>): ValueAxis {
     smallestHundredthsStep,
   );
   return { min: min / 100, max: max / 100, interval: interval / 100 };
+}
+
+// The axis of the loads: always with 0, and below it when a value is. From the whole step at or below the lowest one to
+// the first above the highest.
+export function loadAxis(chart: ChartPoints<string, LoadPoint>) {
+  const values = everyPoint(chart).map(({ value }) => value);
+  const lowest = Math.min(0, ...values);
+  const highest = Math.max(0, ...values);
+  return axisInSteps((interval) => ({
+    min: Math.floor(lowest / interval) * interval,
+    max: (Math.floor(highest / interval) + 1) * interval,
+  }));
 }
 
 // An axis worked out here because ECharts puts a label at each end as well as on its own steps, which can be side by
@@ -179,6 +197,15 @@ export const ftpScale: ChartScale<FtpPoint> = {
   height: ({ wattsPerKilogram }) => wattsPerKilogram,
   axis: ftpAxis,
   formatAxisLabel: formatAxisWattsPerKilogram,
+  formatChange: null,
+  pointSpan: 'day',
+};
+
+// Fitness, fatigue and form.
+export const loadScale: ChartScale<LoadPoint> = {
+  height: ({ value }) => value,
+  axis: loadAxis,
+  formatAxisLabel: formatDecimal,
   formatChange: null,
   pointSpan: 'day',
 };

@@ -1,7 +1,12 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { BikeYearsResponse, DistanceChartResponse, VolumeChartResponse } from '@workouterr/api-client';
+import type {
+  BikeYearsResponse,
+  DistanceChartResponse,
+  FitnessChartResponse,
+  VolumeChartResponse,
+} from '@workouterr/api-client';
 import { configurePageTests, footerPlacesIn, screenOf, thursday } from '../../core/testing/page.testing';
 import { Progress } from './progress';
 
@@ -22,6 +27,11 @@ const distancesOf = (...sportTypes: string[]): DistanceChartResponse => ({
 });
 const noDistances = distancesOf();
 const noYears: BikeYearsResponse = { years: [] };
+const noFitness: FitnessChartResponse = { hasRestingHeartRate: true, days: [] };
+const oneDay: FitnessChartResponse = {
+  hasRestingHeartRate: true,
+  days: [{ date: '2026-12-17', load: 84, fitness: 2, fatigue: 12, form: -10, trainings: [] }],
+};
 const twoYears: BikeYearsResponse = {
   years: [
     { year: 2025, kilometers: 1230 },
@@ -52,7 +62,11 @@ describe('Progress', () => {
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=${today}&period=${period}`);
   const expectYears = (today = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/distances/bike/years?today=${today}`);
+  const expectFitness = (today = '2026-12-17', period = 'ONE_YEAR') =>
+    httpTesting.expectOne(`/api/progress/fitness?today=${today}&period=${period}`);
+  // And no fitness, whose card then isn't there.
   function answerDistances(bike = noDistances, onFoot = noDistances, today?: string, years = noYears) {
+    expectFitness(today).flush(noFitness);
     expectYears(today).flush(years);
     expectDistances('bike', today).flush(bike);
     expectDistances('on-foot', today).flush(onFoot);
@@ -113,6 +127,7 @@ describe('Progress', () => {
           expectDistances(chart).flush(answers[chart]);
         }
       }
+      expectFitness().flush(noFitness);
       expectYears().flush(noYears);
       await settle();
 
@@ -149,6 +164,7 @@ describe('Progress', () => {
     const title = 'Bike distance by year';
     expectChart().flush(squatVolumes);
     expectDistances('bike').flush(distancesOf('Ride'));
+    expectFitness().flush(noFitness);
     expectYears().flush(null, serverError);
     expectDistances('on-foot').flush(distancesOf('Walk'));
     await settle();
@@ -187,6 +203,51 @@ describe('Progress', () => {
     expect(checked('Bike distances')).toEqual([true, false]);
     expect(checked('Volume')).toEqual([false, true]);
     expect(checked('Walking and running distances')).toEqual([false, true]);
+  });
+
+  // Task 91, AC-18
+  it('shows fitness, fatigue and form first, on 1 year, and changes its period alone', async () => {
+    const { settle, card, titles, untilAsked } = open();
+    const title = 'Fitness, fatigue and form';
+    expectFitness().flush(oneDay);
+    expectChart().flush(squatVolumes);
+    expectYears().flush(noYears);
+    expectDistances('bike').flush(noDistances);
+    expectDistances('on-foot').flush(distancesOf('Walk'));
+    await settle();
+    expect(titles()).toEqual([title, 'Volume', 'Walking and running distances']);
+
+    card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[0].click();
+    await untilAsked();
+    // `verify` finds any other request.
+    expectFitness('2026-12-17', 'THREE_MONTHS').flush(oneDay);
+    await settle();
+  });
+
+  // Task 91, AC-23
+  it("says so on the fitness card alone when it can't be loaded, and asks only for it again", async () => {
+    const { settle, rows, card, clickButton, untilAsked } = open();
+    const title = 'Fitness, fatigue and form';
+    expectFitness().flush(null, serverError);
+    expectChart().flush(squatVolumes);
+    expectYears().flush(twoYears);
+    expectDistances('bike').flush(distancesOf('Ride'));
+    expectDistances('on-foot').flush(distancesOf('Walk'));
+    await settle();
+
+    expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
+    for (const other of ['Volume', 'Bike distances', 'Bike distance by year', 'Walking and running distances']) {
+      expect(card(other)?.querySelector('[role="alert"]')).toBeNull();
+      expect(rows(other, 'li')).toHaveLength(1);
+    }
+
+    void clickButton('Try again');
+    await untilAsked();
+    await untilAsked();
+    expectFitness().flush(oneDay);
+    await settle();
+    expect(card(title)?.querySelector('[role="alert"]')).toBeNull();
+    expect(rows(title, 'li')).toEqual(['Fitness', 'Fatigue', 'Form']);
   });
 
   // AC-24

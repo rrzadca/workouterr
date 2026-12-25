@@ -72,6 +72,22 @@ describe('Consent', () => {
     return { router, element, terms, workoutData, continueButton, logOutButton, settle };
   }
 
+  // Task 91, AC-26
+  it.each([
+    {
+      language: 'en',
+      texts: english,
+      purpose: 'to show them back to me in the app and to work out estimates from them.',
+    },
+    {
+      language: 'pl',
+      texts: polish,
+      purpose: 'w celu pokazywania mi ich w aplikacji i obliczania na ich podstawie szacunkowych wartości.',
+    },
+  ])('asks for consent to the estimates too, in $language', ({ texts, purpose }) => {
+    expect(texts.consent.workoutData).toContain(purpose);
+  });
+
   it('keeps Continue disabled until both boxes are ticked', async () => {
     const { terms, workoutData, continueButton } = await render();
     expect(await continueButton.isDisabled()).toBe(true);

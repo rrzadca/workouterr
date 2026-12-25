@@ -64,6 +64,12 @@ describe('ChartCard', () => {
       },
       radios: () => element.querySelectorAll('input[type="radio"]').length,
       text: () => element.textContent,
+      dayRows: () =>
+        [...element.querySelectorAll('[data-testid="chart-box"] [data-day-row]')].map((row) =>
+          [...row.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
+        ),
+      tableDates: () => [...element.querySelectorAll('tbody td:nth-child(2)')].map((cell) => cell.textContent?.trim()),
+      tableCaption: () => element.querySelector('caption')?.textContent?.trim(),
       async setInput(name: string, value: unknown) {
         fixture.componentRef.setInput(name, value);
         await fixture.whenStable();
@@ -131,6 +137,26 @@ describe('ChartCard', () => {
     expect(radios()).toBe(0);
     await tap('2026-12-05');
     expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
+  });
+
+  // Task 91, AC-20 and AC-22
+  it("has the page's own rows in the box, and only the dates it picks in the table", async () => {
+    const { tap, dayRows, tableDates, tableCaption, setInput } = await render();
+    expect(tableDates()).toEqual(['2026-12-05', '2026-12-12', '2026-12-19']);
+    expect(tableCaption()).toBe('Every point of the chart');
+    await tap('2026-12-12');
+    expect(dayRows()).toEqual([]);
+
+    await setInput('describeDay', (date: string) =>
+      date === '2026-12-12' ? [{ text: 'Morning ride', value: '84' }] : [],
+    );
+    await setInput('isInTable', (date: string) => date !== '2026-12-12');
+    await setInput('texts', { title: 'Changes', subtitle: '', lineColumn: 'Line', table: 'Some of the points' });
+    expect(dayRows()).toEqual([['Morning ride', '84']]);
+    expect(tableDates()).toEqual(['2026-12-05', '2026-12-19']);
+    expect(tableCaption()).toBe('Some of the points');
+    await tap('2026-12-05');
+    expect(dayRows()).toEqual([]);
   });
 
   // Task 85, AC-6
