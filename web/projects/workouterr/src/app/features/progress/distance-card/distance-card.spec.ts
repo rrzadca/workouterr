@@ -3,7 +3,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import type { DistanceChartResponse, DistanceStep } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
-import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
+import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
 import { barLook, lineLooks } from '../../charts/line-looks';
 import { DistanceCard } from './distance-card';
 
@@ -52,6 +52,7 @@ describe('DistanceCard', () => {
     const fixture = TestBed.createComponent(DistanceCard);
     fixture.componentRef.setInput('chartName', chartName);
     fixture.componentRef.setInput('today', Date.UTC(2026, 11, 17));
+    fixture.componentRef.setInput('years', [2024, 2025, 2026]);
     fixture.detectChanges();
     expectChart(chartName === 'bike' ? 'bike' : 'on-foot').flush(response);
     const screen = screenOf(fixture);
@@ -193,6 +194,44 @@ describe('DistanceCard', () => {
     expect(drawing.scale()!.pointSpan).toBe('week');
     expect(tableRows()[0]).toEqual(['Ride', 'Nov 30 – Dec 6', '78.4 km']);
   });
+
+  // Task 92, AC-16 to AC-18
+  it.each([
+    { chartName: 'bike', chart: 'bike', sport: 'Ride', legendNames: ['Ride'] },
+    { chartName: 'onFoot', chart: 'on-foot', sport: 'Walk', legendNames: ['Walk'] },
+  ] as const)(
+    'asks for a picked year on the $chartName chart, and stays when it is empty',
+    async ({ chartName, chart, sport, legendNames }) => {
+      const { fixture, periods, text, legend, tableRows, settle } = await render(
+        answer('MONTH', line(sport, ['2026-12-01', 12])),
+        chartName,
+      );
+      const expectYear = (year: number) =>
+        httpTesting.expectOne(`/api/progress/distances/${chart}?today=2026-12-17&year=${year}`);
+
+      await pickYear(fixture, '2025');
+      expect(periods().map((period) => period.checked)).toEqual([false, false]);
+      expectYear(2025).flush(answer('MONTH', line(sport, ['2025-11-01', 0], ['2025-12-01', 7.5])));
+      await settle();
+      expect(tableRows()).toEqual([
+        [legendNames[0], 'November 2025', '0 km'],
+        [legendNames[0], 'December 2025', '7.5 km'],
+      ]);
+
+      await pickYear(fixture, '2024');
+      expectYear(2024).flush(answer('MONTH', line(sport)));
+      await settle();
+      expect(text()).toContain('Nothing in 2024.');
+      expect(legend()).toEqual([...legendNames]);
+      expect(await (await yearSelect(fixture))!.getValueText()).toBe('2024');
+
+      await pickYear(fixture, 'Year');
+      expectChart(chart).flush(answer('MONTH', line(sport, ['2026-12-01', 12])));
+      await settle();
+      expect(tableRows()).toHaveLength(1);
+      expect(periods().map((period) => period.checked)).toEqual([false, true]);
+    },
+  );
 
   // Task 76, AC-7
   it('has the total of all rides as bars behind the lines, first in the legend, the box and the table', async () => {

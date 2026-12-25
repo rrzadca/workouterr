@@ -8,6 +8,7 @@ import type {
   VolumeChartResponse,
 } from '@workouterr/api-client';
 import { configurePageTests, footerPlacesIn, screenOf, thursday } from '../../core/testing/page.testing';
+import { pickYear, yearSelect } from '../charts/charts.testing';
 import { Progress } from './progress';
 
 const squatVolumes: VolumeChartResponse = {
@@ -71,11 +72,18 @@ describe('Progress', () => {
     expectDistances('bike', today).flush(bike);
     expectDistances('on-foot', today).flush(onFoot);
   }
+  const expectYearList = (today = '2026-12-17') => httpTesting.expectOne(`/api/progress/years?today=${today}`);
   const serverError = { status: 500, statusText: 'Server Error' };
 
-  function open() {
+  // Without years to pick from, or with those given; null when they can't be loaded.
+  function open(years: number[] | null = []) {
     const fixture = TestBed.createComponent(Progress);
     fixture.detectChanges();
+    if (years) {
+      expectYearList().flush({ years });
+    } else {
+      expectYearList().flush(null, serverError);
+    }
     const element = fixture.nativeElement as HTMLElement;
     const card = (title: string) =>
       [...element.querySelectorAll('section')].find(
@@ -84,7 +92,7 @@ describe('Progress', () => {
     const rows = (title: string, selector: string) =>
       [...(card(title)?.querySelectorAll(selector) ?? [])].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
     const titles = () => [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
-    return { ...screenOf(fixture), card, rows, titles, footerPlaces: () => footerPlacesIn(element) };
+    return { ...screenOf(fixture), fixture, card, rows, titles, footerPlaces: () => footerPlacesIn(element) };
   }
 
   // Task 76, AC-9: `verify` finds any request for the records or the exercises.
@@ -282,8 +290,92 @@ describe('Progress', () => {
     await untilAsked();
 
     expectChart('2026-12-18').flush(squatVolumes);
+    expectYearList('2026-12-18').flush({ years: [] });
     answerDistances(noDistances, noDistances, '2026-12-18');
     await settle();
+  });
+
+  // The four cards with the select, on the page with all five.
+  const cardsWithYears = [
+    'app-fitness-card',
+    'app-volume-card',
+    'app-distance-card:nth-of-type(1)',
+    'app-distance-card:nth-of-type(2)',
+  ];
+  function answerAll(today?: string) {
+    expectFitness(today).flush(oneDay);
+    expectChart(today).flush(squatVolumes);
+    expectYears(today).flush(twoYears);
+    expectDistances('bike', today).flush(distancesOf('Ride'));
+    expectDistances('on-foot', today).flush(distancesOf('Walk'));
+  }
+
+  // Task 92, AC-15
+  it('offers the same years on every chart but the yearly one, none picked', async () => {
+    const { fixture, settle, titles, card } = open([2024, 2025, 2026]);
+    answerAll();
+    await settle();
+
+    expect(titles().map((title) => card(title!)!.querySelectorAll('rad-form-input-select').length)).toEqual([
+      1, 1, 1, 0, 1,
+    ]);
+    for (const name of cardsWithYears) {
+      const select = (await yearSelect(fixture, name))!;
+      expect(await select.getValueText()).toBe('Year');
+      await select.open();
+      const options = await select.getOptions();
+      expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2024', '2025', '2026']);
+      await select.close();
+    }
+  });
+
+  // Task 92, AC-16
+  it('changes the year of one card only', async () => {
+    const { fixture, settle } = open([2024, 2025, 2026]);
+    answerAll();
+    await settle();
+
+    await pickYear(fixture, '2025', 'app-volume-card');
+    // `verify` finds any other request.
+    httpTesting.expectOne('/api/progress/volumes?today=2026-12-17&year=2025').flush(squatVolumes);
+    await settle();
+
+    const picked = await Promise.all(
+      cardsWithYears.map(async (name) => (await yearSelect(fixture, name))!.getValueText()),
+    );
+    expect(picked).toEqual(['Year', '2025', 'Year', 'Year']);
+  });
+
+  // Task 92, AC-19
+  it.each([
+    { name: 'an empty list of years', years: [] },
+    { name: "a list of years that can't be loaded", years: null },
+  ])('has no select with $name, and the charts work', async ({ years }) => {
+    const { fixture, settle, titles, card } = open(years);
+    answerAll();
+    await settle();
+
+    expect(await yearSelect(fixture)).toBeNull();
+    expect(titles()).toHaveLength(5);
+    expect(titles().map((title) => card(title!)!.querySelector('[role="alert"]'))).toEqual(Array(5).fill(null));
+  });
+
+  // Task 92, AC-19
+  it('keeps the years while those of a new day load, and when they fail', async () => {
+    const { fixture, settle, untilAsked } = open([2025, 2026]);
+    answerAll();
+    await settle();
+
+    vi.setSystemTime(thursday.getTime() + 86_400_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await untilAsked();
+    const select = '[role="combobox"]';
+    const selects = () => (fixture.nativeElement as HTMLElement).querySelectorAll(select).length;
+    expect(selects()).toBe(4);
+    expectYearList('2026-12-18').flush(null, serverError);
+    answerAll('2026-12-18');
+    await settle();
+    expect(selects()).toBe(4);
   });
 
   // Task 89, AC-4

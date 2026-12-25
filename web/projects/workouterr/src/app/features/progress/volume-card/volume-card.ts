@@ -1,21 +1,16 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type ChartPeriod,
-  GetVolumeChartResponse,
-  type VolumeChartResponse,
-  type VolumePointResponse,
-} from '@workouterr/api-client';
+import { GetVolumeChartResponse, type VolumePointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
 import { pluralKey } from '../../../core/utils/plural';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { changeScale } from '../../charts/chart-format';
-import { usualFirstPeriod } from '../../charts/chart-periods';
 import { lineLooks } from '../../charts/line-looks';
+import { ChartChoice, lastAnswerOf } from '../chart-choice';
 
 const looks = Object.values(lineLooks);
 const lineWidth = 2;
@@ -55,24 +50,23 @@ export class VolumeCard {
 
   // As `localDay` gives it.
   readonly today = input.required<number>();
+  // Those to pick from.
+  readonly years = input<readonly number[]>([]);
 
-  protected readonly period = signal<ChartPeriod>(usualFirstPeriod);
+  protected readonly choice = new ChartChoice();
   protected readonly volumes = httpResource(
-    () => ({ url: '/api/progress/volumes', params: { today: isoDate(this.today()), period: this.period() } }),
+    () => ({ url: '/api/progress/volumes', params: { today: isoDate(this.today()), ...this.choice.params() } }),
     { parse: GetVolumeChartResponse.parse },
   );
-  // The lines last answered: a resource forgets its value when its request changes, and the old ones stay until the new
-  // ones come.
-  private readonly lastAnswer = linkedSignal<VolumeChartResponse | null, VolumeChartResponse | null>({
-    source: () => (this.volumes.hasValue() ? this.volumes.value() : null),
-    computation: (answer, previous) => answer ?? previous?.value ?? null,
-  });
+  private readonly lastAnswer = lastAnswerOf(this.volumes, this.choice);
+  // The year on screen, also while another loads; null for a period.
+  protected readonly shownYear = computed(() => this.lastAnswer()?.year ?? null);
 
   // Until the first answer there may be some, so the card keeps its place for them.
-  protected readonly hasLines = computed(() => this.lastAnswer()?.lines.length !== 0);
+  protected readonly hasLines = computed(() => this.lastAnswer()?.answer.lines.length !== 0);
   protected readonly lines = computed(() => {
     const language = this.languages.language();
-    return [...(this.lastAnswer()?.lines ?? [])]
+    return [...(this.lastAnswer()?.answer.lines ?? [])]
       .sort(
         (first, second) =>
           first.name.localeCompare(second.name, language) || first.exerciseId.localeCompare(second.exerciseId),
@@ -86,7 +80,7 @@ export class VolumeCard {
       }));
   });
   protected readonly chart = computed(() => {
-    const answer = this.lastAnswer();
-    return answer && Object.fromEntries(answer.lines.map(({ exerciseId, points }) => [exerciseId, points]));
+    const lines = this.lastAnswer()?.answer.lines;
+    return lines ? Object.fromEntries(lines.map(({ exerciseId, points }) => [exerciseId, points])) : null;
   });
 }

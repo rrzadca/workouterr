@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–91 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–92 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1247,3 +1247,37 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       new fields' limits, clearing them, the export, and that a user never sees another's data; component tests cover
       the chart, its periods and its box; and the end-to-end tests pass, in both themes and languages, on an
       iPad-sized and a phone-sized viewport.
+
+## Year on the Progress charts
+
+- [x] **92. Pick a year on the Progress charts.** Every chart on the Progress page gets a select with the calendar
+      years, from the year of the user's oldest activity to the current one. Picking a year shows that year's values,
+      January to December, in place of the last 3 months or 1 year. Today anything older than a year is on no chart but
+      "Bike distance by year". Each chart keeps its own choice, as with the periods. The API works the values out,
+      test-first (the `domain-rule` skill); the year goes through `api-change`.
+      Decide in the spec: what the oldest activity is (recommended: the earliest finished session or stored activity,
+      one list for every chart, so a year can be empty on one of them and the card says so); how the select and the
+      period's switch work together (recommended: the select beside the switch, with "Year" as its empty choice; picking
+      one clears the other); the order of the years (recommended: oldest first); what "Bike distance by year" does, as it
+      already has a bar for every year (recommended: with a year picked, its rides by month, and a choice that goes back
+      to all years); the step of a picked year on the distance charts (recommended: months); where the volume chart's
+      change in % starts (recommended: at each line's first point in the year, as in a period); whether the axis runs
+      the whole year or ends today for the current one (recommended: ends at the current month); whether the choice is
+      kept after leaving the page (recommended: no, like the periods); and whether the chart of task 91 gets the select
+      too (recommended: yes, in whichever of the two tasks is built last).
+      Watch for: `period`, required by the endpoints today, which older clients keep sending; a year that isn't one or
+      is out of range (400); a year's edges by the local start date, 1 January exactly, not the Monday of its week as
+      for the periods; 0 km in the months before the first distance ever; `ChartCard`, shared with the Measures page,
+      whose charts don't get the select; the marked date, forgotten when the year changes; the titles in the box, which
+      need the year; the card's header on a phone, with a title, a switch and a select; and the demo, whose data covers
+      one or two years.
+      Scope: Progress (Volume chart, Distance charts: the periods, and "what is older than a year is on no chart",
+      updated by this task); Accounts (demo).
+      Design: not in the mockups; built from the existing charts and the select of `@rrzadca/radinf-ui`
+      (`docs/design/README.md`).
+      Spec: `specs/092-progress-chart-years/`.
+      Done when: shared domain cases cover a picked year (its first and last day, a year without data, the current year,
+      the change in % from the year's first point); API tests cover the list of years (sessions only, activities only,
+      neither), a wrong year, an older client's request without one, and that a user never sees another's data;
+      component tests cover the select, going back to a period and an empty year; and the end-to-end tests pass, in both
+      themes and languages, on an iPad-sized and a phone-sized viewport.

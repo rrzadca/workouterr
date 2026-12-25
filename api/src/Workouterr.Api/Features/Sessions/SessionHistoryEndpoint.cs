@@ -59,7 +59,7 @@ public static class SessionHistoryEndpoint
         }
         if (to is { } last)
         {
-            var latest = new DateTimeOffset(last.AddDays(2), TimeOnly.MinValue, TimeSpan.Zero);
+            var latest = SessionDates.LatestStart(last);
             query = query.Where(session => session.StartedAt < latest);
         }
         var summaries = await query

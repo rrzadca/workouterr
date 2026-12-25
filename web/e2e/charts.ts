@@ -20,6 +20,35 @@ export function boxRow(page: Page, line: string, card?: string) {
     .filter({ has: page.getByText(line, { exact: true }) });
 }
 
+// Picks an option of the card's select of years, which opens over the page: a year, or the name itself for none.
+export async function pickYear(page: Page, card: string, selectName: string, option: string) {
+  await page.getByRole('region', { name: card }).getByRole('combobox', { name: selectName }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+// The title, the periods' switch and the years' select, all whole and none over another.
+export async function expectHeaderInsideCard(page: Page, card: string) {
+  const region = page.getByRole('region', { name: card });
+  const edges = (await region.boundingBox())!;
+  const parts = await Promise.all(
+    [region.getByRole('heading', { level: 2 }), region.getByRole('radiogroup'), region.getByRole('combobox')].map(
+      async (part) => (await part.boundingBox())!,
+    ),
+  );
+  for (const [index, part] of parts.entries()) {
+    expect(part.x).toBeGreaterThanOrEqual(edges.x);
+    expect(part.x + part.width).toBeLessThanOrEqual(edges.x + edges.width);
+    for (const other of parts.slice(index + 1)) {
+      const isApart =
+        part.x + part.width <= other.x ||
+        other.x + other.width <= part.x ||
+        part.y + part.height <= other.y ||
+        other.y + other.height <= part.y;
+      expect(isApart).toBe(true);
+    }
+  }
+}
+
 export async function expectBoxInsideCard(page: Page, card: string) {
   const edges = await page.getByRole('region', { name: card }).boundingBox();
   const box = await chartBox(page, card).boundingBox();

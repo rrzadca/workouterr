@@ -18,17 +18,17 @@ the Features section below.
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
-  `VolumeChartRules.Points` (one exercise's days with their sets → a point per day: its volume, the change since the
+  `VolumeChartRules.Points` (the first and last day shown, one exercise's days with their sets → a point per day: its volume, the change since the
   first, its heaviest weight and the sets done with it), and `DistanceChartRules.Chart` (activities' metres by sport and
-  date, a step and a period → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
-  date → the km of every calendar year); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
+  date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
+  date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
   per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
   BMI and its range, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
-  `FitnessRules.Points` (a first day, today and the whole history's dated loads → a point per day with the load, fitness,
+  `FitnessRules.Points` (the first and last day shown and the whole history's dated loads → a point per day with the load, fitness,
   fatigue and form). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
   prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
@@ -159,12 +159,18 @@ the Features section below.
   session and stored activity, whatever the period, as each day follows from all before it, and answers a point per day
   with the day's trainings by start time. `hasRestingHeartRate` tells the card whether to ask for one.
   `LatestDate.NoLaterThanOnEarth` keeps a `today` far ahead from making days without end.
+  Since task 92 these four charts take a `year` in place of the `period` (Charts over a period). The rules cut the days shown.
+  The distance rule also gets today, as its lines name every sport done up to then, whichever year is shown.
+  `GET /api/progress/years?today=` (`GetProgressYears`) answers the years to pick from, from the earliest finished session or
+  stored activity. It reads every session's start and zone, as the first by UTC isn't always the first by its own date.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.
 - Charts over a period (`Infrastructure/Charts/`): `ChartPeriod` with the day it reaches back to and its first Monday, its 400 and `DescribePeriod`,
   which documents the query parameter as the enum. The Measures chart keeps the schema name it was published with,
-  `BodyChartPeriod`; a new chart uses `ChartPeriod`.
+  `BodyChartPeriod`; a new chart uses `ChartPeriod`. `ChartRange` (task 92) reads a Progress chart's `period` or `year`,
+  exactly one of them, and is the one place that says which days either means: a period starts on a Monday, a year on its
+  first day. Both are bound as text, so a wrong one is a 400 that names it; `DescribeYear` documents the year as a whole number.
 - Body measures (`Features/Body/`, `/api/body`, demos included): `BodyWeight` and `BodyMeasures`, each with a calendar
   `Date` (`DateOnly`, no time zone) and `AddedAt`, which orders the lists and decides between two entries of one date.
   `GET /api/body?today=` (`GetBodyOverview`) answers the whole page; `today` is the device's date, which the API can't

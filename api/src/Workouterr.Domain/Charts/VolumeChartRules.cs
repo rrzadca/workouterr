@@ -25,11 +25,15 @@ public static class VolumeChartRules
     /// One point per date, oldest first: the <see cref="Volume"/> of every session of that date. A date with a volume of
     /// 0 has none, wherever it falls: a set without added weight isn't "no work", so -100% would mislead.
     /// </summary>
-    /// <param name="days">The exercise's finished sessions in the period shown, in any order.</param>
+    /// <param name="from">The first day shown; null for no start. The days outside don't count, so the change is since the
+    /// first point inside.</param>
+    /// <param name="to">The last day shown; null for no end.</param>
+    /// <param name="days">The exercise's finished sessions, in any order.</param>
     /// <exception cref="ArgumentException">A logged set lacks its weight or reps.</exception>
-    public static IReadOnlyList<VolumePoint> Points(IEnumerable<DaySets> days)
+    public static IReadOnlyList<VolumePoint> Points(DateOnly? from, DateOnly? to, IEnumerable<DaySets> days)
     {
         var volumes = days
+            .Where(day => (from is null || day.Date >= from) && (to is null || day.Date <= to))
             .GroupBy(day => day.Date, day => day.Sets)
             .Select(date => (Date: date.Key, Sets: date.SelectMany(sets => sets).ToList()))
             .Select(date => (date.Date, date.Sets, Volume: Volume.Of(date.Sets)))

@@ -24,12 +24,12 @@ public sealed record SportDistance(string Sport, DateOnly Date, decimal Meters);
 /// <param name="Kilometers">To one decimal; 0 only without any distance.</param>
 public sealed record DistancePoint(DateOnly Date, decimal Kilometers);
 
-/// <param name="Points">Oldest first. Empty when the sport has no distance in the period.</param>
+/// <param name="Points">Oldest first. Empty when the sport has no distance in the days shown.</param>
 public sealed record DistanceLine(string Sport, IReadOnlyList<DistancePoint> Points);
 
 /// <param name="Lines">One per sport, in no order.</param>
 /// <param name="Totals">The distance of all the sports together, on the dates the lines share. Empty when none has a
-/// distance in the period.</param>
+/// distance in the days shown.</param>
 public sealed record DistanceChart(IReadOnlyList<DistanceLine> Lines, IReadOnlyList<DistancePoint> Totals);
 
 /// <summary>One ride as the yearly chart needs it.</summary>
@@ -53,22 +53,23 @@ public static class DistanceChartRules
     private const decimal LeastKilometers = 0.1m;
 
     /// <summary>
-    /// A line per sport with any distance up to today's week or month, in no order. They share their points' dates: every
-    /// week or month from the period's first, or from the first distance of any sport when that is later, to today's,
-    /// with 0 where the sport has none. A sport without a distance among them has no points. The totals are added up from
+    /// A line per sport with any distance up to today's week or month, in no order, whichever days are shown. They share
+    /// their points' dates: every week or month from the first one shown, or from the first distance of any sport when
+    /// that is later, to the last one shown, with 0 where the sport has none. A sport without a distance among them has no
+    /// points. The totals are added up from
     /// exact metres too, so one can differ by 0.1 km from the sum of the lines.
     /// </summary>
-    /// <param name="from">The day the period reaches back to: its week or month is taken whole. Null for no
-    /// start.</param>
+    /// <param name="from">The first day shown: its week or month is taken whole. Null for no start.</param>
+    /// <param name="to">The last day shown, today or earlier: its week or month is taken whole too.</param>
     /// <param name="distances">Of the chart's sports, from the whole history, in any order. Those after today's week or
     /// month are left out.</param>
     public static DistanceChart Chart(
-        DistanceStep step, DateOnly? from, DateOnly today, IEnumerable<SportDistance> distances)
+        DistanceStep step, DateOnly? from, DateOnly to, DateOnly today, IEnumerable<SportDistance> distances)
     {
-        var last = StartOf(step, today);
+        var current = StartOf(step, today);
         var metersBySport = distances
             .Select(distance => (distance.Sport, Start: StartOf(step, distance.Date), distance.Meters))
-            .Where(distance => distance.Start <= last)
+            .Where(distance => distance.Start <= current)
             .GroupBy(distance => distance.Sport)
             .ToDictionary(
                 sport => sport.Key,
@@ -81,11 +82,13 @@ public static class DistanceChartRules
         }
 
         var first = metersBySport.Values.SelectMany(meters => meters.Keys).Min();
-        if (from is { } reachesBackTo && StartOf(step, reachesBackTo) is var periodStart && periodStart > first)
+        if (from is { } firstDay && StartOf(step, firstDay) is var firstShown && firstShown > first)
         {
-            first = periodStart;
+            first = firstShown;
         }
-        var starts = StartsBetween(step, first, last).ToList();
+        var last = StartOf(step, to);
+        // None when everything came later, as in a year before the first distance.
+        var starts = first <= last ? StartsBetween(step, first, last).ToList() : [];
         var metersTogether = metersBySport.Values
             .SelectMany(meters => meters)
             .GroupBy(start => start.Key, start => start.Value)

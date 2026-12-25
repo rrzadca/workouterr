@@ -1,8 +1,9 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartPoint } from '../chart-line';
 import { changeScale } from '../chart-format';
-import { FakeLinesChart, useFakeLinesChart } from '../charts.testing';
+import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../charts.testing';
 import { lineLooks } from '../line-looks';
 import { ChartCard } from './chart-card';
 
@@ -48,6 +49,7 @@ describe('ChartCard', () => {
       .componentInstance as FakeLinesChart;
     const element = fixture.nativeElement as HTMLElement;
     return {
+      fixture,
       drawing,
       // The line's date and the box's heading, which always go together.
       marked: () => [
@@ -63,6 +65,8 @@ describe('ChartCard', () => {
         await fixture.whenStable();
       },
       radios: () => element.querySelectorAll('input[type="radio"]').length,
+      checked: () =>
+        [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) => radio.checked),
       text: () => element.textContent,
       dayRows: () =>
         [...element.querySelectorAll('[data-testid="chart-box"] [data-day-row]')].map((row) =>
@@ -137,6 +141,61 @@ describe('ChartCard', () => {
     expect(radios()).toBe(0);
     await tap('2026-12-05');
     expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
+  });
+
+  // Task 92, AC-15: the Measures charts give no years.
+  it('has the select of the years only with years to pick from, and beside the switch', async () => {
+    const without = await render();
+    expect(await yearSelect(without.fixture)).toBeNull();
+
+    const { fixture, setInput } = await render({ years: [2024, 2025, 2026] });
+    const select = (await yearSelect(fixture))!;
+    expect(await select.getValueText()).toBe('Year');
+    await select.open();
+    const options = await select.getOptions();
+    expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Year', '2024', '2025', '2026']);
+    await select.close();
+
+    await setInput('period', null);
+    expect(await yearSelect(fixture)).toBeNull();
+  });
+
+  // Task 92, AC-15
+  it('names the select in the language on screen', async () => {
+    await TestBed.inject(LanguageService).use('pl');
+    const { fixture } = await render({ years: [2026] });
+
+    expect(await (await yearSelect(fixture))!.getValueText()).toBe('Rok');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="combobox"]')?.getAttribute('aria-label')).toBe(
+      'Rok',
+    );
+  });
+
+  // Task 92, AC-16 and AC-17
+  it('closes the box for a picked year, chooses no period meanwhile, and offers each again', async () => {
+    const { fixture, tap, marked, checked, setInput } = await render({ years: [2025, 2026] });
+    const picked: unknown[] = [];
+    fixture.componentInstance.yearPicked.subscribe((year) => picked.push(year));
+    fixture.componentInstance.periodPicked.subscribe((period) => picked.push(period));
+    expect(checked()).toEqual([false, true]);
+
+    await tap('2026-12-05');
+    await pickYear(fixture, '2025');
+    await setInput('year', 2025);
+    expect(marked()).toEqual([null, null]);
+    expect(checked()).toEqual([false, false]);
+
+    // The period from before the year, which was never unpicked by the page.
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
+    await setInput('year', null);
+    expect(checked()).toEqual([false, true]);
+    expect(await (await yearSelect(fixture))!.getValueText()).toBe('Year');
+
+    await setInput('year', 2026);
+    await tap('2026-12-05');
+    await pickYear(fixture, 'Year');
+    expect(marked()).toEqual([null, null]);
+    expect(picked).toEqual([2025, 'ONE_YEAR', null]);
   });
 
   // Task 91, AC-20 and AC-22

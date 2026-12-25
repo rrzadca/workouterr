@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
 using Workouterr.Api.Features.Activities;
@@ -227,7 +228,83 @@ public partial class FitnessChartEndpointTests(ApiFactory factory)
         });
     }
 
+    // Task 92, AC-5, AC-8 and AC-9: half an hour either side of the New Year, each still or already in the other year in
+    // UTC.
+    [Fact]
+    public async Task AYear_HasItsOwnDays_ByLocalDates_WithTheHistoryBefore()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        var gym = await CreateGymAsync(client);
+        await StoreAsync(
+            NewActivity(userId, "Last of 2024", "Ride", "2024-12-31T23:30", timeZone: NewYork),
+            NewActivity(userId, "First of 2025", "Ride", "2025-01-01T00:30"),
+            NewActivity(userId, "First of 2026", "Ride", "2026-01-01T00:30"));
+        await SaveSessionAsync(client, gym, Guid.NewGuid(), "2025-12-31T23:30", NewYork, minutes: 60);
+
+        var first = await GetChartAsync(client, "2024");
+        var whole = await GetChartAsync(client, "2025");
+        var current = await GetChartAsync(client, "2026");
+        var period = await GetChartAsync(client, OneYear);
+
+        Assert.Equal(["Last of 2024"], TrainingNamesOf(first));
+        Assert.Equal("2024-12-31", Iso(Assert.Single(first.Days).Date));
+        Assert.Equal(["First of 2025", "Push"], TrainingNamesOf(whole));
+        Assert.Equal(
+            (365, "2025-01-01", "2025-12-31"), (whole.Days.Count, Iso(whole.Days[0].Date), Iso(whole.Days[^1].Date)));
+        Assert.Equal(["First of 2026"], TrainingNamesOf(current));
+        Assert.Equal(("2026-01-01", Today), (Iso(current.Days[0].Date), Iso(current.Days[^1].Date)));
+        // Each day as in a period, so no year starts from 0.
+        Assert.Equal(
+            period.Days.Select(NumbersOf),
+            whole.Days.Concat(current.Days).Where(day => day.Date >= period.Days[0].Date).Select(NumbersOf));
+        Assert.Empty((await GetChartAsync(client, "2023")).Days);
+        Assert.Empty((await GetChartAsync(client, "1")).Days);
+    }
+
+    // Task 92, AC-10 and AC-11: digits only, from 1 to the device's year, which can't be later than Earth's. A chart takes a
+    // period or a year.
+    [Theory]
+    [InlineData("today=2026-11-18&year=abc", "year")]
+    [InlineData("today=2026-11-18&year=2024.5", "year")]
+    [InlineData("today=2026-11-18&year=%2B2024", "year")]
+    [InlineData("today=2026-11-18&year=", "year")]
+    [InlineData("today=2026-11-18&year=0", "year")]
+    [InlineData("today=2026-11-18&year=-1", "year")]
+    [InlineData("today=2026-11-18&year=99999999999", "year")]
+    [InlineData("today=2026-11-18&year=2027", "year")]
+    [InlineData("today=9999-12-31&year=9999", "year")]
+    [InlineData("today=2026-11-18&period=ONE_YEAR&year=2025", "year")]
+    [InlineData("today=2026-11-18", "period")]
+    public async Task AYearThatIsNotOne_OrBothAYearAndAPeriod_OrNeither_Is400(string query, string field)
+    {
+        using var client = await factory.LogInNewUserAsync();
+
+        using var response = await client.GetAsync($"/api/progress/fitness?{query}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(CancellationToken);
+        Assert.Equal([field], problem!.Errors.Keys);
+    }
+
+    // Task 92, AC-13
+    [Fact]
+    public async Task AnotherUsersYear_IsNeverSeen_AndALoginIsRequired()
+    {
+        var (ownerId, _) = await LogInNewUserAsync();
+        var (_, other) = await LogInNewUserAsync();
+        await StoreAsync(NewActivity(ownerId, "Ride", "Ride", "2025-05-02T08:00"));
+
+        Assert.Empty((await GetChartAsync(other, "2025")).Days);
+        using var loggedOut = await factory.CreateClient().GetAsync(
+            $"/api/progress/fitness?today={Today}&year=2025", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+    }
+
     // Helpers
+
+    // A period by its wire name, or a year.
+    private static string RangeQuery(string periodOrYear) =>
+        char.IsAsciiDigit(periodOrYear[0]) ? $"year={periodOrYear}" : $"period={periodOrYear}";
 
     // Whole words, and no part between an ID's hyphens, which can hold the same digits.
     [GeneratedRegex(@"(?<![\w-])(140\.77|1716)(?![\w-])")]
@@ -238,10 +315,10 @@ public partial class FitnessChartEndpointTests(ApiFactory factory)
     private static partial Regex Duration();
 
     private static async Task<FitnessChartResponse> GetChartAsync(
-        HttpClient client, string period, string today = Today)
+        HttpClient client, string periodOrYear, string today = Today)
     {
         using var response = await client.GetAsync(
-            $"/api/progress/fitness?today={today}&period={period}", CancellationToken);
+            $"/api/progress/fitness?today={today}&{RangeQuery(periodOrYear)}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<FitnessChartResponse>(CancellationToken))!;
     }

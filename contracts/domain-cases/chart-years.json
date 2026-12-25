@@ -1,0 +1,76 @@
+{
+  "description": "The calendar years a chart of the Progress page can show (project-scope.md, Progress, Picking a year). input.first is the local start date of the user's oldest activity, the earliest finished session or stored activity; null without any. The years run from its year to the one of input.today, oldest first, those without training included. None without an oldest activity, or with one only in a later year than today's. C# only (the list is online, from the API).",
+  "cases": [
+    {
+      "description": "From the year of the first activity to the current one, every year between them too",
+      "input": {
+        "first": "2024-06-14",
+        "today": "2026-12-25"
+      },
+      "expected": {
+        "years": [
+          2024,
+          2025,
+          2026
+        ]
+      }
+    },
+    {
+      "description": "December 31 and January 1: both years",
+      "input": {
+        "first": "2025-12-31",
+        "today": "2026-01-01"
+      },
+      "expected": {
+        "years": [
+          2025,
+          2026
+        ]
+      }
+    },
+    {
+      "description": "A first activity this year: one year",
+      "input": {
+        "first": "2026-03-01",
+        "today": "2026-12-25"
+      },
+      "expected": {
+        "years": [
+          2026
+        ]
+      }
+    },
+    {
+      "description": "A first activity later this year: one year",
+      "input": {
+        "first": "2026-12-26",
+        "today": "2026-12-25"
+      },
+      "expected": {
+        "years": [
+          2026
+        ]
+      }
+    },
+    {
+      "description": "No activity: no years",
+      "input": {
+        "first": null,
+        "today": "2026-12-25"
+      },
+      "expected": {
+        "years": []
+      }
+    },
+    {
+      "description": "A first activity next year: no years",
+      "input": {
+        "first": "2027-01-01",
+        "today": "2026-12-25"
+      },
+      "expected": {
+        "years": []
+      }
+    }
+  ]
+}

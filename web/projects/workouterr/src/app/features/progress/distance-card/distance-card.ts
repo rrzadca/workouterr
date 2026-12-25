@@ -1,15 +1,15 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { type ChartPeriod, DistanceChartResponse, type DistancePointResponse } from '@workouterr/api-client';
+import { DistanceChartResponse, type DistancePointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { isoDate, monthTitle, weekTitle } from '../../../core/utils/week';
 import { formatKilometers } from '../../activities/activity-format';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { distanceScale } from '../../charts/chart-format';
 import type { ChartLine } from '../../charts/chart-line';
-import { usualFirstPeriod } from '../../charts/chart-periods';
 import { barLook } from '../../charts/line-looks';
+import { ChartChoice, lastAnswerOf } from '../chart-choice';
 import { type DistanceChartName, distanceCharts } from './distance-lines';
 
 const lineWidth = 2;
@@ -47,27 +47,26 @@ export class DistanceCard {
   readonly chartName = input.required<DistanceChartName>();
   // As `localDay` gives it.
   readonly today = input.required<number>();
+  // Those to pick from.
+  readonly years = input<readonly number[]>([]);
 
   protected readonly distanceChart = computed(() => distanceCharts[this.chartName()]);
-  protected readonly period = signal<ChartPeriod>(usualFirstPeriod);
+  protected readonly choice = new ChartChoice();
   protected readonly distances = httpResource(
-    () => ({ url: this.distanceChart().url, params: { today: isoDate(this.today()), period: this.period() } }),
+    () => ({ url: this.distanceChart().url, params: { today: isoDate(this.today()), ...this.choice.params() } }),
     { parse: DistanceChartResponse.parse },
   );
-  // The lines last answered: a resource forgets its value when its request changes, and the old ones stay until the new
-  // ones come.
-  private readonly lastAnswer = linkedSignal<DistanceChartResponse | null, DistanceChartResponse | null>({
-    source: () => (this.distances.hasValue() ? this.distances.value() : null),
-    computation: (answer, previous) => answer ?? previous?.value ?? null,
-  });
-  // The API's word, not the period's: the old weeks stay on screen while months load.
-  private readonly isMonthly = computed(() => this.lastAnswer()?.step === 'MONTH');
+  private readonly lastAnswer = lastAnswerOf(this.distances, this.choice);
+  // The year on screen, also while another loads; null for a period.
+  protected readonly shownYear = computed(() => this.lastAnswer()?.year ?? null);
+  // The API's word, not the choice's: the old weeks stay on screen while months load.
+  private readonly isMonthly = computed(() => this.lastAnswer()?.answer.step === 'MONTH');
   protected readonly scale = computed(() => distanceScale(this.isMonthly() ? 'month' : 'week'));
 
   // The answer's lines that this build knows, in the order of the legend: the API may learn one after it.
   private readonly knownLines = computed(() =>
     this.distanceChart().lines.flatMap(({ sportType, look }) => {
-      const line = this.lastAnswer()?.lines.find((answered) => answered.sportType === sportType);
+      const line = this.lastAnswer()?.answer.lines.find((answered) => answered.sportType === sportType);
       return line ? [{ sportType, look, points: line.points }] : [];
     }),
   );
@@ -76,7 +75,7 @@ export class DistanceCard {
   // Null without bars: on the chart of walks and runs, and from an API that doesn't have the totals yet.
   private readonly total = computed(() => {
     const nameKey = this.distanceChart().totalKey;
-    const points = this.lastAnswer()?.totals;
+    const points = this.lastAnswer()?.answer.totals;
     return nameKey && points ? { nameKey, points } : null;
   });
   protected readonly lines = computed((): ChartLine[] => {

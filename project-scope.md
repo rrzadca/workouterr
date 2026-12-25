@@ -45,7 +45,8 @@ the app with a demo account.
     fitness chart (task 91: a resting heart rate of 60, a maximum of 185, and a walk before the year begins). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
-    rides by year too, in one or two years (task 87)
+    rides by year too, in one or two years (task 87). The charts' select has two years, or three for a demo created in the
+    first weeks of a year (task 92)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -367,6 +368,18 @@ the app with a demo account.
 
 ### Progress
 
+- **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the fitness, volume, bike distances, and walking and
+  running charts have a select with the calendar years, so older training can be seen too. "Bike distance by year" has none:
+  with a year picked it would repeat the "All rides" bars of the chart above it. Nor do the charts on the Measures page
+  - The years run from the one of the user's oldest activity to the current one, oldest first, the same on every chart, those
+    without training included. The oldest activity is the earliest finished session or stored activity of any sport, by its
+    local start date. Without any there is no select, nor when the list can't be loaded: the charts then work without it
+  - "Year" stands first, for none picked, and every chart opens that way. A picked year takes the place of the period, so
+    neither period is chosen; picking a period, or "Year" again, goes back to a period (the one shown before the year).
+    Each chart has its own choice, forgotten on leaving the page
+  - A year has what started from January 1 to December 31 by local start date, exactly, not from a Monday as a period. On the
+    fitness and distance charts the current one ends today
+  - A year with nothing on a chart leaves the card there, with its legend and select, and says "Nothing in 2024."
 - **Fitness, fatigue and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
   built up (fitness), what the last days cost (fatigue), and the difference of the two (form). Worked out from the whole
   history on every call, never stored, so an edited session or a changed detail in Settings shows at once
@@ -384,14 +397,16 @@ the app with a demo account.
     the first load. Both are kept exact from day to day and shown as whole numbers; form is the shown fitness minus the
     shown fatigue, so it can be below 0
   - A point per day from the period's first Monday, or from the first load when it is later, to today. Days before the
-    period still count, so a date has the same numbers in both periods. Periods: 1 year (at first) and 3 months
+    period still count, so a date has the same numbers in both periods. Periods: 1 year (at first) and 3 months, or a picked
+    year, whose January 1 goes on from the days before it
   - The three lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (thick,
     thin, dashed), in the legend and the box too. A single day is a dot each. The axis has no unit and always includes 0
   - A tap or a hover opens the box with the day's three numbers and its sessions and activities with their loads, by start
     time: up to four, else the first three and "N more" with the load of the rest
   - The card says that it is an estimate and needs about six weeks of history to settle, and without a resting heart rate
     asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
-  - The screen readers' table has every Sunday of the period and today, not every day
+  - The screen readers' table has every Sunday of the chart and its last day (today, or a past year's December 31), not every
+    day
   - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
   - Without any load the card isn't shown
 - **Volume chart** (task 74, 2026-12-23; it replaced a chart of one picked exercise): one line for each exercise with
@@ -399,13 +414,13 @@ the app with a demo account.
   - A point is one day's volume: Σ weight × reps of the exercise's logged sets in the finished sessions started that
     day, by the session's own clock. Per side: as logged; weighted bodyweight exercises: the added weight. A day whose
     volume is 0 has no point
-  - The lines show the change in percent since each line's first point in the period, rounded to one decimal, halves
+  - The lines show the change in percent since each line's first point in the period or picked year, rounded to one decimal, halves
     away from zero, so exercises of very different volumes share one axis
   - Periods: 1 year (at first, since task 78) and 3 months. A period starts on the Monday of the week it reaches back
     to
-  - "All" left every chart at task 76 (2026-12-23): what is older than a year is on no chart, but stays in the history and
-    in the export. The API still answers it, for tabs left open. The exceptions are the FTP chart (task 78; Body
-    measures) and "Bike distance by year" (task 87; Distance charts)
+  - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
+    task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78; Body measures)
+    and "Bike distance by year" (task 87; Distance charts)
   - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
     lifted and the change of every line started by then, from its last point up to that date, which it names when it is
     earlier; the same date again closes it, as does another period
@@ -414,8 +429,8 @@ the app with a demo account.
     so on a rep ladder the change moves while the weight and the sets stay the same
   - The lines are by name; each takes its colour and marker from its place in that list, so adding or renaming an
     exercise can move them
-  - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period
-    it says so
+  - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period or
+    year it says so
 - **Distance charts** (task 75, 2026-12-23), under the volume chart, from the stored activities (Strava archive, Garmin):
   - "Bike distances": a line each for ride, gravel ride, mountain bike ride, e-mountain bike ride, virtual ride and e-bike
     ride. "Ride" holds the road rides, and those on bikes the archive import doesn't know (Strava, Archive import).
@@ -425,21 +440,21 @@ the app with a demo account.
     by each activity's local start date. The first week or month of the period is whole; the current one is the last
     point, with what is in it so far, and later activities wait
   - A week or month without the sport is 0 km. The points start with the period, or with the first distance ever on that
-    chart when it is later
+    chart when it is later. A picked year has months, in the same way
   - Metres are added exactly, then rounded to 0.1 km, halves away from zero; a distance above 0 is at least 0.1 km. The
     axis is in km from 0, with no change in %
   - Behind the lines of the bike chart stand bars (task 76): the distance of all its rides together in the same week or
     month, "All rides", first in the legend and the box, in a neutral colour. It is added up from exact metres and
     rounded once, so it can differ by 0.1 km from the sum of the lines. Walks and runs have no such total
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
-    ever had a distance in, the same in every period; one with none in the period has no line and no row in the box
+    ever had a distance in, the same in every period and year; one with none in it has no line and no row in the box
   - A tap or a hover (task 79) marks the nearest week or month and opens a box named after it ("This week", "Dec 14 –
     20", "November 2026"), with the km of every line
   - Each of these two charts has its own period (1 year at first, task 78), and isn't shown to a user without any distance
     in its sports
   - "Bike distance by year" (task 87, 2026-12-25), under "Bike distances": one bar per calendar year with the distance of
     all rides together, the same six kinds as "All rides" and in its colour, by local start date and with the same
-    rounding. It covers the whole history, so it has no period switch
+    rounding. It covers the whole history, so it has no period switch, and no select of a year
     - The bars run from the year of the first ride to the current one. A year without a ride is 0 km, the current one
       too until its first ride. The current year has what is in it so far, and nothing says that it isn't over; rides of
       later years wait

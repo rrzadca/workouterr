@@ -1031,6 +1031,13 @@ export const ProblemDetails = zod.object({
 export type ProblemDetails = zod.input<typeof ProblemDetails>;
 export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
 
+export const ProgressYearsResponse = zod.object({
+  years: zod.array(zod.int()),
+});
+
+export type ProgressYearsResponse = zod.input<typeof ProgressYearsResponse>;
+export type ProgressYearsResponseOutput = zod.output<typeof ProgressYearsResponse>;
+
 export const RecentSessionResponse = zod.object({
   id: zod.uuid(),
   startedAt: zod.iso.datetime({ offset: true }),
@@ -2119,9 +2126,12 @@ export const ListPersonalRecordsHeader = zod.object({
 export const ListPersonalRecordsResponseItem = PersonalRecordResponse;
 export const ListPersonalRecordsResponse = zod.array(ListPersonalRecordsResponseItem);
 
+export const getVolumeChartQueryYearMin = 1;
+
 export const GetVolumeChartQueryParams = zod.object({
   today: zod.iso.date(),
-  period: ChartPeriod,
+  period: ChartPeriod.optional(),
+  year: zod.int().min(getVolumeChartQueryYearMin).optional(),
 });
 
 export const GetVolumeChartHeader = zod.object({
@@ -2133,9 +2143,12 @@ export const GetVolumeChartHeader = zod.object({
 
 export const GetVolumeChartResponse = VolumeChartResponse;
 
+export const getBikeDistanceChartQueryYearMin = 1;
+
 export const GetBikeDistanceChartQueryParams = zod.object({
   today: zod.iso.date(),
-  period: ChartPeriod,
+  period: ChartPeriod.optional(),
+  year: zod.int().min(getBikeDistanceChartQueryYearMin).optional(),
 });
 
 export const GetBikeDistanceChartHeader = zod.object({
@@ -2147,9 +2160,12 @@ export const GetBikeDistanceChartHeader = zod.object({
 
 export const GetBikeDistanceChartResponse = DistanceChartResponse;
 
+export const getOnFootDistanceChartQueryYearMin = 1;
+
 export const GetOnFootDistanceChartQueryParams = zod.object({
   today: zod.iso.date(),
-  period: ChartPeriod,
+  period: ChartPeriod.optional(),
+  year: zod.int().min(getOnFootDistanceChartQueryYearMin).optional(),
 });
 
 export const GetOnFootDistanceChartHeader = zod.object({
@@ -2174,9 +2190,12 @@ export const GetBikeYearsHeader = zod.object({
 
 export const GetBikeYearsResponse = BikeYearsResponse;
 
+export const getFitnessChartQueryYearMin = 1;
+
 export const GetFitnessChartQueryParams = zod.object({
   today: zod.iso.date(),
-  period: ChartPeriod,
+  period: ChartPeriod.optional(),
+  year: zod.int().min(getFitnessChartQueryYearMin).optional(),
 });
 
 export const GetFitnessChartHeader = zod.object({
@@ -2187,6 +2206,19 @@ export const GetFitnessChartHeader = zod.object({
 });
 
 export const GetFitnessChartResponse = FitnessChartResponse;
+
+export const GetProgressYearsQueryParams = zod.object({
+  today: zod.iso.date(),
+});
+
+export const GetProgressYearsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetProgressYearsResponse = ProgressYearsResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

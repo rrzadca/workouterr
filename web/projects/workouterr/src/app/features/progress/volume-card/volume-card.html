@@ -5,6 +5,7 @@
     title: t('progress.volume.title'),
     subtitle: t('progress.volume.subtitle'),
     lineColumn: t('progress.volume.line'),
+    emptyPeriod: shownYear() === null ? undefined : t('charts.noneInYear', { year: shownYear() }),
   }"
   [chart]="chart()"
   [lines]="lines()"
@@ -13,10 +14,13 @@
   [failed]="!!volumes.error()"
   [loading]="volumes.isLoading()"
   [hasLines]="hasLines()"
-  [period]="period()"
+  [period]="choice.period()"
+  [years]="years()"
+  [year]="choice.year()"
   [today]="today()"
   [isTall]="true"
-  (periodPicked)="period.set($event)"
+  (periodPicked)="choice.pickPeriod($event)"
+  (yearPicked)="choice.pickYear($event)"
   (retry)="volumes.reload()"
 >
   <p class="text-text-muted">{{ t('progress.volume.none') }}</p>

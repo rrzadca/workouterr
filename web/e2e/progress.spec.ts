@@ -5,8 +5,10 @@ import {
   drawnColours,
   drawnLabels,
   expectBoxInsideCard,
+  expectHeaderInsideCard,
   expectNoSidewaysScroll,
   phone,
+  pickYear,
   resizeTo,
   hoverChart,
   hoverFirstBox,
@@ -447,6 +449,150 @@ for (const words of [
       await page.goto('/settings');
       await expect(restingHeartRate).toHaveValue('50');
       await saveRestingHeartRate('');
+    }
+  });
+}
+
+// Task 92, AC-21: a session, a ride and a walk of 34.709 km each two years ago and this year, and none in between.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: 'English',
+    colorScheme: 'light',
+    settings: 'Settings',
+    select: 'Year',
+    oneYear: '1 year',
+    noneIn: (year: string) => `Nothing in ${year}.`,
+    lastDayOf: (year: string) => `Dec 31, ${year}`,
+    fitness: 'Fitness, fatigue and form',
+    volume: { card: 'Volume', value: /60 kg × 3 sets\s*0\.0%/ },
+    distances: [
+      { card: 'Bike distances', line: 'Ride' },
+      { card: 'Walking and running distances', line: 'Walk' },
+    ],
+    kilometers: '34.7 km',
+    yearly: 'Bike distance by year',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: 'Polski',
+    colorScheme: 'dark',
+    settings: 'Ustawienia',
+    select: 'Rok',
+    oneYear: '1 rok',
+    noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
+    lastDayOf: (year: string) => `31 gru ${year}`,
+    fitness: 'Kondycja, zmęczenie i forma',
+    volume: { card: 'Objętość', value: /60 kg × 3 serie\s*0,0%/ },
+    distances: [
+      { card: 'Dystanse rowerowe', line: 'Jazda' },
+      { card: 'Dystanse spacerów i biegów', line: 'Spacer' },
+    ],
+    kilometers: '34,7 km',
+    yearly: 'Dystans rowerowy według lat',
+  },
+] as const) {
+  test(`shows a picked year on each chart, ${words.title}`, async ({ page, user }) => {
+    const { select, fitness, volume, distances, kilometers } = words;
+    const thisYear = new Date().getFullYear();
+    const [first, empty, current] = [thisYear - 2, thisYear - 1, thisYear].map(String);
+    // At noon UTC, so on the same date on this device.
+    const starts = [new Date(Date.UTC(thisYear - 2, 3, 1, 12)), new Date(Date.UTC(thisYear, 0, 1, 12))];
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await importActivityArchive(
+      page,
+      starts.flatMap((startedAt) => ['Ride', 'Walk'].map((sport) => ({ name: sport, sport, startedAt }))),
+    );
+    const squat = await createExercise(page, {
+      name: 'Squat',
+      metrics: 'WEIGHT_REPS',
+      muscleGroups: ['LEGS'],
+      weightStep: 2.5,
+      showInProgress: true,
+    });
+    const routine = await createRoutine(page, {
+      name: 'Legs',
+      entries: [{ exerciseId: squat.id, sets: 3, repLadder: [6, 8, 10] }],
+    });
+    for (const startedAt of starts) {
+      await saveFinishedSession(page, routine.id, startedAt, [{ exerciseId: squat.id, sets: threeSets(60, 6) }]);
+    }
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+
+    const region = (card: string) => page.getByRole('region', { name: card });
+    const heading = (card: string) => chartBox(page, card).locator('[data-part="heading"]');
+    async function expectBoxAt(
+      end: 'first' | 'last',
+      card: string,
+      year: string,
+      line?: string,
+      value?: RegExp | string,
+    ) {
+      await tapChart(page, end, card);
+      await expect(heading(card)).toContainText(year);
+      if (line && value) {
+        await expect(boxRow(page, line, card)).toContainText(value);
+      }
+      await expectBoxInsideCard(page, card);
+      await expectNoSidewaysScroll(page, card);
+    }
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/progress');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      await expect(region(words.yearly).getByRole('listitem')).toHaveCount(1);
+      await expect(region(words.yearly).getByRole('combobox')).toHaveCount(0);
+
+      for (const { card, line, value } of [
+        { card: volume.card, line: 'Squat', value: volume.value },
+        ...distances.map((distance) => ({ ...distance, value: kilometers })),
+      ]) {
+        const oneYear = region(card).getByRole('radio', { name: words.oneYear });
+        await expect(oneYear).toBeChecked();
+        await region(card).getByRole('combobox', { name: select }).click();
+        await expect(page.getByRole('option')).toHaveText([select, first, empty, current]);
+        await page.getByRole('option', { name: first, exact: true }).click();
+        await expect(oneYear).not.toBeChecked();
+        await expect(region(card).locator('tbody tr').first()).toContainText(first);
+        await resizeTo(page, viewport, card);
+        await expectHeaderInsideCard(page, card);
+        await expectBoxAt('first', card, first, line, value);
+
+        // With the box open, which closes.
+        await pickYear(page, card, select, empty);
+        await expect(region(card).getByText(words.noneIn(empty))).toBeVisible();
+        await expect(chartBox(page, card)).toHaveCount(0);
+        await expect(region(card).getByRole('listitem').filter({ hasText: line }).first()).toBeVisible();
+        await expectNoSidewaysScroll(page, card);
+
+        await pickYear(page, card, select, current);
+        await expect(region(card).locator('tbody tr').first()).toBeAttached();
+        await resizeTo(page, viewport, card);
+        await tapChart(page, 'first', card);
+        await expect(boxRow(page, line, card)).toContainText(value);
+
+        await oneYear.check();
+        await expect(region(card).getByRole('combobox', { name: select })).toHaveText(select);
+        await expect(chartBox(page, card)).toHaveCount(0);
+      }
+
+      // Never empty after the first training: it runs to December 31, and through a year without any.
+      await pickYear(page, fitness, select, first);
+      await expect(region(fitness).locator('tbody tr').first()).toContainText(first);
+      await resizeTo(page, viewport, fitness);
+      await expectHeaderInsideCard(page, fitness);
+      // A tap can miss the last of so many days, so the table tells which it is.
+      await expect(region(fitness).locator('tbody tr').last()).toContainText(words.lastDayOf(first));
+      await expectBoxAt('last', fitness, first);
+      await pickYear(page, fitness, select, empty);
+      await expect(region(fitness).locator('tbody tr').first()).toContainText(empty);
+      await expect(chartBox(page, fitness)).toHaveCount(0);
+      await pickYear(page, fitness, select, select);
+      await expect(region(fitness).getByRole('radio', { name: words.oneYear })).toBeChecked();
     }
   });
 }

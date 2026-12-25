@@ -99,6 +99,7 @@ for (const words of [
       tiles: [/^FTP\s*260 W\s*3\.15 W\/kg/, /^Weight\s*\d+\.\d kg/, /^BMI\s*24\.\d\s*Normal weight/],
     },
     years: 'Bike distance by year',
+    year: 'Year',
     bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
     onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run' },
     // Of the first line, in the theme.
@@ -121,6 +122,7 @@ for (const words of [
       tiles: [/^FTP\s*260 W\s*3,15 W\/kg/, /^Waga\s*\d+,\d kg/, /^BMI\s*24,\d\s*Waga prawidłowa/],
     },
     years: 'Dystans rowerowy według lat',
+    year: 'Rok',
     bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
     onFoot: {
       card: 'Dystanse spacerów i biegów',
@@ -163,6 +165,25 @@ for (const words of [
     const yearCells = page.getByRole('region', { name: words.years }).locator('tbody tr td:nth-child(2)');
     await expect(yearCells.last()).toHaveText(String(new Date().getFullYear()));
     expect([1, 2]).toContain(await yearCells.count());
+
+    // Task 92, AC-22: the walk of over a year ago makes the previous year one to pick on any day.
+    const thisYear = new Date().getFullYear();
+    const yearSelect = page.getByRole('region', { name: words.onFoot.card }).getByRole('combobox');
+    await yearSelect.click();
+    const years = await page.getByRole('option').allTextContents();
+    expect(years.map((year) => year.trim()).slice(-2)).toEqual([String(thisYear - 1), String(thisYear)]);
+    // With "Year" before them, and another year only for a demo made in the first weeks of one.
+    expect([3, 4]).toContain(years.length);
+    await page.getByRole('option', { name: String(thisYear - 1), exact: true }).click();
+    await expect
+      .poll(async () => {
+        const walks = await pointsOf(words.onFoot.card, words.onFoot.legend[0]);
+        return walks.length > 0 && walks.every(([, date]) => date.endsWith(String(thisYear - 1)));
+      })
+      .toBe(true);
+    await yearSelect.click();
+    await page.getByRole('option', { name: words.year, exact: true }).click();
+    await expect.poll(async () => (await pointsOf(words.onFoot.card, words.onFoot.line)).length).toBeGreaterThan(10);
 
     const ipad = page.viewportSize()!;
     for (const viewport of [ipad, phone]) {

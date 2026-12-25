@@ -15,4 +15,9 @@ public static class SessionDates
     /// <param name="date">Not the first date .NET can hold, which has none before it.</param>
     public static DateTimeOffset EarliestStart(DateOnly date) =>
         new(date.AddDays(-1), TimeOnly.MinValue, TimeSpan.Zero);
+
+    /// <summary>Every session of the date, or of an earlier one, starts before this moment.</summary>
+    /// <param name="date">Not one of the last two dates .NET can hold, which have none far enough after them.</param>
+    public static DateTimeOffset LatestStart(DateOnly date) =>
+        new(date.AddDays(2), TimeOnly.MinValue, TimeSpan.Zero);
 }

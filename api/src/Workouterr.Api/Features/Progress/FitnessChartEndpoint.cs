@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
 using Workouterr.Api.Infrastructure.Charts;
-using Workouterr.Api.Infrastructure.Json;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Load;
@@ -18,7 +17,8 @@ public static class FitnessChartEndpoint
         progress.MapGet("/fitness", GetFitnessChart)
             .WithName("GetFitnessChart")
             .ProducesValidationProblem()
-            .DescribePeriod(nameof(ChartPeriod));
+            .DescribePeriod(nameof(ChartPeriod))
+            .DescribeYear();
 
     /// <summary>
     /// Fitness, fatigue and form (project-scope.md, Progress), a point per day, each with its sessions and activities and
@@ -26,14 +26,16 @@ public static class FitnessChartEndpoint
     /// edited session or a changed detail in Settings shows at once.
     /// </summary>
     /// <param name="today">The date on the user's device, which the API can't know: the period goes back from it.</param>
-    /// <param name="periodName">See <see cref="ChartPeriods.DescribePeriod"/>.</param>
+    /// <param name="periodName">This or a year: see <see cref="ChartRange.TryRead"/>.</param>
+    /// <param name="yearText">See <see cref="ChartPeriods.DescribeYear"/>.</param>
     private static async Task<Results<Ok<FitnessChartResponse>, ValidationProblem>> GetFitnessChart(
-        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string periodName, ClaimsPrincipal user,
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string? periodName,
+        [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (!WireNames.TryParse<ChartPeriod>(periodName, out var period))
+        if (!ChartRange.TryRead(periodName, yearText, today, clock.GetUtcNow(), out var range, out var errors))
         {
-            return TypedResults.ValidationProblem(ChartPeriods.UnknownPeriod(periodName));
+            return TypedResults.ValidationProblem(errors);
         }
 
         var userId = user.UserId();
@@ -43,17 +45,17 @@ public static class FitnessChartEndpoint
             .Select(account => new AthleteDetails(
                 account.Gender, account.RestingHeartRate, account.MaxHeartRate, account.BirthYear))
             .SingleOrDefaultAsync(cancellationToken) ?? new AthleteDetails(null, null, null, null);
-        // The whole history, whatever the period: each day's numbers come from every day before it.
+        // The whole history, whatever the period or year: each day's numbers come from every day before it.
         var trainings = (await ReadSessionsAsync(database, userId, cancellationToken))
             .Concat(await ReadActivitiesAsync(database, userId, cancellationToken))
             .Select(entry => (entry.StartedAt, entry.Name, entry.Training,
                 Load: TrainingLoadRules.Of(entry.Training, athlete)))
             .ToList();
 
-        var lastDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
+        var currentDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
         var points = FitnessRules.Points(
-            ChartPeriods.FirstMondayOf(period, lastDay),
-            lastDay,
+            range.FirstDay(currentDay),
+            range.LastDayUpTo(currentDay),
             trainings.Select(entry => new DatedLoad(entry.Training.Date, entry.Load)));
         var trainingsByDate = trainings.OrderBy(entry => entry.StartedAt).ToLookup(
             entry => entry.Training.Date,
@@ -116,11 +118,11 @@ public static class FitnessChartEndpoint
     private sealed record NamedTraining(DateTimeOffset StartedAt, string Name, Training Training);
 }
 
-/// <summary>Fitness, fatigue and form over a period.</summary>
+/// <summary>Fitness, fatigue and form over a period or a year.</summary>
 /// <param name="HasRestingHeartRate">False while Settings has none, without which no activity's heart rate counts: the
 /// card then asks for it.</param>
-/// <param name="Days">Every day, oldest first, from the period's first Monday, or from the first day with a load when
-/// that is later, to today. Empty without any load ever.</param>
+/// <param name="Days">Every day, oldest first, from the period's first Monday or the year's January 1, or from the first
+/// day with a load when that is later, to today or the year's December 31. Empty without any load by then.</param>
 public record FitnessChartResponse(bool HasRestingHeartRate, IReadOnlyList<FitnessDayResponse> Days);
 
 /// <param name="Load">Of the day's trainings together.</param>

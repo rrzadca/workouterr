@@ -233,15 +233,18 @@ other pages' notes are in the Pages section below.
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
 - Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of cards that load, fail and
-  retry apart. It owns `today`, read again on `visibilitychange`. `FitnessCard`
+  retry apart. It owns `today`, read again on `visibilitychange`, and asks once for the years to pick from (`GET
+/api/progress/years`, task 92), which every card but the yearly one gets; none when that fails. Each of those cards has a
+  `ChartChoice` (`chart-choice.ts`): its period or picked year, and the request's parameters. `lastAnswerOf` keeps the last
+  answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen, and `FitnessCard`
+  disappears only for a period without days, never for a year. `FitnessCard`
   (task 91), first, draws `GET /api/progress/fitness`, a point a day: three lines told apart by their stroke, the day's
-  trainings in the box (`describeDay`), Sundays and today in the table (`isInTable`), and a link to Settings
+  trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings
   (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
-  language on screen, each with the look (`lineLooks`) of its place in that list. It keeps the last answer while another
-  period loads. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
+  language on screen, each with the look (`lineLooks`) of its place in that list. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
   the same way: `distance-lines.ts` has each chart's address and its lines, by sport type, in the legend's order, each
-  with a fixed look. Whether points are weeks or months is the answer's `step`, not the period picked, as the old weeks
+  with a fixed look. Whether points are weeks or months is the answer's `step`, not the choice, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
   nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
   drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. `YearlyDistanceCard`

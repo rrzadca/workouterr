@@ -3,9 +3,9 @@ using Workouterr.Domain.Tests.DomainCases;
 
 namespace Workouterr.Domain.Tests.Charts;
 
-public record VolumeChartInput(IReadOnlyList<DaySets> Days);
+public record VolumeChartInput(IReadOnlyList<DaySets> Days, DateOnly? From = null, DateOnly? To = null);
 
-/// <summary>The volume chart's points (task 74, AC-1 to AC-6; task 76, AC-1 and AC-2).</summary>
+/// <summary>The volume chart's points (task 74, AC-1 to AC-6; task 76, AC-1 and AC-2; task 92, AC-4).</summary>
 public class VolumeChartTests
 {
     private static readonly DomainCaseFile<VolumeChartInput, IReadOnlyList<VolumePoint>> CaseFile =
@@ -19,7 +19,7 @@ public class VolumeChartTests
     {
         var @case = CaseFile.Case(description);
 
-        var points = VolumeChartRules.Points(@case.Input.Days);
+        var points = VolumeChartRules.Points(@case.Input.From, @case.Input.To, @case.Input.Days);
 
         Assert.Equal(@case.Expected, points);
     }
