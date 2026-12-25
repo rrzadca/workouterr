@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Workouterr.Api.Tests.Features;
 
-/// <summary>Height, gender and year of birth in Settings (task 88). Requests and answers are plain JSON, as the browser
+/// <summary>Height, gender and year of birth in Settings (task 88), and the two heart rates (task 91). Requests and answers are plain JSON, as the browser
 /// writes and reads them: a field left out and a field that is null must stay two different things.</summary>
 public partial class BodyDetailsTests(ApiFactory factory)
 {
@@ -182,9 +182,15 @@ public partial class BodyDetailsTests(ApiFactory factory)
         {
             Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         }
+        // Task 91, AC-16. No valid heart rate is unlike every other number in the logs, so the refused ones stand in.
+        using (var saved = await SaveAsync(client, """{ "restingHeartRate": 97, "maxHeartRate": 227 }"""))
+        {
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        }
         foreach (var refused in new[]
                  {
                      """{ "heightCm": 2137.9 }""", """{ "birthYear": 1809 }""", """{ "gender": "NOT_A_GENDER" }""",
+                     """{ "restingHeartRate": 29173 }""", """{ "maxHeartRate": 23719 }""",
                  })
         {
             using var response = await SaveAsync(client, refused);
@@ -195,6 +201,7 @@ public partial class BodyDetailsTests(ApiFactory factory)
         var logs = factory.Services.GetFakeLogCollector().GetSnapshot();
         // The save did log (its SQL), so an empty log isn't what passes this.
         Assert.Contains(logs, record => record.Message.Contains("height_cm"));
+        Assert.Contains(logs, record => record.Message.Contains("resting_heart_rate"));
         Assert.All(logs, record =>
         {
             Assert.DoesNotMatch(LoggedDetail(), Duration().Replace(record.Message, ""));
@@ -202,10 +209,81 @@ public partial class BodyDetailsTests(ApiFactory factory)
         });
     }
 
+    // Task 91, AC-15
+    [Theory]
+    [InlineData("""{ "restingHeartRate": 48 }""", 48, 190)]
+    [InlineData("""{ "maxHeartRate": 181 }""", 55, 181)]
+    [InlineData("""{ "restingHeartRate": null }""", null, 190)]
+    [InlineData("""{ "maxHeartRate": null }""", 55, null)]
+    [InlineData("""{ "restingHeartRate": null, "maxHeartRate": null }""", null, null)]
+    // What a client older than task 91 sends.
+    [InlineData(AllThree, 55, 190)]
+    [InlineData("""{ "heightCm": null, "gender": null, "birthYear": null }""", 55, 190)]
+    public async Task EachHeartRate_IsSavedAndCleared_AndAnOlderClientKeepsBoth(string change, int? resting, int? max)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        Assert.Equal((null, null), await StoredHeartRatesAsync(client));
+        using (await SaveAsync(client, AllThree)) { }
+        using (var both = await SaveAsync(client, """{ "restingHeartRate": 55, "maxHeartRate": 190 }"""))
+        {
+            Assert.Equal(HttpStatusCode.OK, both.StatusCode);
+            var answered = (await both.Content.ReadFromJsonAsync<JsonObject>(CancellationToken))!;
+            Assert.Equal((55, 190), HeartRatesOf(answered));
+        }
+        Assert.Equal((178.5m, "MAN", 1985), await StoredAsync(client));
+
+        using var response = await SaveAsync(client, change);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal((resting, max), await StoredHeartRatesAsync(client));
+    }
+
+    // Task 91, AC-14
+    [Theory]
+    [InlineData("restingHeartRate", "30", null)]
+    [InlineData("restingHeartRate", "100", null)]
+    [InlineData("maxHeartRate", "120", null)]
+    [InlineData("maxHeartRate", "230", null)]
+    [InlineData("restingHeartRate", "29", "RestingHeartRate")]
+    [InlineData("restingHeartRate", "101", "RestingHeartRate")]
+    [InlineData("maxHeartRate", "119", "MaxHeartRate")]
+    [InlineData("maxHeartRate", "231", "MaxHeartRate")]
+    // The JSON reader refuses these two, and it doesn't name the field.
+    [InlineData("restingHeartRate", "60.5", "")]
+    [InlineData("maxHeartRate", "185.5", "")]
+    public async Task TheHeartRatesLimits_AreChecked_AndNothingOfARefusedRequestIsStored(
+        string field, string value, string? refusedField)
+    {
+        using var client = await factory.LogInNewUserAsync();
+        using (await SaveAsync(client, """{ "heightCm": 160, "restingHeartRate": 61, "maxHeartRate": 171 }""")) { }
+
+        // A valid height beside it, which a refusal must not store either.
+        using var response = await SaveAsync(client, $$"""{ "heightCm": 170, "{{field}}": {{value}} }""");
+
+        var stored = await StoredHeartRatesAsync(client);
+        var (height, _, _) = await StoredAsync(client);
+        if (refusedField is null)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var saved = int.Parse(value, CultureInfo.InvariantCulture);
+            Assert.Equal(field == "restingHeartRate" ? (saved, 171) : (61, saved), stored);
+            Assert.Equal(170m, height);
+            return;
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        if (refusedField != "")
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(CancellationToken);
+            Assert.Equal([refusedField], problem!.Errors.Keys);
+        }
+        Assert.Equal((61, 171), stored);
+        Assert.Equal(160m, height);
+    }
+
     // Helpers
 
     // Whole words, and no part between an ID's hyphens, which can hold the same digits.
-    [GeneratedRegex(@"(?<![\w-])(213\.7|2137\.9|1903|1809|WOMAN|Woman|NOT_A_GENDER)(?![\w-])")]
+    [GeneratedRegex(@"(?<![\w-])(213\.7|2137\.9|1903|1809|29173|23719|WOMAN|Woman|NOT_A_GENDER)(?![\w-])")]
     private static partial Regex LoggedDetail();
 
     // How long something took could be the same number.
@@ -223,4 +301,10 @@ public partial class BodyDetailsTests(ApiFactory factory)
 
     private static (decimal? HeightCm, string? Gender, int? BirthYear) DetailsOf(JsonObject settings) =>
         ((decimal?)settings["heightCm"], (string?)settings["gender"], (int?)settings["birthYear"]);
+
+    private static async Task<(int? Resting, int? Max)> StoredHeartRatesAsync(HttpClient client) =>
+        HeartRatesOf((await client.GetFromJsonAsync<JsonObject>("/api/settings", CancellationToken))!);
+
+    private static (int? Resting, int? Max) HeartRatesOf(JsonObject settings) =>
+        ((int?)settings["restingHeartRate"], (int?)settings["maxHeartRate"]);
 }

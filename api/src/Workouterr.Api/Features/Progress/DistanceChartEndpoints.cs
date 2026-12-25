@@ -81,7 +81,7 @@ public static class DistanceChartEndpoints
             .ToListAsync(cancellationToken);
 
         var years = DistanceChartRules.Years(
-            NoLaterThanOnEarth(today, clock),
+            LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow()),
             rides.Select(ride => new DatedDistance(
                 DateOnly.FromDateTime(ride.LocalStartedAt), ride.DistanceMeters!.Value)));
         return TypedResults.Ok(new BikeYearsResponse(
@@ -103,7 +103,7 @@ public static class DistanceChartEndpoints
             .Select(activity => new { activity.SportType, activity.LocalStartedAt, activity.DistanceMeters })
             .ToListAsync(cancellationToken);
 
-        var lastDay = NoLaterThanOnEarth(today, clock);
+        var lastDay = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow());
         var step = period == ChartPeriod.ThreeMonths ? DistanceStep.Week : DistanceStep.Month;
         var chart = DistanceChartRules.Chart(
             step,
@@ -130,14 +130,6 @@ public static class DistanceChartEndpoints
         return database.Activities.AsNoTracking()
             .Where(activity => activity.UserId == userId && activity.DistanceMeters > 0
                 && sportTypes.Contains(activity.SportType!));
-    }
-
-    // Every week, month or year up to today is in the answer, so a date from a wrong clock can't ask for thousands of
-    // years.
-    private static DateOnly NoLaterThanOnEarth(DateOnly today, TimeProvider clock)
-    {
-        var latest = LatestDate.OnEarth(clock.GetUtcNow());
-        return today < latest ? today : latest;
     }
 }
 

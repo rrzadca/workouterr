@@ -7,8 +7,10 @@ using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Demo;
 using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Charts;
 using Workouterr.Domain.Body;
 using Workouterr.Domain.Exercises;
+using Workouterr.Domain.Load;
 
 namespace Workouterr.Api.Tests.Features;
 
@@ -91,7 +93,7 @@ public class DemoTemplateTests
 
         var activities = Build(template, language).Activities;
 
-        Assert.Equal(62, activities.Count);
+        Assert.Equal(63, activities.Count);
         Assert.Equal(
             template.Activities.Select(activity => (
                 activity.Name.In(language), sportNames[activity.SportType], (string?)activity.SportType,
@@ -195,6 +197,34 @@ public class DemoTemplateTests
                 var monday = currentMonday.AddDays(-7 * weeksBefore);
                 Check("Ride", monday, monday.AddDays(7));
                 Check("Run", monday, monday.AddDays(7));
+            }
+        }
+
+        Assert.Empty(gaps);
+    }
+
+    // Task 91, AC-27: the fitness chart starts on the first day with a load, so an old enough one fills both periods.
+    [Theory]
+    [MemberData(nameof(CreationYears))]
+    public void TheHistory_ReachesTheFitnessChartsFirstDay(int year)
+    {
+        var template = DemoTemplate.Parse(DemoTemplate.ReadResource());
+        var details = template.BodyDetails;
+        var athlete = new AthleteDetails(
+            details.Gender, details.RestingHeartRate, details.MaxHeartRate, details.BirthYear);
+
+        var gaps = new List<string>();
+        for (var today = new DateOnly(year, 1, 1); today.Year == year; today = today.AddDays(1))
+        {
+            var firstDay = ChartPeriods.FirstMondayOf(ChartPeriod.OneYear, today);
+            var hasLoadByThen = template.Activities
+                .Select(activity => new Training(
+                    TrainingKind.Activity, today.AddDays(-activity.DaysAgo), activity.SportType,
+                    activity.MovingTimeSeconds, activity.ElapsedTimeSeconds, activity.AverageHeartRate))
+                .Any(training => training.Date <= firstDay && TrainingLoadRules.Of(training, athlete) > 0);
+            if (!hasLoadByThen)
+            {
+                gaps.Add($"Created on {today:O}: no load by {firstDay:O}");
             }
         }
 
@@ -400,6 +430,10 @@ public class DemoTemplateTests
         Broken(template => template["bodyDetails"]!["heightCm"] = 183.25),
         Broken(template => template["bodyDetails"]!["birthYear"] = 1899),
         Broken(template => template["bodyDetails"]!["birthYear"] = 2011),
+        // Task 91
+        Broken(template => template["bodyDetails"]!.AsObject().Remove("restingHeartRate")),
+        Broken(template => template["bodyDetails"]!["restingHeartRate"] = 29),
+        Broken(template => template["bodyDetails"]!["maxHeartRate"] = 231),
     };
 
     [Theory]

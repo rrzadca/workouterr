@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Workouterr.Api.Features.Users;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Settings;
 
@@ -69,7 +70,7 @@ public static class SettingsEndpoints
         return TypedResults.Ok(await SaveAsync(user, userManager));
     }
 
-    /// <summary>Changes the height, gender and year of birth the body has, and answers all the settings.</summary>
+    /// <summary>Changes the details about the body that the request has, and answers all the settings.</summary>
     private static async Task<Results<Ok<SettingsResponse>, ProblemHttpResult>> UpdateBodyDetails(
         UpdateBodyDetailsRequest request, ClaimsPrincipal principal, UserManager<User> userManager)
     {
@@ -107,8 +108,9 @@ public record UpdateSettingsRequest(
 
 /// <param name="Language">The account's language: the app's text and the emails.</param>
 /// <param name="PendingEmail">The address an email change waits to confirm (Settings' email card), or null.</param>
-/// <param name="HeightCm">Null when not given, like <paramref name="Gender"/> and <paramref name="BirthYear"/>. All three
-/// are optional, as they were added later.</param>
+/// <param name="HeightCm">Null when not given, like the four after it. All five are optional, as they were added
+/// later.</param>
+/// <param name="RestingHeartRate">In beats per minute, like <paramref name="MaxHeartRate"/>.</param>
 public record SettingsResponse(
     string? DisplayName,
     Theme? Theme,
@@ -117,9 +119,11 @@ public record SettingsResponse(
     string? PendingEmail = null,
     decimal? HeightCm = null,
     Gender? Gender = null,
-    int? BirthYear = null)
+    int? BirthYear = null,
+    int? RestingHeartRate = null,
+    int? MaxHeartRate = null)
 {
     public static SettingsResponse From(User user) =>
         new(user.DisplayName, user.Theme, user.RestTimerSound, user.Language, user.PendingEmail, user.HeightCm,
-            user.Gender, user.BirthYear);
+            user.Gender, user.BirthYear, user.RestingHeartRate, user.MaxHeartRate);
 }

@@ -26,8 +26,10 @@ the Features section below.
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
   per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
-  BMI and its range, or null) and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
-  card). The TypeScript `domain` library repeats
+  BMI and its range, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  card). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
+  `FitnessRules.Points` (a first day, today and the whole history's dated loads → a point per day with the load, fitness,
+  fatigue and form). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,
   prefill, rotation, charts, records and the body rules are C# only (the browser gets their answers from the API).
 - Domain tests run the shared cases in `../contracts/domain-cases/` (copied next to the test build output as
@@ -153,6 +155,10 @@ the Features section below.
   answer megabytes. `GET /api/progress/distances/bike/years?today=` (`GetBikeYears`, task 87) answers the km of all the
   same rides in every calendar year (`DistanceChartRules.Years`), empty without any. It is an address of its own, not a
   `YEAR` step: an open tab's zod schema refuses a `step` it doesn't know.
+  `GET /api/progress/fitness?today=&period=` (`GetFitnessChart`, `FitnessChartEndpoint`, task 91) reads every finished
+  session and stored activity, whatever the period, as each day follows from all before it, and answers a point per day
+  with the day's trainings by start time. `hasRestingHeartRate` tells the card whether to ask for one.
+  `LatestDate.NoLaterThanOnEarth` keeps a `today` far ahead from making days without end.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.
@@ -181,11 +187,11 @@ the Features section below.
   named by ID, so a result the user wasn't told about is never deleted.
   BMI (task 88): the overview's `bmi` is `BmiRules.Of` the `weightWeek`'s average and `User.HeightCm`; `hasHeight` says which
   of the two is missing. Both are optional in the document. `lastMeasures` stays for older clients.
-- Settings (`Features/Settings/`): `PATCH /api/settings` leaves a missing or null field as it is. The height, gender and year
-  of birth, columns of the user's row, have an endpoint of their own, `PATCH /api/settings/body-details`
+- Settings (`Features/Settings/`): `PATCH /api/settings` leaves a missing or null field as it is. The height, gender, year
+  of birth and two heart rates (task 91), columns of the user's row, have an endpoint of their own, `PATCH /api/settings/body-details`
   (`UpdateBodyDetails`, task 88), where null clears one and a missing one stays (`Has…` flags, as on `StravaExerciseType`).
   The latest year of birth moves with the date, so `UpdateBodyDetailsRequest.Validate` checks it (`LatestDate`), and the
-  document doesn't have it: the web repeats the age of 16. All three are in `SettingsResponse`, and so in the export.
+  document doesn't have it: the web repeats the age of 16. All five are in `SettingsResponse`, and so in the export.
 - Export (`Features/Export/`): `GET /api/export` (`ExportData`) answers `workouterr-export.zip`, `no-store`, streamed
   into the response as it is compressed (`ZipArchive.CreateAsync`; the account is read and the sessions' time zones
   looked up first, so a failure is still a 500 Problem Details). `workouterr-export.json` is `DataExport`: a format version (`CurrentFormatVersion`; raised only

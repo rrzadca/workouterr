@@ -233,7 +233,10 @@ other pages' notes are in the Pages section below.
   archiving the active plan asks first, `ArchiveActivePlanDialog`, as it also clears the active plan). A 409 to Set as
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
 - Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of cards that load, fail and
-  retry apart. It owns `today`, read again on `visibilitychange`. `VolumeCard` draws `GET /api/progress/volumes` on the
+  retry apart. It owns `today`, read again on `visibilitychange`. `FitnessCard`
+  (task 91), first, draws `GET /api/progress/fitness`, a point a day: three lines told apart by their stroke, the day's
+  trainings in the box (`describeDay`), Sundays and today in the table (`isInTable`), and a link to Settings
+  (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
   language on screen, each with the look (`lineLooks`) of its place in that list. It keeps the last answer while another
   period loads. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`

@@ -226,7 +226,8 @@ public class ExportEndpointTests(ApiFactory factory)
         if (hasDetails)
         {
             using var saved = await client.PatchAsJsonAsync("/api/settings/body-details",
-                new { heightCm = 178.5m, gender = "MAN", birthYear = 1985 }, TestContext.Current.CancellationToken);
+                new { heightCm = 178.5m, gender = "MAN", birthYear = 1985, restingHeartRate = 55, maxHeartRate = 190 },
+                TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         }
 
@@ -245,6 +246,10 @@ public class ExportEndpointTests(ApiFactory factory)
             hasDetails ? ("178.5", "\"MAN\"", "1985") : ("null", "null", "null"),
             (settings.GetProperty("heightCm").GetRawText(), settings.GetProperty("gender").GetRawText(),
                 settings.GetProperty("birthYear").GetRawText()));
+        // Task 91, AC-16
+        Assert.Equal(
+            hasDetails ? ("55", "190") : ("null", "null"),
+            (settings.GetProperty("restingHeartRate").GetRawText(), settings.GetProperty("maxHeartRate").GetRawText()));
     }
 
     [Fact]

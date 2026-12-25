@@ -1,0 +1,724 @@
+{
+  "description": "The points of the fitness chart (project-scope.md, Progress, Fitness, fatigue and form): one per day. input.loads holds the load of each session and activity by its local start date, in any order, from the user's whole history; those of one date are added up, a date without any is 0, and those after input.today are dropped. fitness and fatigue start at 0 before the first date with a load above 0. Each day fitness moves 1/42 of the way from its value to the day's load, and fatigue 1/7. They are kept unrounded from day to day and rounded only as shown, a half away from zero. form is the shown fitness minus the shown fatigue of the same day. The points run from the later of input.from and that first date, to input.today; the days before input.from still count. None without a load above 0. Oldest first. C# only (the chart is online, from the API).",
+  "cases": [
+    {
+      "description": "The spec's example: a ride, a day off, a gym session and a walk on one day, then nothing",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-07",
+        "loads": [
+          {
+            "date": "2026-12-01",
+            "load": 84
+          },
+          {
+            "date": "2026-12-03",
+            "load": 40
+          },
+          {
+            "date": "2026-12-03",
+            "load": 15
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "load": 84,
+          "fitness": 2,
+          "fatigue": 12,
+          "form": -10
+        },
+        {
+          "date": "2026-12-02",
+          "load": 0,
+          "fitness": 2,
+          "fatigue": 10,
+          "form": -8
+        },
+        {
+          "date": "2026-12-03",
+          "load": 55,
+          "fitness": 3,
+          "fatigue": 17,
+          "form": -14
+        },
+        {
+          "date": "2026-12-04",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 14,
+          "form": -11
+        },
+        {
+          "date": "2026-12-05",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 12,
+          "form": -9
+        },
+        {
+          "date": "2026-12-06",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 10,
+          "form": -7
+        },
+        {
+          "date": "2026-12-07",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 9,
+          "form": -6
+        }
+      ]
+    },
+    {
+      "description": "The loads in any order give the same points",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-03",
+        "loads": [
+          {
+            "date": "2026-12-03",
+            "load": 15
+          },
+          {
+            "date": "2026-12-03",
+            "load": 40
+          },
+          {
+            "date": "2026-12-01",
+            "load": 84
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "load": 84,
+          "fitness": 2,
+          "fatigue": 12,
+          "form": -10
+        },
+        {
+          "date": "2026-12-02",
+          "load": 0,
+          "fitness": 2,
+          "fatigue": 10,
+          "form": -8
+        },
+        {
+          "date": "2026-12-03",
+          "load": 55,
+          "fitness": 3,
+          "fatigue": 17,
+          "form": -14
+        }
+      ]
+    },
+    {
+      "description": "No loads: no points",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-07",
+        "loads": []
+      },
+      "expected": []
+    },
+    {
+      "description": "Only loads of 0: no points",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-07",
+        "loads": [
+          {
+            "date": "2026-12-01",
+            "load": 0
+          },
+          {
+            "date": "2026-12-03",
+            "load": 0
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "description": "A load of 0 before the first one above 0 doesn't start the history",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-03",
+        "loads": [
+          {
+            "date": "2026-11-30",
+            "load": 0
+          },
+          {
+            "date": "2026-12-02",
+            "load": 84
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-02",
+          "load": 84,
+          "fitness": 2,
+          "fatigue": 12,
+          "form": -10
+        },
+        {
+          "date": "2026-12-03",
+          "load": 0,
+          "fitness": 2,
+          "fatigue": 10,
+          "form": -8
+        }
+      ]
+    },
+    {
+      "description": "The first day of a history: one point",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-01",
+        "loads": [
+          {
+            "date": "2026-12-01",
+            "load": 84
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "load": 84,
+          "fitness": 2,
+          "fatigue": 12,
+          "form": -10
+        }
+      ]
+    },
+    {
+      "description": "A history older than the period: the first day shown carries it",
+      "input": {
+        "from": "2026-11-30",
+        "today": "2026-12-04",
+        "loads": [
+          {
+            "date": "2026-11-23",
+            "load": 90
+          },
+          {
+            "date": "2026-11-25",
+            "load": 120
+          },
+          {
+            "date": "2026-11-28",
+            "load": 60
+          },
+          {
+            "date": "2026-12-02",
+            "load": 100
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-30",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 19,
+          "form": -13
+        },
+        {
+          "date": "2026-12-01",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 16,
+          "form": -10
+        },
+        {
+          "date": "2026-12-02",
+          "load": 100,
+          "fitness": 8,
+          "fatigue": 28,
+          "form": -20
+        },
+        {
+          "date": "2026-12-03",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 24,
+          "form": -16
+        },
+        {
+          "date": "2026-12-04",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 21,
+          "form": -14
+        }
+      ]
+    },
+    {
+      "description": "The same history in a longer period: each date has the same numbers",
+      "input": {
+        "from": "2026-11-23",
+        "today": "2026-12-04",
+        "loads": [
+          {
+            "date": "2026-11-23",
+            "load": 90
+          },
+          {
+            "date": "2026-11-25",
+            "load": 120
+          },
+          {
+            "date": "2026-11-28",
+            "load": 60
+          },
+          {
+            "date": "2026-12-02",
+            "load": 100
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-23",
+          "load": 90,
+          "fitness": 2,
+          "fatigue": 13,
+          "form": -11
+        },
+        {
+          "date": "2026-11-24",
+          "load": 0,
+          "fitness": 2,
+          "fatigue": 11,
+          "form": -9
+        },
+        {
+          "date": "2026-11-25",
+          "load": 120,
+          "fitness": 5,
+          "fatigue": 27,
+          "form": -22
+        },
+        {
+          "date": "2026-11-26",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 23,
+          "form": -18
+        },
+        {
+          "date": "2026-11-27",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 20,
+          "form": -15
+        },
+        {
+          "date": "2026-11-28",
+          "load": 60,
+          "fitness": 6,
+          "fatigue": 25,
+          "form": -19
+        },
+        {
+          "date": "2026-11-29",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 22,
+          "form": -16
+        },
+        {
+          "date": "2026-11-30",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 19,
+          "form": -13
+        },
+        {
+          "date": "2026-12-01",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 16,
+          "form": -10
+        },
+        {
+          "date": "2026-12-02",
+          "load": 100,
+          "fitness": 8,
+          "fatigue": 28,
+          "form": -20
+        },
+        {
+          "date": "2026-12-03",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 24,
+          "form": -16
+        },
+        {
+          "date": "2026-12-04",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 21,
+          "form": -14
+        }
+      ]
+    },
+    {
+      "description": "Every load before the period: the points still run through all of it",
+      "input": {
+        "from": "2026-11-30",
+        "today": "2026-12-04",
+        "loads": [
+          {
+            "date": "2026-11-20",
+            "load": 150
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-30",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 5,
+          "form": -2
+        },
+        {
+          "date": "2026-12-01",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 4,
+          "form": -1
+        },
+        {
+          "date": "2026-12-02",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 3,
+          "form": 0
+        },
+        {
+          "date": "2026-12-03",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 3,
+          "form": 0
+        },
+        {
+          "date": "2026-12-04",
+          "load": 0,
+          "fitness": 3,
+          "fatigue": 2,
+          "form": 1
+        }
+      ]
+    },
+    {
+      "description": "Weeks without training: the points run to today, and form rises above 0",
+      "input": {
+        "from": "2026-11-02",
+        "today": "2026-12-01",
+        "loads": [
+          {
+            "date": "2026-11-02",
+            "load": 200
+          },
+          {
+            "date": "2026-11-03",
+            "load": 200
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-11-02",
+          "load": 200,
+          "fitness": 5,
+          "fatigue": 29,
+          "form": -24
+        },
+        {
+          "date": "2026-11-03",
+          "load": 200,
+          "fitness": 9,
+          "fatigue": 53,
+          "form": -44
+        },
+        {
+          "date": "2026-11-04",
+          "load": 0,
+          "fitness": 9,
+          "fatigue": 45,
+          "form": -36
+        },
+        {
+          "date": "2026-11-05",
+          "load": 0,
+          "fitness": 9,
+          "fatigue": 39,
+          "form": -30
+        },
+        {
+          "date": "2026-11-06",
+          "load": 0,
+          "fitness": 9,
+          "fatigue": 33,
+          "form": -24
+        },
+        {
+          "date": "2026-11-07",
+          "load": 0,
+          "fitness": 9,
+          "fatigue": 29,
+          "form": -20
+        },
+        {
+          "date": "2026-11-08",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 25,
+          "form": -17
+        },
+        {
+          "date": "2026-11-09",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 21,
+          "form": -13
+        },
+        {
+          "date": "2026-11-10",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 18,
+          "form": -10
+        },
+        {
+          "date": "2026-11-11",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 15,
+          "form": -7
+        },
+        {
+          "date": "2026-11-12",
+          "load": 0,
+          "fitness": 8,
+          "fatigue": 13,
+          "form": -5
+        },
+        {
+          "date": "2026-11-13",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 11,
+          "form": -4
+        },
+        {
+          "date": "2026-11-14",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 10,
+          "form": -3
+        },
+        {
+          "date": "2026-11-15",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 8,
+          "form": -1
+        },
+        {
+          "date": "2026-11-16",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 7,
+          "form": 0
+        },
+        {
+          "date": "2026-11-17",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 6,
+          "form": 1
+        },
+        {
+          "date": "2026-11-18",
+          "load": 0,
+          "fitness": 7,
+          "fatigue": 5,
+          "form": 2
+        },
+        {
+          "date": "2026-11-19",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 5,
+          "form": 1
+        },
+        {
+          "date": "2026-11-20",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 4,
+          "form": 2
+        },
+        {
+          "date": "2026-11-21",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 3,
+          "form": 3
+        },
+        {
+          "date": "2026-11-22",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 3,
+          "form": 3
+        },
+        {
+          "date": "2026-11-23",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 2,
+          "form": 4
+        },
+        {
+          "date": "2026-11-24",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 2,
+          "form": 4
+        },
+        {
+          "date": "2026-11-25",
+          "load": 0,
+          "fitness": 6,
+          "fatigue": 2,
+          "form": 4
+        },
+        {
+          "date": "2026-11-26",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 2,
+          "form": 3
+        },
+        {
+          "date": "2026-11-27",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 1,
+          "form": 4
+        },
+        {
+          "date": "2026-11-28",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 1,
+          "form": 4
+        },
+        {
+          "date": "2026-11-29",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 1,
+          "form": 4
+        },
+        {
+          "date": "2026-11-30",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 1,
+          "form": 4
+        },
+        {
+          "date": "2026-12-01",
+          "load": 0,
+          "fitness": 5,
+          "fatigue": 1,
+          "form": 4
+        }
+      ]
+    },
+    {
+      "description": "A load after today doesn't count",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-02",
+        "loads": [
+          {
+            "date": "2026-12-01",
+            "load": 84
+          },
+          {
+            "date": "2026-12-03",
+            "load": 300
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "load": 84,
+          "fitness": 2,
+          "fatigue": 12,
+          "form": -10
+        },
+        {
+          "date": "2026-12-02",
+          "load": 0,
+          "fitness": 2,
+          "fatigue": 10,
+          "form": -8
+        }
+      ]
+    },
+    {
+      "description": "Only a load after today: no points",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-02",
+        "loads": [
+          {
+            "date": "2026-12-03",
+            "load": 300
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "description": "A fitness of exactly a half is rounded up (21 / 42 is 0.5)",
+      "input": {
+        "from": "2026-09-01",
+        "today": "2026-12-01",
+        "loads": [
+          {
+            "date": "2026-12-01",
+            "load": 21
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "load": 21,
+          "fitness": 1,
+          "fatigue": 3,
+          "form": -2
+        }
+      ]
+    }
+  ]
+}

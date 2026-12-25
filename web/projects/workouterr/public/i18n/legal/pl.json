@@ -16,7 +16,7 @@
           "Twoje konto: adres e-mail, hasło (przechowywane wyłącznie jako jednokierunkowy skrót), opcjonalne imię, język, motyw i ustawienie dźwięku licznika przerwy, datę założenia konta oraz zaakceptowaną wersję tych dokumentów wraz z chwilą akceptacji.",
           "Twoje treningi: ćwiczenia, rutyny, plany treningowe i sesje z zapisanymi seriami (ciężar, powtórzenia, czas), celami, ocenami, notatkami, godzinami rozpoczęcia i zakończenia oraz strefą czasową.",
           "Twoje pomiary ciała, jeśli je dodasz: masa ciała oraz obwody klatki piersiowej, ramienia, talii i nogi, każdy z datą.",
-          "Twoje dane o ciele, jeśli podasz je w Ustawieniach: wzrost, płeć i rok urodzenia. Wzrost służy do obliczania wskaźnika masy ciała (BMI), którego nie zapisujemy.",
+          "Twoje dane o ciele, jeśli podasz je w Ustawieniach: wzrost, płeć, rok urodzenia oraz tętno spoczynkowe i maksymalne. Wzrost służy do obliczania wskaźnika masy ciała (BMI), a pozostałe do szacowania obciążenia treningowego, kondycji, zmęczenia i formy. Żadnego z tych wyników nie zapisujemy.",
           "Twoje wyniki testów FTP, jeśli je dodasz: moc w watach, każdy z datą.",
           "Połączenie ze Stravą, jeśli je utworzysz: identyfikator i imię i nazwisko sportowca w Stravie, tokeny dostępu wydane przez Stravę oraz stan każdego przesłania.",
           "Aktywności z zaimportowanego archiwum Stravy (zob. Strava).",
@@ -28,7 +28,7 @@
       {
         "heading": "Dane treningowe a zdrowie",
         "paragraphs": [
-          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) i pomiary ciała mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej w aplikacji po pierwszym zalogowaniu, zanim zaczniesz z niej korzystać (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji. Aplikacja prosi o nią ponownie po każdej zmianie tych dokumentów.",
+          "Zapisy treningów (co dźwigasz, jak często, jak oceniasz serię) i pomiary ciała mogą mówić coś o Twoim zdrowiu, a takie dane RODO zalicza do szczególnych kategorii. Przetwarzamy je wyłącznie na podstawie Twojej wyraźnej zgody, wyrażonej w aplikacji po pierwszym zalogowaniu, zanim zaczniesz z niej korzystać (art. 9 ust. 2 lit. a RODO), i tylko po to, by pokazać je Tobie w aplikacji i obliczać na ich podstawie szacunkowe wartości. Aplikacja prosi o nią ponownie po każdej zmianie tych dokumentów.",
           "Zgodę możesz w każdej chwili wycofać, usuwając konto w Ustawieniach; wszystkie dane są wtedy usuwane od razu. Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania sprzed jej wycofania."
         ]
       },
@@ -96,7 +96,7 @@
       {
         "heading": "Zautomatyzowane decyzje",
         "paragraphs": [
-          "Aplikacja proponuje kolejne cele i rutynę na podstawie Twojej własnej historii. To podpowiedzi dla Ciebie; nie podejmujemy wobec Ciebie zautomatyzowanych decyzji wywołujących skutki prawne lub podobnie istotne i nie profilujemy."
+          "Aplikacja podpowiada kolejne cele i rutynę na podstawie Twojej własnej historii oraz szacuje Twoje BMI, kondycję, zmęczenie i formę na podstawie Twoich danych. Takie szacowanie może być profilowaniem w rozumieniu RODO. Wyniki widzisz tylko Ty, a my nie podejmujemy wobec Ciebie zautomatyzowanych decyzji wywołujących skutki prawne lub podobnie istotne."
         ]
       },
       {

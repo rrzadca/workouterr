@@ -23,6 +23,23 @@
     >
       <rad-form-input-text size="lg" inputmode="numeric" autocomplete="off" [formField]="detailsForm.birthYear" />
     </rad-form-field>
+    <rad-form-field
+      [label]="t('bodyDetails.restingHeartRate')"
+      [error]="restingHeartRateInvalid() ? t('bodyDetails.heartRateInvalid', restingHeartRateLimits) : undefined"
+    >
+      <rad-form-input-text
+        size="lg"
+        inputmode="numeric"
+        autocomplete="off"
+        [formField]="detailsForm.restingHeartRate"
+      />
+    </rad-form-field>
+    <rad-form-field
+      [label]="t('bodyDetails.maxHeartRate')"
+      [error]="maxHeartRateInvalid() ? t('bodyDetails.heartRateInvalid', maxHeartRateLimits) : undefined"
+    >
+      <rad-form-input-text size="lg" inputmode="numeric" autocomplete="off" [formField]="detailsForm.maxHeartRate" />
+    </rad-form-field>
 
     @if (saveErrorKey(); as saveError) {
       <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">

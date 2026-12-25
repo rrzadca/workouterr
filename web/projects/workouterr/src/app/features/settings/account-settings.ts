@@ -62,7 +62,7 @@ export class AccountSettingsService {
     this.settings.set(UpdateSettingsResponse.parse(response));
   }
 
-  // The height, gender and year of birth: null clears one, where `update` would leave it. Rejects like `update`, with a
+  // The details about the body: null clears one, where `update` would leave it. Rejects like `update`, with a
   // 400 that names the field for a value the API refuses.
   async updateBodyDetails(changes: UpdateBodyDetailsRequest) {
     const response = await firstValueFrom(this.http.patch('/api/settings/body-details', changes));

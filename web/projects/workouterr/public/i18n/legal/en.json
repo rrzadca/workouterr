@@ -16,7 +16,7 @@
           "Your account: email address, password (stored only as a one-way hash), optional display name, language, theme and rest-timer sound settings, when the account was created, and the version of these documents you accepted with the time you accepted it.",
           "Your training: exercises, routines, training plans and sessions, with the logged sets (weights, repetitions, times), targets, marks, notes, start and finish times and the time zone.",
           "Your body measures, if you add them: your body weight and your chest, arm, waist and leg measurements, each with its date.",
-          "Your body details, if you add them in Settings: height, gender and year of birth. The height is used to work out your body mass index (BMI), which is not stored.",
+          "Your body details, if you add them in Settings: height, gender, year of birth, and resting and maximum heart rate. The height is used to work out your body mass index (BMI), the others to estimate your training load, fitness, fatigue and form. None of these results is stored.",
           "Your FTP test results, if you add them: the power in watts, each with its date.",
           "Your Strava connection, if you connect one: the Strava athlete's ID and name, the access tokens Strava gives us, and the status of each upload.",
           "The activities of a Strava archive you import (see Strava).",
@@ -28,7 +28,7 @@
       {
         "heading": "Your workout data and health",
         "paragraphs": [
-          "Workout records (what you lift, how often, how you feel about a set) and body measures can say something about your health, which the GDPR treats as a special category of data. We process it only because you gave your explicit consent, in the app after your first login, before using it (Article 9(2)(a) GDPR), and only to show it back to you in the app. The app asks again whenever these documents change.",
+          "Workout records (what you lift, how often, how you feel about a set) and body measures can say something about your health, which the GDPR treats as a special category of data. We process it only because you gave your explicit consent, in the app after your first login, before using it (Article 9(2)(a) GDPR), and only to show it back to you in the app and to work out estimates from it. The app asks again whenever these documents change.",
           "You can withdraw that consent at any time by deleting your account in Settings; everything is deleted at once. Withdrawing doesn't make the processing before it unlawful."
         ]
       },
@@ -96,7 +96,7 @@
       {
         "heading": "Automated decisions",
         "paragraphs": [
-          "The app suggests your next targets and routine from your own history. These are suggestions for you; we make no automated decisions about you with legal or similar effects, and no profiling."
+          "The app suggests your next targets and routine from your own history, and estimates your BMI, fitness, fatigue and form from your data. The estimates can count as profiling under the GDPR. They are only shown to you, and we make no automated decisions about you with legal or similar effects."
         ]
       },
       {

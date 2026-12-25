@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
+using Workouterr.Domain.Body;
 
 namespace Workouterr.Api.Features.Users;
 
@@ -61,15 +62,21 @@ public class User : IdentityUser<Guid>
     /// in it.</summary>
     public Language Language { get; set; }
 
-    /// <summary>Given in Settings, like <see cref="Gender"/> and <see cref="BirthYear"/>; each null until then. The BMI
-    /// needs it.</summary>
+    /// <summary>Given in Settings, like the four below; each null until then. The BMI needs it.</summary>
     public decimal? HeightCm { get; set; }
 
-    /// <summary>Nothing uses it yet.</summary>
+    /// <summary>The training load's formula differs between men and women.</summary>
     public Gender? Gender { get; set; }
 
-    /// <summary>The year, not the age, which would go out of date. Nothing uses it yet.</summary>
+    /// <summary>The year, not the age, which would go out of date. The training load estimates a missing
+    /// <see cref="MaxHeartRate"/> from it.</summary>
     public int? BirthYear { get; set; }
+
+    /// <summary>In beats per minute, like <see cref="MaxHeartRate"/>. Without it the training load can't use an activity's
+    /// heart rate. The current values count for the whole history.</summary>
+    public int? RestingHeartRate { get; set; }
+
+    public int? MaxHeartRate { get; set; }
 }
 
 // Lower-case names on the wire, the values the app's `data-theme` attribute takes. The converter sits on the type, so

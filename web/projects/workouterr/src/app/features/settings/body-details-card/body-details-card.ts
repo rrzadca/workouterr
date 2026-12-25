@@ -13,6 +13,10 @@ import {
   updateBodyDetailsRequestBirthYearMin,
   updateBodyDetailsRequestHeightCmMax,
   updateBodyDetailsRequestHeightCmMin,
+  updateBodyDetailsRequestMaxHeartRateMax,
+  updateBodyDetailsRequestMaxHeartRateMin,
+  updateBodyDetailsRequestRestingHeartRateMax,
+  updateBodyDetailsRequestRestingHeartRateMin,
 } from '@workouterr/api-client';
 import * as zod from 'zod';
 import { isFieldRejected, requestErrorKind } from '../../../core/api/request-error';
@@ -31,7 +35,7 @@ const latestBirthYear = () => new Date().getFullYear() - minAge;
 
 // The typed details as they are sent: an empty one is null, which clears it.
 const parseHeight = (text: string) => (text.trim() === '' ? null : parseDecimal(text));
-const parseBirthYear = (text: string) => (text.trim() === '' ? null : parseWholeNumber(text));
+const parseOptionalWholeNumber = (text: string) => (text.trim() === '' ? null : parseWholeNumber(text));
 
 const requestFields = UpdateBodyDetailsRequest.shape;
 const birthYearField = requestFields.birthYear.pipe(
@@ -41,7 +45,7 @@ const birthYearField = requestFields.birthYear.pipe(
     .refine((year) => year == null || year <= latestBirthYear()),
 );
 
-// Settings' height, gender and year of birth (project scope, Accounts): each optional, saved together with one button.
+// Settings' height, gender, year of birth and two heart rates (project scope, Accounts): each optional, saved together with one button.
 @Component({
   imports: [
     FormField,
@@ -69,12 +73,22 @@ export class BodyDetailsCard {
     min: updateBodyDetailsRequestHeightCmMin,
     max: updateBodyDetailsRequestHeightCmMax,
   };
+  protected readonly restingHeartRateLimits = {
+    min: updateBodyDetailsRequestRestingHeartRateMin,
+    max: updateBodyDetailsRequestRestingHeartRateMax,
+  };
+  protected readonly maxHeartRateLimits = {
+    min: updateBodyDetailsRequestMaxHeartRateMin,
+    max: updateBodyDetailsRequestMaxHeartRateMax,
+  };
   protected readonly birthYearLimits = () => ({ min: updateBodyDetailsRequestBirthYearMin, max: latestBirthYear() });
 
-  // An API older than the three leaves them out.
+  // An API older than a detail leaves it out.
   private readonly savedHeightCm = computed(() => this.savedSettings()?.heightCm ?? null);
   private readonly savedGender = computed(() => this.savedSettings()?.gender ?? null);
   private readonly savedBirthYear = computed(() => this.savedSettings()?.birthYear ?? null);
+  private readonly savedRestingHeartRate = computed(() => this.savedSettings()?.restingHeartRate ?? null);
+  private readonly savedMaxHeartRate = computed(() => this.savedSettings()?.maxHeartRate ?? null);
   // The form starts from the saved details and follows them alone, so saving another setting, the language too, keeps
   // what is being typed.
   private readonly draft = linkedSignal(() => this.savedDraft());
@@ -82,7 +96,9 @@ export class BodyDetailsCard {
     this.draft,
     (draft) => {
       validateStandardSchema(draft.heightCm, sentAs(parseHeight, requestFields.heightCm));
-      validateStandardSchema(draft.birthYear, sentAs(parseBirthYear, birthYearField));
+      validateStandardSchema(draft.birthYear, sentAs(parseOptionalWholeNumber, birthYearField));
+      validateStandardSchema(draft.restingHeartRate, sentAs(parseOptionalWholeNumber, requestFields.restingHeartRate));
+      validateStandardSchema(draft.maxHeartRate, sentAs(parseOptionalWholeNumber, requestFields.maxHeartRate));
     },
     { submission: { action: () => this.save() } },
   );
@@ -93,6 +109,14 @@ export class BodyDetailsCard {
   protected readonly birthYearInvalid = computed(() => {
     const birthYear = this.detailsForm.birthYear();
     return birthYear.touched() && birthYear.invalid();
+  });
+  protected readonly restingHeartRateInvalid = computed(() => {
+    const restingHeartRate = this.detailsForm.restingHeartRate();
+    return restingHeartRate.touched() && restingHeartRate.invalid();
+  });
+  protected readonly maxHeartRateInvalid = computed(() => {
+    const maxHeartRate = this.detailsForm.maxHeartRate();
+    return maxHeartRate.touched() && maxHeartRate.invalid();
   });
   // The save's own error, set by `save()`; editing a field clears it.
   protected readonly saveErrorKey = computed(() => this.detailsForm().errors()[0]?.kind ?? null);
@@ -109,20 +133,24 @@ export class BodyDetailsCard {
       heightCm: heightCm === null ? '' : formatDecimal(heightCm, language),
       gender: (this.savedGender() ?? notGiven) as GenderChoice,
       birthYear: String(this.savedBirthYear() ?? ''),
+      restingHeartRate: String(this.savedRestingHeartRate() ?? ''),
+      maxHeartRate: String(this.savedMaxHeartRate() ?? ''),
     };
   }
 
   // Runs only when the form is valid. A returned error goes on the form, or on the field the API refused.
   private async save(): Promise<TreeValidationResult> {
-    const { heightCm, gender, birthYear } = this.draft();
+    const { heightCm, gender, birthYear, restingHeartRate, maxHeartRate } = this.draft();
     try {
       await this.accountSettings.updateBodyDetails({
         heightCm: parseHeight(heightCm),
         gender: gender === notGiven ? null : gender,
-        birthYear: parseBirthYear(birthYear),
+        birthYear: parseOptionalWholeNumber(birthYear),
+        restingHeartRate: parseOptionalWholeNumber(restingHeartRate),
+        maxHeartRate: parseOptionalWholeNumber(maxHeartRate),
       });
     } catch (error) {
-      for (const field of ['heightCm', 'birthYear'] as const) {
+      for (const field of ['heightCm', 'birthYear', 'restingHeartRate', 'maxHeartRate'] as const) {
         if (isFieldRejected(error, field)) {
           return { kind: 'refused', fieldTree: this.detailsForm[field] };
         }

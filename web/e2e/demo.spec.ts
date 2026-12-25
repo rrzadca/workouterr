@@ -63,7 +63,7 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
   const list = page.getByRole('navigation', { name: 'Sessions and activities' });
   await expect(list.getByRole('button', { name: 'Evening run' })).toBeVisible();
   await page.getByRole('radio', { name: 'Activities' }).check();
-  await expect(list.getByRole('button')).toHaveCount(62);
+  await expect(list.getByRole('button')).toHaveCount(63);
   // Task 78, AC-29: from the months before the sessions too.
   await expect(list.getByRole('button', { name: 'Forest ride' }).last()).toBeVisible();
 

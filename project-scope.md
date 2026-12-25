@@ -28,8 +28,11 @@ the app with a demo account.
   initials and the greeting in emails; without one the app shows the email address and its first letter
 - **Body details** in Settings (task 88, 2026-12-25), for demos too: the height (100–250 cm, at most 1 decimal), the
   gender (woman, man or not given) and the year of birth (1900 to the current year minus 16, the age the terms ask for).
-  Each is optional and can be cleared; one button saves them. The height is used for the BMI (Body measures). Nothing
-  uses the other two yet, and the card says so
+  Each is optional and can be cleared; one button saves them. The height is used for the BMI (Body measures), the others
+  for the training load (Progress, Fitness, fatigue and form); the card says what each is for
+  - The resting (30–100) and the maximum heart rate (120–230), whole beats per minute, since task 91 (2026-12-25)
+  - Without a maximum it is estimated from the year of birth: 208 − 0.7 × age, rounded to a whole number, where the age is
+    the activity's year minus the year of birth. A typed maximum always wins
   - The year, not the age, which would go out of date, nor the date of birth, more than anything needs
 - **Demo accounts**: a "Demo" button on the login screen lets anyone try the app without an account
   - Each click first asks for the demo's language (a dialog, the language on screen chosen at first; Cancel creates
@@ -38,7 +41,8 @@ the app with a demo account.
   - The new user gets a copy of a demo template (exercises, routines, a training plan, a few weeks of sessions, about a
     year of activities: rides, runs and walks (tasks 70 and 78), twelve weeks of weights and of body measures (tasks 71
     and 72), and four FTP results of the past year (task 78), each with a weighing on its date (task 83)) in the chosen
-    language, and body details, so it has a BMI (task 88: 183 cm, a man, born in 1990). History dates are generated relative to the
+    language, and body details, so it has a BMI (task 88: 183 cm, a man, born in 1990) and a full
+    fitness chart (task 91: a resting heart rate of 60, a maximum of 185, and a walk before the year begins). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
     rides by year too, in one or two years (task 87)
@@ -73,7 +77,7 @@ the app with a demo account.
 - Export all data (exercises, routines, training plans, sessions, activities, body measures, FTP results) as a ZIP download, streamed
   by the API:
   - `workouterr-export.json`: everything, in the API's types (as described in its OpenAPI document), with a
-    format version: the email, the settings (with the body details since task 88; the BMI isn't stored, so it isn't in it), every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
+    format version: the email, the settings (with the body details since task 88, the two heart rates since task 91; the BMI, the training loads, fitness, fatigue and form aren't stored, so they aren't in it), every exercise (with its "Show in progress" option, task 74), routine and plan (archived ones too; routines and plans
     with their current entries), every session, the one in progress too, and the imported and Garmin activities in
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
     Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1),
@@ -363,6 +367,33 @@ the app with a demo account.
 
 ### Progress
 
+- **Fitness, fatigue and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
+  built up (fitness), what the last days cost (fatigue), and the difference of the two (form). Worked out from the whole
+  history on every call, never stored, so an edited session or a changed detail in Settings shows at once
+  - Every finished session and stored activity has a **load**, by Banister's TRIMP: minutes × f × 0.64 × e^(1.92 f) for a
+    man, minutes × f × 0.86 × e^(1.67 f) for a woman, the mean of both without a gender; rounded to a whole number. The
+    minutes are the moving time, or the elapsed time without one
+  - f says how hard it was. With an average heart rate, a resting one and a maximum (typed or estimated: Accounts, Body
+    details) it is (average − resting) / (maximum − resting), kept between 0 and 1. Otherwise it is the sport's, an estimate
+    of the app's own: walk 0.3; hike, e-bike and e-mountain bike ride 0.4; ride, gravel, mountain bike and virtual ride
+    0.6; run, trail and virtual run 0.7; any other sport, or none, 0.5
+  - Gym training (a session, or a Weight Training activity) always has 0.4, as the heart rate understates lifting, and
+    counts for 2 hours at most, so a session left open doesn't distort the chart. A session without a logged set has a
+    load of 0
+  - Each day, by local start dates, fitness moves by 1/42 of the way to the day's load and fatigue by 1/7, from 0 before
+    the first load. Both are kept exact from day to day and shown as whole numbers; form is the shown fitness minus the
+    shown fatigue, so it can be below 0
+  - A point per day from the period's first Monday, or from the first load when it is later, to today. Days before the
+    period still count, so a date has the same numbers in both periods. Periods: 1 year (at first) and 3 months
+  - The three lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (thick,
+    thin, dashed), in the legend and the box too. A single day is a dot each. The axis has no unit and always includes 0
+  - A tap or a hover opens the box with the day's three numbers and its sessions and activities with their loads, by start
+    time: up to four, else the first three and "N more" with the load of the rest
+  - The card says that it is an estimate and needs about six weeks of history to settle, and without a resting heart rate
+    asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
+  - The screen readers' table has every Sunday of the period and today, not every day
+  - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
+  - Without any load the card isn't shown
 - **Volume chart** (task 74, 2026-12-23; it replaced a chart of one picked exercise): one line for each exercise with
   "Show in progress" on (Exercises), archived ones too, from logged values, across all routines, swaps and extras too
   - A point is one day's volume: Σ weight × reps of the exercise's logged sets in the finished sessions started that
@@ -597,7 +628,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
   local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute
   badge, and the source. A value that is missing or 0 is left out
-  - The sport also decides the activity's line on the distance charts (Progress)
+  - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
+    fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
   request (Settings → My account → Download or delete your account). It is the user's own file, not data read through
   Strava's API, so its activities may be stored and analysed, which the API Policy forbids for API data
@@ -649,7 +681,8 @@ and analysing one's own data.
   rate and calories. Descriptions, places, power and the rest are never stored
 - **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
   shows as a ride), and one with neither shows as a readable form of Garmin's key, in English. The app's sport also
-  decides the activity's line on the distance charts (Progress); one without a match is on none
+  decides the activity's line on the distance charts (Progress); one without a match is on none. Every activity counts on the
+  fitness chart (task 91)
 - **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
   first stays, and neither source deletes the other's
 - **Strength training** recorded on the watch that overlaps a finished session is left out: the session is in the week
@@ -724,17 +757,19 @@ and analysing one's own data.
     - It doesn't mention Garmin: only the owner's own account can be connected, and the owner is the controller, so no
       other user's data is involved (decided 2026-12-22, task 65). Opening Garmin to others needs a new version of the
       policy, and Garmin's business programme
-    - It names the height, the gender and the year of birth, and what the height is used for (task 88)
+    - It names the height, the gender, the year of birth and the two heart rates, and what they are used for (tasks 88
+      and 91)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
       from the footer of every page and from the consent page's checkbox
     - Run by the owner's company under Polish law and the GDPR; the controller's details (name, address, NIP;
       a sole proprietorship, so no KRS) and the contact address `privacy@workouterr.app` are stated in both. Users
       must be 16 or over
-    - Workout data (an FTP result is part of it, task 78) and body measures (task 71; the height is one, task 88) are processed on the user's explicit consent (GDPR Article 9(2)(a));
+    - Workout data (an FTP result is part of it, task 78) and body measures (task 71; the height is one, task 88, and so are the heart rates, task 91) are processed on the user's explicit consent (GDPR Article 9(2)(a));
       deleting the account withdraws it. It is given in the app after the first login, and again when the texts change
       (task 61). The processors named are Hetzner (hosting) and Brevo (email). The policy states that the app makes no
-      automated decisions with legal or similar effects and no profiling (its target and routine suggestions are only
-      suggestions)
+      automated decisions with legal or similar effects. It says that the app estimates the BMI, fitness, fatigue and form,
+      and that this can count as profiling under the GDPR (task 91; it said "no profiling" before); the consent covers
+      working out estimates too
     - The terms are the rules required by the Polish e-services act (ustawa o świadczeniu usług drogą elektroniczną)
       and promise: the user may end the agreement at any time by deleting the account; the owner ends it by email
       with 30 days' notice (e.g. closing the service), or at once for serious or repeated breaches; a consumer may
@@ -771,7 +806,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     third-party CDNs
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
-  code the Content-Security-Policy blocks. The Progress page's volume chart (task 74) and distance
+  code the Content-Security-Policy blocks. The Progress page's fitness chart (task 91), volume chart (task 74) and distance
   charts (tasks 75 and 87) use the same component
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade

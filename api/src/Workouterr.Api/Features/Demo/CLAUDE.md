@@ -19,7 +19,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   same way, each stored as if added on its own day: twelve weeks, for the Measures chart (task 72); every full week has
   three weights and one set of measures. Its four FTP results (task 78) go back 340 days, each with a weighing
   on its date, which its W/kg needs (task 83): three of those are older than the twelve weeks. `bodyDetails` (task 88) go on the user's row, so a
-  demo has a BMI. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
+  demo has a BMI; the two heart rates (task 91) make the loads of its activities. A walk 386 days ago, before any 1-year
+  period starts, gives the fitness chart a point for every day of both periods. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
   day, each of the eleven full months before has a ride, a run and a walk, and each full week of the last twelve a ride
   and a run; a test tries every day of a leap year and a common one. `progressExercises` (task 74) names the starter exercises on the volume chart,
   two of each routine; the builder refuses an unknown one or one without a volume. The template is

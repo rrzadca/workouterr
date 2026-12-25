@@ -458,6 +458,8 @@ export const SettingsResponse = zod.object({
   heightCm: zod.number().nullish(),
   gender: zod.union([zod.null(), Gender]).optional(),
   birthYear: zod.int().nullish(),
+  restingHeartRate: zod.int().nullish(),
+  maxHeartRate: zod.int().nullish(),
 });
 
 export type SettingsResponse = zod.input<typeof SettingsResponse>;
@@ -607,6 +609,20 @@ export const DataExport = zod.object({
 
 export type DataExport = zod.input<typeof DataExport>;
 export type DataExportOutput = zod.output<typeof DataExport>;
+
+export const TrainingKind = zod.enum(['SESSION', 'ACTIVITY']);
+
+export type TrainingKind = zod.input<typeof TrainingKind>;
+export type TrainingKindOutput = zod.output<typeof TrainingKind>;
+
+export const DayTrainingResponse = zod.object({
+  name: zod.string(),
+  kind: TrainingKind,
+  load: zod.int(),
+});
+
+export type DayTrainingResponse = zod.input<typeof DayTrainingResponse>;
+export type DayTrainingResponseOutput = zod.output<typeof DayTrainingResponse>;
 
 export const deleteAccountRequestPasswordMin = 1;
 
@@ -814,6 +830,26 @@ export const ExerciseSetRequest = zod.object({
 
 export type ExerciseSetRequest = zod.input<typeof ExerciseSetRequest>;
 export type ExerciseSetRequestOutput = zod.output<typeof ExerciseSetRequest>;
+
+export const FitnessDayResponse = zod.object({
+  date: zod.iso.date(),
+  load: zod.int(),
+  fitness: zod.int(),
+  fatigue: zod.int(),
+  form: zod.int(),
+  trainings: zod.array(DayTrainingResponse),
+});
+
+export type FitnessDayResponse = zod.input<typeof FitnessDayResponse>;
+export type FitnessDayResponseOutput = zod.output<typeof FitnessDayResponse>;
+
+export const FitnessChartResponse = zod.object({
+  hasRestingHeartRate: zod.boolean(),
+  days: zod.array(FitnessDayResponse),
+});
+
+export type FitnessChartResponse = zod.input<typeof FitnessChartResponse>;
+export type FitnessChartResponseOutput = zod.output<typeof FitnessChartResponse>;
 
 export const FtpChartResponse = zod.object({
   points: zod.array(FtpPointResponse),
@@ -1390,6 +1426,12 @@ export const updateBodyDetailsRequestHeightCmMultipleOf = 0.1;
 export const updateBodyDetailsRequestBirthYearMin = 1900;
 export const updateBodyDetailsRequestBirthYearMax = 9999;
 
+export const updateBodyDetailsRequestRestingHeartRateMin = 30;
+export const updateBodyDetailsRequestRestingHeartRateMax = 100;
+
+export const updateBodyDetailsRequestMaxHeartRateMin = 120;
+export const updateBodyDetailsRequestMaxHeartRateMax = 230;
+
 export const UpdateBodyDetailsRequest = zod.object({
   heightCm: zod
     .number()
@@ -1399,6 +1441,16 @@ export const UpdateBodyDetailsRequest = zod.object({
     .nullish(),
   gender: zod.union([zod.null(), Gender]).optional(),
   birthYear: zod.int().min(updateBodyDetailsRequestBirthYearMin).max(updateBodyDetailsRequestBirthYearMax).nullish(),
+  restingHeartRate: zod
+    .int()
+    .min(updateBodyDetailsRequestRestingHeartRateMin)
+    .max(updateBodyDetailsRequestRestingHeartRateMax)
+    .nullish(),
+  maxHeartRate: zod
+    .int()
+    .min(updateBodyDetailsRequestMaxHeartRateMin)
+    .max(updateBodyDetailsRequestMaxHeartRateMax)
+    .nullish(),
 });
 
 export type UpdateBodyDetailsRequest = zod.input<typeof UpdateBodyDetailsRequest>;
@@ -2121,6 +2173,20 @@ export const GetBikeYearsHeader = zod.object({
 });
 
 export const GetBikeYearsResponse = BikeYearsResponse;
+
+export const GetFitnessChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod,
+});
+
+export const GetFitnessChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetFitnessChartResponse = FitnessChartResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

@@ -11,6 +11,8 @@ import {
   formatChange,
   ftpAxis,
   ftpScale,
+  loadAxis,
+  loadScale,
   nearestDate,
   pointsAt,
 } from './chart-format';
@@ -152,6 +154,34 @@ describe('ftpAxis', () => {
   ])('has the label $english', ({ label, english, polish }) => {
     expect(ftpScale.formatAxisLabel(label, 'en')).toBe(english);
     expect(ftpScale.formatAxisLabel(label, 'pl')).toBe(polish);
+  });
+});
+
+// Task 91, AC-19
+describe('loadAxis', () => {
+  const valuesOf = (...values: number[]) => ({
+    form: values.map((value, index) => ({ date: `2026-12-${10 + index}`, value })),
+  });
+
+  it.each([
+    { what: 'a negative form', values: [42, 65, -23], axis: { min: -40, max: 80, interval: 20 } },
+    { what: 'a form just below 0', values: [30, 31, -1], axis: { min: -10, max: 40, interval: 10 } },
+    { what: 'only positive values', values: [42, 65, 12], axis: { min: 0, max: 80, interval: 20 } },
+    { what: 'a value on a step, which gets room above it', values: [40], axis: { min: 0, max: 50, interval: 10 } },
+    { what: 'only 0', values: [0, 0], axis: { min: 0, max: 1, interval: 1 } },
+    { what: 'nothing above 0', values: [0, -3], axis: { min: -3, max: 1, interval: 1 } },
+  ])('includes 0 and has whole steps, for $what', ({ values, axis }) => {
+    const { min, max, interval } = loadAxis(valuesOf(...values));
+
+    // Never -0, which would be written "-0".
+    expect({ min: min + 0, max, interval }).toEqual(axis);
+    expect(loadScale.formatAxisLabel(min, 'en')).not.toBe('-0');
+  });
+
+  it('writes whole numbers without a unit, and has no change', () => {
+    expect(loadScale.formatAxisLabel(-20, 'en')).toBe('-20');
+    expect(loadScale.height({ date: '2026-12-17', value: -23 })).toBe(-23);
+    expect(loadScale.formatChange).toBeNull();
   });
 });
 

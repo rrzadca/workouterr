@@ -39,7 +39,7 @@
     "acceptTermsBetween": "and the",
     "privacyLink": "privacy policy",
     "acceptTermsAfter": ".",
-    "workoutData": "I consent to Workouterr processing my workout data and body measures, which can say something about my health, to show them back to me in the app. I can withdraw this consent at any time by deleting my account.",
+    "workoutData": "I consent to Workouterr processing my workout data and body measures, which can say something about my health, to show them back to me in the app and to work out estimates from them. I can withdraw this consent at any time by deleting my account.",
     "continue": "Continue",
     "logOut": "Log out",
     "unreachable": "Couldn't reach Workouterr. Check your connection and try again.",
@@ -609,6 +609,26 @@
         "other": "{{weight}} × {{count}} sets"
       }
     },
+    "fitness": {
+      "title": "Fitness, fatigue and form",
+      "subtitle": "Estimated from the time and heart rate of your training. It takes about six weeks of history to settle.",
+      "addRestingHeartRate": "Add your resting heart rate in Settings for a better estimate.",
+      "line": "Number",
+      "table": "Every Sunday of the chart, and today",
+      "lines": {
+        "fitness": "Fitness",
+        "fatigue": "Fatigue",
+        "form": "Form"
+      },
+      "more": {
+        "zero": "{{count}} more",
+        "one": "{{count}} more",
+        "two": "{{count}} more",
+        "few": "{{count}} more",
+        "many": "{{count}} more",
+        "other": "{{count}} more"
+      }
+    },
     "distances": {
       "bikeTitle": "Bike distances",
       "onFootTitle": "Walking and running distances",
@@ -644,7 +664,7 @@
     "serverError": "Something went wrong on our side. Try again in a moment.",
     "bodyDetails": {
       "title": "Body details",
-      "description": "Your height is used to work out your BMI on the Measures page. Nothing uses your gender or year of birth yet. You can leave any of them empty.",
+      "description": "Your height is used to work out your BMI on the Measures page. Your gender and heart rates are used to estimate your fitness, fatigue and form on the Progress page, and your year of birth stands in for a missing maximum heart rate. You can leave any of them empty.",
       "height": "Height (cm)",
       "heightInvalid": "Enter a height from {{min}} to {{max}} cm, with at most 1 decimal.",
       "gender": "Gender",
@@ -654,7 +674,10 @@
         "NOT_GIVEN": "Not given"
       },
       "birthYear": "Year of birth",
-      "birthYearInvalid": "Enter a year from {{min}} to {{max}}."
+      "birthYearInvalid": "Enter a year from {{min}} to {{max}}.",
+      "restingHeartRate": "Resting heart rate (bpm)",
+      "maxHeartRate": "Maximum heart rate (bpm)",
+      "heartRateInvalid": "Enter a whole number from {{min}} to {{max}}."
     },
     "strava": {
       "title": "Strava",

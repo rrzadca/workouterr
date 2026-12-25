@@ -22,6 +22,14 @@ export interface ChartTexts {
   readonly lineColumn: string;
   // What stands in place of the drawing when the period has no point; else a general sentence.
   readonly emptyPeriod?: string;
+  // The caption of the screen readers' table, when it doesn't have every point (`isInTable`).
+  readonly table?: string;
+}
+
+// One more row of the box, under those of the lines.
+export interface DayRow {
+  readonly text: string;
+  readonly value: string;
 }
 
 // A point as the page writes it.
@@ -35,9 +43,10 @@ export interface PointTexts {
 
 // A card with a chart, a line for each thing followed: the period's switch, the drawing (`LinesChart`,
 // loaded apart from the app) and under it the legend. A tap or a mouse over it marks the nearest date and opens a box
-// there with the real values. Screen readers get a table of every point instead of the drawing and its box. The page
+// there with the real values. Screen readers get a table of the points instead of the drawing and its box. The page
 // gives it the points, the lines, its words and how a point is written; the card's content is what it shows while there
-// is nothing to chart (`hasLines`), except what is marked `chartAction`: that stands in the header, always.
+// is nothing to chart (`hasLines`), except what is marked `chartAction`, which stands in the header, always, and
+// `chartHint`, under the subtitle.
 @Component({
   host: { class: 'block' },
   imports: [
@@ -79,6 +88,10 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly today = input.required<number>();
   // How the box's heading writes the marked date, for points that stand for a week or a month; else as a date.
   readonly formatMarkedDate = input<((date: string) => string) | null>(null);
+  // What else the box says about the marked date.
+  readonly describeDay = input<((date: string) => readonly DayRow[]) | null>(null);
+  // Which dates the screen readers' table has, on a chart with too many to read; else every one.
+  readonly isInTable = input<((date: string) => boolean) | null>(null);
   // A higher drawing, for a box with more rows.
   readonly isTall = input(false);
   readonly periodPicked = output<ChartPeriod>();
@@ -117,16 +130,19 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
           },
         ];
       }),
+      dayRows: this.describeDay()?.(markedDate) ?? [],
     };
   });
   protected readonly tableRows = computed(() =>
     this.lines().flatMap(({ id, label }) =>
-      (this.chart()?.[id] ?? []).map((point) => ({
-        key: `${id} ${point.date}`,
-        label,
-        ...this.describePoint()(id, point),
-        change: this.changeOf(point),
-      })),
+      (this.chart()?.[id] ?? [])
+        .filter(({ date }) => this.isInTable()?.(date) ?? true)
+        .map((point) => ({
+          key: `${id} ${point.date}`,
+          label,
+          ...this.describePoint()(id, point),
+          change: this.changeOf(point),
+        })),
     ),
   );
 
