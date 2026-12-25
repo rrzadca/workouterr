@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 94). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 95). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -52,3 +52,28 @@ BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, an
 `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Chart defaults
+
+- [ ] **94. Open the charts on 3 months, and list the latest year first.** "Fitness, fatigue and form", "Volume" and the
+      FTP chart open on 3 months; the first two open on 1 year today, the FTP chart on All. "Changes over time" already
+      opens on 3 months (task 82) and stays so. In the select of years on the Progress charts the current year comes
+      first, then each one before it, down to the oldest.
+      Decide in the spec: the periods of the FTP chart, which has no 3 months today (recommended: 3 months, 1 year and
+      All, as older results would otherwise be out of reach); what it shows with no result in the last 3 months, which
+      will be common with a few tests a year (recommended: the message it has for an empty period, with the switch to
+      pick a longer one); whether the two charts of distances stay on 1 year (recommended: yes, they weren't asked for,
+      and their months say more than 13 weeks); where "Year", the choice of none, stands (recommended: first, as now);
+      and where the years are turned round (recommended: in the browser, so the API's answer stays as it is).
+      Watch for: `usualFirstPeriod` and `ChartChoice`, shared by the fitness and volume charts with the distance charts;
+      the FTP trend, which needs three results, so it will seldom show at first; the FTP chart's message for results
+      without a weight; three periods in the card's header on a phone; "Bike distance by year", whose bars stay oldest
+      to latest; and the tests, the demo's among them, that count on 1 year, on All or on the order of the years.
+      Scope: Progress (Picking a year; Fitness, fatigue and form; Volume chart; Distance charts); Body measures (Changes
+      over time, FTP chart). The first periods, the FTP chart's periods and the order of the years are updated by this
+      task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/094-chart-defaults/`.
+      Done when: component tests cover the first period of every chart, the periods of the FTP chart, an FTP chart with
+      nothing in 3 months, and the order of the years; and the end-to-end tests pass, in both themes and languages, on
+      an iPad-sized and a phone-sized viewport.
