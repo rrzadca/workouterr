@@ -10,6 +10,9 @@ export interface ChartPoint {
 // Each line's points, oldest first, by the line's ID.
 export type ChartPoints<Id extends string, Point extends ChartPoint> = Readonly<Record<Id, readonly Point[]>>;
 
+// What a point stands for: its own day, or the whole calendar week, month or year dated on its first day.
+export type PointSpan = 'day' | 'week' | 'month' | 'year';
+
 // What the points of a chart measure, and so its axes and texts: a change in % (`changeScale`), a distance
 // (`distanceScale`) or an FTP (`ftpScale`).
 export interface ChartScale<Point extends ChartPoint> {
@@ -19,8 +22,8 @@ export interface ChartScale<Point extends ChartPoint> {
   readonly formatAxisLabel: (height: number, language: string) => string;
   // The point's change as the box and the table write it; null for a chart without one, which then has no such column.
   readonly formatChange: ((point: Point, language: string) => string) | null;
-  // A point stands for a calendar month and is dated on its 1st, so the date axis names months only, each once.
-  readonly isMonthly: boolean;
+  // Decides what the date axis names, each once, and the room it has at its ends for whole bars.
+  readonly pointSpan: PointSpan;
 }
 
 // The ends of the axis of the values, and the step between its labels.

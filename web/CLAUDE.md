@@ -230,7 +230,9 @@ other pages' notes are in the Pages section below.
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the period picked, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
   nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
-  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. A volume point is written as
+  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. `YearlyDistanceCard`
+  (task 87), under the bike chart, draws `GET /api/progress/distances/bike/years` as one line of bars, each year a point on its
+  January 1, with no period; it renders nothing without years, like `DistanceCard`. A volume point is written as
   its heaviest weight × sets, not its volume. No personal records since task 76. Every card opens on
   1 year (`usualFirstPeriod`, task 78). Online only.
 

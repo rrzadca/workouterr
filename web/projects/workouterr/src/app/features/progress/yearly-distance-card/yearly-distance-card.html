@@ -1,0 +1,21 @@
+@if (hasYears()) {
+  <app-chart-card
+    *transloco="let t"
+    titleId="progress-distances-bike-years"
+    [texts]="{
+      title: t('progress.distances.yearsTitle'),
+      subtitle: t('progress.distances.yearsSubtitle'),
+      lineColumn: t('progress.distances.line'),
+    }"
+    [chart]="chart()"
+    [lines]="lines()"
+    [scale]="scale"
+    [describePoint]="describePoint"
+    [formatMarkedDate]="titleOf"
+    [failed]="!!years.error()"
+    [loading]="years.isLoading()"
+    [hasLines]="true"
+    [today]="today()"
+    (retry)="years.reload()"
+  />
+}

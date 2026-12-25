@@ -1119,3 +1119,27 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Done when: a unit test sees "workouterr.app" as the file's creator, and a real session uploaded to Strava shows
       it as the recording app, or the request to Strava is sent and the scope says what is shown until it is accepted.
       Closed (2026-12-24): Strava doesn't show the name, and the owner decided not to send the request.
+
+## Yearly ride distances
+
+- [x] **87. Total bike distance per year.** A new chart on the Progress page, under "Bike distances": one bar per calendar
+      year, with the distance of all the user's rides together in that year (2026-12-25).
+      The rides are those of the bike chart (`BikeLines` in `DistanceChartEndpoints.cs`), from the same stored activities,
+      by local start date, with the same rounding. It covers the whole history, so it has no period switch.
+      The API adds up the years: the rule test-first through the `domain-rule` skill, the endpoint through the
+      `api-change` skill. No schema change.
+      Decide in the spec: whether virtual and e-bike rides count (recommended: yes, as in "All rides"); whether a year
+      without a ride between two others is a 0 (recommended: yes); how the current, unfinished year is shown
+      (recommended: the last bar, with what is in it so far, named as such in the box); whether each bar has its km
+      written on it; and whether a user with rides in only one year sees the chart.
+      Watch for: `ChartCard` and `LinesChart`, which expect a period, a date axis of days and a line beside the bars;
+      `DistanceStep`, where a new value must not reach the answers older clients read; and the demo, whose activities
+      cover one year, so it has two bars at most.
+      Scope: Progress (Distance charts); Accounts (demo).
+      Design: not in the mockups; built from the bike chart's bars and the existing cards (`docs/design/README.md`).
+      Spec: `specs/087-yearly-ride-distances/`.
+      Done when: domain cases cover the totals against hand-computed ones (rides on December 31 and January 1, an empty
+      year, the current year, rounding, none); API tests cover every kind of ride, walks and runs left out, a ride near
+      midnight counted on its local date, and that a user never sees another's; component tests cover the bars, the box,
+      and a user without rides, who doesn't see the chart; and the end-to-end tests pass, in both themes and languages,
+      on an iPad-sized and a phone-sized viewport.

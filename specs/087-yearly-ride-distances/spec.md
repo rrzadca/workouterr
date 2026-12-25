@@ -1,6 +1,6 @@
 ---
 task: 87
-status: approved
+status: done
 ---
 
 # 87. Total bike distance per year

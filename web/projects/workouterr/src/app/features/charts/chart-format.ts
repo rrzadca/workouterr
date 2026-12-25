@@ -1,5 +1,5 @@
 import { dayMs } from '../../core/utils/week';
-import type { ChartPoint, ChartPoints, ChartScale, ValueAxis } from './chart-line';
+import type { ChartPoint, ChartPoints, ChartScale, PointSpan, ValueAxis } from './chart-line';
 
 // What a chart works out in the browser: which points a tap shows and where, and where the axes end. The points
 // themselves, the totals, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
@@ -141,13 +141,17 @@ export function formatAxisWattsPerKilogram(wattsPerKilogram: number, language: s
   return `${new Intl.NumberFormat(language, oneDecimal).format(wattsPerKilogram)} W/kg`;
 }
 
-// A label of the date axis: "Dec 5", or "Dec 2026" on a long one.
-export function formatAxisDate(time: number, isLong: boolean, language: string) {
-  return new Intl.DateTimeFormat(language, {
-    month: 'short',
-    ...(isLong ? { year: 'numeric' } : { day: 'numeric' }),
-    timeZone: 'UTC',
-  }).format(time);
+// What a label of the date axis names: "Dec 5", "Dec 2026" or "2026".
+export type NamedSpan = 'day' | 'month' | 'year';
+
+const axisDateFormats: Readonly<Record<NamedSpan, Intl.DateTimeFormatOptions>> = {
+  day: { month: 'short', day: 'numeric' },
+  month: { month: 'short', year: 'numeric' },
+  year: { year: 'numeric' },
+};
+
+export function formatAxisDate(time: number, named: NamedSpan, language: string) {
+  return new Intl.DateTimeFormat(language, { ...axisDateFormats[named], timeZone: 'UTC' }).format(time);
 }
 
 // How far each point is from its line's first one, in percent, as the API gives it.
@@ -156,17 +160,17 @@ export const changeScale: ChartScale<ChangePoint> = {
   axis: changeAxis,
   formatAxisLabel: formatAxisChange,
   formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
-  isMonthly: false,
+  pointSpan: 'day',
 };
 
-// Kilometres from 0, of a week or of a month a point.
-export function distanceScale(isMonthly: boolean): ChartScale<DistancePoint> {
+// Kilometres from 0, of a week, a month or a year a point.
+export function distanceScale(pointSpan: PointSpan): ChartScale<DistancePoint> {
   return {
     height: ({ kilometers }) => kilometers,
     axis: distanceAxis,
     formatAxisLabel: formatAxisDistance,
     formatChange: null,
-    isMonthly,
+    pointSpan,
   };
 }
 
@@ -176,7 +180,7 @@ export const ftpScale: ChartScale<FtpPoint> = {
   axis: ftpAxis,
   formatAxisLabel: formatAxisWattsPerKilogram,
   formatChange: null,
-  isMonthly: false,
+  pointSpan: 'day',
 };
 
 function everyPoint<Point extends ChartPoint>(chart: ChartPoints<string, Point>) {

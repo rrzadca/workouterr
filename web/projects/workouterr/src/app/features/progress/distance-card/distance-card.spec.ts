@@ -175,7 +175,7 @@ describe('DistanceCard', () => {
   it('closes the box for another period, and names months as months until its weeks come', async () => {
     const { box, draw, tap, periods, untilAsked, settle, tableRows } = await render(ridesByMonth);
     const drawing = await draw();
-    expect(drawing.scale()!.isMonthly).toBe(true);
+    expect(drawing.scale()!.pointSpan).toBe('month');
     await tap(drawing, '2026-12-01');
     expect(box()).toEqual({ heading: 'This month', rows: [['Ride', '1240 km']] });
     await tap(drawing, '2026-11-01');
@@ -186,11 +186,11 @@ describe('DistanceCard', () => {
     await untilAsked();
     expect(box()).toBeNull();
     expect(tableRows()[0]).toEqual(['Ride', 'November 2026', '210.3 km']);
-    expect(drawing.scale()!.isMonthly).toBe(true);
+    expect(drawing.scale()!.pointSpan).toBe('month');
 
     expectChart('bike', 'THREE_MONTHS').flush(rides);
     await settle();
-    expect(drawing.scale()!.isMonthly).toBe(false);
+    expect(drawing.scale()!.pointSpan).toBe('week');
     expect(tableRows()[0]).toEqual(['Ride', 'Nov 30 – Dec 6', '78.4 km']);
   });
 

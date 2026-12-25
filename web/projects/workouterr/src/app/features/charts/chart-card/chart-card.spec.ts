@@ -20,7 +20,8 @@ describe('ChartCard', () => {
     vi.useRealTimers();
   });
 
-  async function render() {
+  // An input set to undefined is left out.
+  async function render(overrides: Record<string, unknown> = {}) {
     const fixture = TestBed.createComponent(ChartCard);
     const inputs = {
       titleId: 'title',
@@ -35,8 +36,10 @@ describe('ChartCard', () => {
       period: 'ONE_YEAR',
       today: Date.UTC(2026, 11, 17),
     };
-    for (const [name, value] of Object.entries(inputs)) {
-      fixture.componentRef.setInput(name, value);
+    for (const [name, value] of Object.entries({ ...inputs, ...overrides })) {
+      if (value !== undefined) {
+        fixture.componentRef.setInput(name, value);
+      }
     }
     await fixture.whenStable();
     await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Complete);
@@ -59,6 +62,7 @@ describe('ChartCard', () => {
         drawing.datePicked.emit(date);
         await fixture.whenStable();
       },
+      radios: () => element.querySelectorAll('input[type="radio"]').length,
       text: () => element.textContent,
       async setInput(name: string, value: unknown) {
         fixture.componentRef.setInput(name, value);
@@ -117,6 +121,16 @@ describe('ChartCard', () => {
     await setLoading(true);
     await hover(null);
     expect(marked()).toEqual([null, null]);
+  });
+
+  // Task 87, AC-12
+  it('has the switch only with a period', async () => {
+    expect((await render()).radios()).toBe(2);
+
+    const { radios, tap, marked } = await render({ period: undefined });
+    expect(radios()).toBe(0);
+    await tap('2026-12-05');
+    expect(marked()).toEqual(['2026-12-05', 'Dec 5']);
   });
 
   // Task 85, AC-6

@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { DistanceChartResponse, VolumeChartResponse } from '@workouterr/api-client';
+import type { BikeYearsResponse, DistanceChartResponse, VolumeChartResponse } from '@workouterr/api-client';
 import { configurePageTests, screenOf, thursday } from '../../core/testing/page.testing';
 import { Progress } from './progress';
 
@@ -21,6 +21,13 @@ const distancesOf = (...sportTypes: string[]): DistanceChartResponse => ({
   lines: sportTypes.map((sportType) => ({ sportType, points: [{ date: '2026-12-14', kilometers: 12.5 }] })),
 });
 const noDistances = distancesOf();
+const noYears: BikeYearsResponse = { years: [] };
+const twoYears: BikeYearsResponse = {
+  years: [
+    { year: 2025, kilometers: 1230 },
+    { year: 2026, kilometers: 64 },
+  ],
+};
 
 describe('Progress', () => {
   let httpTesting: HttpTestingController;
@@ -43,7 +50,10 @@ describe('Progress', () => {
     httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=ONE_YEAR`);
   const expectDistances = (chart: 'bike' | 'on-foot', today = '2026-12-17', period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=${today}&period=${period}`);
-  function answerDistances(bike = noDistances, onFoot = noDistances, today?: string) {
+  const expectYears = (today = '2026-12-17') =>
+    httpTesting.expectOne(`/api/progress/distances/bike/years?today=${today}`);
+  function answerDistances(bike = noDistances, onFoot = noDistances, today?: string, years = noYears) {
+    expectYears(today).flush(years);
     expectDistances('bike', today).flush(bike);
     expectDistances('on-foot', today).flush(onFoot);
   }
@@ -103,6 +113,7 @@ describe('Progress', () => {
           expectDistances(chart).flush(answers[chart]);
         }
       }
+      expectYears().flush(noYears);
       await settle();
 
       expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
@@ -120,6 +131,43 @@ describe('Progress', () => {
       expect(rows(title, 'li')).toHaveLength(1);
     },
   );
+
+  // Task 87, AC-12
+  it('shows the rides of each year under the bike distances, the one card without a period switch', async () => {
+    const { settle, card, titles } = open();
+    expectChart().flush(squatVolumes);
+    answerDistances(distancesOf('Ride'), distancesOf('Walk'), undefined, twoYears);
+    await settle();
+
+    expect(titles()).toEqual(['Volume', 'Bike distances', 'Bike distance by year', 'Walking and running distances']);
+    expect(titles().map((title) => card(title!)!.querySelectorAll('input[type="radio"]').length)).toEqual([2, 2, 0, 2]);
+  });
+
+  // Task 87, AC-15
+  it("says so on the years' card alone when they can't be loaded, and asks only for them again", async () => {
+    const { settle, rows, card, clickButton, untilAsked } = open();
+    const title = 'Bike distance by year';
+    expectChart().flush(squatVolumes);
+    expectDistances('bike').flush(distancesOf('Ride'));
+    expectYears().flush(null, serverError);
+    expectDistances('on-foot').flush(distancesOf('Walk'));
+    await settle();
+
+    expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
+    for (const other of ['Volume', 'Bike distances', 'Walking and running distances']) {
+      expect(card(other)?.querySelector('[role="alert"]')).toBeNull();
+      expect(rows(other, 'li')).toHaveLength(1);
+    }
+
+    void clickButton('Try again');
+    await untilAsked();
+    await untilAsked();
+    // `verify` finds any other request.
+    expectYears().flush(twoYears);
+    await settle();
+    expect(card(title)?.querySelector('[role="alert"]')).toBeNull();
+    expect(rows(title, 'tbody tr')).toHaveLength(2);
+  });
 
   // Task 75, AC-17; each opens on 1 year since task 78 (AC-26)
   it('changes the period of one card only', async () => {
