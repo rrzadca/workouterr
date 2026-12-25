@@ -1,6 +1,6 @@
 ---
 task: 90
-status: approved
+status: done
 ---
 
 # 90. Smaller buttons in the top bar

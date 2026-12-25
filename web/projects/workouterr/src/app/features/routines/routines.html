@@ -7,8 +7,8 @@
     <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('routines.title') }}</h1>
     <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
     <rad-form-input-radio-group
-      class="phone:order-last"
-      size="lg"
+      class="[--rad-line-height:var(--spacing-control-sm)] phone:order-last"
+      size="md"
       orientation="horizontal"
       [ariaLabel]="t('routines.view')"
       [value]="view()"
@@ -18,7 +18,7 @@
         <rad-form-input-radio [value]="option">{{ t('routines.views.' + option) }}</rad-form-input-radio>
       }
     </rad-form-input-radio-group>
-    <rad-button variant="primary" size="lg" icon="plus" [disabled]="!loaded()" (click)="openEditor(null)">
+    <rad-button variant="primary" size="sm" icon="plus" [disabled]="!loaded()" (click)="openEditor(null)">
       {{ t('routines.new') }}
     </rad-button>
   </div>

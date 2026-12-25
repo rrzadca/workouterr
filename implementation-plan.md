@@ -45,10 +45,10 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–88 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–88 and 90 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
-with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances and Latest card: FTP, weight and
-BMI) are in `docs/history/completed-tasks.md`;
+with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
+BMI, and Top bar) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
@@ -74,25 +74,6 @@ New tasks go below, under the milestone they build.
       Done when: component tests cover the three links, their addresses and the copyright line; tests cover which pages
       show the footer and that the live session doesn't, if the spec keeps it out; and the end-to-end tests pass, in
       both themes and languages, on an iPad-sized and a phone-sized viewport, on a short page and on one that scrolls.
-
-## Top bar
-
-- [ ] **90. Smaller buttons in the top bar.** The add buttons in the top bar of Exercises, Routines and Plans fill
-      almost its full height: they are `size="lg"` (56 px) in a 60 px bar (`h-toolbar`). They get smaller, with clear
-      space above and below. Web only: no API change.
-      Decide in the spec: the size (recommended: `sm`, 44 px, the smallest touch target the scope allows, which leaves
-      8 px above and below; the bar's height stays); whether the Active / Archived switch beside the button shrinks
-      with it (recommended: yes, so the two match); and whether Discard and Finish session in the live session's bar
-      (the default size, 48 px) change too (recommended: no, as they are tapped mid-workout).
-      Watch for: the font size, which may change with the button's size; the bar's second row on a phone
-      (`phone:flex-wrap`); and the buttons outside the bar, which keep their size, so the size changes on these
-      buttons and not in the `--rad-control-height-*` tokens.
-      Scope: Non-functional requirements (controls at least 44 px tall).
-      Design: the mockups' toolbar, scaled for touch (`docs/design/README.md`).
-      Spec: `specs/090-top-bar-buttons/`.
-      Done when: the add buttons on the three pages are the chosen height, at least 44 px, and look right beside the
-      title and the switch, in both themes and languages, on an iPad-sized and a phone-sized viewport; and the
-      end-to-end tests pass.
 
 ## Fitness, fatigue and form
 
