@@ -202,7 +202,7 @@ export const ftpScale: ChartScale<FtpPoint> = {
   pointSpan: 'day',
 };
 
-// Fitness, fatigue and form.
+// Fitness and form.
 export const loadScale: ChartScale<LoadPoint> = {
   height: ({ value }) => value,
   axis: loadAxis,

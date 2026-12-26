@@ -1,6 +1,6 @@
 ---
 task: 102
-status: approved
+status: done
 ---
 
 # 102. No fatigue on the fitness chart

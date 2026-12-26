@@ -624,14 +624,13 @@
       }
     },
     "fitness": {
-      "title": "Fitness, fatigue and form",
-      "subtitle": "Estimated from the time and heart rate of your training. It takes about six weeks of history to settle.",
+      "title": "Fitness and form",
+      "subtitle": "Estimated from the time and heart rate of your training. It takes about six weeks of history to settle. Form is your fitness minus the fatigue of the last days.",
       "addRestingHeartRate": "Add your resting heart rate in Settings for a better estimate.",
       "line": "Number",
       "table": "Every Sunday of the chart, and its last day",
       "lines": {
         "fitness": "Fitness",
-        "fatigue": "Fatigue",
         "form": "Form"
       },
       "more": {
@@ -678,7 +677,7 @@
     "serverError": "Something went wrong on our side. Try again in a moment.",
     "bodyDetails": {
       "title": "Body details",
-      "description": "Your height is used to work out your BMI on the Measures page. Your gender and heart rates are used to estimate your fitness, fatigue and form on the Progress page, and your year of birth stands in for a missing maximum heart rate. You can leave any of them empty.",
+      "description": "Your height is used to work out your BMI on the Measures page. Your gender and heart rates are used to estimate your fitness and form on the Progress page, and your year of birth stands in for a missing maximum heart rate. You can leave any of them empty.",
       "height": "Height (cm)",
       "heightInvalid": "Enter a height from {{min}} to {{max}} cm, with at most 1 decimal.",
       "gender": "Gender",

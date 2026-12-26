@@ -77,8 +77,18 @@ describe('BodyDetailsCard', () => {
     // Task 91, AC-25
     expect(await typed(resting)).toBe('58');
     expect(await typed(maximum)).toBe('188');
-    expect(element.textContent).toContain('to estimate your fitness, fatigue and form on the Progress page');
+    // Task 102, AC-7
+    expect(element.textContent).toContain('to estimate your fitness and form on the Progress page');
     expect(element.textContent).not.toContain('Nothing uses');
+  });
+
+  // Task 102, AC-7
+  it('names fitness and form, the lines of the Progress page, in Polish too', async () => {
+    // Before the card: the specs' texts stay as first rendered.
+    await TestBed.inject(LanguageService).use('pl');
+    const { element } = await render({ ...withDetails, language: 'pl' });
+
+    expect(element.textContent).toContain('do szacowania kondycji i formy na stronie Postęp');
   });
 
   // AC-20; `withoutDetails` is also an answer of an API older than the fields (AC-12; task 91, AC-17).

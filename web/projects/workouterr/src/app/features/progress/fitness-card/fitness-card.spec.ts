@@ -84,24 +84,33 @@ describe('FitnessCard', () => {
     };
   }
 
-  // AC-18 and AC-21; opens on 3 months since task 94 (AC-1), and has All since task 96 (AC-2)
-  it('has the three lines in order, each with a stroke and a colour of its own, a point a day', async () => {
-    const { legend, periods, draw } = await render(fourDays);
+  // AC-18 and AC-21; opens on 3 months since task 94 (AC-1), has All since task 96 (AC-2), and no fatigue since task 102
+  // (AC-1 and AC-2), though the answer has it
+  it('has the two lines in order, each with a stroke and a colour of its own, a point a day', async () => {
+    const { element, legend, periods, draw } = await render(fourDays);
 
-    expect(legend()).toEqual(['Fitness', 'Fatigue', 'Form']);
+    expect(legend()).toEqual(['Fitness', 'Form']);
     expect(periods().map(({ checked }) => checked)).toEqual([true, false, false]);
     const drawing = await draw();
     const lines = drawing.lines()!;
-    expect(lines.map(({ id, stroke }) => [id, stroke])).toEqual([
-      ['fitness', 'thick'],
-      ['fatigue', 'thin'],
-      ['form', 'dashed'],
+    expect(lines.map(({ id, stroke, width, token }) => [id, stroke, width, token])).toEqual([
+      ['fitness', 'thick', 4, '--chart-square'],
+      ['form', 'thin', 1.5, '--chart-diamond'],
     ]);
-    expect(new Set(lines.map(({ token }) => token)).size).toBe(3);
+    const samples = [...element.querySelectorAll('li path')];
+    expect(samples.map((path) => path.getAttribute('stroke-width'))).toEqual(['4', '1.5']);
+    expect(samples.map((path) => path.getAttribute('stroke-dasharray'))).toEqual([null, null]);
+    expect(Object.keys(drawing.chart()!)).toEqual(['fitness', 'form']);
     const heights = (id: string) => drawing.chart()![id].map((point) => drawing.scale()!.height(point));
     expect(heights('fitness')).toEqual([2, 2, 3, 3]);
-    expect(heights('fatigue')).toEqual([12, 10, 17, 14]);
     expect(heights('form')).toEqual([-10, -8, -14, -11]);
+  });
+
+  // Task 102, AC-3: the fatigue goes up to 17.
+  it('fits the axis to the two lines, not to the fatigue', async () => {
+    const drawing = await (await render(fourDays)).draw();
+
+    expect(drawing.scale()!.axis(drawing.chart()!)).toEqual({ min: -15, max: 5, interval: 5 });
   });
 
   // AC-18, and task 96, AC-8
@@ -128,7 +137,7 @@ describe('FitnessCard', () => {
     expect(element.classList).toContain('contents');
   });
 
-  // AC-20
+  // AC-20, and task 102, AC-4
   it("shows a tapped day's numbers and its trainings with their loads", async () => {
     const { box, draw, fixture } = await render(fourDays);
     const drawing = await draw();
@@ -139,7 +148,6 @@ describe('FitnessCard', () => {
       heading: 'Dec 16',
       numbers: [
         ['Fitness', '3'],
-        ['Fatigue', '17'],
         ['Form', '-14'],
       ],
       trainings: [
@@ -179,7 +187,7 @@ describe('FitnessCard', () => {
     ]);
   });
 
-  // AC-22
+  // AC-22, and task 102, AC-5
   it.each([
     { on: 'a Thursday', now: today, dates: ['Nov 29', 'Dec 6', 'Dec 13', 'Dec 17'] },
     { on: 'a Sunday, once', now: Date.UTC(2026, 11, 20), dates: ['Nov 29', 'Dec 6', 'Dec 13', 'Dec 20'] },
@@ -187,32 +195,35 @@ describe('FitnessCard', () => {
     const { element, tableRows } = await render(threeWeeksTo(now), now);
 
     expect(tableRows().map(([line, date]) => [line, date])).toEqual(
-      ['Fitness', 'Fatigue', 'Form'].flatMap((line) => dates.map((date) => [line, date])),
+      ['Fitness', 'Form'].flatMap((line) => dates.map((date) => [line, date])),
     );
     expect(tableRows().at(-1)).toEqual(['Form', dates.at(-1), '20']);
     expect(element.querySelector('caption')?.textContent?.trim()).toBe('Every Sunday of the chart, and its last day');
   });
 
-  // AC-24 and AC-29
+  // AC-24 and AC-29, and task 102, AC-6
   it.each([
     {
       language: 'en',
+      title: 'Fitness and form',
       sentence:
-        'Estimated from the time and heart rate of your training. It takes about six weeks of history to settle.',
+        'Estimated from the time and heart rate of your training. It takes about six weeks of history to settle. Form is your fitness minus the fatigue of the last days.',
       hint: 'Add your resting heart rate in Settings for a better estimate.',
-      lines: ['Fitness', 'Fatigue', 'Form'],
+      lines: ['Fitness', 'Form'],
     },
     {
       language: 'pl',
+      title: 'Kondycja i forma',
       sentence:
-        'Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały.',
+        'Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały. Forma to kondycja pomniejszona o zmęczenie z ostatnich dni.',
       hint: 'Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.',
-      lines: ['Kondycja', 'Zmęczenie', 'Forma'],
+      lines: ['Kondycja', 'Forma'],
     },
   ] as const)('says that it is an estimate, and how to improve it, in $language', async (texts) => {
     await TestBed.inject(LanguageService).use(texts.language);
-    const { text, link, legend } = await render(answer(fourDays.days, false));
+    const { element, text, link, legend } = await render(answer(fourDays.days, false));
 
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe(texts.title);
     expect(text()).toContain(texts.sentence);
     expect(legend()).toEqual(texts.lines);
     expect(link()?.textContent?.trim()).toBe(texts.hint);

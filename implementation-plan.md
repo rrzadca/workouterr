@@ -45,35 +45,15 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–101 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–102 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
-Year summary, Steps of activities on foot, and Gym trainings stored once) are in `docs/history/completed-tasks.md`;
+Year summary, Steps of activities on foot, Gym trainings stored once, and Fitness chart without fatigue) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Fitness chart without fatigue
-
-- [ ] **102. No fatigue on the fitness chart.** The first chart on the Progress page loses its fatigue line, which over a
-      long period hides the fitness, and keeps the lines of fitness and form. Fatigue also leaves the legend, the box and
-      the screen readers' table. Form is still fitness minus fatigue, so the rule in `FitnessRules` and its cases don't
-      change, and the API still sends `fatigue`, for tabs left open: the web app alone changes.
-      Decide in the spec: the card's new title (recommended: "Fitness and form", "Kondycja i forma" in Polish); whether
-      the card says what form is, as the number it is worked out from is no longer shown (recommended: yes, a few words
-      in the subtitle); whether the two lines keep their colours and strokes (recommended: yes); and whether the privacy
-      policy and the terms still name fatigue (recommended: yes, as it is still worked out, so the texts keep their date
-      and nobody has to accept them again).
-      Watch for: the hint in Settings' "Body details", which names fatigue too; the axis, which now fits two lines; and
-      the tests that find the card by its title or count its lines, in `progress.spec.ts` of both the app and `e2e/`.
-      Scope: Progress (Fitness, fatigue and form). Updated by this task.
-      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
-      Spec: `specs/102-no-fatigue-line/`.
-      Done when: component tests cover the legend, the box and the table with fitness and form alone, for an answer that
-      still has the fatigue; the domain cases and the contract are unchanged; and the end-to-end tests pass, in both
-      themes and languages, on an iPad-sized and a phone-sized viewport.
 
 ## Volume chart in kilograms
 

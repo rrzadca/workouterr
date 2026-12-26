@@ -10,7 +10,7 @@ import { FitnessCard } from './fitness-card/fitness-card';
 import { YearlyDistanceCard } from './yearly-distance-card/yearly-distance-card';
 import { VolumeCard } from './volume-card/volume-card';
 
-// Progress (project scope, Progress): fitness, fatigue and form, the volume of the chosen exercises over time, the
+// Progress (project scope, Progress): fitness and form, the volume of the chosen exercises over time, the
 // distances of rides and of walks and runs, and of the rides in each year. Each card has its own request, so none waits
 // for another or fails with it; the years to pick from are asked for once, here. The API works everything out on each request, so a history edit or a changed choice shows once the page opens again. The API takes this
 // device's date from the page, read again when it is shown again: a page left open moves on to a new day.
