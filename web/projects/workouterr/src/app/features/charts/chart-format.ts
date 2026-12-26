@@ -23,6 +23,11 @@ export interface ChangePoint extends ChartPoint {
   readonly changePercent: number;
 }
 
+// A day's volume in kg, exact, and its change since the line's first point.
+export interface VolumePoint extends ChangePoint {
+  readonly volume: number;
+}
+
 export interface DistancePoint extends ChartPoint {
   readonly kilometers: number;
 }
@@ -81,8 +86,12 @@ export function changeAxis(chart: ChartPoints<string, ChangePoint>, trendHeights
 
 // The distance axis: from 0 to the first whole step above the longest one. A trend that goes below 0 is cut there.
 export function distanceAxis(chart: ChartPoints<string, DistancePoint>, trendHeights: readonly number[] = []) {
-  const longest = Math.max(0, ...everyPoint(chart).map(({ kilometers }) => kilometers), ...trendHeights);
-  return axisInSteps((interval) => ({ min: 0, max: (Math.floor(longest / interval) + 1) * interval }));
+  return axisFromZero([...everyPoint(chart).map(({ kilometers }) => kilometers), ...trendHeights]);
+}
+
+// The volume axis, the same in kg: a line twice as high is twice the volume.
+export function volumeAxis(chart: ChartPoints<string, VolumePoint>, trendHeights: readonly number[] = []) {
+  return axisFromZero([...everyPoint(chart).map(({ volume }) => volume), ...trendHeights]);
 }
 
 // The FTP axis: around the results, not from 0, where a season's rise would be a flat line. A narrower range than the
@@ -114,6 +123,11 @@ export function loadAxis(chart: ChartPoints<string, LoadPoint>, trendHeights: re
     min: Math.floor(lowest / interval) * interval,
     max: (Math.floor(highest / interval) + 1) * interval,
   }));
+}
+
+function axisFromZero(heights: readonly number[]) {
+  const highest = Math.max(0, ...heights);
+  return axisInSteps((interval) => ({ min: 0, max: (Math.floor(highest / interval) + 1) * interval }));
 }
 
 // An axis worked out here because ECharts puts a label at each end as well as on its own steps, which can be side by
@@ -154,6 +168,17 @@ export function formatAxisDistance(kilometers: number, language: string) {
   return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilometer', useGrouping: false }).format(kilometers);
 }
 
+// A volume as the box and the table write it: whole kilograms, halves up, and never "0 kg", as a point has a volume
+// ("1,440 kg"; Polish sets the thousands apart from five digits on).
+export function formatVolume(volume: number, language: string) {
+  return formatAxisVolume(Math.max(1, Math.round(volume)), language);
+}
+
+// A label of the volume axis, whose steps are whole ("1,500 kg").
+export function formatAxisVolume(volume: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilogram' }).format(volume);
+}
+
 // A label of the FTP axis, always with one decimal ("3.0 W/kg"). `Intl` has no watts, so the unit is written here.
 export function formatAxisWattsPerKilogram(wattsPerKilogram: number, language: string) {
   const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
@@ -178,6 +203,15 @@ export const changeScale: ChartScale<ChangePoint> = {
   height: ({ changePercent }) => changePercent,
   axis: changeAxis,
   formatAxisLabel: formatAxisChange,
+  formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
+  pointSpan: 'day',
+};
+
+// Kilograms from 0, of a day's sets. The change stays beside them as a text.
+export const volumeScale: ChartScale<VolumePoint> = {
+  height: ({ volume }) => volume,
+  axis: volumeAxis,
+  formatAxisLabel: formatAxisVolume,
   formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
   pointSpan: 'day',
 };

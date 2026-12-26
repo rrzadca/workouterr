@@ -23,6 +23,10 @@ export interface ChartTexts {
   readonly lineColumn: string;
   // What stands in place of the drawing when the period or year has no point; else a general sentence.
   readonly emptyPeriod?: string;
+  // The heading of the values in that table; else "Value".
+  readonly valueColumn?: string;
+  // The heading of the points' `detail` there, for a page that gives them one; without it the table has no such column.
+  readonly detailColumn?: string;
   // The caption of the screen readers' table, when it doesn't have every point (`isInTable`).
   readonly table?: string;
 }
@@ -36,6 +40,8 @@ export interface DayRow {
 // A point as the page writes it.
 export interface PointTexts {
   readonly value: string;
+  // What the value is made of: in the box on a line of its own under the name, after the point's date if that is written.
+  readonly detail?: string;
   readonly date: string;
   // The point stands for more than its day (a week's average), so the box always writes its date. Else only when it is
   // earlier than the marked one, which is the box's heading.
@@ -142,11 +148,12 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
         if (!point) {
           return [];
         }
-        const { value, date, isAlwaysDated } = this.describePoint()(line.id, point);
+        const { value, detail, date, isAlwaysDated } = this.describePoint()(line.id, point);
         return [
           {
             line,
             value,
+            detail,
             ownDate: isAlwaysDated || point.date !== markedDate ? date : null,
             change: this.changeOf(point),
           },
@@ -166,10 +173,6 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
           change: this.changeOf(point),
         })),
     ),
-  );
-
-  protected readonly tableColumns = computed(() =>
-    this.scale().formatChange === null ? ['date', 'value'] : ['date', 'value', 'change'],
   );
 
   protected pickPeriod(period: ChartPeriod | null) {

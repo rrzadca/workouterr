@@ -70,16 +70,24 @@ public static class VolumeChartEndpoint
                 (session, exercise) => new
                 {
                     exercise.ExerciseId,
+                    SessionId = session.Id,
                     session.StartedAt,
                     session.TimeZone,
+                    exercise.Position,
                     Sets = exercise.Sets
                         .Where(set => set.LoggedAt != null)
+                        .OrderBy(set => set.Position)
                         .Select(set => new SessionSet(true, set.Weight, set.Reps, set.TimeSeconds))
                         .ToList(),
                 })
             .ToListAsync(cancellationToken);
 
+        // In the order done, as the history shows it, for the reps of a date's sets: the lookup and the rule keep it. The ID
+        // only keeps two sessions of the same start apart.
         var daysByExercise = done
+            .OrderBy(entry => entry.StartedAt)
+            .ThenBy(entry => entry.SessionId)
+            .ThenBy(entry => entry.Position)
             .Select(entry => (
                 entry.ExerciseId,
                 Day: new DaySets(SessionDates.LocalStartDate(entry.StartedAt, entry.TimeZone), entry.Sets)))
@@ -112,9 +120,12 @@ public record VolumeLineResponse(
 /// <param name="TopWeight">The heaviest weight of the date's logged sets with at least 1 rep, in kg. Always sent;
 /// optional in the document, as it was added later (task 76).</param>
 /// <param name="TopWeightSets">How many of those sets had that weight. Always sent, like the weight.</param>
+/// <param name="TopWeightReps">The reps of each of them, in the order done. Always sent; optional in the document, as it
+/// was added later (task 103).</param>
 public record VolumePointResponse(
-    DateOnly Date, decimal Volume, decimal ChangePercent, decimal? TopWeight = null, int? TopWeightSets = null)
+    DateOnly Date, decimal Volume, decimal ChangePercent, decimal? TopWeight = null, int? TopWeightSets = null,
+    IReadOnlyList<int>? TopWeightReps = null)
 {
     public static VolumePointResponse From(VolumePoint point) =>
-        new(point.Date, point.Volume, point.ChangePercent, point.TopWeight, point.TopWeightSets);
+        new(point.Date, point.Volume, point.ChangePercent, point.TopWeight, point.TopWeightSets, point.TopWeightReps);
 }

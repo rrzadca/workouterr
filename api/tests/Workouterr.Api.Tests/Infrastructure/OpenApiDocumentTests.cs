@@ -182,6 +182,20 @@ public class OpenApiDocumentTests(ApiFactory factory)
         Assert.Equal(100, repLadder.GetProperty("items").GetProperty("maximum").GetInt32());
     }
 
+    // Task 103, AC-6: a tab opened before the field must accept an answer with it, and a newer one an answer without.
+    [Fact]
+    public async Task AVolumePoint_HasItsReps_WhichAreNotRequired()
+    {
+        using var document = await GetDocumentAsync();
+
+        var point = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("VolumePointResponse");
+        var reps = point.GetProperty("properties").GetProperty("topWeightReps");
+        Assert.Equal("integer", reps.GetProperty("items").GetProperty("type").GetString());
+        Assert.Equal(["date", "volume", "changePercent"],
+            point.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
     [Fact]
     public async Task RestoringARoutine_CanAnswerWithItsArchivedExercises()
     {

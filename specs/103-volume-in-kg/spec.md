@@ -1,6 +1,6 @@
 ---
 task: 103
-status: approved
+status: done
 ---
 
 # 103. Volume in kg on the volume chart

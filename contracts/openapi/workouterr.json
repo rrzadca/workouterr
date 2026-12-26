@@ -9989,6 +9989,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "topWeightReps": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },

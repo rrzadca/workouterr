@@ -96,7 +96,7 @@ for (const words of [
     // Of a point that isn't the current week or month.
     month: /^[A-Z][a-z]+ \d{4}$/,
     week: /–/,
-    volume: { card: 'Volume', value: /\d kg × 3 sets/ },
+    volume: { card: 'Volume', value: /\d kg\s*[+-]?\d+\.\d%[^%]*\d kg × [\d, ]+ reps/ },
     measures: {
       card: 'Latest',
       changes: 'Changes over time',
@@ -120,7 +120,7 @@ for (const words of [
     threeMonths: '3 miesiące',
     month: /^\p{Ll}+ \d{4}$/u,
     week: /–/,
-    volume: { card: 'Objętość', value: /\d kg × 3 serie/ },
+    volume: { card: 'Objętość', value: /\d kg\s*[+-]?\d+,\d%[^%]*\d kg × [\d, ]+ powt\./ },
     measures: {
       card: 'Ostatnie wyniki',
       changes: 'Zmiany w czasie',
