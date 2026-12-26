@@ -566,14 +566,16 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   and the weight and the BMI share the next. The FTP has a tile only once there is a result; without a weight a sentence
   stands above the tiles. The measures have no tile: they are on "Changes over time". A tap on the FTP opens the last five
   added results, on the weight the last five added weights. The BMI's tile opens Settings without a height, and does
-  nothing else. The last five added measures entries, whole, open from a button on "Changes over time", there once there
-  is an entry.
-  Each can be deleted after a confirmation. No editing: a mistyped entry is deleted and added again
+  nothing else. Each weight and FTP result in these lists can be deleted after a confirmation. No editing: a mistyped one
+  is deleted and added again
   - The list stays open after a delete and closes with its last entry. An entry older than the last five can't be
     corrected
   - Deleting a date's only weighing deletes the FTP results of that date too (task 83): the confirmation names them
     first. With another weighing left on the date, only the chosen one goes. A result that the confirmation didn't name
     stays, as after an older client's delete. Deleting an FTP result keeps the weighing
+  - The measures have no list since task 104 (2026-12-26): a wrong value is corrected by adding the right one on the same
+    date, as the entry added later wins (Changes over time). Accepted that an entry on a wrong date, or a measure that
+    shouldn't be there, stays. The API still sends the last five entries and deletes one, for tabs left open
 - **Changes over time** (task 72, 2026-12-23): a chart under the card, over the page's whole width, with up to five
   lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
   % since its own first value in the period shown

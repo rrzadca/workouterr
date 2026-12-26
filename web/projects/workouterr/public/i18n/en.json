@@ -544,8 +544,7 @@
       "noWeight": "Add a weight first"
     },
     "body": {
-      "add": "Add measures",
-      "recent": "Last added measures"
+      "add": "Add measures"
     },
     "ftp": {
       "title": "FTP",

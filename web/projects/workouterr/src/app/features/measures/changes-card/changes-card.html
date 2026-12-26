@@ -20,18 +20,5 @@
   (periodPicked)="periodPicked.emit($event)"
   (retry)="retry.emit()"
 >
-  @if (hasMeasures()) {
-    <!-- On a phone it has a line of its own, between the title and the switch. -->
-    <rad-button
-      variant="secondary"
-      size="sm"
-      chartAction
-      data-entries
-      class="phone:basis-full"
-      (click)="entriesTapped.emit()"
-    >
-      {{ t('measures.body.recent') }}
-    </rad-button>
-  }
   <p class="py-4 text-text-muted">{{ t('measures.changes.none') }}</p>
 </app-chart-card>

@@ -10,8 +10,9 @@ import {
 } from '@workouterr/api-client';
 import { firstValueFrom } from 'rxjs';
 
-// The kinds of entry, as the API's paths name them.
-export type BodyEntryKind = 'weights' | 'measures' | 'ftp';
+// The kinds of entry with a list on the page, where one can be deleted, as the API's paths name them. The API deletes
+// measures too, for older clients.
+export type BodyEntryKind = 'weights' | 'ftp';
 
 // The body endpoints that change something; what the page shows is its own `httpResource`. Each rejects with the
 // HttpErrorResponse (or the zod error for an answer the contract doesn't allow).

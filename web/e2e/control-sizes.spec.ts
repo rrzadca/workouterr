@@ -127,7 +127,7 @@ for (const look of looks) {
     await openPage('/routines', account.routine.name);
     await expectLowControls(page, 'routines');
 
-    await openPage('/measures', t('measures.body.recent'));
+    await openPage('/measures', t('measures.body.add'));
     await expectLowControls(page, 'measures');
     // AC-8, its second half
     const ipad = page.viewportSize()!;
@@ -358,8 +358,8 @@ for (const look of looks) {
     await expectHeading(page, t('discardChanges.title'));
     await expectLowControls(page, 'dialog-discard-changes');
     await page.goto('/measures');
-    await button('measures.body.recent').click();
-    await expectHeading(page, t('measures.body.recent'));
+    await page.locator('button[data-tile="weight"]').click();
+    await expectHeading(page, t('measures.weight.recent'));
     await expectLowControls(page, 'dialog-entries');
     await page.getByRole('listitem').getByRole('button').first().click();
     await expectHeading(page, t('measures.deleteDialog.title'));

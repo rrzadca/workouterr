@@ -27,14 +27,14 @@ import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries
 import { FtpCard } from './ftp-card/ftp-card';
 import { type FtpView, LatestCard, type WeekView } from './latest-card/latest-card';
 import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
-import { formatAverage, formatWattsPerKilogram, measureNames, valueIn } from './measures-format';
+import { formatAverage, formatWattsPerKilogram } from './measures-format';
 
 // Body weight and measures (project scope, Body measures): the latest FTP, the week's average weight and the BMI
 // (`LatestCard`), and behind the first two the entries added last (`EntriesDialog`), all from `GET /api/body`, asked
-// again after every change, so the average is always the API's. The measures' list opens from the chart under the card. The API takes this device's date from
-// the page, read again when the page is shown again: a page left open into a new week moves on to it. The chart
-// (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can change, or its load fail,
-// without the card. So does the FTP's (`FtpCard`), there once a result is.
+// again after every change, so the average is always the API's. The measures have no list: they are on the chart alone.
+// The API takes this device's date from the page, read again when the page is shown again: a page left open into a new
+// week moves on to it. The chart (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can
+// change, or its load fail, without the card. So does the FTP's (`FtpCard`), there once a result is.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
   imports: [ChangesCard, FtpCard, LatestCard, PageLayout, RadButton, RadSpinner, TranslocoDirective],
@@ -49,7 +49,6 @@ export class Measures {
   // The list of entries, while it is open.
   private openList: { kind: BodyEntryKind; dialogRef: RadDialogRef<unknown, EntriesDialog> } | null = null;
 
-  private readonly changesCard = viewChild(ChangesCard);
   private readonly latestCard = viewChild(LatestCard);
   private readonly now = signal(new Date());
   // Counts the page's changes of the entries, for the FTP card.
@@ -96,24 +95,14 @@ export class Measures {
       week,
       bmi: this.bmiView(overview, week),
       weights: recentWeights.map(({ id, date, weightKg, ftpResults }) => ({
-        ...this.entryView(id, date, [this.kilograms(weightKg)]),
+        ...this.entryView(id, date, this.kilograms(weightKg)),
         // An API older than task 83 names none, and deletes none.
         ftpResults: (ftpResults ?? []).map((result) => ({ id: result.id, watts: this.watts(result.watts) })),
       })),
-      measures: recentMeasures.map((measures) =>
-        this.entryView(
-          measures.id,
-          measures.date,
-          measureNames.flatMap((name) => {
-            const value = valueIn(measures, name);
-            return value === null
-              ? []
-              : [`${this.transloco.translate(`measures.names.${name}`)} ${this.centimetres(value)}`];
-          }),
-        ),
-      ),
+      // Of the kinds on the chart.
+      hasEntries: recentWeights.length > 0 || recentMeasures.length > 0,
       latestFtp: latestFtp ? this.ftpView(latestFtp) : null,
-      ftp: (recentFtp ?? []).map(({ id, date, watts }) => this.entryView(id, date, [this.watts(watts)])),
+      ftp: (recentFtp ?? []).map(({ id, date, watts }) => this.entryView(id, date, this.watts(watts))),
     };
   });
 
@@ -141,19 +130,7 @@ export class Measures {
   }
 
   protected openTileEntries(tile: LatestTile) {
-    this.openEntries(entryKindOf(tile), () => this.latestCard()?.focusTile(tile));
-  }
-
-  // Whole entries, as one is deleted whole.
-  protected openMeasuresEntries() {
-    this.openEntries('measures', () => {
-      if (!this.changesCard()?.focusEntriesButton()) {
-        this.latestCard()?.focusAddButton('measures');
-      }
-    });
-  }
-
-  private openEntries(kind: BodyEntryKind, returnFocus: () => void) {
+    const kind = entryKindOf(tile);
     const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
       data: {
         kind,
@@ -166,7 +143,7 @@ export class Measures {
       this.openList = null;
       // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to
       // return.
-      returnFocus();
+      this.latestCard()?.focusTile(tile);
     });
   }
 
@@ -183,8 +160,8 @@ export class Measures {
     }
   }
 
-  private entryView(id: string, date: string, parts: string[]): EntryView {
-    return { id, parts, entry: parts.join(', '), date: this.entryDate(date), ftpResults: [] };
+  private entryView(id: string, date: string, entry: string): EntryView {
+    return { id, entry, date: this.entryDate(date), ftpResults: [] };
   }
 
   private weekView({ from, averageKg }: BodyWeightWeekResponse): WeekView {
@@ -226,10 +203,6 @@ export class Measures {
 
   private kilograms(value: number) {
     return this.transloco.translate('measures.kilograms', { value: formatDecimal(value, this.languages.language()) });
-  }
-
-  private centimetres(value: number) {
-    return this.transloco.translate('measures.centimetres', { value: formatDecimal(value, this.languages.language()) });
   }
 
   private entryDate(date: string) {

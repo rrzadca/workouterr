@@ -63,7 +63,7 @@ export class LatestCard {
     }
   }
 
-  focusAddButton(kind: BodyEntryKind) {
+  private focusAddButton(kind: BodyEntryKind) {
     this.element.querySelector<HTMLElement>(`[data-add="${kind}"] button`)?.focus();
   }
 }

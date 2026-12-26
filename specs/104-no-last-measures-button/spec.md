@@ -1,6 +1,6 @@
 ---
 task: 104
-status: approved
+status: done
 ---
 
 # 104. No "Last added measures" button

@@ -26,9 +26,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
   a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
 - The BMI (task 88): `BmiTile` is plain content, or a link to `/settings` without a height (`hasHeight` tells which hint). An
-  API without `hasHeight` gives no tile. The measures have no tile: `ChangesCard` has the button for their list, in
-  `ChartCard`'s header, there whatever the chart shows. `openEntries` takes where the focus goes on closing: that button
-  (`focusEntriesButton`), or "Add measures" once it is gone.
+  API without `hasHeight` gives no tile. The measures have neither a tile nor a list (task 104): a wrong value is
+  corrected by adding the right one on the same date. The page reads `recentMeasures` only to know whether the chart has
+  anything to show (`hasEntries`); the API still sends and deletes the entries, for older clients.
 - `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`
   on the form's date. One `effect` writes it with the field's `reset(value)`, which leaves the field not `dirty`; so
   `dirty` and not empty means the user's own weight, which is never replaced. A new date empties a filled-in weight before

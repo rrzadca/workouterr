@@ -6,7 +6,7 @@ The chart of lines over a period, shared by the Measures (task 72) and Progress 
 request, keeps the last answer while another period loads, and gives the lines, their scale and the texts of a point.
 
 - `ChartCard` is the whole card: the period's switch, the legend, the messages (an empty period's can be the
-  page's own, `emptyPeriod`), the screen readers' table and the box at the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`), except an element marked `chartAction`, always in the header, and `chartHint`, under the subtitle. `describeDay` adds rows under the lines in the box, and `isInTable` picks the dates of the table, whose caption is then the page's (`texts.table`): the fitness chart has a point a day (task 91). It forgets the marked
+  page's own, `emptyPeriod`), the screen readers' table and the box at the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`), except an element marked `chartHint`, under the subtitle. `describeDay` adds rows under the lines in the box, and `isInTable` picks the dates of the table, whose caption is then the page's (`texts.table`): the fitness chart has a point a day (task 91). It forgets the marked
   date when another period or a year is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
 - `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,

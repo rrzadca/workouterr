@@ -544,8 +544,7 @@
       "noWeight": "Najpierw dodaj wagę"
     },
     "body": {
-      "add": "Dodaj pomiary",
-      "recent": "Ostatnio dodane pomiary"
+      "add": "Dodaj pomiary"
     },
     "ftp": {
       "title": "FTP",

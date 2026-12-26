@@ -10,10 +10,9 @@ import {
   deleteEntryDescriptionId,
 } from '../delete-entry-dialog/delete-entry-dialog';
 
-// An entry as the page writes it: its values apart, for the row, and as one text, for its Delete button and dialog.
+// An entry as the page writes it.
 export interface EntryView {
   readonly id: string;
-  readonly parts: readonly string[];
   readonly entry: string;
   readonly date: string;
   // The FTP results that go with a weight, its date's only one; none for any other entry.
@@ -30,11 +29,10 @@ export interface EntriesDialogData {
 
 const titleKeys: Record<BodyEntryKind, string> = {
   weights: 'measures.weight.recent',
-  measures: 'measures.body.recent',
   ftp: 'measures.ftp.recent',
 };
 
-// The last added weights, measures or FTP results, each with its Delete, which asks first in a dialog over this one.
+// The last added weights or FTP results, each with its Delete, which asks first in a dialog over this one.
 // It stays open after a delete; the page closes it when no entry is left or the entries can't be loaded.
 @Component({
   imports: [RadButton, RadDialogFooter, RadDialogTitle, TranslocoDirective],

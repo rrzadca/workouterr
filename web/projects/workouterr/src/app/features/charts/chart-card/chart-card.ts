@@ -52,8 +52,7 @@ export interface PointTexts {
 // (`LinesChart`, loaded apart from the app) and under it the legend. A tap or a mouse over it marks the nearest date and opens a box
 // there with the real values. Screen readers get a table of the points instead of the drawing and its box. The page
 // gives it the points, the lines, its words and how a point is written; the card's content is what it shows while there
-// is nothing to chart (`hasLines`), except what is marked `chartAction`, which stands in the header, always, and
-// `chartHint`, under the subtitle.
+// is nothing to chart (`hasLines`), except what is marked `chartHint`, which stands under the subtitle.
 @Component({
   host: { class: 'block' },
   imports: [

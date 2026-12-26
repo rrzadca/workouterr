@@ -26,7 +26,7 @@ export interface DeleteEntryDialogData {
 // The `aria-describedby` target the page passes when it opens this dialog.
 export const deleteEntryDescriptionId = 'delete-entry-description';
 
-// Asked before a weight, an entry of measures or an FTP result is deleted; it names the FTP results that go with a weight.
+// Asked before a weight or an FTP result is deleted; it names the FTP results that go with a weight.
 // Closes with true once it is gone, here or already on another device.
 @Component({
   imports: [RadButton, RadDialogFooter, RadDialogTitle, TranslocoDirective],
