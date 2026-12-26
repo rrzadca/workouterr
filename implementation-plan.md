@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 107). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 108). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -181,3 +181,31 @@ New tasks go below, under the milestone they build.
       field, null on foot; component tests cover the total in both languages, its change with the period and the year, the
       chart on foot without it, a year without a ride and an answer without the new field; and the end-to-end tests pass,
       in both themes and languages, on an iPad-sized and a phone-sized viewport.
+
+## Weight and measures on separate charts
+
+- [ ] **107. Weight and measures apart.** "Changes over time" on the Measures page becomes two charts, each a card of its
+      own: one with the weight's line alone, one with the four measures (chest, arm, waist, leg). Only the weight's has a
+      trend. The points stay as they are: the week's average for the weight, each date taken for a measure.
+      The web app alone changes: `GET /api/body/chart` already sends every line with its values and changes, and
+      the weight's trend with both.
+      Decide in the spec: whether the weight is drawn in kg (recommended: yes, as it was in % only to share an axis with
+      centimetres; the box can keep the change in %) and the measures stay in % (recommended: yes, as an arm and a chest
+      are too far apart in cm for one axis to show their changes); the least the kg axis covers, so a change of 0.2 kg
+      isn't a cliff; the titles, in both languages (recommended: "Weight over time" and "Measures over time"); their
+      place (recommended: the weight, the measures, then the FTP, each over the whole width); whether each has its own
+      period (recommended: yes, as every other chart, both opening on 3 months); and what a card says without any entry
+      of its kind (recommended: each its own sentence, the card staying there).
+      Watch for: the one request both cards now read, which with two periods becomes two, both made again after every
+      add or delete; `lastChart`, the old lines kept while another period loads, now for each card; one card failing
+      and trying again without the other; `hasEntries`, true with a weight alone, which each card now needs for its
+      own kind; the trend's height, `changePercent` today and the value on an axis in kg; the legend of a single line;
+      and task 104, which takes the button "Last added measures" away (if it isn't built first, the button goes to the
+      measures' card).
+      Scope: Body measures (One card, Changes over time, FTP chart), Progress (Trend). Updated by this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/107-separate-weight-chart/`.
+      Done when: component tests cover each chart's lines, legend and box, the trend on the weight's alone and its
+      sentence in kg, each period changed without the other, one card failing alone, only weights, only measures and no
+      entries; the contract is unchanged; and the end-to-end tests pass, in both themes and languages, on an iPad-sized
+      and a phone-sized viewport.
