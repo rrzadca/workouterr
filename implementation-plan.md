@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 99). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 100). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -119,3 +119,30 @@ New tasks go below, under the milestone they build.
       Done when: end-to-end tests measure the buttons on every page and in the dialogs at 44 px, and the login page's at
       their present size, in both languages, on an iPad-sized and a phone-sized viewport; pictures in both themes are
       there for the owner to look at; and the touch targets check (`docs/ipad-checklist.md`, 4) passes on the real iPad.
+
+## Year summary
+
+- [ ] **99. A card on the start page sums up the current year.** It shows the year so far, from January 1, in four parts:
+      bike rides (distance and elevation gain), hikes (distance and elevation gain), walks (distance and total time) and
+      weight training (the number of trainings). The activities are the stored ones (Strava archive, Garmin), the
+      trainings the finished gym sessions, each counted by its local start date. The API adds them up, in one new
+      endpoint.
+      Decide in the spec: which rides count (recommended: the six kinds of "All rides", so the distance is that of the
+      current year's bar on "Bike distance by year"); whether weight training recorded outside the app, stored as an
+      activity, counts beside the gym sessions (recommended: yes, as sessions and their own uploads or recordings are
+      already kept from being stored twice); whether a walk's time is its moving or its elapsed time (recommended:
+      moving, as in the week and the history); what a part with nothing this year shows (recommended: 0, so the card
+      keeps its shape, and on January 1 too); and where the card stands (recommended: last, under the session in
+      progress or the suggested routine, so Start stays where it is).
+      Watch for: activities without a distance, an elevation gain or a time, which add nothing; exact sums, rounded once,
+      as on the distance charts; a session in progress, which doesn't count; the year, which is the user's, not the
+      server's, and changes with the page open; a card that fails to load, which must not hide the rest of the page; and
+      the demo, whose history is relative to its creation day, so in January its card is almost empty.
+      Scope: Session tracking (the start page), Progress (Distance charts), Strava (Activities in the week). Updated by this
+      task.
+      Design: not in the mockups; built from the start page's existing cards (`docs/design/README.md`).
+      Spec: `specs/099-year-summary/`.
+      Done when: API tests cover each part's sum, the kinds of sport that count, the edges of the year by local date,
+      missing values and another user's data; component tests cover the card with, without and failing to load its data;
+      and an end-to-end test shows it on the demo's start page, in both themes and languages, on an iPad-sized and a
+      phone-sized viewport.
