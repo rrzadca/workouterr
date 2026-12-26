@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 104). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 105). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -100,3 +100,25 @@ New tasks go below, under the milestone they build.
       two sessions on one date; an API test covers the new field; component tests cover the axis in kg, the box and the
       table with what was lifted, the volume and the change, and an answer without the new field; and the end-to-end tests
       pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
+
+## Measures chart without its button
+
+- [ ] **104. No "Last added measures" button.** The header of "Changes over time" on the Measures page loses the button "Last
+      added measures" ("Ostatnio dodane pomiary"), and keeps the title and the switch of periods. The lists of the last
+      added weights and FTP results stay, opened from their tiles. The web app alone changes: the API still sends the
+      last measures entries and deletes one, for tabs left open.
+      Decide in the spec: how a mistyped measures entry is corrected, as the button is the only way to the list where one
+      is deleted (recommended: by adding the right values on the same date, as the entry added later already wins, measure
+      by measure; accepted that an entry on a wrong date, or a measure that shouldn't be there, then stays. The other way
+      is to open the list from another place); and, with that, whether the measures' list and their delete leave the web
+      app's code (recommended: yes, as nothing opens them).
+      Watch for: `EntriesDialog` and `DeleteEntryDialog`, shared with the weights and the FTP; the focus after the list
+      closes (`focusEntriesButton`); the `chartAction` slot of the shared `ChartCard`, which no other chart uses; the
+      text `measures.body.recent` in both languages; and `e2e/measures.spec.ts`, which opens the list, deletes from it
+      and checks the button's place in the header.
+      Scope: Body measures (One card, Changes over time). Updated by this task.
+      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
+      Spec: `specs/104-no-last-measures-button/`.
+      Done when: component tests cover the header without the button, with and without measures entries; the lists of
+      weights and FTP results still open, delete and give the focus back; the contract is unchanged; and the end-to-end
+      tests pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
