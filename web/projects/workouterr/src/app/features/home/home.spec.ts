@@ -14,6 +14,7 @@ import type {
   SessionRequest,
   SessionStartResponse,
   SessionSummaryResponse,
+  YearSummaryResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
@@ -157,11 +158,19 @@ describe('Home', () => {
     answerList(await nextRequest(`/api/activities${week}`), activities);
   }
 
+  const emptyYear: YearSummaryResponse = {
+    rides: { kilometers: 0, elevationGainMeters: 0 },
+    hikes: { kilometers: 0, elevationGainMeters: 0 },
+    walks: { kilometers: 0, movingTimeMinutes: 0 },
+    weightTrainings: 0,
+  };
+  const yearRequest = (today = '2026-12-17') => nextRequest(`/api/progress/year-summary?today=${today}`);
+
   const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
 
   // The page as a logged-in user opens it: the active plan (none by default), the active routines, the week's
   // finished sessions and activities (none by default; `fails`: that list can't be had) and the session in progress,
-  // with its start data. `unreachable`: nothing can be had.
+  // with its start data. `unreachable`: nothing can be had. `year`: what the year card gets, `open` for no answer yet.
   async function render(
     inProgress: unknown,
     {
@@ -170,11 +179,17 @@ describe('Home', () => {
       sessions,
       activities,
       unreachable = false,
+      year = emptyYear,
+      week = thisWeek,
+      today = '2026-12-17',
       language = 'en',
     }: {
       routines?: RoutineResponse[];
       activePlan?: ActivePlanResponse | null;
       unreachable?: boolean;
+      year?: YearSummaryResponse | 'fails' | 'open';
+      week?: string;
+      today?: string;
       language?: 'en' | 'pl';
     } & WeekAnswer = {},
   ) {
@@ -192,7 +207,7 @@ describe('Home', () => {
     );
     const routinesRequest = await nextRequest('/api/routines?archived=false');
     answer(routinesRequest, () => routinesRequest.flush(routines));
-    await answerWeek(thisWeek, unreachable ? { sessions: 'fails', activities: 'fails' } : { sessions, activities });
+    await answerWeek(week, unreachable ? { sessions: 'fails', activities: 'fails' } : { sessions, activities });
     const inProgressRequest = await nextRequest('/api/sessions/in-progress');
     answer(inProgressRequest, () =>
       inProgress
@@ -203,8 +218,22 @@ describe('Home', () => {
       // Its routine's start data: the previous numbers the session screen shows.
       (await nextRequest(`/api/sessions/start/${pushDay.id}`)).flush(pushDayStart);
     }
+    // The year card is there, and asks, only once the page has loaded.
+    if (!unreachable && year !== 'open') {
+      const request = await yearRequest(today);
+      if (year === 'fails') {
+        request.error(networkError);
+      } else {
+        request.flush(year);
+      }
+    }
     await settle();
-    await fixture.whenStable();
+    // Never stable with a request open.
+    if (year === 'open') {
+      fixture.detectChanges();
+    } else {
+      await fixture.whenStable();
+    }
     return {
       fixture,
       element: fixture.nativeElement as HTMLElement,
@@ -340,6 +369,7 @@ describe('Home', () => {
     await answerWeek(thisWeek);
     // The session in progress is asked for again too: there is no copy on the device to fall back on.
     (await nextRequest('/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
+    (await yearRequest()).flush(emptyYear);
     await clicking;
     await settle();
     await fixture.whenStable();
@@ -695,10 +725,121 @@ describe('Home', () => {
     vi.setSystemTime(new Date(2026, 11, 21, 12));
     document.dispatchEvent(new Event('visibilitychange'));
     await answerWeek(weekOf('2026-12-21', '2026-12-27'));
+    (await yearRequest('2026-12-21')).flush(emptyYear);
     await settle();
     await fixture.whenStable();
 
     expect(weekTitle(element)).toBe('This week');
     expect(element.querySelector('app-week-card [aria-current="date"]')?.textContent).toContain('December 21');
+  });
+
+  // The year card (task 99)
+
+  const yearCard = (element: HTMLElement) => element.querySelector('app-year-card')!;
+  const someYear: YearSummaryResponse = { ...emptyYear, weightTrainings: 143 };
+
+  // AC-12
+  it.each([
+    ['the session in progress', () => inProgress(), pushPull, 'Session in progress'],
+    ['the suggested routine', () => null, pushPull, 'Next in plan'],
+    ['the hint to set a plan', () => null, null, 'No active plan'],
+  ])('has the year last, under %s', async (_, session, activePlan, above) => {
+    const { element } = await render(session(), { routines: [pushDay, pullDay], activePlan, year: someYear });
+
+    const card = yearCard(element);
+    expect(card.textContent).toContain('This year');
+    expect(card.textContent).toContain('143');
+    expect(card.nextElementSibling).toBeNull();
+    expect(card.previousElementSibling?.textContent).toContain(above);
+  });
+
+  // AC-12
+  it('keeps the message of a failed start beside its button, above the year', async () => {
+    const { fixture, element, loader } = await render(null, { routines: [pushDay, pullDay], activePlan: pushPull });
+
+    await (await loader.getHarness(RadButtonHarness.with({ text: 'Start session' }))).click();
+    (await nextRequest('/api/plans/active')).error(networkError);
+    await settle();
+    await fixture.whenStable();
+
+    const card = yearCard(element);
+    expect(card.nextElementSibling).toBeNull();
+    expect(card.previousElementSibling?.getAttribute('role')).toBe('alert');
+  });
+
+  // AC-13
+  it("doesn't wait for the year", async () => {
+    const { fixture, element } = await render(null, {
+      routines: [pushDay, pullDay],
+      activePlan: pushPull,
+      year: 'open',
+    });
+
+    expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
+    expect(element.textContent).toContain('Start session');
+    const busy = () => yearCard(element).querySelector('section')?.getAttribute('aria-busy');
+    expect(yearCard(element).textContent).toContain('This year');
+    expect(busy()).toBe('true');
+
+    (await yearRequest()).flush(someYear);
+    await settle();
+    await fixture.whenStable();
+    expect(busy()).toBeNull();
+    expect(yearCard(element).textContent).toContain('143');
+  });
+
+  // AC-14
+  it("says so in its card alone when the year can't be loaded, and asks again only for it", async () => {
+    const { fixture, element, loader } = await render(null, {
+      routines: [pushDay, pullDay],
+      activePlan: pushPull,
+      year: 'fails',
+    });
+
+    expect(element.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(yearCard(element).querySelector('[role="alert"]')?.textContent).toContain(english.home.year.loadFailed);
+    expect(element.querySelectorAll('app-week-card li')).toHaveLength(7);
+
+    const clicking = (await loader.getHarness(RadButtonHarness.with({ text: english.home.tryAgain }))).click();
+    (await yearRequest()).flush(someYear);
+    // Any other request would fail `verify`.
+    await clicking;
+    await settle();
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(yearCard(element).textContent).toContain('143');
+  });
+
+  // AC-14
+  it("starts a session when the year can't be loaded", async () => {
+    const { loader } = await render(null, { routines: [pushDay, pullDay], activePlan: pushPull, year: 'fails' });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    await startWith(loader, 'Start session', pullDay, pushPull);
+
+    expect(navigate).toHaveBeenCalledWith(['/session']);
+  });
+
+  // AC-15
+  it('follows the date into a new year when the page is shown again, without the old numbers', async () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    const { fixture, element } = await render(null, {
+      week: weekOf('2026-12-28', '2027-01-03'),
+      today: '2026-12-31',
+      year: someYear,
+    });
+    expect(yearCard(element).textContent).toContain('143');
+
+    // Friday, in the same week: only the year is asked for.
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    document.dispatchEvent(new Event('visibilitychange'));
+    const newYear = await yearRequest('2027-01-01');
+    fixture.detectChanges();
+    expect(yearCard(element).textContent).not.toContain('143');
+
+    newYear.flush({ ...emptyYear, weightTrainings: 1 });
+    await settle();
+    await fixture.whenStable();
+    expect(yearCard(element).querySelector('dl')?.textContent).toMatch(/Weight training\s*1\s*$/);
   });
 });

@@ -128,6 +128,15 @@
       "previous": "Poprzedni tydzień",
       "next": "Następny tydzień",
       "session": "Trening na siłowni"
+    },
+    "year": {
+      "title": "Ten rok",
+      "rides": "Jazda na rowerze",
+      "hikes": "Wędrówki",
+      "walks": "Spacery",
+      "weightTraining": "Trening siłowy",
+      "loading": "Podsumowuję rok…",
+      "loadFailed": "Nie udało się wczytać podsumowania roku."
     }
   },
   "sessionStart": {

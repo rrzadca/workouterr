@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: approved
+status: done
 ---
 
 # Plan: 99. A card on the start page sums up the current year

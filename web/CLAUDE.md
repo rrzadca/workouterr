@@ -148,7 +148,7 @@ other pages' notes are in the Pages section below.
   `--rad-*` tokens: `styles/rad-theme.css` points them at ours (colours on every themed element, sizes and type on
   `:root`), loaded after radinf-ui's stylesheet so it wins. Never style its components' inner markup. A feature it
   lacks becomes an issue in `rrzadca/radinf-ui`.
-- Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, durations, `parseWeight`,
+- Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, with or without a thousands separator, durations, `parseWeight`,
   `formatDaysAgo`), `sent-as.ts` (a number field typed as text, checked with the request's zod schema),
   `search.ts` (`matchesSearch`, case and accents ignored), `plural.ts` (a count's translation key),
   `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles and the months', `isoDate`);
@@ -231,6 +231,11 @@ other pages' notes are in the Pages section below.
   Each entry is a link to its card in the history (`/history?entry=<id>`). `e2e/week.spec.ts` moves back to a week with
   a session saved through the API (`saveFinishedSession`) and returns, and shows a session beside the activity of an
   archive imported in Settings, on the iPad and resized to a phone, where tapping each opens it in History.
+  `YearCard` (`year-card/`, task 99), last on the page, asks `GET /api/progress/year-summary` itself, once the page has
+  loaded, and loads, fails and tries again alone. `Home` passes it `WeekNavigation.today()`, so it moves on with the week; a
+  new date is a new request, which forgets the old year's numbers. Its numbers go through `formatGroupedDecimal`, never
+  for a value someone edits. The parts share their rows (`grid-rows-subgrid`), so a name of two lines keeps the numbers in
+  line. A spec that renders `Home` has to answer its request.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card

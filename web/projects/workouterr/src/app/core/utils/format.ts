@@ -5,6 +5,12 @@ export function formatDecimal(value: number, language: string) {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 2, useGrouping: false }).format(value);
 }
 
+// The same with the language's thousands separator (`12,450`, `12 450`; Polish writes one from five digits on). Only for
+// numbers nobody edits, as `formatDecimal` says.
+export function formatGroupedDecimal(value: number, language: string) {
+  return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
+}
+
 // `45 s` below a minute, `1:30` from a minute up (project scope, Routines → Limits).
 export function formatSeconds(seconds: number) {
   if (seconds < 60) {

@@ -1,0 +1,40 @@
+<section
+  *transloco="let t"
+  class="@container rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
+  aria-labelledby="home-year"
+  [attr.aria-busy]="year.isLoading() ? 'true' : null"
+>
+  <h2 id="home-year" class="text-title-3 font-semibold text-text-strong">{{ t('home.year.title') }}</h2>
+  @if (parts(); as parts) {
+    <!-- Four in a row on an iPad, two on a phone. Those side by side share their rows, a name's and two numbers', so the
+      numbers stand in line when a name beside them takes two lines. `relative` holds the `sr-only` labels, which are
+      absolute: without it they leave the page's scrolling box, and the window scrolls too. -->
+    <dl class="mt-3.5 grid grid-cols-2 gap-x-3 gap-y-5 @lg:grid-cols-4">
+      @for (part of parts; track part.name) {
+        <div class="relative row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1">
+          <dt class="flex items-start gap-1.5 text-label font-medium text-text-muted">
+            <rad-icon class="shrink-0 [--rad-icon-size:18px]" [name]="part.icon" />
+            <span class="min-w-0">{{ t('home.year.' + part.name) }}</span>
+          </dt>
+          @for (value of part.values; track value.label) {
+            <dd class="font-mono text-body-lg font-semibold text-text-strong tabular-nums">
+              @if (value.label) {
+                <span class="sr-only">{{ t('activities.labels.' + value.label) }}</span>
+              }
+              <span data-part="value" class="[word-spacing:-0.3em]">{{ value.text }}</span>
+            </dd>
+          }
+        </div>
+      }
+    </dl>
+  } @else if (year.error()) {
+    <div class="mt-3.5 flex flex-col items-start gap-3">
+      <p role="alert" class="text-text-muted">{{ t('home.year.loadFailed') }}</p>
+      <rad-button size="sm" icon="refresh-cw" (click)="year.reload()">{{ t('home.tryAgain') }}</rad-button>
+    </div>
+  } @else {
+    <div class="mt-3.5 flex justify-center">
+      <rad-spinner [label]="t('home.year.loading')" />
+    </div>
+  }
+</section>

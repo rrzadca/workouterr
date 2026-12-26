@@ -1,6 +1,6 @@
 ---
 task: 99
-status: approved
+status: done
 ---
 
 # 99. A card on the start page sums up the current year

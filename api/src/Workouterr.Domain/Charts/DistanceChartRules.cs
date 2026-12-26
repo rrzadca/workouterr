@@ -165,7 +165,10 @@ public static class DistanceChartRules
         }
     }
 
-    private static decimal Kilometers(decimal meters) => meters == 0
+    /// <summary>A total in kilometres, to one decimal, halves away from zero; at least 0.1 with any distance. Every total
+    /// of distances the app shows is rounded here, so the same rides read the same everywhere.</summary>
+    /// <param name="meters">Exact, 0 or above.</param>
+    public static decimal Kilometers(decimal meters) => meters == 0
         ? 0
         : Math.Max(LeastKilometers, decimal.Round(meters / 1000, Decimals, MidpointRounding.AwayFromZero));
 }

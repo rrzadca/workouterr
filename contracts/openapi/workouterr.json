@@ -4289,6 +4289,70 @@
         }
       }
     },
+    "/api/progress/year-summary": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetYearSummary",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/body": {
       "get": {
         "tags": [
@@ -9911,6 +9975,64 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "YearClimbResponse": {
+        "required": [
+          "kilometers",
+          "elevationGainMeters"
+        ],
+        "type": "object",
+        "properties": {
+          "kilometers": {
+            "type": "number",
+            "format": "double"
+          },
+          "elevationGainMeters": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "YearSummaryResponse": {
+        "required": [
+          "rides",
+          "hikes",
+          "walks",
+          "weightTrainings"
+        ],
+        "type": "object",
+        "properties": {
+          "rides": {
+            "$ref": "#/components/schemas/YearClimbResponse"
+          },
+          "hikes": {
+            "$ref": "#/components/schemas/YearClimbResponse"
+          },
+          "walks": {
+            "$ref": "#/components/schemas/YearWalksResponse"
+          },
+          "weightTrainings": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "YearWalksResponse": {
+        "required": [
+          "kilometers",
+          "movingTimeMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "kilometers": {
+            "type": "number",
+            "format": "double"
+          },
+          "movingTimeMinutes": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

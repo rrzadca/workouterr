@@ -32,6 +32,7 @@ public static class ProgressEndpoints
         progress.MapDistanceChartEndpoints();
         progress.MapFitnessChartEndpoint();
         progress.MapProgressYearsEndpoint();
+        progress.MapYearSummaryEndpoint();
     }
 
     /// <summary>

@@ -1552,6 +1552,32 @@ export const VolumeChartResponse = zod.object({
 
 export type VolumeChartResponse = zod.input<typeof VolumeChartResponse>;
 export type VolumeChartResponseOutput = zod.output<typeof VolumeChartResponse>;
+
+export const YearClimbResponse = zod.object({
+  kilometers: zod.number(),
+  elevationGainMeters: zod.int(),
+});
+
+export type YearClimbResponse = zod.input<typeof YearClimbResponse>;
+export type YearClimbResponseOutput = zod.output<typeof YearClimbResponse>;
+
+export const YearWalksResponse = zod.object({
+  kilometers: zod.number(),
+  movingTimeMinutes: zod.int(),
+});
+
+export type YearWalksResponse = zod.input<typeof YearWalksResponse>;
+export type YearWalksResponseOutput = zod.output<typeof YearWalksResponse>;
+
+export const YearSummaryResponse = zod.object({
+  rides: YearClimbResponse,
+  hikes: YearClimbResponse,
+  walks: YearWalksResponse,
+  weightTrainings: zod.int(),
+});
+
+export type YearSummaryResponse = zod.input<typeof YearSummaryResponse>;
+export type YearSummaryResponseOutput = zod.output<typeof YearSummaryResponse>;
 export const GetHealthHeader = zod.object({
   'X-Client-Version': zod
     .string()
@@ -2262,6 +2288,19 @@ export const GetProgressYearsHeader = zod.object({
 });
 
 export const GetProgressYearsResponse = ProgressYearsResponse;
+
+export const GetYearSummaryQueryParams = zod.object({
+  today: zod.iso.date(),
+});
+
+export const GetYearSummaryHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetYearSummaryResponse = YearSummaryResponse;
 
 export const GetBodyOverviewQueryParams = zod.object({
   today: zod.iso.date(),

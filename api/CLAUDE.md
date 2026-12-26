@@ -168,6 +168,10 @@ the Features section below.
   The distance rule also gets today, as its lines name every sport done up to then, whichever year is shown.
   `GET /api/progress/years?today=` (`GetProgressYears`) answers the years to pick from, from the earliest finished session or
   stored activity. It reads every session's start and zone, as the first by UTC isn't always the first by its own date.
+  `GET /api/progress/year-summary?today=` (`GetYearSummary`, `YearSummaryEndpoint`, task 99) answers the start page's "This
+  year" card, already rounded. PostgreSQL adds the activities up by sport type (only values above 0) and C# rounds;
+  sessions are counted in C#, by `SessionDates`. The rides are `BikeLines` and the kilometres `DistanceChartRules.Kilometers`,
+  as on the yearly chart, so the two always agree.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.

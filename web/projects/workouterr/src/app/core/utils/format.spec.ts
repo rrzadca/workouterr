@@ -1,4 +1,4 @@
-import { formatDaysAgo, formatDecimal, parseWeight } from './format';
+import { formatDaysAgo, formatDecimal, formatGroupedDecimal, parseWeight } from './format';
 
 describe('parseWeight', () => {
   it.each([
@@ -31,6 +31,22 @@ describe('formatDecimal', () => {
     for (const weight of [0, 0.01, 1.25, 42.5, 999.99, 1000]) {
       expect(parseWeight(formatDecimal(weight, language))).toBe(weight);
     }
+  });
+});
+
+// Task 99, AC-10
+describe('formatGroupedDecimal', () => {
+  it.each([
+    ['en', 0, '0'],
+    ['en', 20.4, '20.4'],
+    ['pl', 20.4, '20,4'],
+    ['en', 1230.5, '1,230.5'],
+    ['en', 12_450, '12,450'],
+    // Polish separates from five digits on, with a non-breaking space.
+    ['pl', 1230.5, '1230,5'],
+    ['pl', 12_450, '12\u00a0450'],
+  ])('writes %s %d as %s', (language, value, text) => {
+    expect(formatGroupedDecimal(value, language)).toBe(text);
   });
 });
 
