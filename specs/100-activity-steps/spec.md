@@ -42,8 +42,18 @@ the English sample, built by hand, calls it "Total Steps".
 
 ### What Garmin says
 
-Not checked yet (Decisions, Q1). Garmin's official client documents only daily totals of steps, and doesn't list the fields of an
-activity. A post on Garmin's forum says the list of Garmin Connect's website, at the same path, includes the steps.
+Checked on 2026-12-26 with the owner's key, over every activity Garmin's list has. The field is `steps`, a whole number.
+
+| Garmin type         | Activities | With steps | Median steps | Median metres per step |
+| ------------------- | ---------: | ---------: | -----------: | ---------------------: |
+| `strength_training` |         76 |         76 |           18 |                      – |
+| `running`           |         54 |         54 |        8,258 |                   0.97 |
+| `hiking`            |         34 |         34 |       17,409 |                   0.69 |
+| `walking`           |         21 |         21 |        8,548 |                   0.84 |
+| rides and swimming  |        251 |          0 |            – |                      – |
+
+- **The same number as Strava's**: all 108 activities with steps in both sources have exactly equal steps.
+- **Strength training has steps too**, a handful each, so the sport must decide what is kept (Decisions, Q2).
 
 ## Behaviour
 
@@ -102,9 +112,8 @@ activity. A post on Garmin's forum says the list of Garmin Connect's website, at
 
 ## Decisions
 
-- 2026-12-26, Q1: approved before the check with the owner's key, on the assumption that Garmin's list gives the steps, in the
-  field `steps`, and counts them as Strava does. The check is the first step of the work, before any code for Garmin. If the list
-  has no steps, or counts something else, this spec comes back to the owner: AC-7 to AC-10 and AC-16 depend on it.
+- 2026-12-26, Q1: Garmin's list gives the steps, in the field `steps`, equal to Strava's, so the task goes on as written. The
+  spec was approved on that assumption, and the check with the owner's key confirmed it the same day.
 - 2026-12-26, Q2: walks, hikes and runs keep their steps, also trail and virtual runs: exactly the sports of the Progress page's
   chart on foot, so one list in the code can serve both. Rejected: snowshoeing too (on no chart, and none in the owner's
   archive); whatever the source gives (a ride or a gym training could show steps).
