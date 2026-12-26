@@ -1,10 +1,9 @@
-<div *transloco="let t">
-  <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
-    <app-sidebar-toggle />
+<app-page-layout *transloco="let t">
+  <ng-container pageBar>
     <h1 class="min-w-0 flex-1 truncate text-title-2 font-semibold tracking-title text-text-strong">
       {{ t('home.title') }}
     </h1>
-  </div>
+  </ng-container>
 
   <div class="flex max-w-3xl flex-col gap-4 p-gutter-screen">
     @if (failed()) {
@@ -93,4 +92,4 @@
       </div>
     }
   </div>
-</div>
+</app-page-layout>

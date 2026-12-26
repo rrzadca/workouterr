@@ -1,51 +1,47 @@
-<div class="flex h-full flex-col" *transloco="let t">
-  <div class="flex h-toolbar shrink-0 items-center gap-3 border-b border-border-hairline px-4">
-    <app-sidebar-toggle />
+<app-page-layout *transloco="let t">
+  <ng-container pageBar>
     <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('measures.title') }}</h1>
+  </ng-container>
+
+  <div class="p-gutter-screen">
+    @if (overview.error()) {
+      <div class="flex flex-col items-start gap-3">
+        <p role="alert" class="text-text-muted">{{ t('measures.loadFailed') }}</p>
+        <rad-button size="lg" icon="refresh-cw" (click)="overview.reload()">{{ t('measures.tryAgain') }}</rad-button>
+      </div>
+    } @else if (view(); as view) {
+      <div class="flex flex-col gap-4">
+        <app-latest-card
+          [ftp]="view.latestFtp"
+          [week]="view.week"
+          [bmi]="view.bmi"
+          (addFtp)="addFtp()"
+          (addWeight)="addWeight()"
+          (addMeasures)="addMeasures()"
+          (tileTapped)="openTileEntries($event)"
+        />
+
+        <app-changes-card
+          [chart]="lastChart()"
+          [failed]="!!chart.error()"
+          [loading]="chart.isLoading()"
+          [hasEntries]="view.weights.length > 0 || view.measures.length > 0"
+          [hasMeasures]="view.measures.length > 0"
+          [period]="period()"
+          [today]="today()"
+          (periodPicked)="period.set($event)"
+          (retry)="chart.reload()"
+          (entriesTapped)="openMeasuresEntries()"
+        />
+
+        @if (view.latestFtp) {
+          <app-ftp-card [today]="today()" [revision]="revision()" />
+        }
+      </div>
+    } @else {
+      <div class="flex justify-center p-gutter-section">
+        <rad-spinner [label]="t('measures.loading')" />
+      </div>
+    }
   </div>
-
-  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <div class="p-gutter-screen">
-      @if (overview.error()) {
-        <div class="flex flex-col items-start gap-3">
-          <p role="alert" class="text-text-muted">{{ t('measures.loadFailed') }}</p>
-          <rad-button size="lg" icon="refresh-cw" (click)="overview.reload()">{{ t('measures.tryAgain') }}</rad-button>
-        </div>
-      } @else if (view(); as view) {
-        <div class="flex flex-col gap-4">
-          <app-latest-card
-            [ftp]="view.latestFtp"
-            [week]="view.week"
-            [bmi]="view.bmi"
-            (addFtp)="addFtp()"
-            (addWeight)="addWeight()"
-            (addMeasures)="addMeasures()"
-            (tileTapped)="openTileEntries($event)"
-          />
-
-          <app-changes-card
-            [chart]="lastChart()"
-            [failed]="!!chart.error()"
-            [loading]="chart.isLoading()"
-            [hasEntries]="view.weights.length > 0 || view.measures.length > 0"
-            [hasMeasures]="view.measures.length > 0"
-            [period]="period()"
-            [today]="today()"
-            (periodPicked)="period.set($event)"
-            (retry)="chart.reload()"
-            (entriesTapped)="openMeasuresEntries()"
-          />
-
-          @if (view.latestFtp) {
-            <app-ftp-card [today]="today()" [revision]="revision()" />
-          }
-        </div>
-      } @else {
-        <div class="flex justify-center p-gutter-section">
-          <rad-spinner [label]="t('measures.loading')" />
-        </div>
-      }
-    </div>
-    <app-page-footer />
-  </div>
-</div>
+</app-page-layout>

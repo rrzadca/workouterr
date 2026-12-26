@@ -4,8 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { GetProgressYearsResponse } from '@workouterr/api-client';
 import { localDay } from '../../core/utils/format';
 import { isoDate } from '../../core/utils/week';
-import { PageFooter } from '../../layout/page-footer/page-footer';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 import { DistanceCard } from './distance-card/distance-card';
 import { FitnessCard } from './fitness-card/fitness-card';
 import { YearlyDistanceCard } from './yearly-distance-card/yearly-distance-card';
@@ -17,7 +16,7 @@ import { VolumeCard } from './volume-card/volume-card';
 // device's date from the page, read again when it is shown again: a page left open moves on to a new day.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [DistanceCard, FitnessCard, PageFooter, SidebarToggle, TranslocoDirective, VolumeCard, YearlyDistanceCard],
+  imports: [DistanceCard, FitnessCard, PageLayout, TranslocoDirective, VolumeCard, YearlyDistanceCard],
   selector: 'app-progress',
   templateUrl: './progress.html',
 })

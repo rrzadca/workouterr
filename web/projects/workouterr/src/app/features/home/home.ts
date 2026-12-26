@@ -12,7 +12,7 @@ import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-c
 import { LiveSession } from '../session/services/live-session';
 import { loggedSetCount, setCount } from '../session/services/session-changes';
 import { SessionStarter } from '../session/services/session-starter';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 import { WeekCard } from './week-card/week-card';
 import { WeekNavigation } from './week-card/week-navigation';
 
@@ -25,7 +25,7 @@ import { WeekNavigation } from './week-card/week-navigation';
 // moves with every finished session); a week that can't be loaded shows nothing done, while the page waits for the rest
 // or offers to try again.
 @Component({
-  imports: [SidebarToggle, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
+  imports: [PageLayout, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard],
   providers: [SessionStarter, WeekNavigation],
   selector: 'app-home',
   templateUrl: './home.html',

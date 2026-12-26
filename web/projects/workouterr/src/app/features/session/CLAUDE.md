@@ -45,7 +45,8 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   (sidebar rows in landscape, a `rad-form-input-select` in portrait and on a phone held sideways: the `beside:` /
   `stacked:` variants in `styles/global.css`), previous / next (above the card when stacked, under the sidebar's list beside it, with
   "Add exercise"; each button is one `ng-template` shown in both places, the hidden copy `display: none`, so specs see
-  both: scope a harness with `ancestor: 'aside'` for the sidebar's), closing the rest's end dialog, closing the note and
+  both: scope a harness with `ancestor: 'aside'` for the sidebar's; the sidebar is at most as high as the page's box, `100cqh`, and its
+  list scrolls itself, by its own `scrollTop`, to an exercise when it is opened), closing the rest's end dialog, closing the note and
   mark dialog and an added extra exercise; logging never moves it. `NoteAndMarkDialog` holds the note and, for a routine entry's exercise, the mark
   (the card has neither): the card asks the page for it after a log that leaves the exercise no set to log, and from
   its "Note and mark" button. Its changes go straight to `LiveSession`, so it only closes (Done, Escape, backdrop),

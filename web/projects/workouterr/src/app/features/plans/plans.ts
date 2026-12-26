@@ -17,7 +17,7 @@ import {
 } from '@workouterr/api-client';
 import { isStatus, requestErrorKind } from '../../core/api/request-error';
 import { LanguageService } from '../../core/i18n/language';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 import { formatDaysAgo } from '../../core/utils/format';
 import { ActivePlanService } from './active-plan';
 import { PlanEditorDialog, type PlanEditorDialogData } from './plan-editor-dialog/plan-editor-dialog';
@@ -31,7 +31,7 @@ type PlanView = 'active' | 'archived';
 // archived ones included, so each entry has a name.
 @Component({
   imports: [
-    SidebarToggle,
+    PageLayout,
     RadBadge,
     RadButton,
     RadFormInputRadio,

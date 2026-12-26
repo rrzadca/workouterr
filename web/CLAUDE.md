@@ -61,18 +61,25 @@ other pages' notes are in the Pages section below.
   the `Shell` route (sidebar layout; `SidebarToggle`, in front of each page's title, narrows it to
   icons in landscape, kept in `localStorage['workouterr.sidebar']`, and in portrait is the menu button that slides it
   in over the page; both through `SidebarState`); every page is lazy-loaded (`loadComponent`).
+- Page frame (task 97): on every page in the shell the top bar and the footer stay on screen and only what is between them
+  scrolls. The shell's `main` never scrolls: it holds a box with the outlet and, under it, the footer. A page's template is
+  `<app-page-layout *transloco="let t">` (`src/app/layout/page-layout/`): the title and buttons go in
+  `<ng-container pageBar>` (the sidebar's button is already there), the content beside it, in the layout's scrolling box.
+  A new page does nothing else. The box is the page's own, so every page opens at its top, and a size container: what
+  sticks in it takes its height from `100cqh`, never `100dvh`. `[wrapsOnPhone]` is for a bar too wide for a phone,
+  `[scrolls]="false"` for a page whose parts scroll on their own (History). `e2e/page-frame.spec.ts` checks every page: add
+  a new one to its list. In e2e, `hiddenWidth` and `scrollAllTo` (`e2e/frame.ts`) find what scrolls by themselves; `main`
+  measures nothing.
 - Footer (`src/app/layout/page-footer/`, task 89): `PageFooter`, once on every page, placed by the page's frame: the shell
-  after the outlet, `AuthLayout`, and the legal and unreachable pages. A new page in the shell gets it without doing
-  anything, unless it scrolls in a box of its own: then its route has `data: { ownFooter: true }` and the page puts
-  `<app-page-footer />` last in that box (Progress, Measures) or under it (History, always on screen).
+  (always on screen), and `AuthLayout` and the legal and unreachable pages, which scroll the window and end with it.
   `data: { legalLinksInNewTab: true }` (the live session) and `AuthLayout`'s input of that name (consent) keep a tap from
-  losing what was typed or ticked. The footer's `mt-auto` takes it to the bottom under a short page, so its parent must be
-  a flex column; the shell's `main` is one only while it shows the footer. `e2e/footer.spec.ts` checks its place and size.
+  losing what was typed or ticked. Outside the shell the footer's `mt-auto` takes it to the bottom under a short page, so
+  its parent must be a flex column. `e2e/footer.spec.ts` checks its place and size there.
 - Layout variants: the orientation is Tailwind's `landscape:` / `portrait:` variants, so every narrow-only class
   carries `landscape:`; `phone:` (either way up) and `beside:` / `stacked:` are defined in `styles/global.css`. Hide a
   radinf-ui component with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility
   on the component.
-- A page's top bar (`h-toolbar`, 60 px): every button in it is `size="sm"` (44 px, the live session's too), and the
+- A page's top bar (`PageLayout`'s, `h-toolbar`, 60 px): every button in it is `size="sm"` (44 px, the live session's too), and the
   Active / Archived switch is `size="md"`, whose text is as large as the button's. The switch's choices get their
   44 px tap height from `--rad-line-height`, set on that radio group alone: radinf-ui makes a choice one line high.
   `e2e/top-bar.spec.ts` measures them all.

@@ -1,8 +1,7 @@
-<div class="flex h-full flex-col" *transloco="let t">
-  <div class="flex h-toolbar shrink-0 items-center gap-3 border-b border-border-hairline px-4">
-    <app-sidebar-toggle />
+<app-page-layout [scrolls]="false" *transloco="let t">
+  <ng-container pageBar>
     <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('history.title') }}</h1>
-  </div>
+  </ng-container>
 
   @if (failed()) {
     <div class="flex flex-col items-start gap-3 p-gutter-screen">
@@ -202,7 +201,4 @@
       <p class="p-12 text-center text-text-muted">{{ t('history.empty') }}</p>
     }
   }
-
-  <!-- The page has no end to put it at: always on screen, under what scrolls. -->
-  <app-page-footer />
-</div>
+</app-page-layout>

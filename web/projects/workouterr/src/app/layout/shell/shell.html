@@ -209,12 +209,12 @@
     </div>
   </nav>
 
-  <!-- A column only with the footer in it, which `mt-auto` takes to the bottom under a short page: as one, it would break
-       the full height of the pages that scroll in their own box. -->
-  <main class="min-w-0 flex-1 overflow-y-auto" [class]="showsFooter() ? 'flex flex-col' : ''">
-    <router-outlet #outlet="outlet" (activate)="pageData.set(outlet.activatedRouteData)" />
-    @if (showsFooter()) {
-      <app-page-footer [legalLinksInNewTab]="legalLinksInNewTab()" />
-    }
+  <!-- Only the box scrolls, never `main`, so the footer stays on screen. A page in `PageLayout` fills the box and scrolls
+       in one of its own, under its top bar; the box is for a page without it. -->
+  <main class="flex min-w-0 flex-1 flex-col">
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <router-outlet #outlet="outlet" (activate)="pageData.set(outlet.activatedRouteData)" />
+    </div>
+    <app-page-footer [legalLinksInNewTab]="legalLinksInNewTab()" />
   </main>
 </div>

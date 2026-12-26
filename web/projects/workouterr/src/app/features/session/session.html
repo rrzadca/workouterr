@@ -1,6 +1,5 @@
-<div *transloco="let t">
-  <div class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4">
-    <app-sidebar-toggle />
+<app-page-layout *transloco="let t">
+  <ng-container pageBar>
     <!-- On a phone the bar shows only the menu, discard and finish: the rest doesn't fit. The title and the save status
          stay for screen readers. Badges and buttons are hidden by a wrapper: radinf-ui's own `display` on them wins
          over a utility class. -->
@@ -45,7 +44,7 @@
         t('session.finish.action')
       }}</rad-button>
     }
-  </div>
+  </ng-container>
 
   @if (failed()) {
     <div class="flex flex-col items-start gap-3 p-gutter-screen">
@@ -57,7 +56,8 @@
     <!-- Two layouts (the `beside:` / `stacked:` variants in styles/global.css): the sidebar beside the card in landscape,
          or everything in one column in portrait and on a phone held sideways. Previous / next and "Add exercise" sit in
          the sidebar, or above and below the card. The rest timer stays in view while the page scrolls, except on a
-         phone held sideways, where it would cover too much of the card. -->
+         phone held sideways, where it would cover too much of the card. The sidebar is never higher than the page's box
+         (`100cqh`, a size container: `PageLayout`), less its margins: its exercise list scrolls instead. -->
     <ng-template #previousButton>
       <rad-button
         size="lg"
@@ -126,10 +126,11 @@
       </div>
 
       <aside
-        class="top-0 z-10 flex portrait:sticky beside:sticky flex-col gap-3.5 stacked:order-first beside:top-4 beside:max-h-[calc(100dvh-2rem)]"
+        class="top-0 z-10 flex portrait:sticky beside:sticky flex-col gap-3.5 stacked:order-first beside:top-4 beside:max-h-[calc(100cqh-2rem)]"
       >
         <app-rest-timer-card />
         <section
+          #exerciseList
           class="min-h-0 overflow-y-auto rounded-xl border stacked:hidden border-border-hairline bg-surface-card px-1.5 pt-3 pb-2 shadow-card"
           [attr.aria-label]="t('session.exercises')"
         >
@@ -190,4 +191,4 @@
       <rad-spinner [label]="t('session.loading')" />
     </div>
   }
-</div>
+</app-page-layout>

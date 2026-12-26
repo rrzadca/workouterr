@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { UpdateSettingsRequest } from '@workouterr/api-client';
 import { createRoutine, expect, findExercise, logIn, startRoutine, test, type TestUser } from './fixtures';
+import { hiddenWidth } from './frame';
 
 // The buttons in the pages' top bars (task 90). Their sizes need a real browser: the unit tests' one lays nothing out.
 // The iPad is held as the Playwright project says, so each test here sees one of its two orientations.
@@ -77,9 +78,7 @@ for (const listPage of listPages) {
               expect(box.x).toBeGreaterThanOrEqual(0);
               expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
             }
-            // `main` is what scrolls, not the window.
-            const overflow = await page.locator('main').evaluate((main) => main.scrollWidth - main.clientWidth);
-            expect(overflow).toBeLessThanOrEqual(0);
+            expect(await hiddenWidth(page)).toBeLessThanOrEqual(0);
           }
         });
       }

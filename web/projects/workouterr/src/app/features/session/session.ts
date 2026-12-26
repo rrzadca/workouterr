@@ -1,6 +1,17 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  type ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
@@ -43,7 +54,7 @@ import { ScreenWakeLock } from './services/screen-wake-lock';
 import { canAddExercise, isSkipped, loggedSetCount, nextSet } from './services/session-changes';
 import { SessionExercise } from './session-exercise/session-exercise';
 import { formatClock, formatSet, valueFormatOf } from './services/session-format';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 
 // The live session (project scope, Session tracking; docs/design/screens/SessionScreen.jsx): one exercise's card at a
 // time, and beside it how far each one is. The card shown is the opened one: on load the exercise holding the next set
@@ -60,8 +71,8 @@ import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
 // looks forgotten, and as the session's summary once its last set is logged). Swaps and extra exercises are picked from the active exercises.
 @Component({
   imports: [
-    SidebarToggle,
     NgTemplateOutlet,
+    PageLayout,
     RadBadge,
     RadButton,
     RadFormInputSelect,
@@ -152,7 +163,18 @@ export class Session {
   // the dialog again.
   private readonly restEnded = computed(() => this.restTimer.cueShown() && this.loaded() && this.session() !== null);
 
+  // The sidebar's box around the exercise list, once the session has loaded.
+  private readonly exerciseList = viewChild<ElementRef<HTMLElement>>('exerciseList');
+
   constructor() {
+    // The exercise list follows the opened exercise, however it was opened. Not after any other change, so a list
+    // scrolled by hand stays where it was left.
+    afterRenderEffect(() => {
+      const list = this.exerciseList()?.nativeElement;
+      if (list && this.shownIndex() !== null) {
+        scrollToOpened(list);
+      }
+    });
     // The rest's end dialog follows the timer's cue: closing it dismisses the cue, and a cue gone otherwise (the
     // session replaced, the page left) closes it.
     effect((onCleanup) => {
@@ -379,5 +401,21 @@ export class Session {
       ),
     );
     this.exercises.set(new Map(lists.flat().map((exercise) => [exercise.id, exercise])));
+  }
+}
+
+// Scrolls the list just far enough to show the opened exercise's row whole. By hand, as `scrollIntoView` may scroll the
+// boxes around it too, and the card would jump.
+function scrollToOpened(list: HTMLElement) {
+  const row = list.querySelector('[aria-current="true"]')?.getBoundingClientRect();
+  if (!row) {
+    return;
+  }
+  const top = list.getBoundingClientRect().top + list.clientTop;
+  const bottom = top + list.clientHeight;
+  if (row.top < top) {
+    list.scrollTop -= Math.ceil(top - row.top);
+  } else if (row.bottom > bottom) {
+    list.scrollTop += Math.ceil(row.bottom - bottom);
   }
 }

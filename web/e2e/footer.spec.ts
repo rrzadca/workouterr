@@ -11,8 +11,10 @@ import {
   startRoutine,
   test,
 } from './fixtures';
+import { hiddenWidth } from './frame';
 
-// Task 89: the footer with the privacy policy, the terms and the owner's name, at the end of every page.
+// Task 89: the footer with the privacy policy, the terms and the owner's name: at the end of the pages before login. After
+// login it is always on screen (task 97, `page-frame.spec.ts`).
 
 const phone = { width: 375, height: 667 };
 const phoneSideways = { width: phone.height, height: phone.width };
@@ -20,17 +22,11 @@ const phoneSideways = { width: phone.height, height: phone.width };
 const footerOf = (page: Page) => page.locator('app-page-footer');
 const legalNames = ['Privacy policy', 'Terms of service'];
 
-/**
- * Where the footer is: its edges, those of what comes before it, and how far its scroller (the nearest box that scrolls,
- * else the window) can still move.
- */
+/** Where the footer is: its edges, those of what comes before it, and how far the window can still move. */
 function measureFooter(page: Page) {
   return footerOf(page).evaluate((footer) => {
-    let scroller = footer.parentElement;
-    while (scroller && !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY)) {
-      scroller = scroller.parentElement;
-    }
-    const box = scroller ?? document.scrollingElement!;
+    // The pages before login scroll the window.
+    const box = document.scrollingElement!;
     const { top, bottom } = footer.getBoundingClientRect();
     return {
       top,
@@ -38,15 +34,11 @@ function measureFooter(page: Page) {
       contentBottom: footer.previousElementSibling!.getBoundingClientRect().bottom,
       screenHeight: innerHeight,
       hiddenHeight: box.scrollHeight - box.clientHeight,
-      wider: Math.max(
-        box.scrollWidth - box.clientWidth,
-        document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
     };
   });
 }
 
-/** Scrolls the footer's scroller to its end. */
+/** Scrolls the window to its end. */
 async function scrollToEnd(page: Page) {
   await footerOf(page).evaluate((footer) => footer.scrollIntoView({ block: 'end' }));
 }
@@ -104,32 +96,6 @@ test('the footer ends the pages before login', async ({ page }) => {
   }
 });
 
-// AC-6 and AC-7
-test('the footer ends the pages after login', async ({ page, user }) => {
-  const tablet = page.viewportSize()!;
-  await logIn(page, user);
-  for (const { path, title, ready, onTablet, onPhone } of [
-    { path: '/routines', title: 'Routines', ready: 'No routines yet', onTablet: 'short', onPhone: 'short' },
-    { path: '/exercises', title: 'Exercises', ready: 'Bench press', onTablet: 'long', onPhone: 'long' },
-    { path: '/progress', title: /Progress|Charts/, ready: 'Volume', onTablet: 'either', onPhone: 'either' },
-    { path: '/settings', title: 'Settings', ready: 'Delete account', onTablet: 'long', onPhone: 'long' },
-  ] as const) {
-    for (const [viewport, length] of [
-      [tablet, onTablet],
-      [phone, onPhone],
-    ] as const) {
-      await page.setViewportSize(viewport);
-      await page.goto(path);
-      await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
-      await expect(page.getByText(ready).first()).toBeVisible();
-      await expectFooterAtEnd(page, length);
-      for (const name of legalNames) {
-        await expect(page.getByRole('link', { name })).toHaveCount(1);
-      }
-    }
-  }
-});
-
 // AC-8
 async function expectRoomForTouch(page: Page, legalTitle: string) {
   await expect(footerOf(page).getByRole('link', { name: legalTitle })).toBeVisible();
@@ -138,7 +104,7 @@ async function expectRoomForTouch(page: Page, legalTitle: string) {
   for (const link of links) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  expect((await measureFooter(page)).wider).toBeLessThanOrEqual(0);
+  expect(await hiddenWidth(page)).toBeLessThanOrEqual(0);
 }
 
 for (const { language, legalTitle } of [

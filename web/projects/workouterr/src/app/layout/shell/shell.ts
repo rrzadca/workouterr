@@ -51,9 +51,8 @@ export class Shell {
   protected readonly sidebar = inject(SidebarState);
   private readonly themes = inject(ThemeService);
 
-  // The open page's route `data` (app.routes.ts), read as the outlet puts the page in place, so the footer changes with it.
+  // The open page's route `data` (app.routes.ts), read as the outlet puts the page in place, so the footer's links change with it.
   protected readonly pageData = signal<Data>({});
-  protected readonly showsFooter = computed(() => !this.pageData()['ownFooter']);
   protected readonly legalLinksInNewTab = computed(() => !!this.pageData()['legalLinksInNewTab']);
   protected readonly loggingOut = signal(false);
   // Icons only, without the text, to give the page more room: switched by the toggle in each page's toolbar. Only in

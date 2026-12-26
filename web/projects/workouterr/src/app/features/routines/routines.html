@@ -1,9 +1,6 @@
-<div *transloco="let t">
+<app-page-layout [wrapsOnPhone]="true" *transloco="let t">
   <!-- On a phone the view switch goes last, onto a second row when the first has no room for it. -->
-  <div
-    class="flex h-toolbar items-center gap-3 border-b border-border-hairline px-4 phone:h-auto phone:min-h-toolbar phone:flex-wrap phone:py-2"
-  >
-    <app-sidebar-toggle />
+  <ng-container pageBar>
     <h1 class="flex-1 text-title-2 font-semibold tracking-title text-text-strong">{{ t('routines.title') }}</h1>
     <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
     <rad-form-input-radio-group
@@ -21,7 +18,7 @@
     <rad-button variant="primary" size="sm" icon="plus" [disabled]="!loaded()" (click)="openEditor(null)">
       {{ t('routines.new') }}
     </rad-button>
-  </div>
+  </ng-container>
 
   <div class="p-gutter-screen">
     @if (listed(); as routineList) {
@@ -84,4 +81,4 @@
       </div>
     }
   </div>
-</div>
+</app-page-layout>

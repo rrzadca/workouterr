@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
+import { ListExercisesResponse } from '@workouterr/api-client';
 import { createRoutine, expect, findExercise, logIn, startRoutine, test, typeInto } from './fixtures';
+import { hiddenWidth, scrollAllTo } from './frame';
 
 test('a finished session progresses the target of the next one', async ({ page, user }) => {
   await logIn(page, user);
@@ -90,9 +92,7 @@ test('the session screen fits a phone', async ({ page, user }) => {
     await expect(page.getByRole('button', { name: 'Discard' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Finish session' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByLabel(/^Elapsed/)).toBeHidden();
-    // The page scrolls inside <main>, so that is what must not be wider than the screen.
-    const overflow = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth);
-    expect(overflow).toBe(0);
+    expect(await hiddenWidth(page)).toBe(0);
     // One column either way: the exercise list is the select, not the sidebar.
     await expect(page.getByRole('combobox', { name: 'Open exercise' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Exercises' })).toBeHidden();
@@ -101,6 +101,88 @@ test('the session screen fits a phone', async ({ page, user }) => {
     await increase.click({ trial: true, position: { x: 50, y: 28 } });
   }
 });
+
+// Task 97: what stays in sight in a long session, between the top bar and the footer.
+test('the rest timer and the exercise list stay between the top bar and the footer', async ({ page, user }) => {
+  await logIn(page, user);
+  const names = await startLongSession(page);
+  await page.getByRole('button', { name: 'Log set 1', exact: true }).click();
+  const timer = page.getByRole('region', { name: 'Rest', exact: true });
+  await expect(timer).toBeVisible();
+
+  const { width, height } = page.viewportSize()!;
+  if (width < height) {
+    // AC-7: the timer, right under the bar once the page is scrolled.
+    const { bar, scrolling } = await scrollAllTo(page, 'end');
+    expect(scrolling[0].scrolledBy).toBeGreaterThan(0);
+    await expect(timer).toBeInViewport({ ratio: 1 });
+    expect((await timer.boundingBox())!.y).toBeCloseTo(bar.bottom, 0);
+    return;
+  }
+
+  // AC-6: the whole sidebar, wherever the card is scrolled to.
+  const sidebar = page.getByRole('complementary');
+  for (const end of ['start', 'end'] as const) {
+    const { bar, footer } = await scrollAllTo(page, end);
+    const box = (await sidebar.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(bar.bottom);
+    expect(box.y + box.height).toBeLessThanOrEqual(footer.top);
+    await expect(sidebar.getByRole('button', { name: 'Add exercise' })).toBeInViewport({ ratio: 1 });
+  }
+  // `scrollAllTo` has scrolled the list to its end too.
+  await expect(exerciseRow(page, names.at(-1)!)).toBeInViewport({ ratio: 0.95 });
+});
+
+// Task 97, AC-11
+test('the exercise list follows the opened exercise, and the card stays', async ({ page, user }) => {
+  const { width, height } = page.viewportSize()!;
+  test.skip(width < height, 'In portrait the exercise list is a select.');
+  await logIn(page, user);
+  const names = await startLongSession(page);
+  await page.getByRole('button', { name: 'Log set 1', exact: true }).click(); // a rest leaves the list less room
+  await expect(page.getByRole('region', { name: 'Rest', exact: true })).toBeVisible();
+  const cardTop = async () => (await page.getByRole('article').boundingBox())!.y;
+  const before = await cardTop();
+  await expect(exerciseRow(page, names.at(-1)!)).not.toBeInViewport();
+
+  for (const [button, opened] of [
+    ['Next exercise', names.slice(1)],
+    ['Previous exercise', names.slice(0, -1).reverse()],
+  ] as const) {
+    for (const name of opened) {
+      await page.getByRole('button', { name: button }).click();
+      await expect(exerciseRow(page, name)).toHaveAttribute('aria-current', 'true');
+      // Not 1: the browser rounds the scroll to whole pixels.
+      await expect(exerciseRow(page, name)).toBeInViewport({ ratio: 0.95 });
+      expect(await cardTop()).toBe(before);
+    }
+  }
+});
+
+/** Starts a session of 12 exercises with 12 sets each, more than fits on an iPad; returns their names in order. */
+async function startLongSession(page: Page) {
+  const exercises = ListExercisesResponse.parse(await (await page.request.get('/api/exercises')).json())
+    .filter((exercise) => exercise.metrics === 'WEIGHT_REPS')
+    .slice(0, 12);
+  expect(exercises).toHaveLength(12);
+  await createRoutine(page, {
+    name: 'Long day',
+    entries: exercises.map(({ id }) => ({ exerciseId: id, sets: 12, restSeconds: 600, repLadder: [8] })),
+  });
+  await startRoutine(page, 'Long day');
+  // No history: the first set is typed in, and the others copy it.
+  await typeInto(page.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '40');
+  await typeInto(page.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '8');
+  return exercises.map(({ name }) => name);
+}
+
+function exerciseRow(page: Page, name: string) {
+  return page
+    .getByRole('region', { name: 'Exercises' })
+    .getByRole('listitem')
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .getByRole('button');
+}
 
 // The exercise list is a sidebar of rows in landscape and a select in portrait (the option shows the position and
 // the sets logged).

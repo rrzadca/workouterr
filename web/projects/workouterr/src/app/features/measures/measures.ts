@@ -16,8 +16,7 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
 import { formatIsoDate, isoDate, weekTitle } from '../../core/utils/week';
-import { PageFooter } from '../../layout/page-footer/page-footer';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 import { AddFtpDialog } from './add-ftp-dialog/add-ftp-dialog';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
@@ -38,7 +37,7 @@ import { formatAverage, formatWattsPerKilogram, measureNames, valueIn } from './
 // without the card. So does the FTP's (`FtpCard`), there once a result is.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [ChangesCard, FtpCard, LatestCard, PageFooter, RadButton, RadSpinner, SidebarToggle, TranslocoDirective],
+  imports: [ChangesCard, FtpCard, LatestCard, PageLayout, RadButton, RadSpinner, TranslocoDirective],
   selector: 'app-measures',
   templateUrl: './measures.html',
 })

@@ -13,7 +13,7 @@ import { LanguageService } from '../../core/i18n/language';
 import { matchesSearch } from '../../core/utils/search';
 import { exerciseStepLabel } from './exercise-labels';
 import { ExerciseEditorDialog, type ExerciseEditorDialogData } from './exercise-editor-dialog/exercise-editor-dialog';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 
 type ExerciseView = 'active' | 'archived';
 
@@ -21,7 +21,7 @@ type ExerciseView = 'active' | 'archived';
 // group. A row, or "New exercise", opens the form in a dialog.
 @Component({
   imports: [
-    SidebarToggle,
+    PageLayout,
     RadBadge,
     RadButton,
     RadFormInputCheckbox,

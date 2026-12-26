@@ -8,7 +8,7 @@ import type {
   VolumeChartResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
-import { configurePageTests, footerPlacesIn, screenOf, thursday } from '../../core/testing/page.testing';
+import { configurePageTests, screenOf, thursday } from '../../core/testing/page.testing';
 import { pickYear, yearSelect } from '../charts/charts.testing';
 import { Progress } from './progress';
 
@@ -93,7 +93,7 @@ describe('Progress', () => {
     const rows = (title: string, selector: string) =>
       [...(card(title)?.querySelectorAll(selector) ?? [])].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
     const titles = () => [...element.querySelectorAll('h2')].map((title) => title.textContent?.trim());
-    return { ...screenOf(fixture), fixture, card, rows, titles, footerPlaces: () => footerPlacesIn(element) };
+    return { ...screenOf(fixture), fixture, card, rows, titles };
   }
 
   // Task 76, AC-9: `verify` finds any request for the records or the exercises.
@@ -405,15 +405,5 @@ describe('Progress', () => {
     answerAll('2026-12-18');
     await settle();
     expect(selects()).toBe(3);
-  });
-
-  // Task 89, AC-4
-  it('has the footer last in its scrolling box', async () => {
-    const { settle, footerPlaces } = open();
-    expectChart().flush(squatVolumes);
-    answerDistances();
-    await settle();
-
-    expect(footerPlaces()).toEqual(['last in the scrolling box']);
   });
 });
