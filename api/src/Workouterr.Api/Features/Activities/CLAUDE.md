@@ -19,6 +19,10 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - Steps (task 100): `ActivitySteps.Of` is the one rule for both sources, applied when storing: a whole number from 1 up
   on a sport of `OnFootSports`, else null. `OnFootSports.ChartLines` is also the Progress page's list for its chart of
   walks and runs. Rows stored before get theirs from the next import or sync, which update what differs.
+- Gym trainings recorded beside a session (task 101): `RecordedGymTrainings.Contains` is the one rule for both sources, a
+  `WeightTraining` activity that overlaps a finished session or starts within 60 s of its start. It is applied when
+  storing, to the sessions as they are then: a stored one goes with the next import or sync. Each writer loads the
+  sessions itself, the import every one, Garmin's sync those its rows can reach.
 - The Progress page's distance charts read the stored activities too (`Features/Progress/DistanceChartEndpoints`), by
   sport type and local start: an activity without a type, or without a distance, is on none.
   The fitness chart (`FitnessChartEndpoint`, task 91) reads every one, by its times, sport type and average heart rate.
@@ -40,10 +44,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
     yet checked against one is Strava's English UI name. `NameOf` reads it the other way, for the demo's activities.
     `StravaSportTypesTests` holds the reference's list.
   - Writing (`StravaArchiveImporter`): one transaction behind a per-user `pg_advisory_xact_lock` (`ActivityWrites`,
-    shared with Garmin's sync); an activity Garmin already gave is skipped (starts within 60 s); own uploads left out
-    (an upload's recorded activity ID, or a `WeightTraining` row within 60 s of a finished session's start); add /
-    update (counted only when EF finds a change) / remove (imported activities missing from the file, up to its newest
-    start); the user's `StravaArchiveImport` row (counts and time) is replaced. Logs carry the language and counts only.
+    shared with Garmin's sync); an activity Garmin already gave is skipped (starts within 60 s); copies of a
+    session left out (an upload's recorded activity ID, or `RecordedGymTrainings`); add / update (counted only when EF
+    finds a change) / remove (imported activities missing from the file, up to its newest start); the user's `StravaArchiveImport` row (counts and time) is replaced. Logs carry the language and counts only.
   - `POST` takes `multipart/form-data` (`file`, `timeZone`): `AcceptsMultipartForm` lets it past the CSRF guard,
     `DisableAntiforgery` drops the check form binding adds, and `RequestSizeLimit` caps the body at 6 MB (Kestrel
     answers 413; the in-memory test server enforces no size, so that test runs the API on Kestrel). A file over 5 MB
