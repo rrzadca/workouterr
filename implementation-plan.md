@@ -55,11 +55,10 @@ New tasks go below, under the milestone they build.
 
 ## No year on two charts
 
-- [ ] **96. No select of a year on "Fitness, fatigue and form" and "Volume".** Both charts lose the select with the
-      calendar years (task 92) and keep their periods, 3 months at first and 1 year. The two charts of distances keep
-      theirs. The API still takes a `year` for both, for tabs left open, so the web app alone changes.
-      Decide in the spec: whether what is older than a year may then be seen on neither chart (recommended: yes, as
-      before task 92, without bringing "All" back).
+- [ ] **96. "All" in place of the year on "Fitness, fatigue and form" and "Volume".** Both charts lose the select with the
+      calendar years (task 92) and offer 3 months (at first), 1 year and All (the owner, 2026-12-26). The two charts of
+      distances keep their select. The API already answers All, and still takes a `year` for both, for tabs left open, so
+      the web app alone changes.
       Watch for: `ChartChoice` and `lastAnswerOf`, shared with the distance charts, which still need the year;
       `ChartCard`, whose select must stay away without years; what the two cards do only for a picked year ("Nothing in
       2024.", the fitness card that stays without days); texts that no chart uses any more; and the tests, the demo's
