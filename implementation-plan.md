@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 96). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 97). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -52,3 +52,21 @@ BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Tr
 defaults, and All on the measures chart) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## No year on two charts
+
+- [ ] **96. No select of a year on "Fitness, fatigue and form" and "Volume".** Both charts lose the select with the
+      calendar years (task 92) and keep their periods, 3 months at first and 1 year. The two charts of distances keep
+      theirs. The API still takes a `year` for both, for tabs left open, so the web app alone changes.
+      Decide in the spec: whether what is older than a year may then be seen on neither chart (recommended: yes, as
+      before task 92, without bringing "All" back).
+      Watch for: `ChartChoice` and `lastAnswerOf`, shared with the distance charts, which still need the year;
+      `ChartCard`, whose select must stay away without years; what the two cards do only for a picked year ("Nothing in
+      2024.", the fitness card that stays without days); texts that no chart uses any more; and the tests, the demo's
+      among them, that pick a year on either chart.
+      Scope: Progress (Picking a year; Fitness, fatigue and form; Volume chart). Updated by this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/096-no-year-on-two-charts/`.
+      Done when: component tests cover both charts without the select, also for a user with older years, and the distance
+      charts with it; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a phone-sized
+      viewport.
