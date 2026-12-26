@@ -364,6 +364,11 @@ for (const look of looks) {
     await page.getByRole('listitem').getByRole('button').first().click();
     await expectHeading(page, t('measures.deleteDialog.title'));
     await expectLowControls(page, 'dialog-delete-entry');
+    await send(page, 'PATCH', '/api/settings/body-details', { heightCm: 178.5 });
+    await page.goto('/measures');
+    await page.locator('button[data-tile="bmi"]').click();
+    await expectHeading(page, t('measures.bmi.dialogTitle'));
+    await expectLowControls(page, 'dialog-bmi');
 
     await page.goto('/settings');
     await page

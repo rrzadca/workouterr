@@ -116,6 +116,17 @@ public class OpenApiDocumentTests(ApiFactory factory)
         Assert.Equal(1, parameter.GetProperty("schema").GetProperty("minimum").GetInt32());
     }
 
+    // Task 105, AC-5: added later, so a client must not count on it.
+    [Fact]
+    public async Task TheBmisNormalWeight_IsOptional()
+    {
+        using var document = await GetDocumentAsync();
+
+        var bmi = document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("BmiResponse");
+        Assert.True(bmi.GetProperty("properties").TryGetProperty("normalWeight", out _));
+        Assert.Equal(["value", "range"], bmi.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
     // The browser's zod schema gets the 2-decimal rule from here.
     [Fact]
     public async Task ExerciseWeightStep_AllowsAtMostTwoDecimals()

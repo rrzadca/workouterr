@@ -1,5 +1,5 @@
 {
-  "description": "The body mass index (project-scope.md, Body measures). input.weightKg is the week's average weight as the overview answers it, rounded to one decimal; input.heightCm is the height from Settings; either can be null, and then there is no BMI. The BMI is the weight in kg divided by the square of the height in metres, rounded to one decimal, a half away from zero. range is the WHO's for adults, read from the rounded value. C# only (the API answers it with the overview).",
+  "description": "The body mass index (project-scope.md, Body measures). input.weightKg is the week's average weight as the overview answers it, rounded to one decimal; input.heightCm is the height from Settings; either can be null, and then there is no BMI. The BMI is the weight in kg divided by the square of the height in metres, rounded to one decimal, a half away from zero. range is the WHO's for adults, read from the rounded value. normalWeight has the lightest and the heaviest weight, to one decimal, whose rounded BMI is a normal weight at this height, and distanceKg, how far input.weightKg is from the nearest of them: 0 between them, and never negative, as range tells whether it is to gain or to lose. C# only (the API answers it with the overview).",
   "cases": [
     {
       "description": "82.3 kg at 180 cm: 25.401… is 25.4",
@@ -9,7 +9,12 @@
       },
       "expected": {
         "value": 25.4,
-        "range": "OVERWEIGHT"
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 59.8,
+          "heaviestKg": 80.8,
+          "distanceKg": 1.5
+        }
       }
     },
     {
@@ -20,7 +25,12 @@
       },
       "expected": {
         "value": 25.8,
-        "range": "OVERWEIGHT"
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 2.9
+        }
       }
     },
     {
@@ -31,7 +41,12 @@
       },
       "expected": {
         "value": 20.7,
-        "range": "NORMAL_WEIGHT"
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0
+        }
       }
     },
     {
@@ -42,7 +57,12 @@
       },
       "expected": {
         "value": 25.0,
-        "range": "OVERWEIGHT"
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0.1
+        }
       }
     },
     {
@@ -53,7 +73,12 @@
       },
       "expected": {
         "value": 18.4,
-        "range": "UNDERWEIGHT"
+        "range": "UNDERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0.2
+        }
       }
     },
     {
@@ -64,7 +89,12 @@
       },
       "expected": {
         "value": 18.5,
-        "range": "NORMAL_WEIGHT"
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0
+        }
       }
     },
     {
@@ -75,7 +105,12 @@
       },
       "expected": {
         "value": 24.9,
-        "range": "NORMAL_WEIGHT"
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0
+        }
       }
     },
     {
@@ -86,7 +121,12 @@
       },
       "expected": {
         "value": 25.0,
-        "range": "OVERWEIGHT"
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0.3
+        }
       }
     },
     {
@@ -97,7 +137,12 @@
       },
       "expected": {
         "value": 29.9,
-        "range": "OVERWEIGHT"
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 19.9
+        }
       }
     },
     {
@@ -108,7 +153,12 @@
       },
       "expected": {
         "value": 30.0,
-        "range": "OBESITY"
+        "range": "OBESITY",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 20.3
+        }
       }
     },
     {
@@ -119,7 +169,12 @@
       },
       "expected": {
         "value": 400,
-        "range": "OBESITY"
+        "range": "OBESITY",
+        "normalWeight": {
+          "lightestKg": 18.5,
+          "heaviestKg": 24.9,
+          "distanceKg": 375.1
+        }
       }
     },
     {
@@ -130,7 +185,124 @@
       },
       "expected": {
         "value": 3.2,
-        "range": "UNDERWEIGHT"
+        "range": "UNDERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 115.4,
+          "heaviestKg": 155.9,
+          "distanceKg": 95.4
+        }
+      }
+    },
+    {
+      "description": "Well under: 55.0 kg at 178.5 cm is 3.8 kg below the normal weights",
+      "input": {
+        "weightKg": 55.0,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 17.3,
+        "range": "UNDERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 3.8
+        }
+      }
+    },
+    {
+      "description": "Just under the lightest normal weight: 58.7 kg at 178.5 cm has 0.1 kg to gain",
+      "input": {
+        "weightKg": 58.7,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 18.4,
+        "range": "UNDERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 0.1
+        }
+      }
+    },
+    {
+      "description": "The lightest normal weight: 58.8 kg at 178.5 cm",
+      "input": {
+        "weightKg": 58.8,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 18.5,
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 0
+        }
+      }
+    },
+    {
+      "description": "The heaviest normal weight: 79.4 kg at 178.5 cm",
+      "input": {
+        "weightKg": 79.4,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 24.9,
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 0
+        }
+      }
+    },
+    {
+      "description": "Just over the heaviest normal weight: 79.5 kg at 178.5 cm has 0.1 kg to lose",
+      "input": {
+        "weightKg": 79.5,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 25.0,
+        "range": "OVERWEIGHT",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 0.1
+        }
+      }
+    },
+    {
+      "description": "Obesity counts to the normal weights, not to overweight: 100.0 kg at 178.5 cm",
+      "input": {
+        "weightKg": 100.0,
+        "heightCm": 178.5
+      },
+      "expected": {
+        "value": 31.4,
+        "range": "OBESITY",
+        "normalWeight": {
+          "lightestKg": 58.8,
+          "heaviestKg": 79.4,
+          "distanceKg": 20.6
+        }
+      }
+    },
+    {
+      "description": "A half at the lower edge is normal: 73.8 kg at 200 cm, 18.45, is 18.5",
+      "input": {
+        "weightKg": 73.8,
+        "heightCm": 200
+      },
+      "expected": {
+        "value": 18.5,
+        "range": "NORMAL_WEIGHT",
+        "normalWeight": {
+          "lightestKg": 73.8,
+          "heaviestKg": 99.7,
+          "distanceKg": 0
+        }
       }
     },
     {

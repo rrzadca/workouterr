@@ -5,7 +5,7 @@ import { RadCard } from '@rrzadca/radinf-ui/card';
 import { BmiTile, type BmiView } from '../bmi-tile/bmi-tile';
 import type { BodyEntryKind } from '../body-api';
 import { LatestTileButton } from '../latest-tile-button/latest-tile-button';
-import { entryKindOf, type LatestTile } from './latest-tile';
+import { type EntriesTile, entryKindOf, type LatestTile } from './latest-tile';
 
 // The week's average, as the page writes it.
 export interface WeekView {
@@ -27,7 +27,7 @@ const columnClasses = ['grid-cols-1', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3
 
 // The top of the Measures page (project scope, Body measures): the latest FTP, the week's average weight and the BMI,
 // with an Add button for each kind of entry. It only shows what it is given and says what was tapped; the FTP's and the
-// weight's tiles open the list of their entries.
+// weight's tiles open the list of their entries, the BMI's its ranges.
 @Component({
   imports: [BmiTile, LatestTileButton, RadButton, RadCard, TranslocoDirective],
   selector: 'app-latest-card',
@@ -45,21 +45,22 @@ export class LatestCard {
   readonly addFtp = output();
   readonly addWeight = output();
   readonly addMeasures = output();
-  readonly tileTapped = output<LatestTile>();
+  readonly tileTapped = output<EntriesTile>();
+  readonly bmiTapped = output();
 
   // A column a tile.
   protected readonly columnsClass = computed(
     () => columnClasses[[this.ftp(), this.week(), this.bmi()].filter((tile) => tile !== null).length],
   );
 
-  // Where the focus goes once a list closes: the tile that opened it, or the Add button of its kind when the tile is
-  // gone.
+  // Where the focus goes once a tile's dialog closes: the tile, or the Add button of its kind when it is gone. The BMI's is
+  // the weight's, as a BMI comes from one.
   focusTile(tile: LatestTile) {
     const button = this.element.querySelector<HTMLElement>(`button[data-tile="${tile}"]`);
     if (button) {
       button.focus();
     } else {
-      this.focusAddButton(entryKindOf(tile));
+      this.focusAddButton(tile === 'bmi' ? 'weights' : entryKindOf(tile));
     }
   }
 
