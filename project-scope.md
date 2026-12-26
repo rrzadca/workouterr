@@ -46,7 +46,8 @@ the app with a demo account.
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
     rides by year too, in one or two years (task 87), so without a trend there; the weight and the FTP have one (task 93). The charts' select has two years, or three for a demo created in the
-    first weeks of a year (task 92)
+    first weeks of a year (task 92). Its start page has the "This year" card, with 0 for hikes, as the template has none,
+    and almost empty in January (task 99)
   - A demo user expires 24 hours after creation; a daily cleanup job deletes expired demo users and all their data
   - Demo users have no password and no real email: a placeholder address in the reserved `.invalid` domain
     (`demo-<id>@demo.invalid`), never shown (the template gives them a display name) and never sent to (the API skips
@@ -259,6 +260,21 @@ the app with a demo account.
       week loads, the card shows its dates at once and its ticks when they arrive. When
       the date changes with the page open, a card on the current week follows it to the new week, and a card on an
       earlier week stays there
+  - Last on the page, under the session in progress, the suggestion or the hint, a "This year" card sums up the current
+    calendar year in four parts, always in this order (decided 2026-12-26; task 99): bike rides and hikes (distance and
+    elevation gain), walks (distance and moving time) and weight training (the number of trainings)
+    - Rides are the six kinds of "All rides" (Progress → Distance charts), hikes and walks the activities of those two
+      sports. Weight training counts the finished sessions, also one without a logged set, and the stored Weight Training
+      activities; a session in progress doesn't count. A training stored twice counts twice, as in the week and the
+      history, until the archive import is fixed (task 101)
+    - Each counts by its own local start date, in the year of the device's date. A missing value adds nothing, and the
+      activity's others still count; a walk without a moving time adds no time
+    - Added up exactly and rounded once, halves away from zero: distances to 0.1 km (at least 0.1 with any distance),
+      elevation to whole metres, time to whole minutes. Thousands are separated as the language does it ("12,450 m",
+      "12 450 m"), on this card only
+    - A number of 0 is written, so the card keeps its four parts on January 1 and for a new account
+    - The page doesn't wait for it. When it can't be loaded, only this card says so, with its own "Try again"
+    - When the date changes with the page open, the card follows it to the new year, like the week
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
@@ -479,6 +495,7 @@ the app with a demo account.
     - Its trend (task 93) counts whole years only, those without a ride too: the current one isn't over and would pull it
       down. It goes from the middle of the first bar to the middle of the last whole year's, and is cut where it would go
       below 0 km
+    - The current year's bar is the distance of bike rides on the start page's "This year" card (task 99)
     - One year with rides is one bar; without a ride with a distance the chart isn't shown
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best
@@ -663,6 +680,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
   - A demo account has example activities from its template, marked as imported from the Strava archive, though it can't
     import one (task 70, replacing the decision of tasks 64 and 66 that a demo has none)
+  - The stored rides, hikes, walks and Weight Training activities also count on the start page's "This year" card
+    (Session tracking, task 99)
 - **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
   local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute

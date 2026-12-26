@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import type { ActivityDetailsResponse, ActivitySummaryResponse, SessionSummaryResponse } from '@workouterr/api-client';
 import {
   boxRow,
   chartBox,
@@ -10,6 +12,7 @@ import {
   tapChart,
 } from './charts';
 import { expect, openFromSidebar, test } from './fixtures';
+import { hiddenWidth } from './frame';
 
 // The login page's "Demo" button, end to end: a visitor lands in a demo account whose plan suggests the next routine
 // and whose history prefills it (the template's squat, 60 kg × 6 on a 6 / 8 / 10 ladder, done six times, so 65 kg × 6
@@ -243,4 +246,98 @@ for (const words of [
       await expectNoSidewaysScroll(page, words.measures.card);
     }
   });
+}
+
+// Task 99, AC-16: the numbers are added up here from the demo's own data, as what is in this year depends on the day.
+for (const look of [
+  {
+    title: 'in English and the light theme',
+    language: 'English',
+    locale: 'en',
+    colorScheme: 'light',
+    card: 'This year',
+    parts: ['Bike rides', 'Hikes', 'Walks', 'Weight training'],
+    hour: 'h',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: 'Polski',
+    locale: 'pl',
+    colorScheme: 'dark',
+    card: 'Ten rok',
+    parts: ['Jazda na rowerze', 'Wędrówki', 'Spacery', 'Trening siłowy'],
+    hour: 'godz.',
+  },
+] as const) {
+  test(`the demo's start page sums up its year, ${look.title}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: look.colorScheme });
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Try the demo' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: look.language }).check();
+    await dialog.getByRole('button', { name: 'Start the demo' }).click();
+
+    const card = page.getByRole('region', { name: look.card, exact: true });
+    await expect(card.locator('dt')).toHaveText([...look.parts]);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', look.colorScheme);
+
+    const year = await yearOf(page);
+    const write = (value: number, digits = 0) =>
+      new Intl.NumberFormat(look.locale, { maximumFractionDigits: digits }).format(value);
+    const [hours, minutes] = [Math.floor(year.walkMinutes / 60), year.walkMinutes % 60];
+    const expected = [
+      `${write(year.rideKilometers, 1)} km`,
+      `${write(year.rideElevationGain)} m`,
+      '0 km',
+      '0 m',
+      `${write(year.walkKilometers, 1)} km`,
+      hours > 0 ? `${hours} ${look.hour} ${minutes} min` : `${minutes} min`,
+      String(year.weightTrainings),
+    ];
+    const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
+    expect((await card.locator('[data-part="value"]').allTextContents()).map(clean)).toEqual(expected.map(clean));
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.setViewportSize(viewport);
+      await card.scrollIntoViewIfNeeded();
+      expect(await hiddenWidth(page)).toBe(0);
+      // Whole: no text is wider than its part.
+      const tooWide = await card
+        .locator('dl > div')
+        .evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth).length);
+      expect(tooWide).toBe(0);
+      // Side by side, the parts' first numbers stand in line, also when a name takes two lines (Polish, iPad portrait).
+      const firstNumbers = await card
+        .locator('dl > div')
+        .evaluateAll((parts) => parts.map((part) => part.querySelector('dd')!.getBoundingClientRect().top));
+      expect(new Set(firstNumbers).size).toBe(viewport === phone ? 2 : 1);
+    }
+  });
+}
+
+// What the page's user did this year, from the API's lists, by the rules of the card.
+async function yearOf(page: Page) {
+  const thisYear = new Date().getFullYear();
+  const range = `from=${thisYear}-01-01&to=${thisYear}-12-31`;
+  const list = async <Item>(path: string) => {
+    const response = await page.request.get(path);
+    expect(response.ok()).toBe(true);
+    return (await response.json()) as Item;
+  };
+  const activities = await list<ActivitySummaryResponse[]>(`/api/activities?${range}`);
+  const sessions = await list<SessionSummaryResponse[]>(`/api/sessions?${range}`);
+  const ofSports = (...sports: string[]) => activities.filter(({ sportType }) => sports.includes(sportType ?? ''));
+  const rides = ofSports('Ride', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide', 'VirtualRide', 'EBikeRide');
+  const walks = ofSports('Walk');
+  // The list doesn't have the elevation gain.
+  const rideDetails = await Promise.all(rides.map(({ id }) => list<ActivityDetailsResponse>(`/api/activities/${id}`)));
+  const sum = (values: (number | null)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+  const kilometers = (meters: number) => Math.round(meters / 100) / 10;
+  return {
+    rideKilometers: kilometers(sum(rides.map(({ distanceMeters }) => distanceMeters))),
+    rideElevationGain: Math.round(sum(rideDetails.map(({ elevationGainMeters }) => elevationGainMeters))),
+    walkKilometers: kilometers(sum(walks.map(({ distanceMeters }) => distanceMeters))),
+    walkMinutes: Math.round(sum(walks.map(({ movingTimeSeconds }) => movingTimeSeconds)) / 60),
+    weightTrainings: sessions.length + ofSports('WeightTraining').length,
+  };
 }

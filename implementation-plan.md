@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 101). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 102). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,40 +45,14 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–98 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–99 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
-defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, and Lower buttons) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons, and
+Year summary) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Year summary
-
-- [ ] **99. A card on the start page sums up the current year.** It shows the year so far, from January 1, in four parts:
-      bike rides (distance and elevation gain), hikes (distance and elevation gain), walks (distance and total time) and
-      weight training (the number of trainings). The activities are the stored ones (Strava archive, Garmin), the
-      trainings the finished gym sessions, each counted by its local start date. The API adds them up, in one new
-      endpoint.
-      Decide in the spec: which rides count (recommended: the six kinds of "All rides", so the distance is that of the
-      current year's bar on "Bike distance by year"); whether weight training recorded outside the app, stored as an
-      activity, counts beside the gym sessions (recommended: yes, as sessions and their own uploads or recordings are
-      already kept from being stored twice); whether a walk's time is its moving or its elapsed time (recommended:
-      moving, as in the week and the history); what a part with nothing this year shows (recommended: 0, so the card
-      keeps its shape, and on January 1 too); and where the card stands (recommended: last, under the session in
-      progress or the suggested routine, so Start stays where it is).
-      Watch for: activities without a distance, an elevation gain or a time, which add nothing; exact sums, rounded once,
-      as on the distance charts; a session in progress, which doesn't count; the year, which is the user's, not the
-      server's, and changes with the page open; a card that fails to load, which must not hide the rest of the page; and
-      the demo, whose history is relative to its creation day, so in January its card is almost empty.
-      Scope: Session tracking (the start page), Progress (Distance charts), Strava (Activities in the week). Updated by this
-      task.
-      Design: not in the mockups; built from the start page's existing cards (`docs/design/README.md`).
-      Spec: `specs/099-year-summary/`.
-      Done when: API tests cover each part's sum, the kinds of sport that count, the edges of the year by local date,
-      missing values and another user's data; component tests cover the card with, without and failing to load its data;
-      and an end-to-end test shows it on the demo's start page, in both themes and languages, on an iPad-sized and a
-      phone-sized viewport.
 
 ## Steps of activities on foot
 
@@ -105,3 +79,22 @@ New tasks go below, under the milestone they build.
       cover the card with and without steps, in both languages; the contract checks show only additions; and in
       production a new walk from the owner's watch shows the same steps as Garmin Connect, and the owner's archive,
       imported again, gives its walks theirs.
+
+## Gym trainings stored once
+
+- [ ] **101. The archive import leaves out a gym training recorded beside a session.** A Weight Training activity in the
+      Strava archive that overlaps a finished session is not stored, as Garmin's sync already does. Today the import
+      drops one only when it is the app's own upload or starts within 60 seconds of a session, so a watch recording
+      started a few minutes earlier is stored beside its session, and the week, the history, the fitness chart and the
+      start page's year card (task 99) count the training twice. Found while writing the spec of task 99.
+      Decide in the spec: whether both sources share one rule for the overlap (recommended: yes, Garmin's, in one
+      place); and whether the 60 seconds stay beside it (recommended: yes, for a recording without a time).
+      Watch for: recordings already stored, which go when the archive is imported again, and count as removed there; a
+      session finished, edited or deleted after the import, which changes nothing until the next one; a session left
+      open for hours, which would hide a separate training done meanwhile; and other sports, which are never left out.
+      Scope: Strava (Archive import), Garmin (Strength training). Updated by this task.
+      Spec: `specs/101-recorded-gym-trainings/`.
+      Done when: API tests cover a recording that starts before, during and after a session, one that only touches it,
+      one without a time, another sport at the same time, another user's session, and a stored recording removed by a new
+      import; Garmin's tests pass unchanged; and in production the owner's archive, imported again, leaves no gym
+      training stored beside its session.

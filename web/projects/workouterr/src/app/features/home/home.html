@@ -87,6 +87,8 @@
       @if (starter.startError(); as error) {
         <p role="alert" class="text-text-muted">{{ t('sessionStart.' + error) }}</p>
       }
+
+      <app-year-card [today]="week.today()" />
     } @else {
       <div class="flex justify-center p-gutter-section">
         <rad-spinner [label]="t('home.loading')" />
