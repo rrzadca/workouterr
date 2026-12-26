@@ -1347,3 +1347,19 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Spec: `specs/095-measures-chart-all/`.
       Done when: component tests cover the three periods, the first one and a request for All; and the end-to-end tests
       pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
+
+## All on the fitness chart
+
+- [x] **96. "All" in place of the year on "Fitness, fatigue and form".** The chart loses the select with the calendar years
+      (task 92) and offers 3 months (at first), 1 year and All (the owner, 2026-12-26). "Volume" was to change too, but
+      keeps its select (the owner, at the build), as do the two charts of distances. The API already answers All, and still
+      takes a `year`, for tabs left open, so the web app alone changes.
+      Watch for: `ChartChoice` and `lastAnswerOf`, shared with the other charts, which still need the year; `ChartCard`,
+      whose select must stay away without years; what the fitness card does only for a picked year (it stays without
+      days); and the tests that pick a year on it.
+      Scope: Progress (Picking a year; Fitness, fatigue and form). Updated by this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/096-no-year-on-two-charts/`.
+      Done when: component tests cover the fitness chart without the select, also for a user with older years, and the
+      other charts with it; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a phone-sized
+      viewport.

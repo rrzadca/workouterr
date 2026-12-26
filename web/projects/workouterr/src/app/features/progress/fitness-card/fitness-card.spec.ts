@@ -4,7 +4,7 @@ import type { DayTrainingResponse, FitnessChartResponse, FitnessDayResponse } fr
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { dayMs, isoDate } from '../../../core/utils/week';
-import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
+import { FakeLinesChart, useFakeLinesChart } from '../../charts/charts.testing';
 import { FitnessCard } from './fitness-card';
 
 // A Thursday.
@@ -47,12 +47,10 @@ describe('FitnessCard', () => {
 
   const expectDays = (period = 'THREE_MONTHS', date = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/fitness?today=${date}&period=${period}`);
-  const expectYear = (year: number) => httpTesting.expectOne(`/api/progress/fitness?today=2026-12-17&year=${year}`);
 
   async function render(response: FitnessChartResponse, now = today) {
     const fixture = TestBed.createComponent(FitnessCard);
     fixture.componentRef.setInput('today', now);
-    fixture.componentRef.setInput('years', [2024, 2025, 2026]);
     fixture.detectChanges();
     expectDays('THREE_MONTHS', isoDate(now)).flush(response);
     const screen = screenOf(fixture);
@@ -86,12 +84,12 @@ describe('FitnessCard', () => {
     };
   }
 
-  // AC-18 and AC-21; opens on 3 months since task 94 (AC-1)
+  // AC-18 and AC-21; opens on 3 months since task 94 (AC-1), and has All since task 96 (AC-2)
   it('has the three lines in order, each with a stroke and a colour of its own, a point a day', async () => {
     const { legend, periods, draw } = await render(fourDays);
 
     expect(legend()).toEqual(['Fitness', 'Fatigue', 'Form']);
-    expect(periods().map(({ checked }) => checked)).toEqual([true, false]);
+    expect(periods().map(({ checked }) => checked)).toEqual([true, false, false]);
     const drawing = await draw();
     const lines = drawing.lines()!;
     expect(lines.map(({ id, stroke }) => [id, stroke])).toEqual([
@@ -106,20 +104,23 @@ describe('FitnessCard', () => {
     expect(heights('form')).toEqual([-10, -8, -14, -11]);
   });
 
-  // AC-18
-  it('asks for the period picked, and keeps the lines until it comes', async () => {
+  // AC-18, and task 96, AC-8
+  it.each([
+    { name: '1 year', index: 1, period: 'ONE_YEAR' },
+    { name: 'All', index: 2, period: 'ALL' },
+  ])('asks for $name when it is picked, and keeps the lines until it comes', async ({ index, period }) => {
     const { periods, untilAsked, settle, draw } = await render(answer(fourDays.days.slice(2)));
     const drawing = await draw();
 
-    periods()[1].click();
+    periods()[index].click();
     await untilAsked();
     expect(drawing.chart()!['fitness']).toHaveLength(2);
-    expectDays('ONE_YEAR').flush(fourDays);
+    expectDays(period).flush(fourDays);
     await settle();
     expect(drawing.chart()!['fitness']).toHaveLength(4);
   });
 
-  // AC-18
+  // AC-18, and task 96, AC-4
   it("isn't there without any load, and leaves no gap", async () => {
     const { element } = await render(answer([]));
 
@@ -190,44 +191,6 @@ describe('FitnessCard', () => {
     );
     expect(tableRows().at(-1)).toEqual(['Form', dates.at(-1), '20']);
     expect(element.querySelector('caption')?.textContent?.trim()).toBe('Every Sunday of the chart, and its last day');
-  });
-
-  // Task 92, AC-20: 2024 ends on a Tuesday, 2023 on a Sunday.
-  it.each([
-    { year: 2024, dates: ['Dec 15, 2024', 'Dec 22, 2024', 'Dec 29, 2024', 'Dec 31, 2024'] },
-    { year: 2023, dates: ['Dec 10, 2023', 'Dec 17, 2023', 'Dec 24, 2023', 'Dec 31, 2023'] },
-  ])('gives screen readers the Sundays and December 31 of $year', async ({ year, dates }) => {
-    const { fixture, tableRows, settle } = await render(fourDays);
-    fixture.componentRef.setInput('years', [2023, 2024, 2025, 2026]);
-    await fixture.whenStable();
-
-    await pickYear(fixture, String(year));
-    expectYear(year).flush(threeWeeksTo(Date.UTC(year, 11, 31)));
-    await settle();
-    expect(tableRows().slice(0, dates.length + 1)).toEqual([
-      ...dates.map((date) => ['Fitness', date, expect.any(String)]),
-      ['Fatigue', dates[0], '1'],
-    ]);
-  });
-
-  // Task 92, AC-18, and task 94, AC-2
-  it('stays for an empty year, and while the period from before loads after it', async () => {
-    const { fixture, element, text, legend, periods, settle } = await render(fourDays);
-
-    await pickYear(fixture, '2024');
-    expectYear(2024).flush(answer([]));
-    await settle();
-    expect(text()).toContain('Nothing in 2024.');
-    expect(legend()).toEqual(['Fitness', 'Fatigue', 'Form']);
-    expect(await (await yearSelect(fixture))!.getValueText()).toBe('2024');
-
-    await pickYear(fixture, 'Year');
-    expect(element.children).toHaveLength(1);
-    expect(text()).toContain('Nothing in 2024.');
-    expectDays().flush(fourDays);
-    await settle();
-    expect(text()).not.toContain('Nothing in');
-    expect(periods().map(({ checked }) => checked)).toEqual([true, false]);
   });
 
   // AC-24 and AC-29

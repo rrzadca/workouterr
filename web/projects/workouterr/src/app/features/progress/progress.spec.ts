@@ -7,6 +7,7 @@ import type {
   FitnessChartResponse,
   VolumeChartResponse,
 } from '@workouterr/api-client';
+import { LanguageService } from '../../core/i18n/language';
 import { configurePageTests, footerPlacesIn, screenOf, thursday } from '../../core/testing/page.testing';
 import { pickYear, yearSelect } from '../charts/charts.testing';
 import { Progress } from './progress';
@@ -295,13 +296,8 @@ describe('Progress', () => {
     await settle();
   });
 
-  // The four cards with the select, on the page with all five.
-  const cardsWithYears = [
-    'app-fitness-card',
-    'app-volume-card',
-    'app-distance-card:nth-of-type(1)',
-    'app-distance-card:nth-of-type(2)',
-  ];
+  // The three cards with the select, on the page with all five (task 96).
+  const cardsWithYears = ['app-volume-card', 'app-distance-card:nth-of-type(1)', 'app-distance-card:nth-of-type(2)'];
   function answerAll(today?: string) {
     expectFitness(today).flush(oneDay);
     expectChart(today).flush(squatVolumes);
@@ -310,33 +306,47 @@ describe('Progress', () => {
     expectDistances('on-foot', today).flush(distancesOf('Walk'));
   }
 
-  // Task 94, AC-1: `answerAll` expects the request of each.
-  it('opens the fitness and the volume on 3 months, and the distances on 1 year', async () => {
-    const { settle, titles, card } = open();
-    answerAll();
-    await settle();
+  // Task 94, AC-1, and task 96, AC-2: `answerAll` expects the request of each. The chosen period is in brackets.
+  it.each([
+    {
+      language: 'en',
+      fitness: ['[3 months]', '1 year', 'All'],
+      volume: ['[3 months]', '1 year'],
+      distances: ['3 months', '[1 year]'],
+    },
+    {
+      language: 'pl',
+      fitness: ['[3 miesiące]', '1 rok', 'Wszystko'],
+      volume: ['[3 miesiące]', '1 rok'],
+      distances: ['3 miesiące', '[1 rok]'],
+    },
+  ] as const)(
+    'opens the fitness, with All, and the volume on 3 months, and the distances on 1 year, in $language',
+    async ({ language, fitness, volume, distances }) => {
+      await TestBed.inject(LanguageService).use(language);
+      const { fixture, settle } = open();
+      answerAll();
+      await settle();
 
-    const chosen = titles().map((title) => [
-      title,
-      card(title!)!.querySelector('input[type="radio"]:checked')?.closest('rad-form-input-radio')?.textContent?.trim(),
-    ]);
-    expect(chosen).toEqual([
-      ['Fitness, fatigue and form', '3 months'],
-      ['Volume', '3 months'],
-      ['Bike distances', '1 year'],
-      ['Bike distance by year', undefined],
-      ['Walking and running distances', '1 year'],
-    ]);
-  });
+      const cards = [...(fixture.nativeElement as HTMLElement).querySelectorAll('section')];
+      const periods = cards.map((card) =>
+        [...card.querySelectorAll('rad-form-input-radio')].map((radio) => {
+          const name = radio.textContent?.trim();
+          return radio.querySelector('input:checked') ? `[${name}]` : name;
+        }),
+      );
+      expect(periods).toEqual([fitness, volume, distances, [], distances]);
+    },
+  );
 
-  // Task 92, AC-15, and task 94, AC-7
-  it('offers the same years on every chart but the yearly one, the latest first, none picked', async () => {
+  // Task 92, AC-15, task 94, AC-7, and task 96, AC-1
+  it('offers the same years on the volume and the two charts of distances, the latest first, none picked', async () => {
     const { fixture, settle, titles, card } = open([2024, 2025, 2026]);
     answerAll();
     await settle();
 
     expect(titles().map((title) => card(title!)!.querySelectorAll('rad-form-input-select').length)).toEqual([
-      1, 1, 1, 0, 1,
+      0, 1, 1, 0, 1,
     ]);
     for (const name of cardsWithYears) {
       const select = (await yearSelect(fixture, name))!;
@@ -348,13 +358,13 @@ describe('Progress', () => {
     }
   });
 
-  // Task 92, AC-16
+  // Task 92, AC-16, and task 96, AC-5
   it('changes the year of one card only', async () => {
     const { fixture, settle } = open([2024, 2025, 2026]);
     answerAll();
     await settle();
 
-    await pickYear(fixture, '2025', 'app-volume-card');
+    await pickYear(fixture, '2025', cardsWithYears[0]);
     // `verify` finds any other request.
     httpTesting.expectOne('/api/progress/volumes?today=2026-12-17&year=2025').flush(squatVolumes);
     await settle();
@@ -362,7 +372,7 @@ describe('Progress', () => {
     const picked = await Promise.all(
       cardsWithYears.map(async (name) => (await yearSelect(fixture, name))!.getValueText()),
     );
-    expect(picked).toEqual(['Year', '2025', 'Year', 'Year']);
+    expect(picked).toEqual(['2025', 'Year', 'Year']);
   });
 
   // Task 92, AC-19
@@ -390,11 +400,11 @@ describe('Progress', () => {
     await untilAsked();
     const select = '[role="combobox"]';
     const selects = () => (fixture.nativeElement as HTMLElement).querySelectorAll(select).length;
-    expect(selects()).toBe(4);
+    expect(selects()).toBe(3);
     expectYearList('2026-12-18').flush(null, serverError);
     answerAll('2026-12-18');
     await settle();
-    expect(selects()).toBe(4);
+    expect(selects()).toBe(3);
   });
 
   // Task 89, AC-4

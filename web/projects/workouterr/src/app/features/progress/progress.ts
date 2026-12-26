@@ -29,8 +29,8 @@ export class Progress {
     () => ({ url: '/api/progress/years', params: { today: isoDate(this.today()) } }),
     { parse: GetProgressYearsResponse.parse },
   );
-  // To pick from on every chart but the yearly one. The last list stays while a new day's loads. Without one, when it can't
-  // be loaded either, the charts have no select and work with their periods.
+  // To pick from on the volume and the two charts of distances (task 96). The last list stays while a new day's loads.
+  // Without one, when it can't be loaded either, they have no select and work with their periods.
   protected readonly years = linkedSignal<readonly number[] | null, readonly number[]>({
     source: () => (this.yearList.hasValue() ? this.yearList.value().years : null),
     computation: (years, previous) => years ?? previous?.value ?? [],

@@ -2,8 +2,8 @@ import type { HttpResourceRef } from '@angular/common/http';
 import { computed, linkedSignal, signal, type Signal, type WritableSignal } from '@angular/core';
 import type { ChartPeriod } from '@workouterr/api-client';
 
-// What one chart of the page shows (project scope, Progress, Picking a year): a period back from today, or a calendar year.
-// Each card has its own, forgotten with the card.
+// What a chart with the select of years shows (project scope, Progress, Picking a year): a period back from today, or a
+// calendar year. Each card has its own, forgotten with the card. The fitness chart has no years to pick, only a period.
 export class ChartChoice {
   private readonly pickedPeriod: WritableSignal<ChartPeriod>;
   private readonly pickedYear = signal<number | null>(null);
