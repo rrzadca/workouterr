@@ -295,3 +295,5 @@ other pages' notes are in the Pages section below.
 - `npm run e2e`: the end-to-end tests (Docker must be running). Arguments go to Playwright: `npm run e2e -- --ui`,
   `npm run e2e -- --headed`. `npx playwright install webkit` once per Playwright version (the deploy script runs it).
   A failed test keeps its trace in `test-results/`: `npx playwright show-trace <path>/trace.zip`.
+  All tests run in parallel (`fullyParallel`), those of one file too, so none may rely on another's data or order; CI
+  splits them over four jobs (`--shard`).
