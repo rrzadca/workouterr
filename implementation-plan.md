@@ -45,37 +45,16 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–103 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–104 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
-Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, and Volume chart in kilograms) are in `docs/history/completed-tasks.md`;
+Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
+and Measures chart without its button) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Measures chart without its button
-
-- [ ] **104. No "Last added measures" button.** The header of "Changes over time" on the Measures page loses the button "Last
-      added measures" ("Ostatnio dodane pomiary"), and keeps the title and the switch of periods. The lists of the last
-      added weights and FTP results stay, opened from their tiles. The web app alone changes: the API still sends the
-      last measures entries and deletes one, for tabs left open.
-      Decide in the spec: how a mistyped measures entry is corrected, as the button is the only way to the list where one
-      is deleted (recommended: by adding the right values on the same date, as the entry added later already wins, measure
-      by measure; accepted that an entry on a wrong date, or a measure that shouldn't be there, then stays. The other way
-      is to open the list from another place); and, with that, whether the measures' list and their delete leave the web
-      app's code (recommended: yes, as nothing opens them).
-      Watch for: `EntriesDialog` and `DeleteEntryDialog`, shared with the weights and the FTP; the focus after the list
-      closes (`focusEntriesButton`); the `chartAction` slot of the shared `ChartCard`, which no other chart uses; the
-      text `measures.body.recent` in both languages; and `e2e/measures.spec.ts`, which opens the list, deletes from it
-      and checks the button's place in the header.
-      Scope: Body measures (One card, Changes over time). Updated by this task.
-      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
-      Spec: `specs/104-no-last-measures-button/`.
-      Done when: component tests cover the header without the button, with and without measures entries; the lists of
-      weights and FTP results still open, delete and give the focus back; the contract is unchanged; and the end-to-end
-      tests pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
 
 ## BMI ranges in a dialog
 

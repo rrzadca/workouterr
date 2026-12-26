@@ -3,13 +3,7 @@
   <ul #list tabindex="-1" class="focus:outline-none" [attr.aria-label]="t(titleKey)">
     @for (row of data.entries(); track row.id) {
       <li class="flex min-h-11 items-center gap-2.5 border-b border-border-hairline py-1 last:border-b-0">
-        <span data-part="entry" class="min-w-0 flex-1 text-text-strong">
-          <!-- A value never breaks from its unit; the line breaks between values. -->
-          @for (part of row.parts; track $index) {
-            <span class="whitespace-nowrap">{{ part }}{{ $last ? '' : ',' }}</span>
-            &ngsp;
-          }
-        </span>
+        <span data-part="entry" class="min-w-0 flex-1 text-text-strong">{{ row.entry }}</span>
         <span data-part="date" class="text-label whitespace-nowrap text-text-muted">{{ row.date }}</span>
         <rad-button
           variant="ghost"

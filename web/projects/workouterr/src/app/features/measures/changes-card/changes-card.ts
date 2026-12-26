@@ -1,6 +1,5 @@
-import { Component, computed, ElementRef, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { RadButton } from '@rrzadca/radinf-ui/button';
 import type { BodyChartPeriod, BodyChartPointResponse, BodyChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
@@ -12,15 +11,13 @@ import { trendLook } from '../../charts/line-looks';
 import { type ChartLineName, chartLineNames, chartLines } from '../chart-lines';
 import { formatAverage } from '../measures-format';
 
-// The Measures page's chart (project scope, Body measures): the shared `ChartCard` with the five lines, in kg and cm, and
-// a button that opens the last added measures, as they have no tile on the Latest card.
+// The Measures page's chart (project scope, Body measures): the shared `ChartCard` with the five lines, in kg and cm.
 @Component({
-  imports: [ChartCard, RadButton, TranslocoDirective],
+  imports: [ChartCard, TranslocoDirective],
   selector: 'app-changes-card',
   templateUrl: './changes-card.html',
 })
 export class ChangesCard {
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
@@ -51,14 +48,11 @@ export class ChangesCard {
   readonly loading = input.required<boolean>();
   // Whether anything was ever added, in the period or not.
   readonly hasEntries = input.required<boolean>();
-  // Whether there are measures to list.
-  readonly hasMeasures = input.required<boolean>();
   readonly period = input.required<BodyChartPeriod>();
   // As `localDay` gives it.
   readonly today = input.required<number>();
   readonly periodPicked = output<BodyChartPeriod>();
   readonly retry = output();
-  readonly entriesTapped = output();
 
   // The five lines alone: `ChartCard` takes every property for a line, and the answer has the weight's trend too.
   protected readonly points = computed((): ChartPoints<ChartLineName, BodyChartPointResponse> | null => {
@@ -89,13 +83,6 @@ export class ChangesCard {
       sentence: this.transloco.translate('charts.trendSentence', { from, to }),
     };
   });
-
-  // Where the focus goes once the list closes. Says whether the button is there: it goes with the last entry.
-  focusEntriesButton() {
-    const button = this.element.querySelector<HTMLElement>('[data-entries] button');
-    button?.focus();
-    return button !== null;
-  }
 
   private kilogramsText(weightKg: number) {
     return this.transloco.translate<string>('measures.kilograms', {

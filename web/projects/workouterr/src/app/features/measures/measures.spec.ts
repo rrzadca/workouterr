@@ -8,7 +8,6 @@ import { Measures } from './measures';
 import { configurePageTests, screenOf } from '../../core/testing/page.testing';
 
 const weightId = '5c1d0a2e-0000-4000-8000-000000000001';
-const measuresId = '5c1d0a2e-0000-4000-8000-0000000000a1';
 
 const empty: BodyOverviewResponse = {
   weightWeek: null,
@@ -28,7 +27,16 @@ const filled: BodyOverviewResponse = {
     { id: weightId, date: '2026-12-16', weightKg: 81.85 },
     { id: '5c1d0a2e-0000-4000-8000-000000000002', date: '2025-12-30', weightKg: 84 },
   ],
-  recentMeasures: [{ id: measuresId, date: '2026-12-15', chestCm: null, armCm: 36, waistCm: 86.5, legCm: null }],
+  recentMeasures: [
+    {
+      id: '5c1d0a2e-0000-4000-8000-0000000000a1',
+      date: '2026-12-15',
+      chestCm: null,
+      armCm: 36,
+      waistCm: 86.5,
+      legCm: null,
+    },
+  ],
 };
 
 // Task 78: with an FTP result, which gives the page its tile and its own chart.
@@ -129,8 +137,10 @@ describe('Measures', () => {
       tile,
       partsOf: (name: string) =>
         [...tile(name)!.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
-      entriesButton: () => element.querySelector<HTMLButtonElement>('[data-entries] button'),
-      openMeasuresList: () => screen.clickButton('Last added measures'),
+      changesButtons: () =>
+        [...element.querySelectorAll('[aria-labelledby="measures-changes"] button')].map((button) =>
+          button.textContent?.trim(),
+        ),
       async openList(name: string) {
         (tile(name) as HTMLButtonElement).click();
         await screen.settle();
@@ -216,29 +226,19 @@ describe('Measures', () => {
     expect(list()).toBeNull();
   });
 
-  // Task 88, AC-19: from the button on "Changes over time".
-  it('opens the last added measures, whole entries, and gives the focus back to the button', async () => {
-    const { openMeasuresList, list, clickButton, settle, entriesButton } = await render(filled);
-
-    await openMeasuresList();
-    expect(list()).toEqual({ title: 'Last added measures', rows: [['Arm 36 cm, Waist 86.5 cm', 'Dec 15']] });
-
-    await clickButton('Close');
-    await settle();
-    expect(list()).toBeNull();
-    expect(document.activeElement).toBe(entriesButton());
-  });
-
-  // Task 88, AC-18
+  // Task 104, AC-1 to AC-3: no list opens from the chart.
   it.each([
-    { kind: 'measures', overview: filled, chart: chartOf(82), hasButton: true },
-    { kind: "measures and a chart that can't be loaded", overview: filled, chart: null, hasButton: true },
-    { kind: 'only weights', overview: { ...filled, recentMeasures: [] }, chart: chartOf(82), hasButton: false },
-    { kind: 'no entries', overview: empty, chart: { ...chartOf(0), weight: [] }, hasButton: false },
-  ])('has the button for them with $kind: $hasButton', async ({ overview, chart, hasButton }) => {
-    const { entriesButton } = await render(overview, chart);
+    { kind: 'weights and measures', overview: filled, periodCount: 3 },
+    { kind: 'only weights', overview: { ...filled, recentMeasures: [] }, periodCount: 3 },
+    { kind: 'only measures', overview: { ...filled, weightWeek: null, recentWeights: [] }, periodCount: 3 },
+    { kind: 'no entries', overview: empty, periodCount: 0 },
+  ])('has $periodCount periods and no button on the chart with $kind', async ({ overview, periodCount }) => {
+    const { changesCard, changesButtons, changesPeriods } = await render(overview);
 
-    expect(entriesButton() !== null).toBe(hasButton);
+    expect(changesCard()).toContain('Changes over time');
+    expect(changesPeriods()).toHaveLength(periodCount);
+    expect(changesButtons()).toEqual([]);
+    expect(changesCard()!.includes('Add a weight or measures, and this chart')).toBe(periodCount === 0);
   });
 
   // Task 73, AC-6 and AC-7
@@ -327,7 +327,7 @@ describe('Measures', () => {
 
   // Task 73, AC-4
   it('shows the new values after measures are added, and asks nothing when the dialog is cancelled', async () => {
-    const { clickButton, type, settle, untilAsked, entriesButton, changesCard } = await render(empty);
+    const { clickButton, type, settle, untilAsked, changesCard } = await render(empty);
     await clickButton('Add measures');
     await clickButton('Cancel');
     await settle();
@@ -341,7 +341,6 @@ describe('Measures', () => {
     expectChart().flush({ ...chartOf(82), waist: [{ date: '2026-12-15', value: 86.5, changePercent: 0 }] });
     await settle();
 
-    expect(entriesButton()).not.toBeNull();
     expect(changesCard()).toContain('86.5 cm');
   });
 
@@ -400,27 +399,29 @@ describe('Measures', () => {
     expect(list()!.rows).toEqual([['84 kg', 'Dec 30, 2025']]);
   });
 
-  // Task 73, AC-8 and AC-10
+  // Task 73, AC-8 and AC-10; task 104, AC-6
   it('counts an entry already deleted on another device as deleted, and closes the list with its last one', async () => {
-    const { openMeasuresList, list, clickIconButton, clickButton, settle, untilAsked, entriesButton, changesCard } =
-      await render(filled);
-    await openMeasuresList();
+    const { openList, list, clickIconButton, clickButton, settle, untilAsked, tile, changesCard } = await render({
+      ...filled,
+      recentWeights: filled.recentWeights.slice(0, 1),
+    });
+    await openList('weight');
 
-    await clickIconButton('Delete Arm 36 cm, Waist 86.5 cm, Dec 15');
+    await clickIconButton('Delete 81.85 kg, Dec 16');
     await clickButton('Delete');
     httpTesting
-      .expectOne({ method: 'DELETE', url: `/api/body/measures/${measuresId}` })
+      .expectOne({ method: 'DELETE', url: `/api/body/weights/${weightId}` })
       .flush(null, { status: 404, statusText: 'Not Found' });
     await untilAsked();
-    expectOverview().flush({ ...filled, lastMeasures: empty.lastMeasures, recentMeasures: [] });
+    expectOverview().flush({ ...filled, weightWeek: null, recentWeights: [] });
     expectChart().flush(chartOf(77.7));
     await settle();
 
     expect(document.querySelector('app-delete-entry-dialog')).toBeNull();
     expect(list()).toBeNull();
-    // Task 88, AC-19: the button is gone with the last entry.
-    expect(entriesButton()).toBeNull();
-    expect(document.activeElement?.textContent).toContain('Add measures');
+    // The tile is gone with the last entry.
+    expect(tile('weight')).toBeNull();
+    expect(document.activeElement?.textContent).toContain('Add weight');
     expect(changesCard()).toContain('77.7 kg');
   });
 

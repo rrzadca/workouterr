@@ -87,13 +87,4 @@ describe('LatestCard', () => {
     expect(document.activeElement?.tagName).toBe('BUTTON');
     expect(document.activeElement?.textContent).toContain(button);
   });
-
-  // Task 88, AC-19
-  it('puts the focus on the Add button of a kind', async () => {
-    const { card } = await render({ week });
-
-    card.focusAddButton('measures');
-
-    expect(document.activeElement?.textContent).toContain('Add measures');
-  });
 });

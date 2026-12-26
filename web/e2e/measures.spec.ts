@@ -21,8 +21,8 @@ import { expect, logIn, openFromSidebar, test } from './fixtures';
 // sees the average of the two and the measures. Once in English and the light theme, once in Polish and the dark one.
 // Plan task 72's: with entries from a week earlier too, the chart shows the lines, and a tap the real values.
 // Plan task 73's: one card holds the average, its tile opens the entries, where a mistyped one is deleted, and a tap on
-// the chart opens a box inside it. Plan task 88's: the measures are on the chart alone, whose button opens their entries,
-// and the card has the BMI once Settings has a height.
+// the chart opens a box inside it. Plan task 88's: the measures are on the chart alone, and the card has
+// the BMI once Settings has a height. Plan task 104's: a mistyped measure is corrected by adding the right one on its date.
 
 // The screen's words in each language.
 interface Words {
@@ -63,12 +63,14 @@ async function addWeight(page: Page, words: Words, weight: string, date = daysAg
 async function addMeasures(
   page: Page,
   words: Words,
-  { chest, waist }: { chest: string; waist: string },
+  { chest, waist }: { chest?: string; waist: string },
   date = daysAgo(0),
 ) {
   await page.getByRole('button', { name: words.addMeasures }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(words.chest).fill(chest);
+  if (chest !== undefined) {
+    await dialog.getByLabel(words.chest).fill(chest);
+  }
   await dialog.getByLabel(words.waist).fill(waist);
   await dialog.getByLabel(words.date).fill(date);
   await dialog.getByRole('button', { name: words.save }).click();
@@ -120,7 +122,7 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(latest).toContainText('No weight yet.');
   await addWeight(page, words, '82.2');
   await addWeight(page, words, '82.3');
-  await addMeasures(page, words, { chest: '103.5', waist: '86' });
+  await addMeasures(page, words, { chest: '103.5', waist: '68' });
 
   // 82.25, rounded away from zero.
   const weightTile = tile(page, 'Latest', /^Weight/);
@@ -138,14 +140,17 @@ test("shows the week's average and the measures over time, in English and the li
   await weights.getByRole('button', { name: words.close }).click();
   await expect(weightTile).toHaveAccessibleName(/^Weight 82\.2 kg This week$/);
 
-  await page.getByRole('button', { name: 'Last added measures' }).click();
-  const measures = page.getByRole('dialog', { name: 'Last added measures' });
-  await expect(measures.getByRole('listitem')).toContainText(/Chest 103\.5 cm,\s*Waist 86 cm/);
-  await measures.getByRole('button', { name: words.close }).click();
-  await expect(measures).toBeHidden();
+  // Task 104, AC-4: the right value on the same date replaces the mistyped one, and the chest stays.
+  const card = 'Changes over time';
+  const points = page.getByRole('region', { name: card }).locator('tbody tr');
+  await expect(points.filter({ hasText: 'Waist' })).toContainText('68 cm');
+  await addMeasures(page, words, { waist: '86' });
+  await expect(points.filter({ hasText: 'Waist' })).toContainText('86 cm');
+  await expect(points.filter({ hasText: 'Waist' })).toHaveCount(1);
+  await expect(points.filter({ hasText: 'Chest' })).toHaveCount(1);
+  await expect(points.filter({ hasText: 'Chest' })).toContainText('103.5 cm');
 
   // Task 72, AC-26
-  const card = 'Changes over time';
   await addWeight(page, words, '83', daysAgo(7));
   await addMeasures(page, words, { chest: '103.5', waist: '88' }, daysAgo(7));
   await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText([
@@ -201,13 +206,8 @@ test('the lists open by keyboard, and the focus never leaves for the page behind
     { date: daysAgo(1), weightKg: 83 },
     { date: daysAgo(0), weightKg: 82 },
   ]);
-  await addThroughApi(page, 'measures', [
-    { date: daysAgo(1), waistCm: 88 },
-    { date: daysAgo(0), waistCm: 86 },
-  ]);
   await page.goto('/measures');
   const weightTile = page.locator('button[data-tile="weight"]');
-  const measuresButton = page.getByRole('button', { name: 'Last added measures' });
   const dialog = page.getByRole('dialog');
 
   await weightTile.focus();
@@ -226,25 +226,13 @@ test('the lists open by keyboard, and the focus never leaves for the page behind
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(weightTile).toBeFocused();
 
-  // Task 88, AC-19: the measures' button, by tap and by keyboard; the chart follows the delete.
-  const waistPoints = page.getByRole('region', { name: 'Changes over time' }).locator('tbody tr', { hasText: 'Waist' });
-  await expect(waistPoints).toHaveCount(2);
-  await measuresButton.click();
-  await dialog.getByRole('button', { name: /^Delete Waist 88 cm/ }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-  await expect(dialog.getByRole('listitem')).toHaveCount(1);
-  await dialog.getByRole('button', { name: 'Close' }).click();
-  await expect(measuresButton).toBeFocused();
-  // Now, as an open dialog hides the page behind it from roles.
-  await expect(waistPoints).toHaveCount(1);
-
-  // The last entry: the list and its button are gone.
+  // The last entry: the list and the tile are gone.
   await page.keyboard.press('Space');
-  await dialog.getByRole('button', { name: /^Delete Waist 86 cm/ }).click();
+  await dialog.getByRole('button', { name: /^Delete 82 kg/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(dialog).toBeHidden();
-  await expect(measuresButton).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add measures' })).toBeFocused();
+  await expect(weightTile).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add weight' })).toBeFocused();
 });
 
 // Task 73: the longest usual values, on every size, in the language with the longer words. Task 88, AC-17: with and
@@ -321,20 +309,17 @@ test('the card holds its values and buttons without cutting or breaking them', a
   await expectRows([2], [2], ['100,5 kg', '24,8', 'Waga prawidłowa']);
   await addThroughApi(page, 'ftp', [{ date: daysAgo(0), watts: 365 }]);
   await expectRows([3], [1, 2], ['365 W', '3,63 W/kg', '100,5 kg', '24,8', 'Waga prawidłowa']);
-  // On a phone the button of the measures has a line of its own, under the title and above the switch.
+  // Task 104, AC-9: on a phone the switch stands under the title, with no button between them.
   await addThroughApi(page, 'measures', [{ date: daysAgo(0), waistCm: 100.5 }]);
   await page.goto('/measures');
   await page.setViewportSize(phone);
   const changes = page.getByRole('region', { name: 'Zmiany w czasie' });
-  const [title, button, period] = await Promise.all(
-    [
-      changes.getByRole('heading'),
-      changes.getByRole('button', { name: 'Ostatnio dodane pomiary' }),
-      changes.getByRole('radiogroup'),
-    ].map(async (part) => (await part.boundingBox())!),
+  await expect(changes.locator('tbody tr', { hasText: 'Talia' })).toHaveCount(1);
+  await expect(changes.getByRole('button')).toHaveCount(0);
+  const [title, period] = await Promise.all(
+    [changes.getByRole('heading'), changes.getByRole('radiogroup')].map(async (part) => (await part.boundingBox())!),
   );
-  expect(button.y).toBeGreaterThan(title.y + title.height);
-  expect(period.y).toBeGreaterThanOrEqual(button.y + button.height);
+  expect(period.y).toBeGreaterThan(title.y + title.height);
   await expectNoSidewaysScroll(page, 'Zmiany w czasie');
 });
 
@@ -346,7 +331,6 @@ for (const words of [
     language: 'English',
     settings: 'Settings',
     card: 'Changes over time',
-    entries: 'Last added measures',
     periods: ['3 months', '1 year', 'All'],
     weight: 'Weight',
     first: /82\.0 kg\s*0\.0%/,
@@ -358,7 +342,6 @@ for (const words of [
     language: 'Polski',
     settings: 'Ustawienia',
     card: 'Zmiany w czasie',
-    entries: 'Ostatnio dodane pomiary',
     periods: ['3 miesiące', '1 rok', 'Wszystko'],
     weight: 'Waga',
     first: /82,0 kg\s*0,0%/,
@@ -387,7 +370,9 @@ for (const words of [
       await expect(region.getByRole('radio')).toHaveCount(3);
       await expect(region.getByRole('radio', { name: periods[0] })).toBeChecked();
       await resizeTo(page, viewport, card);
-      await expectHeaderInsideCard(page, card, region.getByRole('button', { name: words.entries }));
+      // Task 104, AC-9
+      await expect(region.getByRole('button')).toHaveCount(0);
+      await expectHeaderInsideCard(page, card, null);
       for (const [index, points] of [1, 1, 2].entries()) {
         const answer = index === 0 ? null : page.waitForResponse(/body\/chart/);
         await region.getByRole('radio', { name: periods[index] }).check();
@@ -512,11 +497,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
     await expectBoxInsideCard(page, card);
   }
 
-  // On the phone still: both lists, and a mistyped entry deleted.
-  await page.getByRole('button', { name: 'Ostatnio dodane pomiary' }).click();
-  const measures = page.getByRole('dialog', { name: 'Ostatnio dodane pomiary' });
-  await expect(measures.getByRole('listitem')).toHaveCount(2);
-  await measures.getByRole('button', { name: words.close }).click();
+  // On the phone still: a mistyped entry deleted.
   await weightTile.click();
   const weights = page.getByRole('dialog', { name: 'Ostatnio dodane wagi' });
   await weights.getByRole('button', { name: /^Usuń 82,4 kg/ }).click();

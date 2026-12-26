@@ -25,13 +25,11 @@
           [chart]="lastChart()"
           [failed]="!!chart.error()"
           [loading]="chart.isLoading()"
-          [hasEntries]="view.weights.length > 0 || view.measures.length > 0"
-          [hasMeasures]="view.measures.length > 0"
+          [hasEntries]="view.hasEntries"
           [period]="period()"
           [today]="today()"
           (periodPicked)="period.set($event)"
           (retry)="chart.reload()"
-          (entriesTapped)="openMeasuresEntries()"
         />
 
         @if (view.latestFtp) {
