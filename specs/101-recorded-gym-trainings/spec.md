@@ -1,6 +1,6 @@
 ---
 task: 101
-status: approved
+status: done
 ---
 
 # 101. The archive import leaves out a gym training recorded beside a session
@@ -114,6 +114,7 @@ Applied when built, in `project-scope.md`:
   101)". Added: the sessions count as they are at the import, and a recording already stored goes with the next one.
 - **Garmin → Strength training**: the archive import has the same rule (task 101), so a start within 60 seconds of the
   session's counts too.
+- **Start page → "This year" card**: "until the archive import is fixed (task 101)" goes (found at the build).
 
 Also: the feature notes of `Activities` and `Garmin`.
 

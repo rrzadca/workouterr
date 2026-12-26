@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -31,6 +32,8 @@ namespace Workouterr.Api.Tests.Features.Activities;
 public class StravaArchiveImportTests(ApiFactory factory)
 {
     private const string StepsColumn = "Całkowita liczba kroków";
+
+    private static readonly DateTimeOffset SessionStart = new(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -121,13 +124,90 @@ public class StravaArchiveImportTests(ApiFactory factory)
             ("5001", "Jazda", "5 gru 2026, 07:00:00"),            // the upload's ID, whatever its sport: left out
             ("5002", "Trening siłowy", "1 gru 2026, 18:01:00"),   // weight training 60 s after the session: left out
             ("5003", "Trening siłowy", "1 gru 2026, 17:59:00"),   // 60 s before: left out
-            ("5004", "Trening siłowy", "1 gru 2026, 18:01:01"),   // 61 s after: kept
+            ("5004", "Trening siłowy", "1 gru 2026, 18:01:01"),   // 61 s after, during the session: left out (task 101)
             ("5005", "Bieganie", "1 gru 2026, 18:00:00"));        // another sport at the same start: kept
 
         var answer = await ImportAsync(client, csv);
 
+        Assert.Equal(1, answer.LastImport!.Added);
+        Assert.Equal(["5005"], await StoredIdsAsync(user.Id));
+    }
+
+    // Task 101, AC-1: the session lasts from 18:00 to 19:00 UTC.
+    [Fact]
+    public async Task Import_LeavesOutGymTrainingsRecordedBesideASession()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-recorded@example.com");
+        await SaveFinishedSessionAsync(client, SessionStart);
+
+        var answer = await ImportAsync(client, TimedPolishRows(
+            ("9001", "Trening siłowy", "1 gru 2026, 17:50:00", 1800),   // starts before it, ends during it
+            ("9002", "Trening siłowy", "1 gru 2026, 18:10:00", 1800),   // inside it
+            ("9003", "Trening siłowy", "1 gru 2026, 18:50:00", 1800),   // starts during it, ends after it
+            ("9004", "Trening siłowy", "1 gru 2026, 17:50:00", 6000),   // around it
+            ("9005", "Trening siłowy", "1 gru 2026, 17:00:00", 1800),   // over before it: kept
+            ("9006", "Trening siłowy", "1 gru 2026, 19:30:00", 1800))); // starts after it: kept
+
         Assert.Equal(2, answer.LastImport!.Added);
-        Assert.Equal(["5004", "5005"], (await StoredAsync(user.Id)).Select(activity => activity.SourceId).Order());
+        Assert.Equal(["9005", "9006"], await StoredIdsAsync(user.Id));
+    }
+
+    // Task 101, AC-4
+    [Fact]
+    public async Task Import_KeepsEveryOtherSportDuringASession()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-recorded-sports@example.com");
+        await SaveFinishedSessionAsync(client, SessionStart);
+
+        await ImportAsync(client, TimedPolishRows(
+            ("9101", "Jazda", "1 gru 2026, 18:10:00", 1800),
+            ("9102", "Trening", "1 gru 2026, 18:10:00", 1800),
+            ("9103", "Curling", "1 gru 2026, 18:10:00", 1800)));
+
+        Assert.Equal(
+            [("9101", "Ride"), ("9102", "Workout"), ("9103", null)],
+            (await StoredAsync(user.Id)).OrderBy(activity => activity.SourceId, StringComparer.Ordinal)
+                .Select(activity => (activity.SourceId, activity.SportType)));
+    }
+
+    // Task 101, AC-5
+    [Fact]
+    public async Task Import_KeepsAGymTraining_DuringASessionInProgressOrAnotherUsers()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-recorded-in-progress@example.com");
+        var (_, otherClient) = await LogInNewUserAsync("archive-recorded-other@example.com");
+        await SaveSessionAsync(client, SessionStart, finishedAt: null);
+        await SaveFinishedSessionAsync(otherClient, SessionStart);
+
+        await ImportAsync(client, TimedPolishRows(("9201", "Trening siłowy", "1 gru 2026, 18:10:00", 1800)));
+
+        Assert.Equal(["9201"], await StoredIdsAsync(user.Id));
+    }
+
+    // Task 101, AC-6 and AC-7: each import goes by the sessions as they are then.
+    [Fact]
+    public async Task Reimport_FollowsTheSession_WhenItIsFinishedAndDeleted()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-recorded-reimport@example.com");
+        var csv = TimedPolishRows(
+            ("9301", "Trening siłowy", "1 gru 2026, 17:55:00", 3600),
+            ("9302", "Jazda", "2 gru 2026, 10:00:00", 3600));
+        await ImportAsync(client, csv);
+        Assert.Equal(["9301", "9302"], await StoredIdsAsync(user.Id));
+
+        var sessionId = await SaveFinishedSessionAsync(client, SessionStart);
+        var finished = (await ImportAsync(client, csv)).LastImport!;
+        Assert.Equal((0, 0, 1), (finished.Added, finished.Updated, finished.Removed));
+        Assert.Equal(["9302"], await StoredIdsAsync(user.Id));
+
+        var again = (await ImportAsync(client, csv)).LastImport!;
+        Assert.Equal((0, 0, 0), (again.Added, again.Updated, again.Removed));
+
+        using var deleted = await client.DeleteAsync($"/api/sessions/{sessionId}?version=1", CancellationToken);
+        Assert.True(deleted.IsSuccessStatusCode);
+        var afterDeletion = (await ImportAsync(client, csv)).LastImport!;
+        Assert.Equal((1, 0, 0), (afterDeletion.Added, afterDeletion.Updated, afterDeletion.Removed));
+        Assert.Equal(["9301", "9302"], await StoredIdsAsync(user.Id));
     }
 
     // Task 65, AC-10: the sample's ride starts at 09:02:03 UTC, the Garmin copy a minute later.
@@ -551,6 +631,9 @@ public class StravaArchiveImportTests(ApiFactory factory)
             .ToListAsync(CancellationToken);
     }
 
+    private async Task<List<string>> StoredIdsAsync(Guid userId) =>
+        [.. (await StoredAsync(userId)).Select(activity => activity.SourceId).Order(StringComparer.Ordinal)];
+
     private static StravaArchiveRow AsRow(List<Activity> stored, string sourceId)
     {
         var activity = stored.Single(activity => activity.SourceId == sourceId);
@@ -569,6 +652,19 @@ public class StravaArchiveImportTests(ApiFactory factory)
             var changed = ArchiveSamples.Set(header, first, "Identyfikator aktywności", row.Id);
             changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", row.Sport);
             return ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
+        }));
+
+    // The same with each row's elapsed and moving time, both this many seconds.
+    private static string TimedPolishRows(params (string Id, string Sport, string Date, int Seconds)[] rows) =>
+        ArchiveSamples.WithRows(ArchiveSamples.Polish, first => rows.Select(row =>
+        {
+            var header = ArchiveSamples.PolishHeader;
+            var seconds = row.Seconds.ToString(CultureInfo.InvariantCulture);
+            var changed = ArchiveSamples.Set(header, first, "Identyfikator aktywności", row.Id);
+            changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", row.Sport);
+            changed = ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
+            changed = ArchiveSamples.Set(header, changed, "Czas całkowity", seconds);
+            return ArchiveSamples.Set(header, changed, "Czas ruchu", seconds);
         }));
 
     // The sample's first row as a walk, with this in its steps' cell.
@@ -599,7 +695,11 @@ public class StravaArchiveImportTests(ApiFactory factory)
         [.. chart.Lines.OrderBy(line => line.SportType, StringComparer.Ordinal)
             .Select(line => (line.SportType, Assert.Single(line.Points).Kilometers))];
 
-    private static async Task<Guid> SaveFinishedSessionAsync(HttpClient client, DateTimeOffset startedAt)
+    private static Task<Guid> SaveFinishedSessionAsync(HttpClient client, DateTimeOffset startedAt) =>
+        SaveSessionAsync(client, startedAt, startedAt.AddHours(1));
+
+    private static async Task<Guid> SaveSessionAsync(
+        HttpClient client, DateTimeOffset startedAt, DateTimeOffset? finishedAt)
     {
         using var created = await client.PostAsJsonAsync("/api/exercises",
             new ExerciseRequest("Squat", TrackedMetrics.WeightReps, [MuscleGroup.Legs], WeightStep: 2.5m), CancellationToken);
@@ -612,7 +712,7 @@ public class StravaArchiveImportTests(ApiFactory factory)
             routine.Entries[0].Id, TargetWeight: 100m, TargetReps: 5);
         var sessionId = Guid.NewGuid();
         using var saved = await client.PutAsJsonAsync($"/api/sessions/{sessionId}",
-            new SessionRequest(0, startedAt, StravaArchiveRequests.Warsaw, routine.Id, [exercise], startedAt.AddHours(1)),
+            new SessionRequest(0, startedAt, StravaArchiveRequests.Warsaw, routine.Id, [exercise], finishedAt),
             CancellationToken);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         return sessionId;

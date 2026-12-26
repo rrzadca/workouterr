@@ -25,8 +25,6 @@ public partial class GarminActivitySync(
     /// <summary>How long Garmin is left alone after it throttles a sync (it publishes no limit).</summary>
     public static readonly TimeSpan ThrottledPause = TimeSpan.FromHours(1);
 
-    private const string WeightTraining = "WeightTraining";
-
     /// <summary>Syncs the user's activities now and answers the connection as it is afterwards, failed or not; null
     /// without one. Garmin isn't asked while it needs a new key or is paused.</summary>
     public async Task<GarminConnection?> SyncAsync(Guid userId, CancellationToken cancellationToken)
@@ -140,13 +138,16 @@ public partial class GarminActivitySync(
             .Select(activity => activity.StartedAt)
             .ToListAsync(cancellationToken);
         var sessions = await database.Sessions
-            .Where(session => session.UserId == userId && session.FinishedAt >= earliest)
+            .Where(session => session.UserId == userId
+                && session.FinishedAt >= earliest - RecordedGymTrainings.SameStartWindow)
             .Select(session => new SessionTimes(session.StartedAt, session.FinishedAt!.Value))
             .ToListAsync(cancellationToken);
 
         int added = 0, updated = 0, removed = 0;
         var kept = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var row in rows.Where(row => !IsGymSession(row, sessions)))
+        // Strength training recorded on the watch while a session ran: the session is already in the week.
+        foreach (var row in rows.Where(row => !RecordedGymTrainings.Contains(
+                     row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions)))
         {
             if (stored.TryGetValue(row.SourceId, out var activity))
             {
@@ -208,14 +209,6 @@ public partial class GarminActivitySync(
                 .SetProperty(connection => connection.LastSyncFailed, true)
                 .SetProperty(connection => connection.NeedsNewKey, needsNewKey), cancellationToken);
 
-    // Strength training recorded on the watch while a session ran: the session is already in the week.
-    private static bool IsGymSession(GarminActivityRow row, List<SessionTimes> sessions)
-    {
-        var end = row.StartedAt.AddSeconds(row.ElapsedTimeSeconds ?? row.MovingTimeSeconds ?? 0);
-        return row.SportType == WeightTraining
-            && sessions.Any(session => session.StartedAt <= end && session.FinishedAt >= row.StartedAt);
-    }
-
     private static void Apply(Activity activity, GarminActivityRow row)
     {
         activity.Name = row.Name;
@@ -233,8 +226,6 @@ public partial class GarminActivitySync(
         activity.Calories = row.Calories;
         activity.Steps = row.Steps;
     }
-
-    private sealed record SessionTimes(DateTimeOffset StartedAt, DateTimeOffset FinishedAt);
 
     // Counts and statuses only: nothing of an activity, the key or a token is logged. The scope adds the user's ID.
     [LoggerMessage(Level = LogLevel.Information,

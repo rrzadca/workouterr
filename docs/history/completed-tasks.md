@@ -1465,3 +1465,22 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       cover the card with and without steps, in both languages; the contract checks show only additions; and in
       production a new walk from the owner's watch shows the same steps as Garmin Connect, and the owner's archive,
       imported again, gives its walks theirs.
+
+## Gym trainings stored once
+
+- [x] **101. The archive import leaves out a gym training recorded beside a session.** A Weight Training activity in the
+      Strava archive that overlaps a finished session is not stored, as Garmin's sync already does. Today the import
+      drops one only when it is the app's own upload or starts within 60 seconds of a session, so a watch recording
+      started a few minutes earlier is stored beside its session, and the week, the history, the fitness chart and the
+      start page's year card (task 99) count the training twice. Found while writing the spec of task 99.
+      Decide in the spec: whether both sources share one rule for the overlap (recommended: yes, Garmin's, in one
+      place); and whether the 60 seconds stay beside it (recommended: yes, for a recording without a time).
+      Watch for: recordings already stored, which go when the archive is imported again, and count as removed there; a
+      session finished, edited or deleted after the import, which changes nothing until the next one; a session left
+      open for hours, which would hide a separate training done meanwhile; and other sports, which are never left out.
+      Scope: Strava (Archive import), Garmin (Strength training). Updated by this task.
+      Spec: `specs/101-recorded-gym-trainings/`.
+      Done when: API tests cover a recording that starts before, during and after a session, one that only touches it,
+      one without a time, another sport at the same time, another user's session, and a stored recording removed by a new
+      import; Garmin's tests pass unchanged; and in production the owner's archive, imported again, leaves no gym
+      training stored beside its session.

@@ -265,8 +265,9 @@ the app with a demo account.
     elevation gain), walks (distance and moving time) and weight training (the number of trainings)
     - Rides are the six kinds of "All rides" (Progress → Distance charts), hikes and walks the activities of those two
       sports. Weight training counts the finished sessions, also one without a logged set, and the stored Weight Training
-      activities; a session in progress doesn't count. A training stored twice counts twice, as in the week and the
-      history, until the archive import is fixed (task 101)
+      activities; a session in progress doesn't count. A recording of a finished session isn't stored beside it (Strava,
+      Archive import; Garmin, Strength training); one stored before its session was finished counts, as in the week and
+      the history, until the next import or sync
     - Each counts by its own local start date, in the year of the device's date. A missing value adds nothing, and the
       activity's others still count; a walk without a moving time adds no time
     - Added up exactly and rounded once, halves away from zero: distances to 0.1 km (at least 0.1 with any distance),
@@ -711,8 +712,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     other bike, or on none, stays a ride. An e-bike ride tagged both `offroad` and `e_riding` is an e-mountain bike ride.
     The bike and the tags are read for this only, and a file without them is imported all the same
   - Workouterr's own uploads are left out and never stored: an activity whose ID one of the user's uploads recorded,
-    or a Weight Training activity starting within 60 seconds of one of the user's finished sessions (a disconnect
-    deletes the upload rows). So is an activity already stored from Garmin (task 65; see Garmin)
+    or a Weight Training activity that overlaps one of the user's finished sessions, or starts within 60 seconds of
+    its start (an own upload whose row a disconnect deleted, or a watch recording of the same training; task 101).
+    Touching the session is enough. The sessions count as they are at the import, and a recording already stored goes
+    with the next one. Left out too is an activity already stored from Garmin (task 65; see Garmin)
   - A second import treats the file as the whole truth: it adds and updates by Strava ID and deletes the imported
     activities missing from it that start no later than its newest activity, so an older archive never deletes newer
     ones. Activities of other sources are never touched. No confirmation: the section shows the counts (new,
@@ -748,7 +751,8 @@ and analysing one's own data.
   fitness chart (task 91)
 - **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
   first stays, and neither source deletes the other's
-- **Strength training** recorded on the watch that overlaps a finished session is left out: the session is in the week
+- **Strength training** recorded on the watch that overlaps a finished session, or starts within 60 seconds of its start, is
+  left out: the session is in the week. The archive import has the same rule (task 101)
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, and a key that
   must be replaced
 

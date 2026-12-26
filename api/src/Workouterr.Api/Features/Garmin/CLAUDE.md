@@ -22,6 +22,7 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
   start can be edited. A connection replaced or deleted while Garmin was answering stores nothing. `GarminSyncGate` lets
   one sync run at a time. An unreadable activity fails the whole sync, so a changed format never removes anything.
 - `ActivityWrites.IsSameActivity` (60 s) is the rule for one activity in two sources; the import applies it too.
+  `RecordedGymTrainings` (`Features/Activities/`, task 101) is the rule for strength training beside a session, also shared.
 - `GarminSyncWorker` looks for due connections every minute (`NextSyncAt`); it isn't a `ScheduledJob`, which is a daily
   cleanup.
 - `garmin-sport-types.json` (embedded): every type of Garmin's list with its parent and, where one fits, the app's sport

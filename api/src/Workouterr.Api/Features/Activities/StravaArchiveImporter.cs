@@ -8,17 +8,13 @@ namespace Workouterr.Api.Features.Activities;
 /// Stores an archive's activities for a user, all or nothing. The file is the whole truth up to its newest activity:
 /// rows are added or updated by Strava ID, and stored imported activities missing from it are removed when they start
 /// no later than its newest row, so an older archive never removes newer activities. Activities of other sources are
-/// never touched. Workouterr's own uploads are left out: an ID one of the user's uploads recorded, or a Weight Training
-/// activity within <see cref="OwnUploadWindow"/> of a finished session's start (a disconnect deletes the upload rows).
-/// So is an activity already stored from Garmin (<see cref="ActivityWrites.SameActivityWindow"/>).
+/// never touched. A second copy of a session is left out: an ID one of the user's uploads recorded, or a gym training
+/// recorded beside a finished session (<see cref="RecordedGymTrainings"/>; also an own upload whose row a disconnect
+/// deleted). So is an activity already stored from Garmin (<see cref="ActivityWrites.SameActivityWindow"/>).
 /// </summary>
 public partial class StravaArchiveImporter(
     AppDbContext database, StravaSportTypes sportTypes, TimeProvider timeProvider, ILogger<StravaArchiveImporter> logger)
 {
-    public static readonly TimeSpan OwnUploadWindow = TimeSpan.FromSeconds(60);
-
-    private const string WeightTraining = "WeightTraining";
-
     public async Task<StravaArchiveImportResult> ImportAsync(
         Guid userId, string text, TimeZoneInfo timeZone, CancellationToken cancellationToken)
     {
@@ -43,9 +39,9 @@ public partial class StravaArchiveImporter(
                 .ToListAsync(cancellationToken))
             .Select(id => id.ToString(CultureInfo.InvariantCulture))
             .ToHashSet(StringComparer.Ordinal);
-        var sessionStarts = await database.Sessions
+        var sessions = await database.Sessions
             .Where(session => session.UserId == userId && session.FinishedAt != null)
-            .Select(session => session.StartedAt)
+            .Select(session => new SessionTimes(session.StartedAt, session.FinishedAt!.Value))
             .ToListAsync(cancellationToken);
 
         var garminStarts = await database.Activities
@@ -55,7 +51,7 @@ public partial class StravaArchiveImporter(
 
         int added = 0, updated = 0, removed = 0;
         var inFile = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var row in reading.Rows.Where(row => !IsOwnUpload(row, uploadedIds, sessionStarts)))
+        foreach (var row in reading.Rows.Where(row => !IsCopyOfASession(row, uploadedIds, sessions)))
         {
             inFile.Add(row.SourceId);
             if (stored.TryGetValue(row.SourceId, out var activity))
@@ -85,7 +81,7 @@ public partial class StravaArchiveImporter(
             }
         }
 
-        // An own upload stored by an earlier import is missing from the rows above too, so it goes.
+        // A copy of a session stored by an earlier import is missing from the rows above too, so it goes.
         var newest = reading.Rows.Max(row => row.StartedAt);
         foreach (var activity in stored.Values.Where(activity => !inFile.Contains(activity.SourceId)
                      && activity.StartedAt <= newest))
@@ -111,11 +107,11 @@ public partial class StravaArchiveImporter(
         return new StravaArchiveImportResult(import, Failure: null, Row: null);
     }
 
-    private static bool IsOwnUpload(
-        StravaArchiveRow row, HashSet<string> uploadedIds, List<DateTimeOffset> sessionStarts) =>
+    private static bool IsCopyOfASession(
+        StravaArchiveRow row, HashSet<string> uploadedIds, List<SessionTimes> sessions) =>
         uploadedIds.Contains(row.SourceId)
-        || (row.SportType == WeightTraining
-            && sessionStarts.Any(start => (row.StartedAt - start).Duration() <= OwnUploadWindow));
+        || RecordedGymTrainings.Contains(
+            row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions);
 
     private static void Apply(Activity activity, StravaArchiveRow row)
     {
