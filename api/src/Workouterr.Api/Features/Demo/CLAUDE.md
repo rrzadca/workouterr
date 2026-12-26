@@ -11,7 +11,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   (made of starter exercises, by English name) and its plan (active), and one finished session per template day
   (`daysAgo`, `startTime` on the visitor's clock), done for the plan's routines in turn, every set logged at the
   target, marked as `PreSelectRules.Mark` would and moved on by `ProgressionRules.Apply`, so prefill and progression
-  work from the visitor's first session. Its activities (task 70: rides, runs and walks, dated like the sessions) carry
+  work from the visitor's first session. Its activities (task 70: rides, runs and walks, dated like the sessions; a run or
+  a walk has steps, task 100) carry
   `STRAVA_ARCHIVE` and the source IDs `demo-1`, `demo-2`, …; the template holds the sport type, and
   `StravaSportTypes.NameOf` gives the sport's name, so a new sport there needs its Polish name in
   `strava-sport-types.json`. Sessions and activities repeat every 7 days, so each full week of the last four has days with a session,

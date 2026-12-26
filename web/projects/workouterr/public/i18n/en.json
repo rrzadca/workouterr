@@ -1017,12 +1017,14 @@
       "distance": "Distance",
       "movingTime": "Moving time",
       "elapsedTime": "Elapsed time",
+      "steps": "Steps",
       "elevationGain": "Elevation gain",
       "averageHeartRate": "Average heart rate",
       "maxHeartRate": "Max heart rate",
       "calories": "Calories"
     },
     "distance": "{{value}} km",
+    "steps": "{{value}}",
     "elevationGain": "{{value}} m",
     "heartRate": "{{value}} bpm",
     "calories": "{{value}} kcal"

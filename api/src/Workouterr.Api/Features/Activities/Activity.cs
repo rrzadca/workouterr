@@ -55,5 +55,8 @@ public class Activity
 
     public decimal? Calories { get; set; }
 
+    /// <summary>Only on foot (<see cref="ActivitySteps"/>); null when the source gave none.</summary>
+    public int? Steps { get; set; }
+
     public bool Commute { get; set; }
 }

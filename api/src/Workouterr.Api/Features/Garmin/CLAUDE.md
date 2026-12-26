@@ -10,7 +10,8 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
 - `GarminClient`: a typed `HttpClient` for the key's exchange (the answer is a bare JWT; only its `exp` is read) and the
   activity list (100 a page, oldest first). Checked against the real API on 2026-12-22: a bad key and a bad token are
   both a plain 401 (`GarminKeyRefusedException`, `GarminTokenRefusedException`). `GarminActivity` reads only the
-  fields that are stored. `Authorization` is redacted from the HTTP logs.
+  fields that are stored. `Authorization` is redacted from the HTTP logs. `Steps` is a `JsonElement?`: a number type would
+  throw on an odd value and fail the sync (task 100).
 - Garmin accepts only TLS 1.3. The Linux image has it; .NET on macOS needs
   `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` (`api/CLAUDE.md`, Commands). Both checked with a made-up key.
 - `GarminAccessTokens` (singleton): the 24-hour access tokens, in memory only, replaced an hour before they expire.

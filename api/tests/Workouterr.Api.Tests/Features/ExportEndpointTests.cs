@@ -172,6 +172,12 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal(activities.OrderBy(activity => activity.StartedAt), activities);
         var ride = activities.Single(activity => activity.SourceId == "1000000001");
         Assert.Equal(("Aktywność 1", "Jazda", "Ride", 34709.0m), (ride.Name, ride.Sport, ride.SportType, ride.DistanceMeters));
+        // Task 100, AC-11
+        Assert.Null(ride.Steps);
+        Assert.Equal(
+            [("1000000004", 7016), ("1000000007", 8898), ("1000000008", 16888)],
+            activities.Where(activity => activity.Steps is not null)
+                .Select(activity => (activity.SourceId, activity.Steps!.Value)).Order());
         Assert.Contains("\"source\":\"STRAVA_ARCHIVE\"", json);
         Assert.Contains("\"localStartedAt\":\"2026-12-19T10:02:03\"", json);
     }

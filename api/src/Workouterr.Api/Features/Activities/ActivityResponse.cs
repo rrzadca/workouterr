@@ -8,6 +8,8 @@ namespace Workouterr.Api.Features.Activities;
 /// <param name="TimeZone">An IANA zone, or for a Garmin activity the UTC offset at its start (<c>+01:00</c>), as Garmin
 /// names no zone.</param>
 /// <param name="LocalStartedAt">The start on <paramref name="TimeZone"/>'s clock, with no offset.</param>
+/// <param name="Steps">Of an activity on foot (<see cref="ActivitySteps"/>), else null. Optional in the document, as it was
+/// added later (task 100).</param>
 public record ActivityResponse(
     Guid Id,
     ActivitySource Source,
@@ -25,11 +27,12 @@ public record ActivityResponse(
     decimal? AverageHeartRate,
     decimal? MaxHeartRate,
     decimal? Calories,
-    bool Commute)
+    bool Commute,
+    int? Steps = null)
 {
     public static ActivityResponse From(Activity activity) => new(
         activity.Id, activity.Source, activity.SourceId, activity.Name, activity.Sport, activity.SportType,
         activity.StartedAt, activity.TimeZone, activity.LocalStartedAt, activity.DistanceMeters,
         activity.MovingTimeSeconds, activity.ElapsedTimeSeconds, activity.ElevationGainMeters, activity.AverageHeartRate,
-        activity.MaxHeartRate, activity.Calories, activity.Commute);
+        activity.MaxHeartRate, activity.Calories, activity.Commute, activity.Steps);
 }

@@ -118,12 +118,15 @@ test('an imported activity shows its details, and a session can still be edited'
   });
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
   await saveFinishedSession(page, routine.id, daysAgo(3));
-  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: daysAgo(2) }]);
+  await importActivityArchive(page, [
+    { name: 'Morning loop', startedAt: daysAgo(2) },
+    { name: 'Forest walk', startedAt: daysAgo(4), sport: 'Walk', steps: 8438 },
+  ]);
 
   // The ride is the latest entry, so the page opens on it; picking the session and the ride again shows each.
   await openFromSidebar(page, 'History');
   const list = page.getByRole('navigation', { name: 'Sessions and activities' });
-  await expect(list.getByRole('button')).toHaveCount(2);
+  await expect(list.getByRole('button')).toHaveCount(3);
   const ride = page.getByRole('region', { name: 'Morning loop' });
   const session = page.getByRole('region', { name: 'Push day' });
   const edit = page.getByRole('button', { name: 'Edit', exact: true });
@@ -136,8 +139,15 @@ test('an imported activity shows its details, and a session can still be edited'
     await expect(ride.getByText(text, { exact: true })).toBeVisible();
   }
   await expect(ride.getByText('Imported from the Strava archive')).toBeVisible();
+  await expect(ride.getByText('Steps', { exact: true })).toBeHidden();
   await expect(edit).toBeHidden();
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
+
+  // Task 100: a walk has its steps.
+  await list.getByRole('button', { name: 'Forest walk' }).click();
+  const walk = page.getByRole('region', { name: 'Forest walk' });
+  await expect(walk.getByText('Steps', { exact: true })).toBeVisible();
+  await expect(walk.getByText('8438', { exact: true })).toBeVisible();
 
   // The filter leaves the session, whose editor opens as before.
   await page.getByRole('radio', { name: 'Sessions' }).check();

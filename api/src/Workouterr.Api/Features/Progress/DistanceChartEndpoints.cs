@@ -13,8 +13,8 @@ namespace Workouterr.Api.Features.Progress;
 
 public static class DistanceChartEndpoints
 {
-    /// <summary>The sport types of the bike chart, each with the line it counts on. A type in neither chart is on
-    /// none.</summary>
+    /// <summary>The sport types of the bike chart, each with the line it counts on. The chart of walks and runs has
+    /// <see cref="OnFootSports.ChartLines"/>. A type in neither is on no chart.</summary>
     public static readonly IReadOnlyDictionary<string, string> BikeLines = new Dictionary<string, string>
     {
         ["Ride"] = "Ride",
@@ -23,16 +23,6 @@ public static class DistanceChartEndpoints
         ["EMountainBikeRide"] = "EMountainBikeRide",
         ["VirtualRide"] = "VirtualRide",
         ["EBikeRide"] = "EBikeRide",
-    };
-
-    /// <summary>The same for the chart of walks and runs, where every kind of run is one line.</summary>
-    public static readonly IReadOnlyDictionary<string, string> OnFootLines = new Dictionary<string, string>
-    {
-        ["Walk"] = "Walk",
-        ["Hike"] = "Hike",
-        ["Run"] = "Run",
-        ["TrailRun"] = "Run",
-        ["VirtualRun"] = "Run",
     };
 
     public static void MapDistanceChartEndpoints(this IEndpointRouteBuilder progress)
@@ -73,7 +63,7 @@ public static class DistanceChartEndpoints
         [FromQuery] DateOnly today, [FromQuery(Name = ChartPeriods.Parameter)] string? periodName,
         [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
         AppDbContext database, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetDistanceChartAsync(OnFootLines, hasTotals: false, today, periodName, yearText, user, database, clock,
+        GetDistanceChartAsync(OnFootSports.ChartLines, hasTotals: false, today, periodName, yearText, user, database, clock,
             cancellationToken);
 
     /// <summary>How far the user rode in each calendar year (project-scope.md, Progress), every kind of ride

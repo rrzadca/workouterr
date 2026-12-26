@@ -19,7 +19,8 @@ public record GarminActivityRow(
     decimal? ElevationGainMeters,
     decimal? AverageHeartRate,
     decimal? MaxHeartRate,
-    decimal? Calories)
+    decimal? Calories,
+    int? Steps)
 {
     private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
     private const string UnknownType = "other";
@@ -37,11 +38,12 @@ public record GarminActivityRow(
             throw new JsonException("An activity of Garmin's list can't be read.");
         }
 
+        var sportType = sportTypes.TypeOf(typeKey);
         return new GarminActivityRow(
             id.ToString(CultureInfo.InvariantCulture),
             string.IsNullOrWhiteSpace(activity.ActivityName) ? GarminSportTypes.Label(typeKey) : activity.ActivityName,
             typeKey,
-            sportTypes.TypeOf(typeKey),
+            sportType,
             new DateTimeOffset(startedAt, TimeSpan.Zero),
             OffsetText(localStartedAt - startedAt),
             localStartedAt,
@@ -52,7 +54,8 @@ public record GarminActivityRow(
             activity.ElevationGain,
             activity.AverageHR,
             activity.MaxHR,
-            activity.Calories);
+            activity.Calories,
+            ActivitySteps.Of(sportType, Number(activity.Steps)));
     }
 
     private static DateTime? ParseTime(string? text) =>
@@ -63,6 +66,10 @@ public record GarminActivityRow(
     // Garmin names no time zone: the offset at the start (`+01:00`) is what its two times say.
     private static string OffsetText(TimeSpan offset) =>
         (offset < TimeSpan.Zero ? "-" : "+") + offset.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+
+    // Null for any JSON value that isn't a number a decimal can hold.
+    private static decimal? Number(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Number } number && number.TryGetDecimal(out var parsed) ? parsed : null;
 
     private static int? Seconds(decimal? seconds) =>
         seconds is >= 0 and <= int.MaxValue ? (int)Math.Round(seconds.Value, MidpointRounding.AwayFromZero) : null;

@@ -99,16 +99,30 @@ public class DemoTemplateTests
                 activity.Name.In(language), sportNames[activity.SportType], (string?)activity.SportType,
                 (decimal?)activity.DistanceMeters, (int?)activity.MovingTimeSeconds, (int?)activity.ElapsedTimeSeconds,
                 (decimal?)activity.ElevationGainMeters, (decimal?)activity.AverageHeartRate,
-                (decimal?)activity.MaxHeartRate, (decimal?)activity.Calories, activity.Commute)),
+                (decimal?)activity.MaxHeartRate, (decimal?)activity.Calories, activity.Commute, activity.Steps)),
             activities.Select(activity => (
                 activity.Name, activity.Sport, activity.SportType, activity.DistanceMeters, activity.MovingTimeSeconds,
                 activity.ElapsedTimeSeconds, activity.ElevationGainMeters, activity.AverageHeartRate,
-                activity.MaxHeartRate, activity.Calories, activity.Commute)));
+                activity.MaxHeartRate, activity.Calories, activity.Commute, activity.Steps)));
         Assert.All(activities, activity => Assert.Equal(
             (UserId, ActivitySource.StravaArchive), (activity.UserId, activity.Source)));
         Assert.Equal(
             Enumerable.Range(1, activities.Count).Select(number => $"demo-{number}"),
             activities.Select(activity => activity.SourceId));
+    }
+
+    // Task 100, AC-14
+    [Fact]
+    public void EveryWalkAndRunHasSteps_AndNoRide()
+    {
+        var activities = Build(DemoTemplate.Parse(DemoTemplate.ReadResource()), Language.English).Activities;
+
+        Assert.All(activities, activity => Assert.Equal(activity.SportType is "Walk" or "Run", activity.Steps is not null));
+        // Metres per step: about 0.8 on a walk and 1 on a run.
+        Assert.All(activities.Where(activity => activity.SportType == "Walk"),
+            walk => Assert.InRange(walk.DistanceMeters!.Value / walk.Steps!.Value, 0.7m, 0.9m));
+        Assert.All(activities.Where(activity => activity.SportType == "Run"),
+            run => Assert.InRange(run.DistanceMeters!.Value / run.Steps!.Value, 0.9m, 1.1m));
     }
 
     // Task 70, AC-3: the last full Monday-to-Sunday week, whichever weekday the demo is created on.
@@ -402,8 +416,8 @@ public class DemoTemplateTests
         Broken(template => template["progressExercises"]![0] = "Plank"),
         Broken(template => template["progressExercises"]![0] = "Overhead press"),
         // Task 70, AC-2: a sport Strava doesn't have, and one whose Polish name isn't known.
-        Broken(template => template["activities"]![0]!["sportType"] = "Cycling"),
-        Broken(template => template["activities"]![0]!["sportType"] = "GravelRide"),
+        BrokenSport("Cycling"),
+        BrokenSport("GravelRide"),
         Broken(template => template["activities"]![0]!["name"]!.AsObject().Remove("pl")),
         Broken(template => template["activities"]![0]!["distanceMeters"] = 0),
         Broken(template => template["activities"]![0]!["movingTimeSeconds"] = 0),
@@ -413,6 +427,10 @@ public class DemoTemplateTests
         Broken(template => template["activities"]![0]!["daysAgo"] = 0),
         Broken(template => template["activities"]![0]!["daysAgo"] = -1),
         Broken(template => template["activities"]![0]!.AsObject().Remove("commute")),
+        // Task 100: the first activity is a walk.
+        Broken(template => template["activities"]![0]!.AsObject().Remove("steps")),
+        Broken(template => template["activities"]![0]!["steps"] = 0),
+        Broken(template => template["activities"]![0]!["sportType"] = "Ride"),
         // Task 71
         Broken(template => template["bodyWeights"]![0]!["daysAgo"] = 0),
         Broken(template => template["bodyWeights"]![0]!["weightKg"] = 19.9),
@@ -530,6 +548,13 @@ public class DemoTemplateTests
             return exercise;
         })
         .ToList();
+
+    // Without steps, so it is the sport that is refused.
+    private static string BrokenSport(string sportType) => Broken(template =>
+    {
+        template["activities"]![0]!["sportType"] = sportType;
+        template["activities"]![0]!.AsObject().Remove("steps");
+    });
 
     // The real template with one change.
     private static string Broken(Action<JsonNode> change)

@@ -7,6 +7,8 @@ namespace Workouterr.Api.Features.Activities;
 /// <param name="LocalDate">The date it started on, on the clock of the zone it is dated in.</param>
 /// <param name="LocalStartTime">The time it started at, on the same clock.</param>
 /// <param name="Commute">Always false for a Garmin activity, as Garmin doesn't say.</param>
+/// <param name="Steps">Of an activity on foot (<see cref="ActivitySteps"/>), else null. Optional in the document, as it was
+/// added later (task 100).</param>
 public record ActivityDetailsResponse(
     Guid Id,
     string Name,
@@ -22,4 +24,5 @@ public record ActivityDetailsResponse(
     decimal? AverageHeartRate,
     decimal? MaxHeartRate,
     decimal? Calories,
-    bool Commute);
+    bool Commute,
+    int? Steps = null);

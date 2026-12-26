@@ -119,7 +119,8 @@
       "averageHeartRate": 102,
       "maxHeartRate": 119,
       "calories": 205,
-      "commute": false
+      "commute": false,
+      "steps": 4960
     },
     {
       "daysAgo": 358,
@@ -133,7 +134,8 @@
       "averageHeartRate": 100,
       "maxHeartRate": 118,
       "calories": 180,
-      "commute": false
+      "commute": false,
+      "steps": 4412
     },
     {
       "daysAgo": 349,
@@ -161,7 +163,8 @@
       "averageHeartRate": 146,
       "maxHeartRate": 162,
       "calories": 260,
-      "commute": false
+      "commute": false,
+      "steps": 3581
     },
     {
       "daysAgo": 330,
@@ -175,7 +178,8 @@
       "averageHeartRate": 103,
       "maxHeartRate": 122,
       "calories": 215,
-      "commute": false
+      "commute": false,
+      "steps": 5339
     },
     {
       "daysAgo": 321,
@@ -203,7 +207,8 @@
       "averageHeartRate": 149,
       "maxHeartRate": 166,
       "calories": 315,
-      "commute": false
+      "commute": false,
+      "steps": 4412
     },
     {
       "daysAgo": 302,
@@ -217,7 +222,8 @@
       "averageHeartRate": 98,
       "maxHeartRate": 118,
       "calories": 165,
-      "commute": false
+      "commute": false,
+      "steps": 4153
     },
     {
       "daysAgo": 293,
@@ -245,7 +251,8 @@
       "averageHeartRate": 144,
       "maxHeartRate": 162,
       "calories": 265,
-      "commute": false
+      "commute": false,
+      "steps": 3775
     },
     {
       "daysAgo": 274,
@@ -259,7 +266,8 @@
       "averageHeartRate": 104,
       "maxHeartRate": 122,
       "calories": 225,
-      "commute": false
+      "commute": false,
+      "steps": 5740
     },
     {
       "daysAgo": 265,
@@ -287,7 +295,8 @@
       "averageHeartRate": 150,
       "maxHeartRate": 169,
       "calories": 350,
-      "commute": false
+      "commute": false,
+      "steps": 5034
     },
     {
       "daysAgo": 246,
@@ -301,7 +310,8 @@
       "averageHeartRate": 99,
       "maxHeartRate": 118,
       "calories": 180,
-      "commute": false
+      "commute": false,
+      "steps": 4655
     },
     {
       "daysAgo": 237,
@@ -329,7 +339,8 @@
       "averageHeartRate": 145,
       "maxHeartRate": 161,
       "calories": 310,
-      "commute": false
+      "commute": false,
+      "steps": 4490
     },
     {
       "daysAgo": 218,
@@ -343,7 +354,8 @@
       "averageHeartRate": 102,
       "maxHeartRate": 122,
       "calories": 210,
-      "commute": false
+      "commute": false,
+      "steps": 5048
     },
     {
       "daysAgo": 209,
@@ -371,7 +383,8 @@
       "averageHeartRate": 148,
       "maxHeartRate": 165,
       "calories": 355,
-      "commute": false
+      "commute": false,
+      "steps": 5276
     },
     {
       "daysAgo": 190,
@@ -385,7 +398,8 @@
       "averageHeartRate": 97,
       "maxHeartRate": 115,
       "calories": 165,
-      "commute": false
+      "commute": false,
+      "steps": 4018
     },
     {
       "daysAgo": 181,
@@ -413,7 +427,8 @@
       "averageHeartRate": 143,
       "maxHeartRate": 161,
       "calories": 310,
-      "commute": false
+      "commute": false,
+      "steps": 4231
     },
     {
       "daysAgo": 162,
@@ -427,7 +442,8 @@
       "averageHeartRate": 100,
       "maxHeartRate": 119,
       "calories": 195,
-      "commute": false
+      "commute": false,
+      "steps": 4811
     },
     {
       "daysAgo": 153,
@@ -455,7 +471,8 @@
       "averageHeartRate": 146,
       "maxHeartRate": 165,
       "calories": 355,
-      "commute": false
+      "commute": false,
+      "steps": 4968
     },
     {
       "daysAgo": 134,
@@ -469,7 +486,8 @@
       "averageHeartRate": 103,
       "maxHeartRate": 123,
       "calories": 230,
-      "commute": false
+      "commute": false,
+      "steps": 5750
     },
     {
       "daysAgo": 125,
@@ -497,7 +515,8 @@
       "averageHeartRate": 149,
       "maxHeartRate": 165,
       "calories": 405,
-      "commute": false
+      "commute": false,
+      "steps": 5724
     },
     {
       "daysAgo": 106,
@@ -511,7 +530,8 @@
       "averageHeartRate": 98,
       "maxHeartRate": 116,
       "calories": 180,
-      "commute": false
+      "commute": false,
+      "steps": 4561
     },
     {
       "daysAgo": 97,
@@ -539,7 +559,8 @@
       "averageHeartRate": 144,
       "maxHeartRate": 161,
       "calories": 365,
-      "commute": false
+      "commute": false,
+      "steps": 5200
     },
     {
       "daysAgo": 90,
@@ -567,7 +588,8 @@
       "averageHeartRate": 150,
       "maxHeartRate": 168,
       "calories": 440,
-      "commute": false
+      "commute": false,
+      "steps": 6385
     },
     {
       "daysAgo": 83,
@@ -595,7 +617,8 @@
       "averageHeartRate": 145,
       "maxHeartRate": 164,
       "calories": 385,
-      "commute": false
+      "commute": false,
+      "steps": 5651
     },
     {
       "daysAgo": 78,
@@ -609,7 +632,8 @@
       "averageHeartRate": 104,
       "maxHeartRate": 123,
       "calories": 245,
-      "commute": false
+      "commute": false,
+      "steps": 6293
     },
     {
       "daysAgo": 76,
@@ -637,7 +661,8 @@
       "averageHeartRate": 148,
       "maxHeartRate": 164,
       "calories": 420,
-      "commute": false
+      "commute": false,
+      "steps": 6250
     },
     {
       "daysAgo": 69,
@@ -665,7 +690,8 @@
       "averageHeartRate": 143,
       "maxHeartRate": 160,
       "calories": 365,
-      "commute": false
+      "commute": false,
+      "steps": 5032
     },
     {
       "daysAgo": 62,
@@ -693,7 +719,8 @@
       "averageHeartRate": 146,
       "maxHeartRate": 164,
       "calories": 405,
-      "commute": false
+      "commute": false,
+      "steps": 5686
     },
     {
       "daysAgo": 55,
@@ -721,7 +748,8 @@
       "averageHeartRate": 149,
       "maxHeartRate": 168,
       "calories": 440,
-      "commute": false
+      "commute": false,
+      "steps": 6258
     },
     {
       "daysAgo": 50,
@@ -735,7 +763,8 @@
       "averageHeartRate": 99,
       "maxHeartRate": 119,
       "calories": 195,
-      "commute": false
+      "commute": false,
+      "steps": 5078
     },
     {
       "daysAgo": 48,
@@ -763,7 +792,8 @@
       "averageHeartRate": 144,
       "maxHeartRate": 160,
       "calories": 385,
-      "commute": false
+      "commute": false,
+      "steps": 5537
     },
     {
       "daysAgo": 41,
@@ -791,7 +821,8 @@
       "averageHeartRate": 150,
       "maxHeartRate": 167,
       "calories": 460,
-      "commute": false
+      "commute": false,
+      "steps": 6735
     },
     {
       "daysAgo": 34,
@@ -819,7 +850,8 @@
       "averageHeartRate": 145,
       "maxHeartRate": 163,
       "calories": 405,
-      "commute": false
+      "commute": false,
+      "steps": 6000
     },
     {
       "daysAgo": 27,
@@ -847,7 +879,8 @@
       "averageHeartRate": 141,
       "maxHeartRate": 156,
       "calories": 365,
-      "commute": false
+      "commute": false,
+      "steps": 5000
     },
     {
       "daysAgo": 22,
@@ -861,7 +894,8 @@
       "averageHeartRate": 98,
       "maxHeartRate": 116,
       "calories": 170,
-      "commute": false
+      "commute": false,
+      "steps": 4113
     },
     {
       "daysAgo": 20,
@@ -889,7 +923,8 @@
       "averageHeartRate": 155,
       "maxHeartRate": 181,
       "calories": 455,
-      "commute": false
+      "commute": false,
+      "steps": 6234
     },
     {
       "daysAgo": 15,
@@ -931,7 +966,8 @@
       "averageHeartRate": 147,
       "maxHeartRate": 164,
       "calories": 430,
-      "commute": false
+      "commute": false,
+      "steps": 6020
     },
     {
       "daysAgo": 8,
@@ -945,7 +981,8 @@
       "averageHeartRate": 101,
       "maxHeartRate": 119,
       "calories": 185,
-      "commute": false
+      "commute": false,
+      "steps": 4534
     },
     {
       "daysAgo": 6,
@@ -973,7 +1010,8 @@
       "averageHeartRate": 144,
       "maxHeartRate": 160,
       "calories": 490,
-      "commute": false
+      "commute": false,
+      "steps": 7000
     },
     {
       "daysAgo": 1,

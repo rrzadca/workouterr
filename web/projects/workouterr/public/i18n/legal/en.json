@@ -55,7 +55,7 @@
         "paragraphs": [
           "If you connect a Strava account in Settings, the app sends each finished session to it (unless you switch automatic uploads off): its start time and duration, the routine's name, the logged sets of exercises linked to Strava and the total weight lifted. Notes are never sent.",
           "Strava, Inc. is based in the United States, so this data leaves the European Union, at your request. From then on Strava handles it as a separate controller, under its own privacy policy. Disconnecting stops further uploads; activities already on Strava stay there until you delete them on Strava.",
-          "If you import the archive Strava sends you (its activities.csv file), the app stores each of its activities: its Strava ID, name, sport, start time and time zone, distance, moving and elapsed time, elevation gain, average and maximum heart rate, calories and whether it was a commute. Descriptions and private notes are not stored, and Workouterr's own uploads are left out. They are kept until you delete them in Settings or delete your account, and they are part of your data export. The file is read once and not kept."
+          "If you import the archive Strava sends you (its activities.csv file), the app stores each of its activities: its Strava ID, name, sport, start time and time zone, distance, moving and elapsed time, elevation gain, average and maximum heart rate, calories, the number of steps and whether it was a commute. Descriptions and private notes are not stored, and Workouterr's own uploads are left out. They are kept until you delete them in Settings or delete your account, and they are part of your data export. The file is read once and not kept."
         ]
       },
       {

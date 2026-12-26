@@ -151,7 +151,8 @@ the Features section below.
   date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
   `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
   `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
-  points are weeks or months. `BikeLines` and `OnFootLines` are the one place that puts a sport type on a line. The answer
+  points are weeks or months. `BikeLines` and `OnFootSports.ChartLines` (`Features/Activities/`)
+  are the one place that puts a sport type on a line. The answer
   sends `totals`, all rides together, for the bike chart only (null on foot); like a volume point's `topWeight` and
   `topWeightSets`, it is optional in the document, as it was added at task 76. The query
   reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the

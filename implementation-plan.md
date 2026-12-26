@@ -45,40 +45,14 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–99 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–100 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
-defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons, and
-Year summary) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
+Year summary, and Steps of activities on foot) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Steps of activities on foot
-
-- [ ] **100. Activities on foot come with their number of steps, from Garmin and from the Strava archive.** Garmin's sync
-      and the archive's import also read and store the steps of an activity such as a walk or a hike, and its card in the
-      history shows them beside the distance and the times. An activity without steps shows none, as with any other
-      missing value. It needs a migration (a new optional column) and a new optional field in the activity's details and
-      in the export. The archive's column is "Total Steps" ("Całkowita liczba kroków" in Polish).
-      Decide in the spec, after checking on the owner's account that the Personal API's activity list gives the steps, in
-      which field and for which sports, and in the owner's archive which activities have them: which sports keep them
-      (recommended: walks, hikes and runs, with their kinds, so a ride or a gym training never shows steps); whether an
-      archive without the column is still accepted (recommended: yes, as with the bike and the tags); and whether the
-      history's rows and the week card show them (recommended: no, only the activity's card).
-      Watch for: activities already stored: the archive's get their steps when it is imported again, Garmin's only as far
-      back as the next sync reads (14 days), unless one longer read is made; an activity in both sources, whose copy
-      stored first stays and never takes the other's steps; whether Garmin and Strava count the same thing (steps, not
-      strides); a missing or odd value, which must not fail the whole sync or import; and the demo, whose activities have
-      no steps unless its template gets some.
-      Scope: Garmin (Kept per activity), Strava (Archive import, Activities in the history). Updated by this task.
-      Design: not in the mockups; one more value on the activity's card (`docs/design/README.md`).
-      Spec: `specs/100-activity-steps/`.
-      Done when: API tests cover, for both sources, steps stored, updated and missing and a sport that keeps none, an
-      archive in each language and one without the column, and the details and the export with steps; component tests
-      cover the card with and without steps, in both languages; the contract checks show only additions; and in
-      production a new walk from the owner's watch shows the same steps as Garmin Connect, and the owner's archive,
-      imported again, gives its walks theirs.
 
 ## Gym trainings stored once
 

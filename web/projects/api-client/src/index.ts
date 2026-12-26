@@ -96,6 +96,7 @@ export const ActivityDetailsResponse = zod.object({
   maxHeartRate: zod.number().nullable(),
   calories: zod.number().nullable(),
   commute: zod.boolean(),
+  steps: zod.int().nullish(),
 });
 
 export type ActivityDetailsResponse = zod.input<typeof ActivityDetailsResponse>;
@@ -625,6 +626,7 @@ export const DataExport = zod.object({
         maxHeartRate: zod.number().nullable(),
         calories: zod.number().nullable(),
         commute: zod.boolean(),
+        steps: zod.int().nullish(),
       }),
     )
     .nullish(),

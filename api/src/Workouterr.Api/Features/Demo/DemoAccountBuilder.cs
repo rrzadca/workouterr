@@ -291,6 +291,7 @@ public static class DemoAccountBuilder
                 MaxHeartRate = activity.MaxHeartRate,
                 Calories = activity.Calories,
                 Commute = activity.Commute,
+                Steps = activity.Steps,
             };
         }).ToList();
 
@@ -303,6 +304,8 @@ public static class DemoAccountBuilder
             { MovingTimeSeconds: <= 0 } => "its moving time isn't positive",
             _ when activity.MovingTimeSeconds > activity.ElapsedTimeSeconds => "it moves longer than it lasts",
             _ when activity.AverageHeartRate > activity.MaxHeartRate => "its average heart rate is above its maximum",
+            { Steps: null or <= 0 } when OnFootSports.Contains(activity.SportType) => "it is on foot without steps",
+            { Steps: not null } when !OnFootSports.Contains(activity.SportType) => "it has steps but isn't on foot",
             _ => null,
         };
         if (problem is not null)

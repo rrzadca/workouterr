@@ -10,6 +10,8 @@ public class StravaArchiveReaderTests
 
     private static readonly StravaSportTypes SportTypes = new();
 
+    private const string StepsColumn = "Całkowita liczba kroków";
+
     [Fact]
     public void Read_PolishSample_ReadsEveryKeptField()
     {
@@ -267,6 +269,87 @@ public class StravaArchiveReaderTests
         Assert.Null(reading.Failure);
         Assert.Equal(["GravelRide", "EBikeRide"], reading.Rows.Select(row => row.SportType));
     }
+
+    // Task 100, AC-1: the samples' walk, run and hike.
+    [Fact]
+    public void Read_ReadsTheStepsOfActivitiesOnFoot_InBothLanguages()
+    {
+        (string, int)[] expected = [("Walk", 7016), ("Run", 8898), ("Hike", 16888)];
+
+        Assert.Equal(expected, StepsBySport(ArchiveSamples.Polish));
+        Assert.Equal(expected, StepsBySport(ArchiveSamples.English));
+
+        IEnumerable<(string, int)> StepsBySport(string sample) => Read(sample).Rows
+            .Where(row => row.Steps is not null).Select(row => (row.SportType!, row.Steps!.Value));
+    }
+
+    // Task 100, AC-2
+    [Theory]
+    [InlineData("pl", "Całkowita liczba kroków")]
+    [InlineData("en", "Total Steps")]
+    public void Read_WithoutTheStepsColumn_ReadsTheRest(string language, string column)
+    {
+        var sample = language == "pl" ? ArchiveSamples.Polish : ArchiveSamples.English;
+
+        var reading = Read(ArchiveSamples.WithoutColumns(sample, column));
+
+        Assert.Null(reading.Failure);
+        Assert.Equal(Read(sample).Rows.Select(row => row with { Steps = null }), reading.Rows);
+    }
+
+    // Task 100, AC-2
+    [Fact]
+    public void Read_ARowTooShortForTheSteps_IsReadWithoutThem()
+    {
+        var records = CsvRecords.Read(ArchiveSamples.WithCell(WalkSample(), StepsColumn, "8438.0")).ToList();
+        var stepsIndex = records[0].Fields.ToList().IndexOf(StepsColumn);
+
+        var reading = Read(ArchiveSamples.Csv([records[0].Fields, records[1].Fields.Take(stepsIndex)]));
+
+        Assert.Null(reading.Failure);
+        Assert.Null(Assert.Single(reading.Rows).Steps);
+    }
+
+    // Task 100, AC-3: an odd number of steps costs only the steps, unlike any other cell. The next row has its own.
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("8438.5")]
+    [InlineData("99999999999")]
+    [InlineData("abc")]
+    public void Read_AnOddNumberOfSteps_LeavesOutOnlyTheSteps(string steps)
+    {
+        var reading = Read(ArchiveSamples.WithRows(WalkSample(), walk =>
+        {
+            var next = ArchiveSamples.Set(ArchiveSamples.PolishHeader, walk, "Identyfikator aktywności", "1000000099");
+            return
+            [
+                ArchiveSamples.Set(ArchiveSamples.PolishHeader, walk, StepsColumn, steps),
+                ArchiveSamples.Set(ArchiveSamples.PolishHeader, next, StepsColumn, "8438.0"),
+            ];
+        }));
+
+        Assert.Null(reading.Failure);
+        Assert.Equal([null, 8438], reading.Rows.Select(row => row.Steps));
+        Assert.Equal(34709.0m, reading.Rows[0].DistanceMeters);
+    }
+
+    // Task 100, AC-4
+    [Theory]
+    [InlineData("Trening siłowy")]
+    [InlineData("Jazda")]
+    [InlineData("Curling")]
+    public void Read_StepsOfASportNotOnFoot_AreLeftOut(string sport)
+    {
+        var reading = Read(ArchiveSamples.WithCell(
+            ArchiveSamples.WithCell(ArchiveSamples.Polish, "Rodzaj aktywności", sport), StepsColumn, "18.0"));
+
+        Assert.Null(Assert.Single(reading.Rows).Steps);
+    }
+
+    // The sample's first row alone, as a walk.
+    private static string WalkSample() => ArchiveSamples.WithCell(ArchiveSamples.Polish, "Rodzaj aktywności", "Spacer");
 
     private static string RideAndEBikeRide() => ArchiveSamples.WithRows(ArchiveSamples.Polish, first =>
     {

@@ -58,7 +58,7 @@ public class DistanceChartEndpointTests(ApiFactory factory)
         var known = StravaSportTypes.Parse(StravaSportTypes.ReadResource()).Select(entry => entry.Type).ToHashSet();
 
         Assert.All(
-            DistanceChartEndpoints.BikeLines.Concat(DistanceChartEndpoints.OnFootLines),
+            DistanceChartEndpoints.BikeLines.Concat(OnFootSports.ChartLines),
             line =>
             {
                 Assert.Contains(line.Key, known);

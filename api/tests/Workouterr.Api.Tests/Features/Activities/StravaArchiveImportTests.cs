@@ -30,6 +30,8 @@ namespace Workouterr.Api.Tests.Features.Activities;
 /// uses its own users, so the classes running alongside never see its activities.</summary>
 public class StravaArchiveImportTests(ApiFactory factory)
 {
+    private const string StepsColumn = "Całkowita liczba kroków";
+
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // AC-1
@@ -218,7 +220,7 @@ public class StravaArchiveImportTests(ApiFactory factory)
             ("8004", "Jazda", "Góral ", "riding"),
             ("8005", "Jazda na rowerze elektrycznym", "Elektryk", "offroad|e_riding"),
             ("8006", "Jazda wirtualna", "Gravel", "riding|virtual"));
-        await ImportAsync(client, WithoutColumns(csv, "Sprzęt do aktywności fizycznej", "Oznaczenie"));
+        await ImportAsync(client, ArchiveSamples.WithoutColumns(csv, "Sprzęt do aktywności fizycznej", "Oznaczenie"));
         var chartBefore = await GetBikeChartAsync(client);
         Assert.Equal([("EBikeRide", 34.7m), ("Ride", 138.8m), ("VirtualRide", 34.7m)], Kilometers(chartBefore));
 
@@ -246,6 +248,72 @@ public class StravaArchiveImportTests(ApiFactory factory)
         var third = await ImportAsync(client, csv);
 
         Assert.Equal((0, 0, 0), (third.LastImport!.Added, third.LastImport.Updated, third.LastImport.Removed));
+    }
+
+    // Task 100, AC-5: an import from before the steps were read, then the same activities with them.
+    [Fact]
+    public async Task Reimport_WithTheSteps_FillsThemIn_AndCountsNothingTheThirdTime()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-steps@example.com");
+        await ImportAsync(client, ArchiveSamples.WithoutColumns(ArchiveSamples.Polish, StepsColumn));
+        Assert.All(await StoredAsync(user.Id), activity => Assert.Null(activity.Steps));
+
+        var second = await ImportAsync(client, ArchiveSamples.Polish);
+
+        Assert.Equal((0, 3, 0), (second.LastImport!.Added, second.LastImport.Updated, second.LastImport.Removed));
+        Assert.Equal(ArchiveSamples.RowCount, second.ActivityCount);
+        Assert.Equal(
+            [("1000000004", 7016), ("1000000007", 8898), ("1000000008", 16888)],
+            (await StoredAsync(user.Id)).Where(activity => activity.Steps is not null)
+                .Select(activity => (activity.SourceId, activity.Steps!.Value)).Order());
+
+        var third = await ImportAsync(client, ArchiveSamples.Polish);
+
+        Assert.Equal((0, 0, 0), (third.LastImport!.Added, third.LastImport.Updated, third.LastImport.Removed));
+    }
+
+    // Task 100, AC-6
+    [Fact]
+    public async Task Reimport_WithoutAWalksSteps_RemovesThem()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-steps-gone@example.com");
+        await ImportAsync(client, WalkWithSteps("8438.0"));
+        Assert.Equal(8438, Assert.Single(await StoredAsync(user.Id)).Steps);
+
+        var answer = await ImportAsync(client, WalkWithSteps(""));
+
+        Assert.Equal(1, answer.LastImport!.Updated);
+        Assert.Null(Assert.Single(await StoredAsync(user.Id)).Steps);
+    }
+
+    // Task 100, AC-10: Garmin's copy, stored first without steps, doesn't take the archive's.
+    [Fact]
+    public async Task Import_NeverGivesItsStepsToGarminsCopy()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-steps-garmin-first@example.com");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            database.Activities.Add(new Activity
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Source = ActivitySource.Garmin,
+                SourceId = "20123456789",
+                Name = "Garmin's walk",
+                Sport = "walking",
+                SportType = "Walk",
+                StartedAt = new DateTimeOffset(2026, 12, 19, 9, 2, 3, TimeSpan.Zero),
+                TimeZone = "+01:00",
+                LocalStartedAt = new DateTime(2026, 12, 19, 10, 2, 3),
+            });
+            await database.SaveChangesAsync(CancellationToken);
+        }
+
+        await ImportAsync(client, WalkWithSteps("8438.0"));
+
+        var stored = Assert.Single(await StoredAsync(user.Id));
+        Assert.Equal((ActivitySource.Garmin, (int?)null), (stored.Source, stored.Steps));
     }
 
     public static TheoryData<string, StravaArchiveImportFailure, int?> Refusals => new()
@@ -490,7 +558,7 @@ public class StravaArchiveImportTests(ApiFactory factory)
             activity.SourceId, activity.Name, activity.Sport, activity.SportType, activity.StartedAt, activity.TimeZone,
             activity.LocalStartedAt, activity.DistanceMeters, activity.MovingTimeSeconds, activity.ElapsedTimeSeconds,
             activity.ElevationGainMeters, activity.AverageHeartRate, activity.MaxHeartRate, activity.Calories,
-            activity.Commute);
+            activity.Commute, activity.Steps);
     }
 
     // A Polish file of the sample's first row, once per (ID, sport, date).
@@ -503,6 +571,10 @@ public class StravaArchiveImportTests(ApiFactory factory)
             return ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
         }));
 
+    // The sample's first row as a walk, with this in its steps' cell.
+    private static string WalkWithSteps(string steps) => ArchiveSamples.WithCell(
+        ArchiveSamples.WithCell(ArchiveSamples.Polish, "Rodzaj aktywności", "Spacer"), StepsColumn, steps);
+
     // The same, once per (ID, sport, bike, tags), all on the sample's date.
     private static string PolishRides(params (string Id, string Sport, string Bike, string Tags)[] rides) =>
         ArchiveSamples.WithRows(ArchiveSamples.Polish, first => rides.Select(ride =>
@@ -513,13 +585,6 @@ public class StravaArchiveImportTests(ApiFactory factory)
             changed = ArchiveSamples.Set(header, changed, "Sprzęt do aktywności fizycznej", ride.Bike);
             return ArchiveSamples.Set(header, changed, "Oznaczenie", ride.Tags);
         }));
-
-    private static string WithoutColumns(string csv, params string[] columns)
-    {
-        var records = CsvRecords.Read(csv).ToList();
-        var header = records[0].Fields;
-        return ArchiveSamples.Csv(records.Select(record => record.Fields.Where((_, index) => !columns.Contains(header[index]))));
-    }
 
     private static async Task<DistanceChartResponse> GetBikeChartAsync(HttpClient client)
     {

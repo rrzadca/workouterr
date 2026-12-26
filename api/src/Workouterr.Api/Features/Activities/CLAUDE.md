@@ -16,6 +16,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
     (`ActivityDetailsResponse`), its local start as a date and a time of its own.
   - Neither answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
     for `date-time` refuses, so every answer with an activity would fail to parse.
+- Steps (task 100): `ActivitySteps.Of` is the one rule for both sources, applied when storing: a whole number from 1 up
+  on a sport of `OnFootSports`, else null. `OnFootSports.ChartLines` is also the Progress page's list for its chart of
+  walks and runs. Rows stored before get theirs from the next import or sync, which update what differs.
 - The Progress page's distance charts read the stored activities too (`Features/Progress/DistanceChartEndpoints`), by
   sport type and local start: an activity without a type, or without a distance, is on none.
   The fitness chart (`FitnessChartEndpoint`, task 91) reads every one, by its times, sport type and average heart rate.
@@ -27,8 +30,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
     which occurrence (Strava repeats headers: the second block is written with a dot whatever the language, so
     distance and max heart rate read the second copy), and month tables in code (not `CultureInfo`, which follows the
     host's ICU). The first header cell picks the language; a missing kept header is `UNKNOWN_LANGUAGE`, extra columns
-    are ignored. Dates in the file are UTC. `OptionalColumns` (the bike and the tags) may be missing, or beyond the end
-    of a short row.
+    are ignored. Dates in the file are UTC. `OptionalColumns` (the bike, the tags and the steps) may be missing, or
+    beyond the end of a short row. The steps are the only number that never refuses a file: an odd one is null.
   - `ArchiveRideTypes` (task 77): a `Ride`'s sport type by its bike, an `EBikeRide`'s by its tags; the bike and the tags
     are never stored. `Activity.Sport` keeps the archive's own name ("Jazda") beside the new type. A new bike is a line in
     its list and another import, which updates the stored rides.

@@ -1,6 +1,6 @@
 # Workouterr — Completed tasks
 
-Tasks 1–79 and 81–99 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
+Tasks 1–79 and 81–100 of `implementation-plan.md`, moved here as they were when ticked. Task numbers are unchanged, so
 "task 41" in the plan, the scope or a commit points here. Read a task only when another one refers to it.
 
 ## Milestone 0 — Foundations
@@ -1439,3 +1439,29 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       missing values and another user's data; component tests cover the card with, without and failing to load its data;
       and an end-to-end test shows it on the demo's start page, in both themes and languages, on an iPad-sized and a
       phone-sized viewport.
+
+## Steps of activities on foot
+
+- [x] **100. Activities on foot come with their number of steps, from Garmin and from the Strava archive.** Garmin's sync
+      and the archive's import also read and store the steps of an activity such as a walk or a hike, and its card in the
+      history shows them beside the distance and the times. An activity without steps shows none, as with any other
+      missing value. It needs a migration (a new optional column) and a new optional field in the activity's details and
+      in the export. The archive's column is "Total Steps" ("Całkowita liczba kroków" in Polish).
+      Decide in the spec, after checking on the owner's account that the Personal API's activity list gives the steps, in
+      which field and for which sports, and in the owner's archive which activities have them: which sports keep them
+      (recommended: walks, hikes and runs, with their kinds, so a ride or a gym training never shows steps); whether an
+      archive without the column is still accepted (recommended: yes, as with the bike and the tags); and whether the
+      history's rows and the week card show them (recommended: no, only the activity's card).
+      Watch for: activities already stored: the archive's get their steps when it is imported again, Garmin's only as far
+      back as the next sync reads (14 days), unless one longer read is made; an activity in both sources, whose copy
+      stored first stays and never takes the other's steps; whether Garmin and Strava count the same thing (steps, not
+      strides); a missing or odd value, which must not fail the whole sync or import; and the demo, whose activities have
+      no steps unless its template gets some.
+      Scope: Garmin (Kept per activity), Strava (Archive import, Activities in the history). Updated by this task.
+      Design: not in the mockups; one more value on the activity's card (`docs/design/README.md`).
+      Spec: `specs/100-activity-steps/`.
+      Done when: API tests cover, for both sources, steps stored, updated and missing and a sport that keeps none, an
+      archive in each language and one without the column, and the details and the export with steps; component tests
+      cover the card with and without steps, in both languages; the contract checks show only additions; and in
+      production a new walk from the owner's watch shows the same steps as Garmin Connect, and the owner's archive,
+      imported again, gives its walks theirs.

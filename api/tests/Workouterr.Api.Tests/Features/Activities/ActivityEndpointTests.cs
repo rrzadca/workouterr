@@ -206,6 +206,23 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal("Motorcycling", Assert.Single(await ListAsync(client, Week)).Sport);
     }
 
+    // Task 100, AC-11
+    [Fact]
+    public async Task Get_HasTheStepsOrNull()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-steps@example.com");
+        var walk = NewActivity(user, "With steps", "2026-12-19T10:00:00", hoursFromUtc: 1);
+        walk.SportType = "Walk";
+        walk.Steps = 8438;
+        var other = NewActivity(user, "Without steps", "2026-12-20T10:00:00", hoursFromUtc: 1);
+        await StoreAsync(walk, other);
+
+        Assert.Equal(8438, (await GetAsync(client, walk.Id)).Steps);
+        // Written as null, not left out.
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/activities/{other.Id}", CancellationToken);
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("steps").ValueKind);
+    }
+
     // Task 66, AC-4
     [Fact]
     public async Task Get_OfAnotherUsersOrAnUnknownActivity_IsNotFound()

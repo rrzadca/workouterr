@@ -231,6 +231,7 @@ public partial class GarminActivitySync(
         activity.AverageHeartRate = row.AverageHeartRate;
         activity.MaxHeartRate = row.MaxHeartRate;
         activity.Calories = row.Calories;
+        activity.Steps = row.Steps;
     }
 
     private sealed record SessionTimes(DateTimeOffset StartedAt, DateTimeOffset FinishedAt);

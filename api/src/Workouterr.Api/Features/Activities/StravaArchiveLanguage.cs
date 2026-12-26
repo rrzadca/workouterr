@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Workouterr.Api.Features.Activities;
 
-/// <summary>A field the import reads from a row of <c>activities.csv</c>. All are stored but the last two, which only
-/// decide a ride's kind (<see cref="ArchiveRideTypes"/>).</summary>
+/// <summary>A field the import reads from a row of <c>activities.csv</c>. All are stored but the bike and the
+/// tags, which only decide a ride's kind (<see cref="ArchiveRideTypes"/>).</summary>
 public enum StravaArchiveField
 {
     Id,
@@ -21,6 +21,7 @@ public enum StravaArchiveField
     Commute,
     Bike,
     Tags,
+    Steps,
 }
 
 /// <summary>Which column holds a field: its header, and which of the columns with that header (from 1). Strava writes
@@ -65,6 +66,7 @@ public sealed partial class StravaArchiveLanguage
         {
             [StravaArchiveField.Bike] = new("Activity Gear"),
             [StravaArchiveField.Tags] = new("Tags"),
+            [StravaArchiveField.Steps] = new("Total Steps"),
         },
         EnglishDate(),
         ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -92,6 +94,7 @@ public sealed partial class StravaArchiveLanguage
         {
             [StravaArchiveField.Bike] = new("Sprzęt do aktywności fizycznej"),
             [StravaArchiveField.Tags] = new("Oznaczenie"),
+            [StravaArchiveField.Steps] = new("Całkowita liczba kroków"),
         },
         PolishDate(),
         ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],

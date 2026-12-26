@@ -109,7 +109,8 @@ public static class ActivityEndpoints
             activity.AverageHeartRate,
             activity.MaxHeartRate,
             activity.Calories,
-            activity.Commute));
+            activity.Commute,
+            activity.Steps));
     }
 
     /// <summary>The sport as the app shows it when it has no sport type: Strava's name as written, Garmin's key in a
