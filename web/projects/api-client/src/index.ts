@@ -238,9 +238,19 @@ export const BmiRange = zod.enum(['UNDERWEIGHT', 'NORMAL_WEIGHT', 'OVERWEIGHT', 
 export type BmiRange = zod.input<typeof BmiRange>;
 export type BmiRangeOutput = zod.output<typeof BmiRange>;
 
+export const NormalWeightResponse = zod.object({
+  lightestKg: zod.number(),
+  heaviestKg: zod.number(),
+  distanceKg: zod.number(),
+});
+
+export type NormalWeightResponse = zod.input<typeof NormalWeightResponse>;
+export type NormalWeightResponseOutput = zod.output<typeof NormalWeightResponse>;
+
 export const BmiResponse = zod.object({
   value: zod.number(),
   range: BmiRange,
+  normalWeight: zod.union([zod.null(), NormalWeightResponse]).optional(),
 });
 
 export type BmiResponse = zod.input<typeof BmiResponse>;

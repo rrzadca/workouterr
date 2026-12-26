@@ -6307,6 +6307,16 @@
           },
           "range": {
             "$ref": "#/components/schemas/BmiRange"
+          },
+          "normalWeight": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NormalWeightResponse"
+              }
+            ]
           }
         }
       },
@@ -7833,6 +7843,28 @@
           "CORE",
           "LEGS"
         ]
+      },
+      "NormalWeightResponse": {
+        "required": [
+          "lightestKg",
+          "heaviestKg",
+          "distanceKg"
+        ],
+        "type": "object",
+        "properties": {
+          "lightestKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "heaviestKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "distanceKg": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "PersonalRecordResponse": {
         "required": [

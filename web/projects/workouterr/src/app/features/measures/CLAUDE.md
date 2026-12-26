@@ -4,7 +4,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
 
 - Measures (`src/app/features/measures/`, `/measures`): `Measures` shows `GET /api/body`, whole, and asks for it again
   after every add or delete, so the average is always the API's. It owns the data and the texts: `LatestCard` only shows
-  them and says what was tapped (`LatestTileButton` is a tile that opens a list, the FTP's and the weight's), and `EntriesDialog` (the last added
+  them and says what was tapped (`LatestTileButton` is a tile that opens a dialog), and `EntriesDialog` (the last added
   entries of a kind, each with Delete) gets its entries as a signal, so the open list follows the next answer. The page
   keeps the last overview (`lastOverview`), so a delete after midnight doesn't empty the list; it closes the list when
   no entry is left or the load fails, and then sets the focus itself, as Safari doesn't focus a tapped button. It sends
@@ -25,8 +25,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
   1 year (task 94). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
   a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
-- The BMI (task 88): `BmiTile` is plain content, or a link to `/settings` without a height (`hasHeight` tells which hint). An
-  API without `hasHeight` gives no tile. The measures have neither a tile nor a list (task 104): a wrong value is
+- The BMI (task 88): `BmiTile` is a `LatestTileButton` with a value (task 105), a link to `/settings` without a height, and
+  plain content without a weight (`hasHeight` tells which hint). An API without `hasHeight` gives no tile. The tile opens
+  `BmiDialog`, which keeps what it opened with, unlike `EntriesDialog`: the page hands it texts, not a signal. Its kilograms
+  are the API's (`normalWeight`; an API without it gives the ranges alone). `bmi-ranges.ts` repeats the limits of the API's
+  `BmiRules` for the reader, and its spec holds them to `contracts/domain-cases/bmi.json`. The first focus is the title
+  (`cdkFocusInitial`), or a phone would open the dialog scrolled to Close; only the end-to-end test can check it, as the
+  CDK finds nothing focusable in jsdom. The measures have neither a tile nor a list (task 104): a wrong value is
   corrected by adding the right one on the same date. The page reads `recentMeasures` only to know whether the chart has
   anything to show (`hasEntries`); the API still sends and deletes the entries, for older clients.
 - `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`

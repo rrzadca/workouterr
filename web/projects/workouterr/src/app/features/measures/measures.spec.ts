@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { BodyChartResponse, BodyOverviewResponse, FtpPointResponse } from '@workouterr/api-client';
@@ -54,6 +55,11 @@ const withFtp: BodyOverviewResponse = {
 
 // Task 88: 82 kg at 181 cm.
 const bmi = { bmi: { value: 25, range: 'OVERWEIGHT' as const }, hasHeight: true };
+// Task 105: with the normal weights at 181 cm, which an API older than that doesn't answer.
+const bmiWithNormalWeight = {
+  ...bmi,
+  bmi: { ...bmi.bmi, normalWeight: { lightestKg: 60.5, heaviestKg: 81.7, distanceKg: 0.3 } },
+};
 
 const chartOf = (weightKg: number): BodyChartResponse => ({
   weight: [{ date: '2026-12-19', value: weightKg, changePercent: 0 }],
@@ -157,6 +163,22 @@ describe('Measures', () => {
           }
         );
       },
+      // The open dialog of the BMI: its parts above the ranges by name, and the ranges; null when it isn't open.
+      bmiDialog() {
+        const dialog = document.querySelector('app-bmi-dialog');
+        const textOf = (part: Element) => part.textContent?.replace(/\s+/g, ' ').trim();
+        return (
+          dialog && {
+            title: textOf(dialog.querySelector('h2')!),
+            parts: Object.fromEntries(
+              [...dialog.querySelectorAll<HTMLElement>('[data-part]')]
+                .filter((part) => !part.closest('li'))
+                .map((part) => [part.dataset['part'], textOf(part)]),
+            ),
+            rows: [...dialog.querySelectorAll('li')].map((row) => [...row.querySelectorAll('[data-part]')].map(textOf)),
+          }
+        );
+      },
       async pickPeriod(label: string) {
         const loader = TestbedHarnessEnvironment.loader(fixture);
         await (await loader.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label });
@@ -250,6 +272,99 @@ describe('Measures', () => {
     // No label of its own, which would replace the values.
     expect(tile('weight')!.hasAttribute('aria-label')).toBe(false);
     expect(tile('weight')!.textContent).toContain('82.0 kg');
+  });
+
+  // Task 105, AC-6 and AC-9
+  it("opens the BMI's ranges from its tile, with the kilograms to the normal one", async () => {
+    const { openList, bmiDialog, list } = await render({ ...filled, ...bmiWithNormalWeight });
+
+    await openList('bmi');
+
+    expect(list()).toBeNull();
+    expect(bmiDialog()!.title).toBe('Your BMI');
+    expect(bmiDialog()!.parts).toEqual({
+      value: '25.0',
+      range: 'Overweight',
+      average: 'Average weight: 82.0 kg, This week',
+      distance: '0.3 kg to lose to reach the normal range',
+      normalWeights: 'Normal weight for your height: 60.5–81.7 kg',
+      note: expect.stringContaining('WHO') as string,
+    });
+    expect(bmiDialog()!.rows.map((row) => row.includes('Your range'))).toEqual([false, false, true, false]);
+  });
+
+  // Task 105, AC-10
+  it("names a past week by its dates in the BMI's dialog", async () => {
+    const { openList, bmiDialog } = await render({
+      ...filled,
+      ...bmiWithNormalWeight,
+      weightWeek: { from: '2026-12-07', to: '2026-12-13', averageKg: 82, entryCount: 1, changeKg: null },
+    });
+
+    await openList('bmi');
+
+    expect(bmiDialog()!.parts['average']).toMatch(/^Average weight: 82\.0 kg, Dec 7\s*–\s*13$/);
+  });
+
+  // Task 105, AC-5 and AC-11: `bmi` is an answer of an API older than the kilograms.
+  it.each([
+    { api: 'an API without them', answer: bmi },
+    { api: 'none answered', answer: { ...bmi, bmi: { ...bmi.bmi, normalWeight: null } } },
+  ])('has the ranges alone, without kilograms, with $api', async ({ answer }) => {
+    const { openList, bmiDialog } = await render({ ...filled, ...answer });
+
+    await openList('bmi');
+
+    expect(Object.keys(bmiDialog()!.parts)).toEqual(['value', 'range', 'average', 'note']);
+    expect(bmiDialog()!.rows).toHaveLength(4);
+    expect(bmiDialog()!.rows[2]).toContain('Your range');
+  });
+
+  // Task 105, AC-13
+  it("has the BMI's dialog in Polish, with decimal commas", async () => {
+    await TestBed.inject(LanguageService).use('pl');
+    const { openList, bmiDialog } = await render({ ...filled, ...bmiWithNormalWeight });
+
+    await openList('bmi');
+
+    expect(bmiDialog()).toEqual({
+      title: 'Twoje BMI',
+      parts: {
+        value: '25,0',
+        range: 'Nadwaga',
+        average: 'Średnia waga: 82,0 kg, Ten tydzień',
+        distance: '0,3 kg do zrzucenia, by wejść w zakres prawidłowy',
+        normalWeights: 'Prawidłowa waga dla Twojego wzrostu: 60,5–81,7 kg',
+        note: 'To zakresy WHO dla dorosłych. BMI nie odróżnia mięśni od tłuszczu, więc u osób trenujących siłowo bywa zawyżone.',
+      },
+      rows: [
+        ['Niedowaga', 'poniżej 18,5', 'Waga jest niska w stosunku do wzrostu.'],
+        ['Waga prawidłowa', '18,5–24,9', 'Waga mieści się w typowym zakresie dla wzrostu.'],
+        ['Nadwaga', '25,0–29,9', 'Waga jest powyżej typowego zakresu dla wzrostu.', 'Twój zakres'],
+        ['Otyłość', '30,0 lub więcej', 'Waga jest znacznie powyżej typowego zakresu dla wzrostu.'],
+      ],
+    });
+  });
+
+  // Task 105, AC-14: the tile isn't focused by the tap here, as in Safari.
+  it.each(['Close', 'Escape'])("puts the focus on the BMI's tile after %s", async (way) => {
+    const { fixture, openList, bmiDialog, tile, clickButton, settle } = await render({
+      ...filled,
+      ...bmiWithNormalWeight,
+    });
+    await openList('bmi');
+    expect(bmiDialog()).not.toBeNull();
+
+    if (way === 'Close') {
+      await clickButton('Close');
+    } else {
+      // The harness's `close` presses Escape.
+      await (await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(RadDialogHarness)).close();
+    }
+    await settle();
+
+    expect(bmiDialog()).toBeNull();
+    expect(document.activeElement).toBe(tile('bmi'));
   });
 
   // Task 73, AC-2

@@ -16,9 +16,12 @@
     {{ value() }}
   </span>
   @if (detail(); as detail) {
-    <span data-part="detail" class="font-mono text-label whitespace-nowrap text-text-default tabular-nums">{{
-      detail
-    }}</span>
+    <span
+      data-part="detail"
+      class="text-label text-text-default"
+      [class]="detailKind() === 'number' ? 'font-mono whitespace-nowrap tabular-nums' : ''"
+      >{{ detail }}</span
+    >
   }
   <!-- At the bottom, so the dates of a row stand in line, as the values do, when a tile beside it has a line more. -->
   <span data-part="date" class="mt-auto text-caption text-text-muted">{{ date() }}</span>

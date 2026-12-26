@@ -15,28 +15,26 @@
       }}</span>
       <span data-part="hint" class="text-label text-text-default">{{ t('bmi.noHeight') }}</span>
     </a>
+  } @else if (shown.state === 'value') {
+    <app-latest-tile-button
+      tile="bmi"
+      detailKind="words"
+      [label]="t('bmi.title')"
+      [value]="shown.value"
+      [detail]="t('bmi.ranges.' + shown.range)"
+      [date]="shown.week ?? t('weight.thisWeek')"
+      (tapped)="tapped.emit()"
+    />
   } @else {
     <div
       data-tile="bmi"
       class="flex w-full flex-col gap-1 rounded-lg border border-border-hairline bg-surface-sunken px-2 py-3 phone:px-3"
     >
       <span data-part="name" class="text-label font-medium text-text-muted">{{ t('bmi.title') }}</span>
-      @if (shown.state === 'value') {
-        <span
-          data-part="value"
-          class="font-mono text-body-lg font-semibold whitespace-nowrap text-text-strong tabular-nums phone:text-title-3"
-          >{{ shown.value }}</span
-        >
-        <span data-part="detail" class="text-label text-text-default">{{ t('bmi.ranges.' + shown.range) }}</span>
-        <span data-part="date" class="mt-auto text-caption text-text-muted">{{
-          shown.week ?? t('weight.thisWeek')
-        }}</span>
-      } @else {
-        <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
-          '–'
-        }}</span>
-        <span data-part="hint" class="text-label text-text-default">{{ t('bmi.noWeight') }}</span>
-      }
+      <span data-part="value" class="font-mono text-body-lg font-semibold text-text-muted phone:text-title-3">{{
+        '–'
+      }}</span>
+      <span data-part="hint" class="text-label text-text-default">{{ t('bmi.noWeight') }}</span>
     </div>
   }
 </ng-container>

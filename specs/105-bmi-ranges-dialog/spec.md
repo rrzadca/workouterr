@@ -1,6 +1,6 @@
 ---
 task: 105
-status: approved
+status: done
 ---
 
 # 105. BMI tile opens its ranges
