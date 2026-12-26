@@ -1,6 +1,6 @@
 ---
 task: 97
-status: approved
+status: done
 ---
 
 # 97. Only the content scrolls
@@ -30,7 +30,8 @@ Measured on 2026-12-26 in the running app, on the end-to-end tests' iPad (944 ×
 
 - The top bar is 60 px high and the footer 45 px, so 551 px are left for the content in landscape and 839 px in portrait.
 - A page opened from another one scrolled down opens at its top, and so does the page Back returns to (checked with Exercises
-  and Settings).
+  and Settings). Not always, as the build showed: in landscape, Settings opened from Exercises kept its scroll position
+  when its data was already loaded. AC-5 was therefore a failing test, not a guard.
 - The live session in landscape has a sidebar with the rest timer, the exercise list, previous / next and "Add exercise". It
   stays while the card scrolls, and is sized to the whole screen (624 px). In portrait only the rest timer stays, at the
   top of the screen.

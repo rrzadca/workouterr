@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { AuthService } from '../../core/auth/auth';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 import { AccountSettingsService } from './account-settings';
 import { BodyDetailsCard } from './body-details-card/body-details-card';
 import { DeleteAccountCard } from './delete-account-card/delete-account-card';
@@ -21,11 +21,11 @@ import { StravaCard } from './strava-card/strava-card';
     DeleteAccountCard,
     ExportCard,
     GarminCard,
+    PageLayout,
     PasswordCard,
     PreferencesCard,
     RadButton,
     RadSpinner,
-    SidebarToggle,
     StravaCard,
     TranslocoDirective,
   ],

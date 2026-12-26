@@ -15,24 +15,15 @@ import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
 import { ThemeService } from '../../core/theme/theme';
 import { SidebarState } from '../sidebar-toggle/sidebar-state';
-import { PageFooter } from '../page-footer/page-footer';
 import { Shell } from './shell';
 
 @Component({ template: '' })
 class EmptyPage {}
 
-// Stands in for a page that scrolls in its own box.
-@Component({ imports: [PageFooter], template: '<app-page-footer />' })
-class PageWithOwnFooter {}
-
 // The app's own routes in the shell, their `data` included, with empty pages.
 const shellRoutes = routes
   .find((route) => route.children)!
-  .children!.map(({ path, data }) => ({
-    path,
-    data,
-    component: data?.['ownFooter'] ? PageWithOwnFooter : EmptyPage,
-  }));
+  .children!.map(({ path, data }) => ({ path, data, component: EmptyPage }));
 
 describe('Shell', () => {
   let httpTesting: HttpTestingController;
@@ -408,7 +399,7 @@ describe('Shell', () => {
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
   });
 
-  // Task 89, AC-3
+  // Task 89
   describe('the footer', () => {
     async function renderFooters() {
       const { fixture, element } = await render();
@@ -417,39 +408,31 @@ describe('Shell', () => {
           await TestBed.inject(Router).navigateByUrl(path);
           await fixture.whenStable();
         },
-        // Each footer on screen: the shell's follows the page in `main`, the page's own is inside it.
+        // Each footer on screen: right after the box the page is in, so outside what scrolls, or anywhere else.
         footers: () =>
           [...element.querySelectorAll('app-page-footer')].map((footer) =>
-            footer.parentElement?.tagName === 'MAIN' && !footer.nextElementSibling ? 'the shell’s' : 'the page’s',
+            footer.parentElement?.tagName === 'MAIN' &&
+            !footer.nextElementSibling &&
+            footer.previousElementSibling?.querySelector('router-outlet')
+              ? 'under the page'
+              : 'elsewhere',
           ),
         legalLinkTargets: () =>
           [...element.querySelectorAll<HTMLAnchorElement>('main a[href^="/"]')].map((link) => link.target),
-        main: () => element.querySelector('main')!,
       };
     }
 
-    it('is there once on every page, moving between the two kinds', async () => {
+    // Task 97, AC-4
+    it('is there once on every page, placed by the shell alone', async () => {
       const { go, footers } = await renderFooters();
-      expect(footers()).toEqual(['the shell’s']);
+      expect(shellRoutes).toHaveLength(10);
 
-      const pagesOwn = ['/history', '/progress', '/measures'];
-      const shells = ['/session', '/exercises', '/routines', '/plans', '/settings', '/settings/strava', '/'];
-      for (const [index, path] of shells.entries()) {
-        const ownFooterPath = pagesOwn[index % pagesOwn.length];
-        await go(ownFooterPath);
-        expect(footers(), ownFooterPath).toEqual(['the page’s']);
-        await go(path);
-        expect(footers(), path).toEqual(['the shell’s']);
+      for (const { path, data } of shellRoutes) {
+        await go(`/${path}`);
+        expect(footers(), path).toEqual(['under the page']);
+        // A route may say how the links open, never where the footer goes.
+        expect(Object.keys(data ?? {}).filter((key) => key !== 'legalLinksInNewTab')).toEqual([]);
       }
-    });
-
-    // As a flex column, `main` would break the full height of the pages that scroll in their own box.
-    it('makes `main` a column only while the shell shows it', async () => {
-      const { go, main } = await renderFooters();
-      expect(main().classList).toContain('flex-col');
-
-      await go('/history');
-      expect(main().classList).not.toContain('flex-col');
     });
 
     // AC-12

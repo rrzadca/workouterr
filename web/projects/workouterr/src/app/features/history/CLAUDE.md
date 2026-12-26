@@ -24,7 +24,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - The list scrolls once, to the entry the page was opened with (`entryToReveal`, in an `afterRenderEffect`), never after
   a pick. jsdom has no `scrollIntoView`: the spec stubs it, and `e2e/week.spec.ts` checks the real one.
 - Layout: the list beside the card; on an upright phone (`max-sm:portrait:`) above it, at most 40% of the height.
-  The footer is the last row of the page's column, outside both scrolling areas, so always on screen (task 89).
+  The page is in `PageLayout` with `[scrolls]="false"`: the list and the card scroll, not the box around them.
 - A session's card is in the page: `GET /api/sessions/{id}`, keyed on the ID alone, as the list loads again after every
   change, and not asked while an activity is shown. `history-format.ts` holds what it and the session rows write (dates
   in the session's own time zone, durations, stats, mark badges, each exercise's logged sets against its target).

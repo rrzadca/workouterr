@@ -52,8 +52,7 @@ export const routes: Routes = [
   },
   // Every page after login sits inside the shell, behind the login and then the consent (in this order: the first
   // redirect in the list wins, so a logged-out visitor goes to the login page).
-  // The shell ends each page with the footer, but not one with `ownFooter`, which doesn't scroll in the shell and places
-  // the footer itself.
+  // The shell keeps the footer under every page; `PageLayout`, the page's frame, has the top bar and what scrolls.
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((module) => module.Shell),
@@ -69,17 +68,14 @@ export const routes: Routes = [
       {
         path: 'history',
         loadComponent: () => import('./features/history/history').then((module) => module.History),
-        data: { ownFooter: true },
       },
       {
         path: 'progress',
         loadComponent: () => import('./features/progress/progress').then((module) => module.Progress),
-        data: { ownFooter: true },
       },
       {
         path: 'measures',
         loadComponent: () => import('./features/measures/measures').then((module) => module.Measures),
-        data: { ownFooter: true },
       },
       {
         path: 'exercises',

@@ -269,7 +269,8 @@ the app with a demo account.
   of the set it names, and an added extra exercise opens at once
   - "Add exercise" sits under the card in portrait and under previous / next in the landscape sidebar (the mockup
     puts it under the card in both): in landscape every way to move between exercises, and to add one, stays in one
-    place beside the card. The sidebar never grows taller than the screen: its exercise list scrolls instead
+    place beside the card. The sidebar never grows taller than the room between the top bar and
+    the footer: its exercise list scrolls instead, and scrolls to an exercise when it is opened (task 97)
 - **Target** per exercise in a session: one set of values (weight + reps, reps, time, or weight + time) shown on
   the exercise card, e.g. "Target: 3 × 10 @ 40 kg" or "Target: 3 × 45 s @ 32 kg". All sets start from the target;
   logged sets are the actual values
@@ -743,6 +744,8 @@ and analysing one's own data.
     - In portrait the sidebar is hidden and the page takes the whole width: a menu button in front of the page's
       title slides the sidebar in over the page (always full width, the page dimmed behind it). Its close button, a
       tap on the dimmed page, Escape or opening a page closes it
+  - On every page after login the top bar and the footer stay on screen, and only the content between them scrolls
+    (task 97)
   - On a phone the live session's top bar shows only the menu button, Discard and Finish session: the routine's name,
     the elapsed time, the badges and the save status don't fit (a failed save's message and "Try again" show under the
     bar). Held sideways, the session screen keeps its portrait layout (one column), as a sidebar leaves the card too
@@ -783,9 +786,9 @@ and analysing one's own data.
     accepts both; the Measures chart's axes, dates and values follow the language on screen too
   - User data (exercise, routine and plan names, notes) is not translated
 - Footer (task 89): the links to the privacy policy and the terms, and "© <current year> radinf.pl", plain
-  text until https://radinf.pl answers, then a link to it in a new tab. At the end of the page's content, or at the
-  bottom of the screen on a short page; on History always on screen. On every page; on the live session and the
-  consent page its legal links open in a new tab
+  text until https://radinf.pl answers, then a link to it in a new tab. On every page: after login always on screen
+  (task 97); on the pages without a top bar at the end of the content, or at the bottom of the screen on a short page.
+  On the live session and the consent page its legal links open in a new tab
 - Privacy:
   - User data hosted in the EU
   - No analytics or tracking in V1; only essential cookies (login session), so no cookie banner

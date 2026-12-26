@@ -37,8 +37,15 @@ Before you start: the iPad is not in silent mode, the volume is up, and a routin
   step.
 - **Expected:** the decimal keyboard opens, the comma is accepted and the value is saved exactly as `22.5`.
 
+## 6. The top bar and the footer stay
+
+- **Check:** in a session, in both orientations: scroll the card to its end and pull it further, at the top too. Then tap a
+  weight, also in the last set, type, and close the keyboard.
+- **Expected:** the top bar and the footer don't move while the card scrolls or is pulled. The tapped weight is in sight above
+  the keyboard; the bar and the footer may be out of sight while it is open, and are back in place once it closes.
+
 ## Runs
 
-| Date | Version | 1 Awake | 2 Sound | 3 Timer | Offline (retired) | 4 Touch | 5 Comma | Notes |
-|------|---------|---------|---------|---------|-------------------|---------|---------|-------|
-| 2026-12-14 | `07d0511` | Pass | Pass | Pass | n/a (task 46) | Pass | Pass | First gym session; mostly landscape |
+| Date | Version | 1 Awake | 2 Sound | 3 Timer | Offline (retired) | 4 Touch | 5 Comma | 6 Bars stay | Notes |
+|------|---------|---------|---------|---------|-------------------|---------|---------|-------------|-------|
+| 2026-12-14 | `07d0511` | Pass | Pass | Pass | n/a (task 46) | Pass | Pass | n/a (task 97) | First gym session; mostly landscape |

@@ -15,7 +15,7 @@ import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
 import { SessionStarter } from '../session/services/session-starter';
 import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog/routine-editor-dialog';
-import { SidebarToggle } from '../../layout/sidebar-toggle/sidebar-toggle';
+import { PageLayout } from '../../layout/page-layout/page-layout';
 
 type RoutineView = 'active' | 'archived';
 
@@ -25,7 +25,7 @@ type RoutineView = 'active' | 'archived';
 // An active routine's Start button starts a session of it (`SessionStarter`): this is where any routine is started, the
 // start page offering only the plan's suggestion.
 @Component({
-  imports: [SidebarToggle, RadButton, RadFormInputRadio, RadFormInputRadioGroup, RadSpinner, TranslocoDirective],
+  imports: [PageLayout, RadButton, RadFormInputRadio, RadFormInputRadioGroup, RadSpinner, TranslocoDirective],
   providers: [SessionStarter],
   selector: 'app-routines',
   templateUrl: './routines.html',

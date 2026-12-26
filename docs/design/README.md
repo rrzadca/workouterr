@@ -27,6 +27,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **No window chrome.** The macOS title bar goes; the sidebar stays for iPad landscape.
 - **Edit forms in a dialog.** The mockups put a record's form beside its list (exercises, routines); the app opens
   every edit form in a dialog over the list.
+- **The top bar and the footer stay.** On every page after login only the content between them scrolls (task 97); the
+  mockups have no footer.
 - **Settings in one column.** The mockup puts the settings cards in two columns; the app stacks them in one, at every
   screen size and no wider than the Home page's column: preferences (which also hold the display name and
   the email), body details, password, Strava, export, delete account.
