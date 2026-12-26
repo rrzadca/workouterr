@@ -31,10 +31,12 @@
       }
 
       <div class="flex flex-wrap gap-2">
-        <rad-button type="submit" variant="primary" [loading]="changeForm().submitting()">
+        <rad-button variant="primary" size="sm" type="submit" [loading]="changeForm().submitting()">
           {{ t('settings.email.sendLink') }}
         </rad-button>
-        <rad-button type="button" variant="ghost" (click)="closeForm()">{{ t('settings.email.cancel') }}</rad-button>
+        <rad-button variant="ghost" size="sm" type="button" (click)="closeForm()">{{
+          t('settings.email.cancel')
+        }}</rad-button>
       </div>
     </form>
   }

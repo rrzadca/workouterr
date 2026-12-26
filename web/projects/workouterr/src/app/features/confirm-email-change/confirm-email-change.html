@@ -13,7 +13,7 @@
         </h1>
         <p class="mt-1.5 text-text-muted" role="status">{{ t('confirmEmailChange.done') }}</p>
       </div>
-      <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">
+      <rad-button variant="primary" size="sm" fullWidth (click)="goToLogin()">
         {{ t('confirmEmailChange.logIn') }}
       </rad-button>
     }
@@ -24,7 +24,7 @@
         </h1>
         <p class="mt-1.5 text-text-muted">{{ t('confirmEmailChange.linkGone') }}</p>
       </div>
-      <rad-button variant="primary" size="xl" fullWidth (click)="goToLogin()">
+      <rad-button variant="primary" size="sm" fullWidth (click)="goToLogin()">
         {{ t('confirmEmailChange.logIn') }}
       </rad-button>
     }
@@ -33,7 +33,7 @@
         <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
         {{ t(currentView.errorKey) }}
       </p>
-      <rad-button variant="primary" size="xl" fullWidth icon="refresh-cw" (click)="confirm()">
+      <rad-button variant="primary" size="sm" fullWidth icon="refresh-cw" (click)="confirm()">
         {{ t('confirmEmailChange.tryAgain') }}
       </rad-button>
     }

@@ -45,38 +45,13 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–97 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–98 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
-defaults, All on the measures chart, All on the fitness chart, and Top bar and footer always on screen) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, and Lower buttons) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Lower buttons
-
-- [ ] **98. No button higher than 44 px, except on the login page.** Every button in the app is 44 px high, as those in
-      the top bars are since task 90; today most are 48, 56 or 64 px (radinf-ui's `md`, `lg` and `xl`). That includes
-      the live session: its buttons go from about 56 px to 44 px. The login page keeps its sizes. 44 px stays the lowest
-      too, so nothing gets harder to tap than the top bars' buttons. Web only: no API change.
-      Decide in the spec: whether the other pages outside the shell (password reset, email change, consent,
-      unreachable) and the demo's language dialog, opened from the login page, keep their sizes with it (recommended:
-      no, only what is on the login page itself); whether list rows and tiles that are buttons (a session in History, a
-      plan, an exercise, the latest measures) are left out (recommended: yes, they are as high as their text); whether
-      inputs and selects keep their height (recommended: yes, except a select in one row with buttons, which matches
-      them); and whether the size is set on each button, as in task 90, or once for all (recommended: `size="sm"` on
-      each, with a check that rejects another size outside the login page).
-      Watch for: the height tokens in `rad-theme.css`, shared by buttons and inputs, so lowering them would shrink the
-      inputs too; buttons without a `size`, which are `md` (48 px); the text of `lg` and `xl`, which gets smaller; a label
-      that wraps to two lines, in Polish or on a phone, and makes its button higher; buttons beside an input (the
-      steppers, a set's line); and `e2e/top-bar.spec.ts`, which expects a routine's Start button to stay 56 px.
-      Scope: Non-functional requirements (controls "about 56 px on the live session screen" changes). Updated by this
-      task, with "Touch sizes" in `docs/design/README.md` and the top bar's note in `web/CLAUDE.md`.
-      Design: differs from the mockups' sizes as the top bars' buttons do (`docs/design/README.md`).
-      Spec: `specs/098-lower-buttons/`.
-      Done when: end-to-end tests measure the buttons on every page and in the dialogs at 44 px, and the login page's at
-      their present size, in both languages, on an iPad-sized and a phone-sized viewport; pictures in both themes are
-      there for the owner to look at; and the touch targets check (`docs/ipad-checklist.md`, 4) passes on the real iPad.
 
 ## Year summary
 

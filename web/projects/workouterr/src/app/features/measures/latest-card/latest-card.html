@@ -5,32 +5,35 @@
         {{ t('measures.latest') }}
       </h2>
       <!-- Tighter buttons on a phone, where the first two have to fit on one line; the third has the next. -->
-      <div class="flex gap-3 whitespace-nowrap phone:flex-wrap phone:gap-2 phone:[--rad-space-4:10px]">
+      <div class="flex gap-3 whitespace-nowrap phone:flex-wrap phone:gap-2 phone:[--rad-space-3:10px]">
         <rad-button
-          data-add="ftp"
-          class="phone:grow"
-          [fullWidth]="true"
           variant="primary"
+          size="sm"
+          data-add="ftp"
+          class="phone:flex-1"
+          [fullWidth]="true"
           icon="plus"
           (click)="addFtp.emit()"
         >
           {{ t('measures.ftp.add') }}
         </rad-button>
         <rad-button
-          data-add="weights"
-          class="phone:grow"
-          [fullWidth]="true"
           variant="primary"
+          size="sm"
+          data-add="weights"
+          class="phone:flex-1"
+          [fullWidth]="true"
           icon="plus"
           (click)="addWeight.emit()"
         >
           {{ t('measures.weight.add') }}
         </rad-button>
         <rad-button
-          data-add="measures"
-          class="phone:grow"
-          [fullWidth]="true"
           variant="primary"
+          size="sm"
+          data-add="measures"
+          class="phone:flex-1"
+          [fullWidth]="true"
           icon="plus"
           (click)="addMeasures.emit()"
         >

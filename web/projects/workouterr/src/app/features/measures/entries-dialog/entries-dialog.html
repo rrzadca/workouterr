@@ -13,7 +13,7 @@
         <span data-part="date" class="text-label whitespace-nowrap text-text-muted">{{ row.date }}</span>
         <rad-button
           variant="ghost"
-          size="lg"
+          size="sm"
           icon="trash-2"
           [ariaLabel]="t('measures.delete', { entry: row.entry, date: row.date })"
           (click)="delete(row)"
@@ -22,6 +22,6 @@
     }
   </ul>
   <rad-dialog-footer>
-    <rad-button size="lg" (click)="close()">{{ t('measures.close') }}</rad-button>
+    <rad-button size="sm" (click)="close()">{{ t('measures.close') }}</rad-button>
   </rad-dialog-footer>
 </ng-container>

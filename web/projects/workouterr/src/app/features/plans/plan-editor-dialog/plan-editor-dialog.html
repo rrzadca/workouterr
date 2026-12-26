@@ -68,7 +68,7 @@
           }
           <rad-button
             variant="ghost"
-            size="lg"
+            size="sm"
             icon="trash-2"
             [ariaLabel]="t('plans.removeEntry', { name: routineName })"
             (click)="remove(entry.key)"
@@ -90,7 +90,7 @@
         [disabled]="full()"
         (valueChange)="pick($event)"
       />
-      <rad-button size="lg" icon="plus" [disabled]="!routineToAdd() || full()" (click)="addRoutine()">
+      <rad-button size="sm" icon="plus" [disabled]="!routineToAdd() || full()" (click)="addRoutine()">
         {{ t('plans.addRoutine') }}
       </rad-button>
       @if (full()) {
@@ -110,13 +110,13 @@
       @if (currentPlan) {
         <span class="me-auto">
           @if (currentPlan.isArchived) {
-            <rad-button size="lg" icon="archive-restore" [loading]="archiveOrRestoreRunning()" (click)="restore()">
+            <rad-button size="sm" icon="archive-restore" [loading]="archiveOrRestoreRunning()" (click)="restore()">
               {{ t('plans.restore') }}
             </rad-button>
           } @else {
             <rad-button
               variant="ghost"
-              size="lg"
+              size="sm"
               icon="archive"
               [loading]="archiveOrRestoreRunning()"
               (click)="archive()"
@@ -126,8 +126,8 @@
           }
         </span>
       }
-      <rad-button size="lg" (click)="cancel()">{{ t('plans.cancel') }}</rad-button>
-      <rad-button type="submit" variant="primary" size="lg" [loading]="planForm().submitting()">
+      <rad-button size="sm" (click)="cancel()">{{ t('plans.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="sm" [loading]="planForm().submitting()">
         {{ t('plans.save') }}
       </rad-button>
     </rad-dialog-footer>

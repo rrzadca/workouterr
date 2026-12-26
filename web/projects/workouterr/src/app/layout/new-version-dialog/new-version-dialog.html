@@ -2,7 +2,7 @@
   <h2 radDialogTitle>{{ t('newVersion.title') }}</h2>
   <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('newVersion.message') }}</p>
   <rad-dialog-footer>
-    <rad-button variant="primary" size="lg" icon="refresh-cw" [loading]="reloading()" (click)="reload()">
+    <rad-button variant="primary" size="sm" icon="refresh-cw" [loading]="reloading()" (click)="reload()">
       {{ t('newVersion.reload') }}
     </rad-button>
   </rad-dialog-footer>

@@ -22,10 +22,10 @@
 
     <!-- Inside the form, so "Delete forever" submits it. -->
     <rad-dialog-footer>
-      <rad-button size="lg" [disabled]="confirmationForm().submitting()" (click)="cancel()">
+      <rad-button size="sm" [disabled]="confirmationForm().submitting()" (click)="cancel()">
         {{ t('cancel') }}
       </rad-button>
-      <rad-button type="submit" variant="danger" size="lg" [loading]="confirmationForm().submitting()">
+      <rad-button type="submit" variant="danger" size="sm" [loading]="confirmationForm().submitting()">
         {{ t('confirm') }}
       </rad-button>
     </rad-dialog-footer>

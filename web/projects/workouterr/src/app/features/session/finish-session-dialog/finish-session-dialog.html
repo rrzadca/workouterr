@@ -41,7 +41,7 @@
         <span class="text-label font-medium text-text-strong">{{ t('session.finish.finishTime') }}</span>
         <input
           type="datetime-local"
-          class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+          class="min-h-control-sm rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
           [min]="earliest"
           [max]="latest"
           [value]="finishTime()"
@@ -121,7 +121,7 @@
                       <span class="text-caption text-status-danger">{{ t(ladderUnits[ladder.unit].requiredKey) }}</span>
                     }
                   } @else {
-                    <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">
+                    <span class="flex min-h-control-sm items-center font-mono font-semibold text-text-strong">
                       {{ stepProgression(row.details) }}
                     </span>
                   }
@@ -144,23 +144,23 @@
   </div>
   <rad-dialog-footer>
     @if (state() === 'finished') {
-      <rad-button size="lg" (click)="close()">{{ t('session.finish.close') }}</rad-button>
-      <rad-button variant="primary" size="lg" icon="refresh-cw" (click)="finish()">
+      <rad-button size="sm" (click)="close()">{{ t('session.finish.close') }}</rad-button>
+      <rad-button variant="primary" size="sm" icon="refresh-cw" (click)="finish()">
         {{ t('session.finish.retryRoutine') }}
       </rad-button>
     } @else {
       @if (completed) {
-        <rad-button size="lg" icon="plus" [disabled]="state() === 'saving' || !canAddExercise" (click)="addExercise()">
+        <rad-button size="sm" icon="plus" [disabled]="state() === 'saving' || !canAddExercise" (click)="addExercise()">
           {{ t('session.addExercise') }}
         </rad-button>
       } @else {
-        <rad-button size="lg" [disabled]="state() === 'saving'" (click)="close()">
+        <rad-button size="sm" [disabled]="state() === 'saving'" (click)="close()">
           {{ t(forgottenAt ? 'session.finish.keepGoing' : 'session.finish.back') }}
         </rad-button>
       }
       <rad-button
         variant="primary"
-        size="lg"
+        size="sm"
         icon="flag"
         [disabled]="state() === 'saving' || finishTimeInvalid() || invalidRow()"
         (click)="finish()"

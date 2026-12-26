@@ -1,6 +1,6 @@
 ---
 task: 98
-status: approved
+status: done
 ---
 
 # 98. Lower buttons
@@ -105,6 +105,20 @@ From the owner's answers (2026-12-26):
   (AC-11), it gets its width back.
 - Q5: `size="sm"` on each button, with a lint rule that rejects anything else outside the login page. Rejected: lower height
   tokens for the buttons, which would keep the text and padding of the larger sizes; and a wrapper component.
+
+From the build, confirmed by the owner (2026-12-26):
+
+- AC-7 holds where a set's steppers fit on one line: in portrait, and in landscape with the sidebar narrowed. Beside the wide
+  sidebar they have always wrapped onto two lines on the 11-inch iPad, so there a row to log is 104 px (it was 128) and 56 once
+  logged, and logging still moves the rows below it.
+- The first two "add" buttons in Measures had a line each on a phone, whatever their padding: `fullWidth` won over
+  `phone:grow`. They share one now (`phone:flex-1`).
+- `npm run lint` skipped the templates' rules (literal text, `style`): its patterns only matched from the project's own folder.
+  They match from both now, and the attributes that hold settings, not text, joined the rule's list.
+- In a dialog scrolled to its end (the exercise, routine and plan editors), the first tap on a button while a field has the
+  focus can be lost: once the field loses it, WebKit drops radinf-ui's 24 px bottom padding from what scrolls, so the
+  button moves between press and release. A tap on the middle of a 56 px button still hit it; of a 44 px one it misses. Seen
+  in Playwright's WebKit, with a mouse and a tap; to try on the real iPad with AC-11. The fix belongs in radinf-ui.
 
 ## Open questions
 

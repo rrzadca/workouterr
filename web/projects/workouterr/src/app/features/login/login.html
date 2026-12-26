@@ -1,4 +1,5 @@
-<app-auth-layout *transloco="let t">
+<!-- This page keeps its larger controls: 44 px is every other page's (`rad-theme.css`). -->
+<app-auth-layout class="[--rad-control-height-lg:var(--spacing-control-lg)]" *transloco="let t">
   <div>
     <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('login.title') }}</h1>
     <p class="mt-1.5 text-text-muted">{{ t('login.subtitle') }}</p>

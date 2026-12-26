@@ -6,7 +6,7 @@
         <h1 class="text-title-1 font-semibold tracking-title text-text-strong">{{ t('unreachable.title') }}</h1>
         <p class="mt-1.5 text-text-muted">{{ t('unreachable.description') }}</p>
       </div>
-      <rad-button variant="primary" size="xl" fullWidth icon="refresh-cw" [loading]="retrying()" (click)="tryAgain()">
+      <rad-button variant="primary" size="sm" fullWidth icon="refresh-cw" [loading]="retrying()" (click)="tryAgain()">
         {{ t('unreachable.tryAgain') }}
       </rad-button>
     </div>

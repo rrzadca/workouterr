@@ -117,7 +117,7 @@
       <div class="flex gap-2">
         <span class="min-w-0 flex-1">
           <rad-button
-            size="lg"
+            size="sm"
             iconEnd="chevron-down"
             fullWidth
             [disabled]="!stravaFamilies.hasValue()"
@@ -130,7 +130,7 @@
         @if (draft().stravaExerciseType) {
           <rad-button
             variant="ghost"
-            size="lg"
+            size="sm"
             icon="close"
             [ariaLabel]="t('exercises.stravaExerciseClear')"
             (click)="clearStravaExercise()"
@@ -158,18 +158,18 @@
       @if (currentExercise) {
         <span class="me-auto">
           @if (currentExercise.isArchived) {
-            <rad-button size="lg" icon="archive-restore" [loading]="archiving()" (click)="restore()">
+            <rad-button size="sm" icon="archive-restore" [loading]="archiving()" (click)="restore()">
               {{ t('exercises.restore') }}
             </rad-button>
           } @else {
-            <rad-button variant="ghost" size="lg" icon="archive" [loading]="archiving()" (click)="archive()">
+            <rad-button variant="ghost" size="sm" icon="archive" [loading]="archiving()" (click)="archive()">
               {{ t('exercises.archive') }}
             </rad-button>
           }
         </span>
       }
-      <rad-button size="lg" (click)="cancel()">{{ t('exercises.cancel') }}</rad-button>
-      <rad-button type="submit" variant="primary" size="lg" [loading]="exerciseForm().submitting()">
+      <rad-button size="sm" (click)="cancel()">{{ t('exercises.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="sm" [loading]="exerciseForm().submitting()">
         {{ t('exercises.save') }}
       </rad-button>
     </rad-dialog-footer>

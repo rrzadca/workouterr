@@ -28,7 +28,7 @@
       @if (starter.inProgressNotice(); as notice) {
         <div class="mb-4 flex flex-wrap items-center gap-3">
           <p role="alert" class="min-w-0 flex-1 text-text-muted">{{ t('sessionStart.' + notice) }}</p>
-          <rad-button size="lg" icon="play" (click)="starter.resume()">{{ t('sessionStart.resume') }}</rad-button>
+          <rad-button size="sm" icon="play" (click)="starter.resume()">{{ t('sessionStart.resume') }}</rad-button>
         </div>
       }
       <ul
@@ -54,7 +54,7 @@
             @if (!routine.isArchived) {
               <rad-button
                 class="mx-3.5 shrink-0"
-                size="lg"
+                size="sm"
                 icon="play"
                 [loading]="starter.starting() === routine.id"
                 [disabled]="starter.starting() !== null || routine.entries.length === 0"
@@ -73,7 +73,7 @@
     } @else if (failed()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('routines.loadFailed') }}</p>
-        <rad-button icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
+        <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('routines.tryAgain') }}</rad-button>
       </div>
     } @else {
       <div class="flex justify-center p-gutter-section">

@@ -98,7 +98,7 @@ test('the session screen fits a phone', async ({ page, user }) => {
     await expect(page.getByRole('region', { name: 'Exercises' })).toBeHidden();
     // Near its right edge, where the log button once covered it: a trial click fails when something is in the way.
     const increase = page.getByRole('button', { name: 'More: Set 1, weight' });
-    await increase.click({ trial: true, position: { x: 50, y: 28 } });
+    await increase.click({ trial: true, position: { x: 38, y: 22 } });
   }
 });
 
