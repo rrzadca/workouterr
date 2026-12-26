@@ -133,6 +133,7 @@ public partial class StravaArchiveImporter(
         activity.MaxHeartRate = row.MaxHeartRate;
         activity.Calories = row.Calories;
         activity.Commute = row.Commute;
+        activity.Steps = row.Steps;
     }
 
     // Counts and the language only: nothing from a row (names, sports, dates) is logged. The request's scope adds the

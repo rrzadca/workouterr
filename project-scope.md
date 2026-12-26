@@ -684,8 +684,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     (Session tracking, task 99)
 - **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
   icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
-  local time, sport, distance, moving and elapsed time, elevation gain, average and max heart rate, calories, a commute
-  badge, and the source. A value that is missing or 0 is left out
+  local time, sport, distance, moving and elapsed time, the steps of an activity on foot (task 100; not in the list's
+  rows), elevation gain, average and max heart rate, calories, a commute badge, and the source. A value that is missing
+  or 0 is left out
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
@@ -699,8 +700,11 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - Kept per activity: its Strava ID, name, sport (as written, and Strava's sport type when the name is known; an
     unknown name is kept with no type), start (UTC, as the file writes it), the importing device's time zone and the
     local start worked out from them, distance in metres, moving and elapsed time, elevation gain, average and max
-    heart rate, calories and the commute flag. Descriptions, private notes, gear, tags, weather, power and file names
+    heart rate, calories, the commute flag and, for a walk, a hike or a run (trail and virtual ones too), the number of
+    steps (task 100). Descriptions, private notes, gear, tags, weather, power and file names
     are never stored. An activity recorded abroad may land on a neighbouring day; accepted
+  - A file without the steps' column is imported all the same, and an odd number of steps (not a whole one from 1 up)
+    leaves only the steps out, while any other cell that can't be read refuses the file (task 100)
   - The kind of a ride (task 77, 2026-12-23): the archive calls every ride that is neither virtual nor on an e-bike a
     "Ride", so the bike it was ridden on decides, wherever that was: a gravel bike's ride is a gravel ride, a mountain
     bike's a mountain bike ride. The bikes are the owner's, a list in the code by their names in Strava; a ride on any
@@ -736,7 +740,8 @@ and analysing one's own data.
     when it refuses the key, they stop until the key is replaced
 - **Kept per activity**: Garmin's ID, name, type, start (UTC and local, with the UTC offset, as Garmin names no time
   zone), distance, moving time (the timer's when Garmin gives none), elapsed time, elevation gain, average and max heart
-  rate and calories. Descriptions, places, power and the rest are never stored
+  rate, calories and, for the same sports as the archive's, the number of steps (task 100; an odd one leaves only the
+  steps out). Descriptions, places, power and the rest are never stored
 - **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
   shows as a ride), and one with neither shows as a readable form of Garmin's key, in English. The app's sport also
   decides the activity's line on the distance charts (Progress); one without a match is on none. Every activity counts on the

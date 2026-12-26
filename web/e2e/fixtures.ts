@@ -155,12 +155,14 @@ export async function openFromSidebar(page: Page, name: string) {
   await page.getByRole('link', { name }).click();
 }
 
-/** An activity of an imported archive; every one has the same distance, times and other values. */
+/** An activity of an imported archive; every one has the same distance, times and values not named here. */
 interface ArchiveActivity {
   name: string;
   startedAt: Date;
   /** As an English archive names it; a ride by default. */
   sport?: string;
+  /** None by default. */
+  steps?: number;
 }
 
 // Strava's activities.csv in English with these activities: the columns the import keeps, the rest left out. Strava writes
@@ -177,7 +179,10 @@ function activityArchive(activities: ArchiveActivity[]) {
     second: '2-digit',
     timeZone: 'UTC',
   });
-  const columnsOf = ({ name, startedAt, sport = 'Ride' }: ArchiveActivity, index: number): [string, string][] => [
+  const columnsOf = (
+    { name, startedAt, sport = 'Ride', steps }: ArchiveActivity,
+    index: number,
+  ): [string, string][] => [
     ['Activity ID', String(1_000_000_001 + index)],
     ['Activity Date', dateFormat.format(startedAt)],
     ['Activity Name', name],
@@ -192,6 +197,7 @@ function activityArchive(activities: ArchiveActivity[]) {
     ['Max Heart Rate', '166.0'],
     ['Average Heart Rate', '140.0'],
     ['Calories', '1073.0'],
+    ['Total Steps', steps?.toFixed(1) ?? ''],
   ];
   const row = (cells: string[]) => cells.map((cell) => `"${cell}"`).join(',');
   const rows = activities.map(columnsOf);

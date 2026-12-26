@@ -210,7 +210,8 @@ public class DemoAccountTests(ApiFactory factory)
                     listed.Id, expected.Name.In(Language.English), expected.SportType, expected.SportType,
                     ActivitySource.StravaArchive, listed.LocalDate, expected.StartTime, expected.DistanceMeters,
                     expected.MovingTimeSeconds, expected.ElapsedTimeSeconds, expected.ElevationGainMeters,
-                    expected.AverageHeartRate, expected.MaxHeartRate, expected.Calories, expected.Commute),
+                    expected.AverageHeartRate, expected.MaxHeartRate, expected.Calories, expected.Commute,
+                    expected.Steps),
                 details);
         }
 

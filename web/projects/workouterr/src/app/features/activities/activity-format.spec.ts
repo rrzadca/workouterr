@@ -106,6 +106,24 @@ describe('activityValues', () => {
     ]);
   });
 
+  // Task 100, AC-12
+  it('writes the steps after the elapsed time, as a plain number', () => {
+    const walk = { ...ride, sportType: 'Walk', steps: 8438 };
+
+    expect(inWords(walk, english).slice(2, 4)).toEqual(['Elapsed time: 1 h 37 min', 'Steps: 8438']);
+    expect(inWords(walk, polish).slice(2, 4)).toEqual(['Czas całkowity: 1 godz. 37 min', 'Kroki: 8438']);
+  });
+
+  // Task 100, AC-12: an API from before the steps leaves the field out.
+  it.each([
+    ['null', { steps: null }],
+    ['0', { steps: 0 }],
+    ['not in the answer', {}],
+  ])('has no line for steps that are %s', (_, steps) => {
+    expect(inWords({ ...ride, ...steps }, english)).toEqual(inWords(ride, english));
+    expect(inWords({ ...ride, ...steps }, english).join()).not.toContain('Steps');
+  });
+
   it.each([
     ['missing', null, null],
     ['0', 0, 0],
@@ -120,6 +138,7 @@ describe('activityValues', () => {
       averageHeartRate: value,
       maxHeartRate: value,
       calories: value,
+      steps: value,
     };
 
     expect(activityValues(empty, english)).toEqual([]);
@@ -165,7 +184,10 @@ describe("the API's answers", () => {
       calories: 1073,
       commute: true,
     };
+    // Without the steps, as an API from before task 100 answers, and with them.
     expect(GetActivityResponse.parse(details)).toEqual(details);
+    const walk = { ...details, sportType: 'Walk', steps: 8438 };
+    expect(GetActivityResponse.parse(walk)).toEqual(walk);
     const withoutValues = {
       ...garminTrip,
       source: 'GARMIN',
@@ -176,6 +198,7 @@ describe("the API's answers", () => {
       maxHeartRate: null,
       calories: null,
       commute: false,
+      steps: null,
     };
     expect(GetActivityResponse.parse(withoutValues)).toEqual(withoutValues);
   });

@@ -44,8 +44,8 @@ export function activityView(
   };
 }
 
-// A whole number with its unit (`235 m`). Null without a value, or with one that would read 0.
-function formatWhole(key: string, value: number | null, format: ExerciseViewFormat) {
+// A whole number with its unit, if it has one (`235 m`, `8438` steps). Null without a value, or with one that would read 0.
+function formatWhole(key: string, value: number | null | undefined, format: ExerciseViewFormat) {
   const whole = Math.round(value ?? 0);
   return whole > 0 ? format.translate(key, { value: formatDecimal(whole, format.language) }) : null;
 }
@@ -62,6 +62,7 @@ export function activityValues(activity: ActivityDetailsResponse, format: Exerci
     distance: formatDistance(activity.distanceMeters, format),
     movingTime: formatMovingTime(activity.movingTimeSeconds, format),
     elapsedTime: formatMovingTime(activity.elapsedTimeSeconds, format),
+    steps: formatWhole('activities.steps', activity.steps, format),
     elevationGain: formatWhole('activities.elevationGain', activity.elevationGainMeters, format),
     averageHeartRate: formatWhole('activities.heartRate', activity.averageHeartRate, format),
     maxHeartRate: formatWhole('activities.heartRate', activity.maxHeartRate, format),

@@ -118,6 +118,21 @@ describe('ActivityCard', () => {
     expect(text()).toContain('Z Garmin Connect');
   });
 
+  // Task 100, AC-12
+  it.each([
+    { activeLanguage: 'en', steps: 'Steps: 8438' },
+    { activeLanguage: 'pl', steps: 'Kroki: 8438' },
+  ])('shows the steps of a walk after the elapsed time ($activeLanguage)', async ({ activeLanguage, steps }) => {
+    TestBed.inject(TranslocoService).setActiveLang(activeLanguage);
+    language.set(activeLanguage);
+    const { settle, request, values } = await render();
+    request().flush({ ...ride, sportType: 'Walk', steps: 8438 } satisfies ActivityDetailsResponse);
+    await settle();
+
+    expect(values()).toHaveLength(8);
+    expect(values()[3]).toBe(steps);
+  });
+
   it.each([
     ['missing', null],
     ['0', 0],
@@ -137,6 +152,7 @@ describe('ActivityCard', () => {
       maxHeartRate: value,
       calories: value,
       commute: false,
+      steps: value,
     } satisfies ActivityDetailsResponse);
     await settle();
 

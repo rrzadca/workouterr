@@ -152,6 +152,14 @@ describe('LegalPage', () => {
     expect(phrases.filter((phrase) => !text.includes(phrase))).toEqual([]);
   });
 
+  // Task 100, AC-15
+  it.each([
+    { language: 'en', texts: englishLegal, kept: 'calories, the number of steps and whether it was a commute' },
+    { language: 'pl', texts: polishLegal, kept: 'kalorie, liczbę kroków oraz informację, czy była dojazdem' },
+  ])('the $language privacy policy names the steps of an imported activity', ({ texts, kept }) => {
+    expect(JSON.stringify(texts.privacy)).toContain(kept);
+  });
+
   // Task 71, AC-28
   it.each([
     {

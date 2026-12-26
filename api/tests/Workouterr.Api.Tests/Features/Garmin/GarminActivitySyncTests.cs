@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Garmin;
 using Workouterr.Api.Tests.Features.Activities;
@@ -244,6 +245,98 @@ public class GarminActivitySyncTests(ApiFactory factory)
         await setup.SyncAsync();
 
         Assert.Empty(await setup.StoredAsync());
+    }
+
+    // Task 100, AC-7
+    [Fact]
+    public async Task Sync_FollowsAWalksSteps_UntilItIsNoLongerOnFoot()
+    {
+        await using var setup = await CreateAsync(factory, "garmin-steps@example.com");
+        var walk = setup.Garmin.Add(1, "walking", Start.AddHours(1));
+        walk["steps"] = 8438;
+        await setup.SyncAsync();
+        Assert.Equal(8438, Assert.Single(await setup.StoredAsync()).Steps);
+
+        walk["steps"] = 8500;
+        await setup.SyncAsync();
+        Assert.Equal(8500, Assert.Single(await setup.StoredAsync()).Steps);
+
+        walk["activityType"]!["typeKey"] = "cycling";
+        await setup.SyncAsync();
+        Assert.Null(Assert.Single(await setup.StoredAsync()).Steps);
+    }
+
+    // Task 100, AC-8: stored before the steps were read, 10 days ago.
+    [Fact]
+    public async Task Sync_GivesAStoredWalkItsSteps_WithinTheWindow()
+    {
+        await using var setup = await CreateAsync(factory, "garmin-steps-later@example.com");
+        var walk = setup.Garmin.Add(1, "walking", Start.AddHours(1));
+        await setup.SyncAsync();
+        Assert.Null(Assert.Single(await setup.StoredAsync()).Steps);
+
+        walk["steps"] = 8438;
+        setup.Time.Advance(TimeSpan.FromDays(10));
+        await setup.SyncAsync();
+
+        Assert.Equal(8438, Assert.Single(await setup.StoredAsync()).Steps);
+    }
+
+    // Task 100, AC-4: a watch counts a handful of steps in the gym.
+    [Fact]
+    public async Task Sync_LeavesOutTheStepsOfASportNotOnFoot()
+    {
+        await using var setup = await CreateAsync(factory, "garmin-steps-gym@example.com");
+        setup.Garmin.Add(1, "strength_training", Start.AddHours(1))["steps"] = 18;
+        setup.Garmin.Add(2, "motorcycling_v2", Start.AddHours(4))["steps"] = 18;
+
+        await setup.SyncAsync();
+
+        var stored = await setup.StoredAsync();
+        Assert.Equal(["1", "2"], stored.Select(activity => activity.SourceId));
+        Assert.All(stored, activity => Assert.Null(activity.Steps));
+    }
+
+    // Task 100, AC-9: "none" is an answer without the field. The walk after it has its own steps.
+    [Theory]
+    [InlineData("none")]
+    [InlineData("null")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("8438.5")]
+    [InlineData("99999999999")]
+    [InlineData("1e400")]
+    [InlineData("\"abc\"")]
+    [InlineData("{}")]
+    public async Task Sync_WithAnOddNumberOfSteps_StoresTheActivityWithoutThem(string steps)
+    {
+        await using var setup = await CreateAsync(factory, $"garmin-odd-steps-{Guid.NewGuid():N}@example.com");
+        var walk = setup.Garmin.Add(1, "walking", Start.AddHours(1));
+        if (steps != "none")
+        {
+            walk["steps"] = JsonNode.Parse(steps);
+        }
+        setup.Garmin.Add(2, "walking", Start.AddHours(4))["steps"] = 8438;
+
+        var connection = await setup.SyncAsync();
+
+        Assert.False(connection!.LastSyncFailed);
+        Assert.Equal([("1", null), ("2", 8438)],
+            (await setup.StoredAsync()).Select(activity => (activity.SourceId, activity.Steps)));
+    }
+
+    // Task 100, AC-10: the archive's copy, stored first without steps, doesn't take Garmin's.
+    [Fact]
+    public async Task Sync_NeverGivesItsStepsToTheArchivesCopy()
+    {
+        await using var setup = await CreateAsync(factory, "garmin-steps-archive-first@example.com");
+        await setup.StoreArchiveActivityAsync("archive", Start.AddHours(1));
+        setup.Garmin.Add(1, "walking", Start.AddHours(1))["steps"] = 8438;
+
+        await setup.SyncAsync();
+
+        var stored = Assert.Single(await setup.StoredAsync());
+        Assert.Equal(("archive", null), (stored.SourceId, stored.Steps));
     }
 
     // The week, through its own endpoint: a type without a sport type reads as words.

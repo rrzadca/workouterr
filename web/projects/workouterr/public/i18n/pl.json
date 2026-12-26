@@ -1017,12 +1017,14 @@
       "distance": "Dystans",
       "movingTime": "Czas ruchu",
       "elapsedTime": "Czas całkowity",
+      "steps": "Kroki",
       "elevationGain": "Przewyższenie",
       "averageHeartRate": "Średnie tętno",
       "maxHeartRate": "Maksymalne tętno",
       "calories": "Kalorie"
     },
     "distance": "{{value}} km",
+    "steps": "{{value}}",
     "elevationGain": "{{value}} m",
     "heartRate": "{{value}} ud./min",
     "calories": "{{value}} kcal"

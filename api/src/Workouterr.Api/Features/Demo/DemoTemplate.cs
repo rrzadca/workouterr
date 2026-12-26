@@ -115,6 +115,7 @@ public record DemoSession(int DaysAgo, TimeOnly StartTime);
 /// <param name="StartTime">As <see cref="DemoSession.StartTime"/>.</param>
 /// <param name="SportType">Strava's sport type key (<c>Ride</c>); the sport's name comes from
 /// <see cref="StravaSportTypes"/>, in the demo's language.</param>
+/// <param name="Steps">On every walk and run, and on nothing else.</param>
 public record DemoActivity(
     int DaysAgo,
     TimeOnly StartTime,
@@ -127,7 +128,8 @@ public record DemoActivity(
     decimal AverageHeartRate,
     decimal MaxHeartRate,
     decimal Calories,
-    bool Commute);
+    bool Commute,
+    int? Steps = null);
 
 /// <param name="DaysAgo">As <see cref="DemoSession.DaysAgo"/>.</param>
 public record DemoBodyWeight(int DaysAgo, decimal WeightKg)

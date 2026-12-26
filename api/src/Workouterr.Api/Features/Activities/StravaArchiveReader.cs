@@ -6,7 +6,8 @@ namespace Workouterr.Api.Features.Activities;
 /// Reads Strava's <c>activities.csv</c> (English or Polish) into rows, or refuses the whole file: pure, no database.
 /// It reads only the fields of <see cref="StravaArchiveField"/>, so a column Strava adds later breaks nothing.
 /// Numbers come from the columns Strava writes with a dot whatever the language, and parse with the invariant culture;
-/// an empty optional cell is null, any other cell that doesn't parse refuses the file with its row.
+/// an empty optional cell is null, any other cell that doesn't parse refuses the file with its row. Only the steps are
+/// read leniently: an odd number of them is null (<see cref="ActivitySteps"/>).
 /// </summary>
 public static class StravaArchiveReader
 {
@@ -108,20 +109,24 @@ public static class StravaArchiveReader
             return null;
         }
 
+        var sportType = ArchiveRideTypes.TypeOf(
+            sportTypes.TypeOf(language, sport),
+            // Strava keeps a space typed after the bike's name.
+            OptionalCell(StravaArchiveField.Bike).Trim(),
+            OptionalCell(StravaArchiveField.Tags).Split('|'));
+        // Null when the cell isn't a number: unlike the cells above, that doesn't refuse the row.
+        _ = TryDecimal(OptionalCell(StravaArchiveField.Steps), out var steps);
         return new StravaArchiveRow(
             id.ToString(CultureInfo.InvariantCulture),
             Cell(StravaArchiveField.Name),
             sport,
-            ArchiveRideTypes.TypeOf(
-                sportTypes.TypeOf(language, sport),
-                // Strava keeps a space typed after the bike's name.
-                OptionalCell(StravaArchiveField.Bike).Trim(),
-                OptionalCell(StravaArchiveField.Tags).Split('|')),
+            sportType,
             startedAt,
             timeZone.Id,
             // Not ConvertTimeFromUtc: for the UTC zone it returns a Utc DateTime, which the local column refuses.
             TimeZoneInfo.ConvertTime(startedAt, timeZone).DateTime,
-            distance, movingTime, elapsedTime, elevationGain, averageHeartRate, maxHeartRate, calories, commute);
+            distance, movingTime, elapsedTime, elevationGain, averageHeartRate, maxHeartRate, calories, commute,
+            ActivitySteps.Of(sportType, steps));
     }
 
     // An empty cell is null; anything else must be a number written with a dot ("58597.8"), never "58,59".
@@ -186,6 +191,7 @@ public record StravaArchiveReading(
 /// <param name="StartedAt">In UTC, as the file writes it.</param>
 /// <param name="TimeZone">The importing device's IANA zone: the file has none.</param>
 /// <param name="LocalStartedAt">The start on <paramref name="TimeZone"/>'s clock, which dates the activity.</param>
+/// <param name="Steps">As <see cref="ActivitySteps"/> keeps them.</param>
 public record StravaArchiveRow(
     string SourceId,
     string Name,
@@ -201,4 +207,5 @@ public record StravaArchiveRow(
     decimal? AverageHeartRate,
     decimal? MaxHeartRate,
     decimal? Calories,
-    bool Commute);
+    bool Commute,
+    int? Steps);

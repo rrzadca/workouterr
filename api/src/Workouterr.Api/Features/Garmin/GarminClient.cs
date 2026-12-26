@@ -97,6 +97,8 @@ public record GarminAccessToken(string Token, DateTimeOffset ExpiresAt);
 /// <param name="StartTimeLocal">The same moment on the clock of where it was.</param>
 /// <param name="Distance">In metres.</param>
 /// <param name="Duration">The timer's time in seconds (pauses left out).</param>
+/// <param name="Steps">Whatever JSON value Garmin writes: a number type would throw on an odd one, and steps alone must
+/// not fail the whole sync.</param>
 public record GarminActivity(
     long? ActivityId,
     string? ActivityName,
@@ -110,7 +112,8 @@ public record GarminActivity(
     decimal? ElevationGain,
     decimal? AverageHR,
     decimal? MaxHR,
-    decimal? Calories);
+    decimal? Calories,
+    JsonElement? Steps);
 
 public record GarminActivityType(string? TypeKey);
 

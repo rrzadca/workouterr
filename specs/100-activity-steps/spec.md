@@ -1,6 +1,6 @@
 ---
 task: 100
-status: approved
+status: done
 ---
 
 # 100. Activities on foot come with their number of steps

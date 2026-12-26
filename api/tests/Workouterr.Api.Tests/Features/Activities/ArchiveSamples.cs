@@ -23,21 +23,21 @@ public static class ArchiveSamples
         "1000000001", name, sport, "Ride",
         new DateTimeOffset(2026, 12, 19, 9, 2, 3, TimeSpan.Zero), "Europe/Warsaw", new DateTime(2026, 12, 19, 10, 2, 3),
         DistanceMeters: 34709.0m, MovingTimeSeconds: 5548, ElapsedTimeSeconds: 5797, ElevationGainMeters: 235.0m,
-        AverageHeartRate: 140.0m, MaxHeartRate: 166.0m, Calories: 1073.0m, Commute: false);
+        AverageHeartRate: 140.0m, MaxHeartRate: 166.0m, Calories: 1073.0m, Commute: false, Steps: null);
 
     /// <summary>The second row (weight training, no heart rate): the empty cells are null.</summary>
     public static StravaArchiveRow WeightTraining(string name, string sport) => new(
         "1000000002", name, sport, "WeightTraining",
         new DateTimeOffset(2026, 12, 18, 16, 13, 58, TimeSpan.Zero), "Europe/Warsaw", new DateTime(2026, 12, 18, 17, 13, 58),
         DistanceMeters: 0.0m, MovingTimeSeconds: 2245, ElapsedTimeSeconds: 2245, ElevationGainMeters: null,
-        AverageHeartRate: null, MaxHeartRate: null, Calories: null, Commute: false);
+        AverageHeartRate: null, MaxHeartRate: null, Calories: null, Commute: false, Steps: null);
 
     /// <summary>The 13th row (a virtual ride in summer time, UTC+2), the one with the two-line description.</summary>
     public static StravaArchiveRow MultiLine(string name, string sport) => new(
         "1000000013", name, sport, "VirtualRide",
         new DateTimeOffset(2025, 9, 30, 10, 1, 57, TimeSpan.Zero), "Europe/Warsaw", new DateTime(2025, 9, 30, 12, 1, 57),
         DistanceMeters: 17152.6m, MovingTimeSeconds: 2154, ElapsedTimeSeconds: 2154, ElevationGainMeters: 65.0m,
-        AverageHeartRate: 152.0m, MaxHeartRate: 198.0m, Calories: 295.0m, Commute: false);
+        AverageHeartRate: 152.0m, MaxHeartRate: 198.0m, Calories: 295.0m, Commute: false, Steps: null);
 
     /// <summary>A file of the sample's header and its first row, with one cell (the first column of that name)
     /// changed.</summary>
@@ -65,6 +65,14 @@ public static class ArchiveSamples
         var copy = row.ToArray();
         copy[header.ToList().IndexOf(column)] = value;
         return copy;
+    }
+
+    /// <summary>The file without the columns of those names.</summary>
+    public static string WithoutColumns(string csv, params string[] columns)
+    {
+        var records = CsvRecords.Read(csv).ToList();
+        var header = records[0].Fields;
+        return Csv(records.Select(record => record.Fields.Where((_, index) => !columns.Contains(header[index]))));
     }
 
     /// <summary>RFC 4180, every field quoted, LF line ends.</summary>
