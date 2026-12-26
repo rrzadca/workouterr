@@ -79,8 +79,12 @@ other pages' notes are in the Pages section below.
   carries `landscape:`; `phone:` (either way up) and `beside:` / `stacked:` are defined in `styles/global.css`. Hide a
   radinf-ui component with a wrapper (`<span class="contents phone:hidden">`): its own `display` wins over a utility
   on the component.
-- A page's top bar (`PageLayout`'s, `h-toolbar`, 60 px): every button in it is `size="sm"` (44 px, the live session's too), and the
-  Active / Archived switch is `size="md"`, whose text is as large as the button's. The switch's choices get their
+- Control sizes (task 98): every `rad-button` is `size="sm"` (44 px), except on the login page; `npm run lint` rejects
+  another size, or none. Inputs of one line and selects are 44 px too: a `rad-` one through its size's height token
+  (`rad-theme.css`), a native date input by `min-h-control-sm`. The login page sets the `lg` token back to 56 px for itself.
+  Narrower padding for a group of buttons is `--rad-space-3`, the token `sm` reads. `e2e/control-sizes.spec.ts` measures
+  every page and dialog: add a new one to it.
+- A page's top bar (`PageLayout`'s, `h-toolbar`, 60 px): the Active / Archived switch is `size="md"`, whose text is as large as the button's. The switch's choices get their
   44 px tap height from `--rad-line-height`, set on that radio group alone: radinf-ui makes a choice one line high.
   `e2e/top-bar.spec.ts` measures them all.
 - Password reset and email change pages (no login needed): the login page's "Forgot password?" opens
@@ -95,7 +99,7 @@ other pages' notes are in the Pages section below.
   `<rad-form-input-text [formField]="…" />` binds like a native input. Each sits in a `<rad-form-field>`, whose
   `label` and `error` it links to the input. The field shows any `error` it is given, so the page passes
   the translated message only once the field is touched and invalid (a `computed` per field, as in `login.ts`).
-  Text inputs are `size="lg"`: 17 px text, below 16 px Safari zooms into a focused input.
+  Text inputs are `size="lg"` for its 17 px text (below 16 px Safari zooms into a focused input), and 44 px high.
 - Uncaught errors: `ClientErrorHandler` (`src/app/core/diagnostics/`) replaces Angular's `ErrorHandler`. It still
   writes each error to the console and sends its message, stack and page path to `POST /api/client-errors` (at most
   10 per page load; failed API calls are left to the API's own log). Never put typed-in values in an error's

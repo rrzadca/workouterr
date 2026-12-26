@@ -4,8 +4,8 @@
     {{ t('sessionStart.inProgressDialog.description', data) }}
   </p>
   <rad-dialog-footer>
-    <rad-button size="lg" (click)="choose('resume')">{{ t('sessionStart.resume') }}</rad-button>
-    <rad-button variant="danger" size="lg" (click)="choose('discard')">
+    <rad-button size="sm" (click)="choose('resume')">{{ t('sessionStart.resume') }}</rad-button>
+    <rad-button variant="danger" size="sm" (click)="choose('discard')">
       {{ t('sessionStart.inProgressDialog.discardAndStart') }}
     </rad-button>
   </rad-dialog-footer>

@@ -78,7 +78,7 @@
             </span>
             <rad-button
               variant="ghost"
-              size="lg"
+              size="sm"
               icon="trash-2"
               [ariaLabel]="t('routines.removeEntry', { name: exerciseName })"
               (click)="remove(entry.key)"
@@ -131,7 +131,7 @@
                   <span class="text-caption text-status-danger">{{ t(ladderUnits[ladder.unit].requiredKey) }}</span>
                 }
               } @else {
-                <span class="flex min-h-control-lg items-center font-mono font-semibold text-text-strong">
+                <span class="flex min-h-control-sm items-center font-mono font-semibold text-text-strong">
                   {{ stepProgression(entryExercise) }}
                 </span>
               }
@@ -144,7 +144,7 @@
     </ol>
 
     <div class="flex flex-wrap items-center gap-3">
-      <rad-button size="lg" icon="plus" [disabled]="full()" (click)="addExercise()">
+      <rad-button size="sm" icon="plus" [disabled]="full()" (click)="addExercise()">
         {{ t('routines.addExercise') }}
       </rad-button>
       @if (full()) {
@@ -164,18 +164,18 @@
       @if (currentRoutine) {
         <span class="me-auto">
           @if (currentRoutine.isArchived) {
-            <rad-button size="lg" icon="archive-restore" [loading]="archiving()" (click)="restore()">
+            <rad-button size="sm" icon="archive-restore" [loading]="archiving()" (click)="restore()">
               {{ t('routines.restore') }}
             </rad-button>
           } @else {
-            <rad-button variant="ghost" size="lg" icon="archive" [loading]="archiving()" (click)="archive()">
+            <rad-button variant="ghost" size="sm" icon="archive" [loading]="archiving()" (click)="archive()">
               {{ t('routines.archive') }}
             </rad-button>
           }
         </span>
       }
-      <rad-button size="lg" (click)="cancel()">{{ t('routines.cancel') }}</rad-button>
-      <rad-button type="submit" variant="primary" size="lg" [loading]="routineForm().submitting()">
+      <rad-button size="sm" (click)="cancel()">{{ t('routines.cancel') }}</rad-button>
+      <rad-button type="submit" variant="primary" size="sm" [loading]="routineForm().submitting()">
         {{ t('routines.save') }}
       </rad-button>
     </rad-dialog-footer>

@@ -28,7 +28,7 @@
     <rad-button
       type="submit"
       variant="primary"
-      size="xl"
+      size="sm"
       fullWidth
       [disabled]="consentForm().invalid()"
       [loading]="consentForm().submitting()"
@@ -37,7 +37,7 @@
     </rad-button>
   </form>
 
-  <rad-button variant="secondary" size="lg" fullWidth [loading]="loggingOut()" (click)="logOut()">
+  <rad-button variant="secondary" size="sm" fullWidth [loading]="loggingOut()" (click)="logOut()">
     {{ t('consent.logOut') }}
   </rad-button>
 </app-auth-layout>

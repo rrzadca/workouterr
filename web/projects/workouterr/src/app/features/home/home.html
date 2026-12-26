@@ -9,7 +9,7 @@
     @if (failed()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('home.loadFailed') }}</p>
-        <rad-button icon="refresh-cw" (click)="retry()">{{ t('home.tryAgain') }}</rad-button>
+        <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('home.tryAgain') }}</rad-button>
       </div>
     } @else if (loaded()) {
       <app-week-card />
@@ -31,7 +31,7 @@
           @if (starter.inProgressNotice(); as notice) {
             <p role="alert" class="mt-2 text-text-default">{{ t('sessionStart.' + notice) }}</p>
           }
-          <rad-button class="mt-4" variant="highlight" size="xl" icon="play" (click)="starter.resume()">
+          <rad-button class="mt-4" variant="highlight" size="sm" icon="play" (click)="starter.resume()">
             {{ t('sessionStart.resume') }}
           </rad-button>
         </section>
@@ -56,7 +56,7 @@
           <div class="mt-4.5 flex flex-wrap gap-2">
             <rad-button
               variant="highlight"
-              size="xl"
+              size="sm"
               icon="play"
               [loading]="starter.starting() === next.routine.id"
               [disabled]="starter.starting() !== null || next.routine.entries.length === 0"
@@ -64,7 +64,7 @@
             >
               {{ t('home.startSuggested') }}
             </rad-button>
-            <rad-button size="xl" icon="repeat" (click)="openPlans()">{{ t('home.changePlan') }}</rad-button>
+            <rad-button size="sm" icon="repeat" (click)="openPlans()">{{ t('home.changePlan') }}</rad-button>
           </div>
         </section>
       } @else if (!activePlan()) {
@@ -72,13 +72,14 @@
           class="flex flex-wrap items-center gap-3 rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
           [attr.aria-labelledby]="'home-no-plan'"
         >
-          <div class="min-w-0 flex-1">
+          <!-- With less than this beside it, the buttons go below. -->
+          <div class="min-w-0 flex-1 basis-60">
             <h2 id="home-no-plan" class="text-title-3 font-semibold text-text-strong">{{ t('home.noPlan') }}</h2>
             <p class="text-label text-text-muted">{{ t('home.noPlanHint') }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <rad-button size="lg" icon="play" (click)="openRoutines()">{{ t('home.pickRoutine') }}</rad-button>
-            <rad-button size="lg" icon="repeat" (click)="openPlans()">{{ t('home.setPlan') }}</rad-button>
+            <rad-button size="sm" icon="play" (click)="openRoutines()">{{ t('home.pickRoutine') }}</rad-button>
+            <rad-button size="sm" icon="repeat" (click)="openPlans()">{{ t('home.setPlan') }}</rad-button>
           </div>
         </section>
       }

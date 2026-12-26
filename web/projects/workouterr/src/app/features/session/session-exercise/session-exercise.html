@@ -9,7 +9,7 @@
       <h2 class="truncate font-semibold text-text-muted">{{ exercise().exerciseName }}</h2>
       <p class="text-label text-text-faint">{{ t('session.skippedNote') }}</p>
     </div>
-    <rad-button icon="rotate-ccw" (click)="restore()">{{ t('session.restore') }}</rad-button>
+    <rad-button size="sm" icon="rotate-ccw" (click)="restore()">{{ t('session.restore') }}</rad-button>
   </article>
 } @else {
   <article
@@ -90,34 +90,36 @@
     </div>
 
     <footer class="flex flex-wrap items-center gap-1.5 border-t border-border-hairline px-3.5 py-2.5">
-      <rad-button icon="plus" [disabled]="!can().addSet" (click)="addSet()">{{ t('session.addSet') }}</rad-button>
-      <rad-button icon="minus" [disabled]="!can().removeSet" (click)="removeSet()">
+      <rad-button size="sm" icon="plus" [disabled]="!can().addSet" (click)="addSet()">{{
+        t('session.addSet')
+      }}</rad-button>
+      <rad-button size="sm" icon="minus" [disabled]="!can().removeSet" (click)="removeSet()">
         {{ t('session.removeSet') }}
       </rad-button>
       <span class="flex-1"></span>
-      <rad-button variant="ghost" icon="pencil" (click)="noteAndMarkRequested.emit({ afterLog: false })">
+      <rad-button variant="ghost" size="sm" icon="pencil" (click)="noteAndMarkRequested.emit({ afterLog: false })">
         {{ t(exercise().kind === 'ROUTINE' ? 'session.noteAndMark.action' : 'session.noteAndMark.noteAction') }}
       </rad-button>
       @if (exercise().kind !== 'EXTRA') {
-        <rad-button variant="ghost" icon="replace" [disabled]="!can().swap" (click)="swapRequested.emit()">
+        <rad-button variant="ghost" size="sm" icon="replace" [disabled]="!can().swap" (click)="swapRequested.emit()">
           {{ t('session.swap') }}
         </rad-button>
       }
       @switch (exercise().kind) {
         @case ('ROUTINE') {
-          <rad-button variant="ghost" icon="skip-forward" [disabled]="!can().skip" (click)="skip()">
+          <rad-button variant="ghost" size="sm" icon="skip-forward" [disabled]="!can().skip" (click)="skip()">
             {{ t('session.skip') }}
           </rad-button>
         }
         @case ('SWAPPED') {
           @if (entry()) {
-            <rad-button variant="ghost" icon="rotate-ccw" [disabled]="!can().undoSwap" (click)="undoSwap()">
+            <rad-button variant="ghost" size="sm" icon="rotate-ccw" [disabled]="!can().undoSwap" (click)="undoSwap()">
               {{ t('session.undoSwap') }}
             </rad-button>
           }
         }
         @case ('EXTRA') {
-          <rad-button variant="ghost" icon="trash-2" [disabled]="!can().remove" (click)="remove()">
+          <rad-button variant="ghost" size="sm" icon="trash-2" [disabled]="!can().remove" (click)="remove()">
             {{ t('session.remove') }}
           </rad-button>
         }

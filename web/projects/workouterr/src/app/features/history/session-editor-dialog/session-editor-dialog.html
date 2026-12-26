@@ -10,7 +10,7 @@
           <span class="text-label font-medium text-text-strong">{{ t('history.editor.startedAt') }}</span>
           <input
             type="datetime-local"
-            class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+            class="min-h-control-sm rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
             [max]="latest"
             [value]="startText()"
             [attr.aria-invalid]="timesInvalid()"
@@ -21,7 +21,7 @@
           <span class="text-label font-medium text-text-strong">{{ t('history.editor.finishedAt') }}</span>
           <input
             type="datetime-local"
-            class="min-h-control-lg rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
+            class="min-h-control-sm rounded-md border border-border-field bg-surface-card px-3 text-body-lg text-text-strong"
             [min]="startText()"
             [max]="latest"
             [value]="finishText()"
@@ -107,15 +107,15 @@
   </div>
   <rad-dialog-footer>
     @if (otherVersion()) {
-      <rad-button size="lg" (click)="showOther()">{{ t('history.editor.showOther') }}</rad-button>
-      <rad-button variant="primary" size="lg" icon="check" [loading]="saving()" (click)="saveMine()">
+      <rad-button size="sm" (click)="showOther()">{{ t('history.editor.showOther') }}</rad-button>
+      <rad-button variant="primary" size="sm" icon="check" [loading]="saving()" (click)="saveMine()">
         {{ t('history.editor.saveMine') }}
       </rad-button>
     } @else {
-      <rad-button size="lg" [disabled]="saving()" (click)="requestClose()">{{ t('history.editor.cancel') }}</rad-button>
+      <rad-button size="sm" [disabled]="saving()" (click)="requestClose()">{{ t('history.editor.cancel') }}</rad-button>
       <rad-button
         variant="primary"
-        size="lg"
+        size="sm"
         icon="check"
         [loading]="saving()"
         [disabled]="timesInvalid()"

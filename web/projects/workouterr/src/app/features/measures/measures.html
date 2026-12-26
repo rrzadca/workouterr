@@ -7,7 +7,7 @@
     @if (overview.error()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('measures.loadFailed') }}</p>
-        <rad-button size="lg" icon="refresh-cw" (click)="overview.reload()">{{ t('measures.tryAgain') }}</rad-button>
+        <rad-button size="sm" icon="refresh-cw" (click)="overview.reload()">{{ t('measures.tryAgain') }}</rad-button>
       </div>
     } @else if (view(); as view) {
       <div class="flex flex-col gap-4">

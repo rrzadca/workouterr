@@ -5,7 +5,7 @@
   </div>
 
   <input #fileInput type="file" class="hidden" [accept]="accept" (change)="picked(fileInput)" />
-  <rad-button class="self-start" [loading]="importing()" (click)="fileInput.click()">
+  <rad-button size="sm" class="self-start" [loading]="importing()" (click)="fileInput.click()">
     {{ t('archive.import') }}
   </rad-button>
 

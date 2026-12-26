@@ -41,7 +41,7 @@
   } @else if (activity.error()) {
     <div class="flex flex-col items-start gap-3">
       <p role="alert" class="text-text-muted">{{ t('activities.loadFailed') }}</p>
-      <rad-button icon="refresh-cw" (click)="activity.reload()">{{ t('activities.tryAgain') }}</rad-button>
+      <rad-button size="sm" icon="refresh-cw" (click)="activity.reload()">{{ t('activities.tryAgain') }}</rad-button>
     </div>
   } @else {
     <div class="flex justify-center p-gutter-section">

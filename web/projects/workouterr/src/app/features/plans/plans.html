@@ -24,7 +24,7 @@
     @if (failed()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('plans.loadFailed') }}</p>
-        <rad-button icon="refresh-cw" (click)="retry()">{{ t('plans.tryAgain') }}</rad-button>
+        <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('plans.tryAgain') }}</rad-button>
       </div>
     } @else if (loaded() && plans.hasValue()) {
       <div class="grid items-start gap-4 landscape:grid-cols-[260px_minmax(0,1fr)]">
@@ -72,16 +72,16 @@
                 <h2 id="plan-title" class="truncate text-title-3 font-semibold text-text-strong">{{ plan.name }}</h2>
                 <p class="text-label text-text-muted">{{ plan.description || t('plans.noDescription') }}</p>
               </div>
-              <rad-button size="lg" icon="pencil" (click)="openEditor(plan)">{{ t('plans.edit') }}</rad-button>
+              <rad-button size="sm" icon="pencil" (click)="openEditor(plan)">{{ t('plans.edit') }}</rad-button>
               @if (!plan.isArchived) {
                 @if (plan.isActive) {
-                  <rad-button size="lg" [loading]="activePlanChanging()" (click)="setActive(null)">
+                  <rad-button size="sm" [loading]="activePlanChanging()" (click)="setActive(null)">
                     {{ t('plans.clearActive') }}
                   </rad-button>
                 } @else {
                   <rad-button
                     variant="primary"
-                    size="lg"
+                    size="sm"
                     icon="check"
                     [loading]="activePlanChanging()"
                     (click)="setActive(plan)"

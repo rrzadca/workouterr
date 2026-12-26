@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
   <rad-button
-    size="lg"
+    size="sm"
     icon="minus"
     [ariaLabel]="t('routines.decrease', { field: label() })"
     [disabled]="(value() ?? min()) <= min()"
@@ -17,7 +17,7 @@
     (keydown.enter)="commitOnEnter($event)"
   />
   <rad-button
-    size="lg"
+    size="sm"
     icon="plus"
     [ariaLabel]="t('routines.increase', { field: label() })"
     [disabled]="(value() ?? min()) >= max()"

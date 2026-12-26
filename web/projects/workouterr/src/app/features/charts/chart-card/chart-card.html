@@ -29,7 +29,7 @@
           @if (years().length > 0) {
             <rad-form-input-select
               class="w-28"
-              size="md"
+              size="sm"
               [ariaLabel]="t('charts.year')"
               [options]="yearOptions()"
               [value]="year()"
@@ -45,7 +45,7 @@
     } @else if (failed()) {
       <div class="flex flex-col items-start gap-3">
         <p role="alert" class="text-text-muted">{{ t('charts.loadFailed') }}</p>
-        <rad-button size="lg" icon="refresh-cw" (click)="retry.emit()">{{ t('charts.tryAgain') }}</rad-button>
+        <rad-button size="sm" icon="refresh-cw" (click)="retry.emit()">{{ t('charts.tryAgain') }}</rad-button>
       </div>
     } @else if (chart(); as chart) {
       @if (dates().length > 0) {
@@ -118,7 +118,7 @@
             <!-- Only a reload can help: Angular doesn't try again, and after a deploy the old file is gone. -->
             <div class="flex h-full flex-col items-start justify-center gap-3">
               <p role="alert" class="text-text-muted">{{ t('charts.drawFailed') }}</p>
-              <rad-button size="lg" icon="refresh-cw" (click)="reloadPage()">
+              <rad-button size="sm" icon="refresh-cw" (click)="reloadPage()">
                 {{ t('charts.reload') }}
               </rad-button>
             </div>

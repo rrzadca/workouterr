@@ -43,7 +43,8 @@ each run in its table.
   may stay inline.
 - UI text goes through Transloco keys. Colours come from the semantic tokens (`--surface-*`, `--text-*`, `--accent`,
   …) and work in both themes. `npm run lint` rejects an inline template, literal text in a template (content or
-  attribute) and a `style` attribute (`web/projects/workouterr/eslint.config.js`); never run it with `--fix`, which
+  attribute), a `style` attribute and a `rad-button` that isn't `size="sm"` outside the login page
+  (`web/projects/workouterr/eslint.config.js`); never run it with `--fix`, which
   answers literal text with Angular's `i18n` attribute instead of a Transloco key. Generic components come from `@rrzadca/radinf-ui`, styled only through its `--rad-*`
   tokens (`web/projects/workouterr/src/styles/rad-theme.css`).
 - Weights are exact decimals everywhere: `numeric` in PostgreSQL, `decimal` in C#, exact handling in TypeScript

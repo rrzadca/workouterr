@@ -20,15 +20,15 @@
           [style.width.%]="percentLeft()"
         ></div>
       </div>
-      <!-- Less side padding than a large button's own, so the three fit the landscape sidebar in every language. -->
-      <div class="grid grid-cols-[1fr_1fr_auto] gap-1 [--rad-space-6:var(--rad-space-2)]">
-        <rad-button variant="ghost" size="lg" (click)="restTimer.adjust(-adjustSeconds)">
+      <!-- Less side padding than a button's own, so the three fit the landscape sidebar in every language. -->
+      <div class="grid grid-cols-[1fr_1fr_auto] gap-1 [--rad-space-3:var(--rad-space-2)]">
+        <rad-button variant="ghost" size="sm" (click)="restTimer.adjust(-adjustSeconds)">
           {{ t('session.rest.less', { seconds: adjustSeconds }) }}
         </rad-button>
-        <rad-button variant="ghost" size="lg" (click)="restTimer.adjust(adjustSeconds)">
+        <rad-button variant="ghost" size="sm" (click)="restTimer.adjust(adjustSeconds)">
           {{ t('session.rest.more', { seconds: adjustSeconds }) }}
         </rad-button>
-        <rad-button variant="ghost" size="lg" icon="skip-forward" (click)="restTimer.skip()">
+        <rad-button variant="ghost" size="sm" icon="skip-forward" (click)="restTimer.skip()">
           {{ t('session.rest.skip') }}
         </rad-button>
       </div>

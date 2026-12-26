@@ -58,7 +58,9 @@
 :root {
   --rad-control-height-sm: var(--spacing-control-sm);
   --rad-control-height-md: var(--spacing-control-md);
-  --rad-control-height-lg: var(--spacing-control-lg);
+  /* 44 px as well: outside the login page, which sets it back to 56 px, only the inputs and selects are `lg`, for its
+     17 px text. Every button is `sm` (eslint.config.js). */
+  --rad-control-height-lg: var(--spacing-control-sm);
   --rad-control-height-xl: var(--spacing-control-xl);
 
   --rad-font-family: var(--font-ui);

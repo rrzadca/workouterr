@@ -3,7 +3,7 @@ import type { UpdateSettingsRequest } from '@workouterr/api-client';
 import { createRoutine, expect, findExercise, logIn, startRoutine, test, type TestUser } from './fixtures';
 import { hiddenWidth } from './frame';
 
-// The buttons in the pages' top bars (task 90). Their sizes need a real browser: the unit tests' one lays nothing out.
+// The buttons in the pages' top bars (task 90); every page's other buttons are in `control-sizes.spec.ts`. Their sizes need a real browser: the unit tests' one lays nothing out.
 // The iPad is held as the Playwright project says, so each test here sees one of its two orientations.
 
 const phoneUpright = { width: 375, height: 667 }; // the narrowest iPhone still supported (SE)
@@ -116,15 +116,6 @@ test('the buttons in the live session’s top bar are smaller and wholly on scre
       });
     }
   }
-});
-
-// Outside the top bars nothing shrinks: the size is set on the bars' buttons, not in the shared tokens.
-test('a routine’s Start button keeps its size', async ({ page, user }) => {
-  await logIn(page, user);
-  await createPushDay(page);
-  await openListPage(page, listPages[1], 'en');
-
-  expect((await boxOf(page.getByRole('button', { name: 'Start', exact: true }))).height).toBeCloseTo(56, 0);
 });
 
 // For the owner to look at: whether the bars look right is a matter of taste. The pictures are in `test-results/`.

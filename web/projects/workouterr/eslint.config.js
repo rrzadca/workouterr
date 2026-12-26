@@ -2,6 +2,7 @@
 const { defineConfig } = require('eslint/config');
 const rootConfig = require('../../eslint.config.js');
 
+// Patterns start with `**/`: `ng lint` resolves them from the workspace root, an editor from this folder.
 module.exports = defineConfig([
   ...rootConfig,
   {
@@ -20,7 +21,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/app/**/*.html'],
+    files: ['**/src/app/**/*.html'],
     // Inline templates of test host components (linted as virtual files under their spec) may hold plain text.
     ignores: ['**/*.spec.ts/**'],
     rules: {
@@ -33,13 +34,19 @@ module.exports = defineConfig([
           checkText: true,
           checkAttributes: true,
           ignoreAttributes: [
+            'aria-haspopup',
             'aria-labelledby',
             'aria-live',
             'ariaCurrentWhenActive',
             'ariaDescribedby',
             'ariaLabelledby',
+            'chartName',
             'content',
+            'd',
+            'data-add',
+            'data-part',
             'data-testid',
+            'data-tile',
             'icon',
             'iconEnd',
             'inputMode',
@@ -50,12 +57,28 @@ module.exports = defineConfig([
             'rel',
             'scope',
             'size',
+            'tile',
+            'titleId',
             'variant',
           ],
         },
       ],
       // Colours come from the design tokens through Tailwind classes, never a style attribute.
       '@angular-eslint/template/no-inline-styles': ['error', { allowBindToStyle: true }],
+    },
+  },
+  {
+    files: ['**/src/app/**/*.html'],
+    // The login page keeps its larger buttons (project scope, Non-functional requirements).
+    ignores: ['**/*.spec.ts/**', '**/src/app/features/login/login.html'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Element[name="rad-button"]:not(:has(> TextAttribute[name="size"][value="sm"]))',
+          message: 'Every button is 44 px high, except on the login page: give this rad-button size="sm".',
+        },
+      ],
     },
   },
 ]);

@@ -2,7 +2,7 @@
   <h2 radDialogTitle>{{ t('discardChanges.title') }}</h2>
   <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('discardChanges.description') }}</p>
   <rad-dialog-footer>
-    <rad-button size="lg" (click)="keepEditing()">{{ t('discardChanges.keepEditing') }}</rad-button>
-    <rad-button variant="danger" size="lg" (click)="discard()">{{ t('discardChanges.discard') }}</rad-button>
+    <rad-button size="sm" (click)="keepEditing()">{{ t('discardChanges.keepEditing') }}</rad-button>
+    <rad-button variant="danger" size="sm" (click)="discard()">{{ t('discardChanges.discard') }}</rad-button>
   </rad-dialog-footer>
 </ng-container>

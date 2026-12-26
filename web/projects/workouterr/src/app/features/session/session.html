@@ -49,7 +49,7 @@
   @if (failed()) {
     <div class="flex flex-col items-start gap-3 p-gutter-screen">
       <p role="alert" class="text-text-muted">{{ t('session.loadFailed') }}</p>
-      <rad-button icon="refresh-cw" (click)="retry()">{{ t('session.tryAgain') }}</rad-button>
+      <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('session.tryAgain') }}</rad-button>
     </div>
   } @else if (loaded() && session(); as session) {
     @let shownPosition = shownIndex() ?? 0;
@@ -60,7 +60,7 @@
          (`100cqh`, a size container: `PageLayout`), less its margins: its exercise list scrolls instead. -->
     <ng-template #previousButton>
       <rad-button
-        size="lg"
+        size="sm"
         icon="chevron-left"
         [ariaLabel]="t('session.previousExercise')"
         [disabled]="shownPosition === 0"
@@ -69,7 +69,7 @@
     </ng-template>
     <ng-template #nextButton>
       <rad-button
-        size="lg"
+        size="sm"
         icon="chevron-right"
         [ariaLabel]="t('session.nextExercise')"
         [disabled]="shownPosition === session.exercises.length - 1"
@@ -77,7 +77,7 @@
       />
     </ng-template>
     <ng-template #addExerciseButton>
-      <rad-button size="lg" icon="plus" [fullWidth]="true" [disabled]="!canAddExercise()" (click)="addExercise()">
+      <rad-button size="sm" icon="plus" [fullWidth]="true" [disabled]="!canAddExercise()" (click)="addExercise()">
         {{ t('session.addExercise') }}
       </rad-button>
     </ng-template>
@@ -87,7 +87,9 @@
           <div role="alert" class="flex flex-wrap items-center gap-3 text-label text-status-danger">
             <p>{{ t('session.saveErrors.' + saveError) }}</p>
             @if (liveSession.saveState() === 'failed') {
-              <rad-button icon="refresh-cw" (click)="liveSession.saveNow()">{{ t('session.save.retry') }}</rad-button>
+              <rad-button size="sm" icon="refresh-cw" (click)="liveSession.saveNow()">{{
+                t('session.save.retry')
+              }}</rad-button>
             }
           </div>
         }
