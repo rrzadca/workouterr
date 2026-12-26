@@ -39,19 +39,17 @@ export const test = base.extend<{ user: TestUser }>({
  * exits with an error. The API was built by scripts/e2e.sh.
  */
 export function runApiCommand(args: string[], input = '') {
-  execFileSync(
-    'dotnet',
-    ['run', '--project', '../api/src/Workouterr.Api', '--no-build', '--no-launch-profile', '--', ...args],
-    {
-      input,
-      env: {
-        ...process.env,
-        ConnectionStrings__Workouterr: process.env['WORKOUTERR_E2E_DATABASE'],
-        ...e2eEmailSettings,
-      },
-      stdio: ['pipe', 'ignore', 'inherit'],
+  // The built program itself: `dotnet run` would first evaluate the project, which nearly every test would wait for.
+  execFileSync('dotnet', ['bin/Debug/net10.0/Workouterr.Api.dll', ...args], {
+    cwd: '../api/src/Workouterr.Api', // where the API finds its appsettings.json
+    input,
+    env: {
+      ...process.env,
+      ConnectionStrings__Workouterr: process.env['WORKOUTERR_E2E_DATABASE'],
+      ...e2eEmailSettings,
     },
-  );
+    stdio: ['pipe', 'ignore', 'inherit'],
+  });
 }
 
 /**

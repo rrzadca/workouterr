@@ -67,8 +67,13 @@ jobs:
       - run: npm test -- --watch=false
 
   e2e:
-    name: End to end
+    # The slowest check by far, so four runners each take a quarter of the tests, with a database and app of their own.
+    name: End to end (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # one run shows every failing test
+      matrix:
+        shard: [1, 2, 3, 4]
     permissions:
       contents: read
       packages: read # @rrzadca/radinf-ui from GitHub Packages
@@ -91,12 +96,12 @@ jobs:
       - run: npm ci
       # WebKit and the system libraries it needs on Ubuntu.
       - run: npx playwright install --with-deps webkit
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: web/playwright-report/
           retention-days: 14
 

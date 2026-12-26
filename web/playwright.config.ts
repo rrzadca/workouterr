@@ -13,6 +13,9 @@ const apiUrl = 'http://localhost:5081'; // e2e/proxy.conf.json sends /api here
 
 export default defineConfig({
   testDir: 'e2e',
+  // Every test has a user of its own, so the tests of one file run at the same time too, and CI can split them evenly
+  // over its jobs (`--shard`).
+  fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   // A test that fails now and then is a bug to fix, not to retry.
   retries: 0,
