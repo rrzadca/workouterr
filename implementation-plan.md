@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 97). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 98). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -70,3 +70,27 @@ New tasks go below, under the milestone they build.
       Done when: component tests cover both charts without the select, also for a user with older years, and the distance
       charts with it; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a phone-sized
       viewport.
+
+## Top bar and footer always on screen
+
+- [ ] **97. Only the content scrolls.** On every page in the shell the top bar and the footer stay on screen, and the
+      content between them scrolls. Today it depends on the page: on Home, Exercises, Routines, Plans, Settings and the
+      live session the top bar and the footer scroll away with the content; on Progress and Measures the top bar stays
+      and the footer scrolls away; on History both stay. Web only: no API change. Phones are out of scope: they get the
+      same layout, with nothing designed or tuned for them.
+      Decide in the spec: whether the frame lives once in the shell or a shared layout component, instead of in each
+      page (recommended: yes, so a new page gets it without doing anything and `ownFooter` goes away); and whether the
+      pages outside the shell (login, password, consent, legal, unreachable), which have no top bar, keep their footer at
+      the end of the content (recommended: yes).
+      Watch for: the live session, whose rest timer and exercise list are sticky and sized to the whole screen
+      (`100dvh` in `session.html`), and whose legal links, now always in reach mid-workout, must keep opening in a new
+      tab; History, whose list and details scroll separately; a page opened from another one, which must start at its
+      top; the keyboard on the iPad, which must not hide the field being typed in; and the tests that expect the footer
+      at the end of the content (`e2e/footer.spec.ts`, `shell.spec.ts`, `page.testing.ts`).
+      Scope: Non-functional requirements (Footer: "at the end of the page's content" changes; iPad). Updated by this
+      task, with the footer's notes in `web/CLAUDE.md`.
+      Design: not in the mockups; built from the existing top bar and footer (`docs/design/README.md`).
+      Spec: `specs/097-fixed-top-bar-and-footer/`.
+      Done when: end-to-end tests check on every page in the shell that the top bar and the footer stay in place while a
+      long page scrolls to its end, with nothing hidden behind them, in both themes and languages, on an iPad-sized
+      viewport (landscape and portrait); and the live session is checked on the real iPad.
