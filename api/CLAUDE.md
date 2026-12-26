@@ -19,7 +19,7 @@ the Features section below.
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
   `VolumeChartRules.Points` (the first and last day shown, one exercise's days with their sets → a point per day: its volume, the change since the
-  first, its heaviest weight and the sets done with it), and `DistanceChartRules.Chart` (activities' metres by sport and
+  first, its heaviest weight, the sets done with it and the reps of each, in the order it is given them), and `DistanceChartRules.Chart` (activities' metres by sport and
   date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
   date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share.
   `TrendRules.Fit` (task 93; points at whole-number positions → the straight line's two ends, or null with fewer than three)
@@ -149,12 +149,14 @@ the Features section below.
   `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
   `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
   date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
+  The rule keeps the order it is given, so the endpoint gives it the order done: by the session's start, then the places of the
+  exercise and the set in it (task 103).
   `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
   `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
   points are weeks or months. `BikeLines` and `OnFootSports.ChartLines` (`Features/Activities/`)
   are the one place that puts a sport type on a line. The answer
   sends `totals`, all rides together, for the bike chart only (null on foot); like a volume point's `topWeight` and
-  `topWeightSets`, it is optional in the document, as it was added at task 76. The query
+  `topWeightSets` (and `topWeightReps`, task 103), it is optional in the document, as it was added at task 76. The query
   reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the
   period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
   answer megabytes. `GET /api/progress/distances/bike/years?today=` (`GetBikeYears`, task 87) answers the km of all the

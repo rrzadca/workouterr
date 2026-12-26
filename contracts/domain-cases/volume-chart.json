@@ -1,5 +1,5 @@
 {
-  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date. input.from and input.to are the first and the last day shown; left out, there is no such edge. The days outside are dropped first. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. topWeight is the heaviest weight of the date's logged sets with at least 1 rep, and topWeightSets how many of those sets had it. Points oldest first. C# only (the chart is online, from the API).",
+  "description": "The points of one exercise's line on the volume chart of the Progress page (project-scope.md, Progress), WEIGHT_REPS only. input.days holds the exercise's sets by the local date their finished session started on, in any order; a date is there more than once when the exercise was done in two sessions of that date, which come in the order done. input.from and input.to are the first and the last day shown; left out, there is no such edge. The days outside are dropped first. One point per date: the volume, Σ weight × reps of the date's logged sets, exact, in kg. Values are as logged: per side counted once, and only the added weight of a weighted bodyweight exercise. A date whose volume is 0 has no point, wherever it falls. changePercent is the change since the line's first point, rounded to one decimal, a half away from zero. topWeight is the heaviest weight of the date's logged sets with at least 1 rep, topWeightSets how many of those sets had it, and topWeightReps the reps of each of them, in the order done. Points oldest first. C# only (the chart is online, from the API).",
   "cases": [
     {
       "description": "No days: no points",
@@ -30,7 +30,10 @@
           "volume": 600,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -166,42 +169,72 @@
           "volume": 1080,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            6,
+            6,
+            6
+          ]
         },
         {
           "date": "2026-12-01",
           "volume": 1440,
           "changePercent": 33.3,
           "topWeight": 60,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            8,
+            8,
+            8
+          ]
         },
         {
           "date": "2026-12-06",
           "volume": 1800,
           "changePercent": 66.7,
           "topWeight": 60,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            10,
+            10,
+            10
+          ]
         },
         {
           "date": "2026-12-11",
           "volume": 1125,
           "changePercent": 4.2,
           "topWeight": 62.5,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            6,
+            6,
+            6
+          ]
         },
         {
           "date": "2026-12-15",
           "volume": 1500,
           "changePercent": 38.9,
           "topWeight": 62.5,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            8,
+            8,
+            8
+          ]
         },
         {
           "date": "2026-12-20",
           "volume": 1875,
           "changePercent": 73.6,
           "topWeight": 62.5,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            10,
+            10,
+            10
+          ]
         }
       ]
     },
@@ -247,21 +280,30 @@
           "volume": 500,
           "changePercent": 0,
           "topWeight": 50,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 400,
           "changePercent": -20,
           "topWeight": 40,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-05",
           "volume": 500,
           "changePercent": 0,
           "topWeight": 50,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -307,21 +349,30 @@
           "volume": 500,
           "changePercent": 0,
           "topWeight": 50,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 550,
           "changePercent": 10,
           "topWeight": 55,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-05",
           "volume": 600,
           "changePercent": 20,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -357,7 +408,10 @@
           "volume": 125.5,
           "changePercent": 0,
           "topWeight": 22.25,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            3
+          ]
         }
       ]
     },
@@ -403,14 +457,20 @@
           "volume": 500,
           "changePercent": 0,
           "topWeight": 40,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 600,
           "changePercent": 20,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -461,14 +521,20 @@
           "volume": 600,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 660,
           "changePercent": 10,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            11
+          ]
         }
       ]
     },
@@ -499,7 +565,10 @@
           "volume": 600,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -545,14 +614,20 @@
           "volume": 50,
           "changePercent": 0,
           "topWeight": 5,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-05",
           "volume": 75,
           "changePercent": 50,
           "topWeight": 7.5,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -598,14 +673,20 @@
           "volume": 50,
           "changePercent": 0,
           "topWeight": 5,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-05",
           "volume": 60,
           "changePercent": 20,
           "topWeight": 5,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            12
+          ]
         }
       ]
     },
@@ -673,14 +754,20 @@
           "volume": 1000,
           "changePercent": 0,
           "topWeight": 100,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 1000.5,
           "changePercent": 0.1,
           "topWeight": 66.7,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            15
+          ]
         }
       ]
     },
@@ -716,14 +803,20 @@
           "volume": 1000,
           "changePercent": 0,
           "topWeight": 100,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 999.5,
           "changePercent": -0.1,
           "topWeight": 99.95,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -769,7 +862,11 @@
           "volume": 1460,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 2
+          "topWeightSets": 2,
+          "topWeightReps": [
+            8,
+            8
+          ]
         }
       ]
     },
@@ -815,7 +912,12 @@
           "volume": 1437.5,
           "changePercent": 0,
           "topWeight": 62.5,
-          "topWeightSets": 3
+          "topWeightSets": 3,
+          "topWeightReps": [
+            6,
+            5,
+            4
+          ]
         }
       ]
     },
@@ -856,14 +958,21 @@
           "volume": 600,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2026-12-03",
           "volume": 1200,
           "changePercent": 100,
           "topWeight": 50,
-          "topWeightSets": 2
+          "topWeightSets": 2,
+          "topWeightReps": [
+            12,
+            12
+          ]
         }
       ]
     },
@@ -911,14 +1020,20 @@
           "volume": 1080,
           "changePercent": 0,
           "topWeight": 108,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2025-11-03",
           "volume": 1188.0,
           "changePercent": 10,
           "topWeight": 118.8,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -976,14 +1091,20 @@
           "volume": 600,
           "changePercent": 0,
           "topWeight": 60,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         },
         {
           "date": "2025-12-31",
           "volume": 900,
           "changePercent": 50,
           "topWeight": 90,
-          "topWeightSets": 1
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
         }
       ]
     },
@@ -1016,6 +1137,164 @@
         ]
       },
       "expected": []
+    },
+    {
+      "description": "Equal sets at the heaviest weight: the reps of each, not once",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1440,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 3,
+          "topWeightReps": [
+            8,
+            8,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Different reps at the heaviest weight: in the order done, without the failed attempt and the lighter set, which the volume counts",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1580,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 2,
+          "topWeightReps": [
+            10,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Two sessions on one date at the same heaviest weight: the reps of the one given first come first, not sorted",
+      "input": {
+        "days": [
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 6
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 9
+              }
+            ]
+          },
+          {
+            "date": "2026-12-03",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 8
+              },
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-12-01",
+          "volume": 1680,
+          "changePercent": 0,
+          "topWeight": 60,
+          "topWeightSets": 4,
+          "topWeightReps": [
+            6,
+            9,
+            8,
+            5
+          ]
+        },
+        {
+          "date": "2026-12-03",
+          "volume": 600,
+          "changePercent": -64.3,
+          "topWeight": 60,
+          "topWeightSets": 1,
+          "topWeightReps": [
+            10
+          ]
+        }
+      ]
     }
   ]
 }

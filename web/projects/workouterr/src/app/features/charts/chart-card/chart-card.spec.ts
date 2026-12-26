@@ -252,6 +252,46 @@ describe('ChartCard', () => {
     expect(hidden().firstElementChild?.tagName).toBe('TABLE');
   });
 
+  // Task 103, AC-10 and AC-12
+  it("has a point's detail on a line of its own, after its date, and in a column of its own", async () => {
+    const { fixture, tap, setInput } = await render({
+      chart: { weight: [point('2026-12-05', 0)], waist: [point('2026-12-12', -0.7)] },
+      lines: ['weight', 'waist'].map((id) => ({ id, label: id, width: 2, ...lineLooks.circle })),
+      describePoint: (id: string, { date }: ChartPoint) => ({ value: '83 kg', date, detail: `of ${id}` }),
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    const clean = (text: string | null) => text?.replace(/\s+/g, ' ').trim();
+    const rows = () => [...element.querySelectorAll('[data-testid="chart-box"] [data-row]')];
+    const secondLines = () => rows().map((row) => clean(row.querySelector('[data-detail-line]')?.textContent ?? null));
+    const headings = () => [...element.querySelectorAll('thead th')].map((heading) => clean(heading.textContent));
+    const cells = () =>
+      [...element.querySelectorAll('tbody tr')].map((row) =>
+        [...row.querySelectorAll('th, td')].map((cell) => clean(cell.textContent)),
+      );
+
+    await tap('2026-12-12');
+    expect(secondLines()).toEqual(['2026-12-05 · of weight', 'of waist']);
+    // Once each: the date moves to the second line.
+    expect(rows().map((row) => row.querySelectorAll('[data-part="date"]').length)).toEqual([1, 0]);
+    expect(headings()).toEqual(['Line', 'Date', 'Value', 'Change']);
+
+    await setInput('texts', {
+      title: 'Changes',
+      subtitle: '',
+      lineColumn: 'Line',
+      detailColumn: 'Made of',
+      valueColumn: 'Weight',
+    });
+    expect(headings()).toEqual(['Line', 'Date', 'Made of', 'Weight', 'Change']);
+    expect(cells()[0]).toEqual(['weight', '2026-12-05', 'of weight', '83 kg', '0.0%']);
+
+    // A point without one: its date is under the name, as on a chart without details, and its cell has a dash.
+    await setInput('describePoint', (_id: string, { date }: ChartPoint) => ({ value: '83 kg', date }));
+    expect(secondLines()).toEqual([undefined, undefined]);
+    expect(rows()[0].querySelector('[data-part="date"]')?.textContent).toBe('2026-12-05');
+    expect(cells()[0]).toEqual(['weight', '2026-12-05', '–', '83 kg', '0.0%']);
+  });
+
   // Task 85, AC-6
   it("says that a period is empty, in the page's own words if it has any", async () => {
     const { setInput, text } = await render();

@@ -448,20 +448,22 @@ the app with a demo account.
   - A point is one day's volume: Σ weight × reps of the exercise's logged sets in the finished sessions started that
     day, by the session's own clock. Per side: as logged; weighted bodyweight exercises: the added weight. A day whose
     volume is 0 has no point
-  - The lines show the change in percent since each line's first point in the period or picked year, rounded to one decimal, halves
-    away from zero, so exercises of very different volumes share one axis
+  - The lines show each day's volume in kg, on an axis from 0 (task 103, 2026-12-26; before, the change in percent). Accepted:
+    the lines of light exercises lie low and look flat beside heavy ones
   - Periods: 3 months (at first, since task 94) and 1 year. A period starts on the Monday of the week it reaches back
     to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
     task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78) and "Changes over time"
     (task 95), both on the Measures page (Body measures),
     the fitness chart (task 96), and "Bike distance by year" (task 87; Distance charts)
-  - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
-    lifted and the change of every line started by then, from its last point up to that date, which it names when it is
-    earlier; the same date again closes it, as does another period
-  - What was lifted (task 76) is the day's heaviest weight and the number of sets done with it, "60 kg × 3 sets", not the
-    volume. Only logged sets with at least 1 rep count, all sessions of the date together. Accepted: the reps don't show,
-    so on a rep ladder the change moves while the weight and the sets stay the same
+  - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with the volume,
+    the change and what was lifted of every line started by then, from its last point up to that date, which it names when
+    it is earlier; the same date again closes it, as does another period
+  - The volume is written in whole kg, halves up, at least "1 kg" (task 103). The change is in percent since the line's
+    first point in the period or picked year, rounded to one decimal, halves away from zero
+  - What was lifted (tasks 76 and 103) is the day's heaviest weight with its reps and sets, "60 kg × 8 reps × 3 sets", or the
+    reps of each set in the order done when they differ, "60 kg × 10, 8, 6 reps". Only logged sets with at least 1 rep count,
+    all sessions of the date together. Lighter sets are counted in the volume, not named
   - The lines are by name; each takes its colour and marker from its place in that list, so adding or renaming an
     exercise can move them
   - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period or

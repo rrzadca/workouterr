@@ -45,41 +45,15 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–102 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–103 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
-Year summary, Steps of activities on foot, Gym trainings stored once, and Fitness chart without fatigue) are in `docs/history/completed-tasks.md`;
+Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, and Volume chart in kilograms) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Volume chart in kilograms
-
-- [ ] **103. Volume in kg on the volume chart.** The lines of the volume chart on the Progress page show each day's volume in
-      kg (Σ weight × reps of the logged sets, as now) instead of the change in percent. For each exercise the box gives
-      what was lifted as weight × reps × sets ("60 kg × 10 reps × 3 sets", today "60 kg × 3 sets"), the day's volume, and
-      the change in percent since the line's first point, which stays. The screen readers' table has the same.
-      The API already sends `volume` and `changePercent`; the reps are new: an optional field (`api-change` skill), worked
-      out in `VolumeChartRules`, cases first (`domain-rule` skill). Existing fields stay, for tabs left open.
-      Decide in the spec: what the box says when the sets of the heaviest weight had different reps (recommended: list
-      them in the order done, "60 kg × 10, 8, 6 reps", so the API sends the reps of each of those sets); whether lighter
-      sets are named (recommended: no, though the volume counts them, so it can be more than the numbers beside it);
-      whether the axis starts at 0 (recommended: yes, as on the distance charts); and how the volume is rounded in the
-      box (recommended: whole kg, the API's value staying exact).
-      Watch for: exercises of very different volumes now share one axis in kg, so the lines of the light ones lie low and
-      look flat, which the percentages avoided: accept it in the spec or choose another way; the longer rows of the box,
-      which must stay inside the drawing on a phone with every line shown (`expectBoxInsideCard`); `changeScale`, which the
-      Measures chart still uses, so the volume gets a scale of its own; the card's subtitle, which speaks of the change
-      since the first day; and `e2e/demo.spec.ts`, which looks for "kg × 3 sets" in both languages.
-      Scope: Progress (Volume chart). Updated by this task.
-      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
-      Spec: `specs/103-volume-in-kg/`.
-      Done when: the domain cases cover equal and different reps, a lighter set beside the heaviest, a set of 0 reps and
-      two sessions on one date; an API test covers the new field; component tests cover the axis in kg, the box and the
-      table with what was lifted, the volume and the change, and an answer without the new field; and the end-to-end tests
-      pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.
 
 ## Measures chart without its button
 

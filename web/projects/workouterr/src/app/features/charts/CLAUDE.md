@@ -27,7 +27,7 @@ request, keeps the last answer while another period loads, and gives the lines, 
   first one: each chart names what it opens on (task 94), with no default to forget it behind. `ALL` is on
   the charts with periods but no select of years: the two Measures ones (tasks 78 and 95) and fitness (task 96).
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
-  change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the four: `changeScale` (%, Measures and "Volume"),
+  change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the five: `changeScale` (%, Measures alone since task 103), `volumeScale` (kg from 0, with the change as a text),
   `distanceScale` (km from 0, of weeks, months or years) and `ftpScale` (W/kg around the results, at least 0.5, task 85; its axis is worked out in
   whole hundredths, as decimals would move an end by a step). `loadScale` (no unit, always with 0, below it when a value is) is the fitness chart's. Without a change, the box and the table have no such column.
   `pointSpan` decides the labels of the date axis: months are at least 28 days apart, or ECharts writes one several times.
@@ -37,6 +37,9 @@ request, keeps the last answer while another period loads, and gives the lines, 
   shows no period; `ChartCard` only tells what was picked, and the page's `ChartChoice` decides what that does. The two stand
   in one wrapper, so a narrow header moves them under the title together.
 - `ChartCard` without a `period` has no switch, and no select: "Bike distance by year" (task 87), which shows the whole history.
+- A point's `detail` (`PointTexts`, task 103; the volume's "60 kg × 8 reps × 3 sets") stands on a line of its own under its row in the
+  box, after the point's own date, cut when too wide. With `texts.detailColumn` the table has it whole, in a column between the date and
+  the value (`valueColumn` names that one). Six rows with it just fit `isTall` on a phone.
 - `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.

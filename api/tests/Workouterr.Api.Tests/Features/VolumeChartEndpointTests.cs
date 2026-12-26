@@ -49,8 +49,8 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         Assert.Equal(
             [(bench, "Bench press", false), (oldPress, "Old press", true), (neverDone, "Squat", false)],
             lines.Select(line => (line.ExerciseId, line.Name, line.IsArchived)));
-        Assert.Equal([Point("2026-11-02", 950m, 0m, 70m), Point("2026-11-04", 475m, -50m, 47.5m)], lines[0].Points);
-        Assert.Equal([Point("2026-11-02", 60.75m, 0m, 20.25m)], lines[1].Points);
+        AssertPoints([Point("2026-11-02", 950m, 0m, 70m, 5), Point("2026-11-04", 475m, -50m, 47.5m, 10)], lines[0].Points);
+        AssertPoints([Point("2026-11-02", 60.75m, 0m, 20.25m, 3)], lines[1].Points);
         Assert.Empty(lines[2].Points);
     }
 
@@ -76,8 +76,8 @@ public class VolumeChartEndpointTests(ApiFactory factory)
 
         var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
 
-        Assert.Equal(
-            [Point("2026-11-02", 500m, 0m, 50m), Point("2026-11-03", 550m, 10m, 55m), Point("2026-11-04", 650m, 30m, 60m)],
+        AssertPoints(
+            [Point("2026-11-02", 500m, 0m, 50m, 10), Point("2026-11-03", 550m, 10m, 55m, 10), Point("2026-11-04", 650m, 30m, 60m, 10)],
             line.Points);
     }
 
@@ -96,7 +96,43 @@ public class VolumeChartEndpointTests(ApiFactory factory)
 
         var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
 
-        Assert.Equal([Point("2026-11-02", 1760m, 0m, 60m, 3)], line.Points);
+        AssertPoints([Point("2026-11-02", 1760m, 0m, 60m, 8, 8, 5)], line.Points);
+    }
+
+    // Task 103, AC-3: the evening's session is saved before the morning's.
+    [Fact]
+    public async Task TheReps_OfTwoSessionsOfOneDate_FollowTheirStarts_NotWhenTheyWereSaved()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var squat = await CreateExerciseAsync(client, "Back squat", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, squat);
+        await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw, InRoutine(routine, 0, Set(60m, 5), Set(60m, 4)));
+        await FinishAsync(client, routine, "2026-11-02T12:00", Warsaw, InRoutine(routine, 0, Set(60m, 6)));
+        await FinishAsync(client, routine, "2026-11-02T08:00", Warsaw, InRoutine(routine, 0, Set(60m, 7), Set(60m, 9)));
+
+        var line = Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines);
+
+        AssertPoints([Point("2026-11-02", 1860m, 0m, 60m, 7, 9, 6, 5, 4)], line.Points);
+    }
+
+    // Task 103, AC-5: then the session is edited, so its rows aren't in the order they were first written.
+    [Fact]
+    public async Task TheReps_FollowThePlacesInTheSession_OfTheExerciseDoneTwice_AndItsSets()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var squat = await CreateExerciseAsync(client, "Back squat", showInProgress: true);
+        var routine = await CreateRoutineAsync(client, squat);
+        var first = InRoutine(routine, 0, Set(60m, 10), Set(60m, 7), Set(50m, 12), Set(60m, 8));
+        var again = Extra(squat, Set(60m, 3), Set(60m, 6), Set(60m, 5));
+        var id = await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw, first, again);
+        async Task<IReadOnlyList<VolumePointResponse>> PointsAsync() =>
+            Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines).Points;
+        AssertPoints([Point("2026-11-02", 2940m, 0m, 60m, 10, 7, 8, 3, 6, 5)], await PointsAsync());
+
+        await SaveAsync(client, routine, id, "2026-11-02T18:00", Warsaw, finished: true, version: 1,
+            again with { Sets = [.. again.Sets.AsEnumerable().Reverse()] }, first with { Sets = [.. first.Sets.AsEnumerable().Reverse()] });
+
+        AssertPoints([Point("2026-11-02", 2940m, 0m, 60m, 5, 6, 3, 8, 7, 10)], await PointsAsync());
     }
 
     // AC-15: UTC+14 and UTC−11, where half an hour either side of midnight is another date in UTC.
@@ -120,9 +156,9 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         var everything = Assert.Single((await GetChartAsync(client, All)).Lines).Points;
 
         // The change counts from the first point inside.
-        Assert.Equal([Point(firstMonday, 500m, 0m, 50m), Point("2026-11-10", 550m, 10m, 55m)], inPeriod);
-        Assert.Equal(
-            [Point(sundayBefore, 1000m, 0m, 100m), Point(firstMonday, 500m, -50m, 50m), Point("2026-11-10", 550m, -45m, 55m)],
+        AssertPoints([Point(firstMonday, 500m, 0m, 50m, 10), Point("2026-11-10", 550m, 10m, 55m, 10)], inPeriod);
+        AssertPoints(
+            [Point(sundayBefore, 1000m, 0m, 100m, 10), Point(firstMonday, 500m, -50m, 50m, 10), Point("2026-11-10", 550m, -45m, 55m, 10)],
             everything);
     }
 
@@ -137,11 +173,11 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         var id = await FinishAsync(client, routine, "2026-11-02T18:00", Warsaw, exercise);
         async Task<IReadOnlyList<VolumePointResponse>> PointsAsync() =>
             Assert.Single((await GetChartAsync(client, ThreeMonths)).Lines).Points;
-        Assert.Equal([Point("2026-11-02", 600m, 0m, 60m)], await PointsAsync());
+        AssertPoints([Point("2026-11-02", 600m, 0m, 60m, 10)], await PointsAsync());
 
         await SaveAsync(client, routine, id, "2026-11-02T18:00", Warsaw, finished: true, version: 1,
             exercise with { Sets = [exercise.Sets[0] with { Weight = 62.5m }] });
-        Assert.Equal([Point("2026-11-02", 625m, 0m, 62.5m)], await PointsAsync());
+        AssertPoints([Point("2026-11-02", 625m, 0m, 62.5m, 10)], await PointsAsync());
 
         using var deleted = await client.DeleteAsync($"/api/sessions/{id}?version=2", CancellationToken);
         Assert.True(deleted.IsSuccessStatusCode);
@@ -213,9 +249,9 @@ public class VolumeChartEndpointTests(ApiFactory factory)
         async Task<IReadOnlyList<VolumePointResponse>> PointsAsync(string year) =>
             Assert.Single((await GetChartAsync(client, year)).Lines).Points;
 
-        Assert.Equal([Point("2024-12-31", 1000m, 0m, 100m)], await PointsAsync("2024"));
-        Assert.Equal([Point("2025-01-01", 500m, 0m, 50m), Point("2025-12-31", 550m, 10m, 55m)], await PointsAsync("2025"));
-        Assert.Equal([Point("2026-01-01", 800m, 0m, 80m)], await PointsAsync("2026"));
+        AssertPoints([Point("2024-12-31", 1000m, 0m, 100m, 10)], await PointsAsync("2024"));
+        AssertPoints([Point("2025-01-01", 500m, 0m, 50m, 10), Point("2025-12-31", 550m, 10m, 55m, 10)], await PointsAsync("2025"));
+        AssertPoints([Point("2026-01-01", 800m, 0m, 80m, 10)], await PointsAsync("2026"));
         // Before the history, and the first year there is.
         Assert.Empty(await PointsAsync("2023"));
         Assert.Empty(await PointsAsync("1"));
@@ -335,8 +371,23 @@ public class VolumeChartEndpointTests(ApiFactory factory)
     }
 
     private static VolumePointResponse Point(
-        string date, decimal volume, decimal changePercent, decimal topWeight, int topWeightSets = 1) =>
-        new(Date(date), volume, changePercent, topWeight, topWeightSets);
+        string date, decimal volume, decimal changePercent, decimal topWeight, params int[] topWeightReps) =>
+        new(Date(date), volume, changePercent, topWeight, topWeightReps.Length, topWeightReps);
+
+    private static void AssertPoints(
+        IEnumerable<VolumePointResponse> expected, IEnumerable<VolumePointResponse> actual) =>
+        Assert.Equal(expected, actual, new SamePointComparer());
+
+    // A record compares its list by reference, and `Assert.Equivalent` ignores the order, which the reps are about.
+    private sealed class SamePointComparer : IEqualityComparer<VolumePointResponse>
+    {
+        public bool Equals(VolumePointResponse? expected, VolumePointResponse? actual) =>
+            expected is { TopWeightReps: { } expectedReps } && actual is { TopWeightReps: { } actualReps }
+            && expected with { TopWeightReps = actualReps } == actual
+            && expectedReps.SequenceEqual(actualReps);
+
+        public int GetHashCode(VolumePointResponse point) => point.Date.GetHashCode();
+    }
 
     private static DateOnly Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
 }

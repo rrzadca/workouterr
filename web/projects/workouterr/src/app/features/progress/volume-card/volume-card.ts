@@ -8,7 +8,7 @@ import { formatDecimal } from '../../../core/utils/format';
 import { pluralKey } from '../../../core/utils/plural';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
-import { changeScale } from '../../charts/chart-format';
+import { formatVolume, volumeScale } from '../../charts/chart-format';
 import { lineLooks } from '../../charts/line-looks';
 import { ChartChoice, lastAnswerOf } from '../chart-choice';
 
@@ -27,24 +27,14 @@ export class VolumeCard {
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly scale = changeScale;
+  protected readonly scale = volumeScale;
 
-  // The day's heaviest weight and its sets: what was lifted, where the line shows the change in volume. A dash from an API
-  // that doesn't have them yet.
   protected readonly describePoint = (_exerciseId: string, point: VolumePointResponse): PointTexts => {
     const language = this.languages.language();
-    const { date, topWeight, topWeightSets } = point;
     return {
-      value:
-        topWeight == null || topWeightSets == null
-          ? '–'
-          : this.transloco.translate(pluralKey('progress.volume.weightSets', topWeightSets, language), {
-              weight: this.transloco.translate<string>('session.values.weight', {
-                value: formatDecimal(topWeight, language),
-              }),
-              count: topWeightSets,
-            }),
-      date: formatIsoDate(date, this.today(), language),
+      value: formatVolume(point.volume, language),
+      detail: this.describeLifted(point, language),
+      date: formatIsoDate(point.date, this.today(), language),
     };
   };
 
@@ -83,4 +73,33 @@ export class VolumeCard {
     const lines = this.lastAnswer()?.answer.lines;
     return lines ? Object.fromEntries(lines.map(({ exerciseId, points }) => [exerciseId, points])) : null;
   });
+
+  // The day's heaviest weight with the reps and the number of its sets, or the reps of each when they differ. Lighter sets
+  // aren't named, though the volume counts them. An API from before the reps gives the weight and its sets, one from
+  // before those nothing.
+  private describeLifted({ topWeight, topWeightSets, topWeightReps }: VolumePointResponse, language: string) {
+    if (topWeight == null || topWeightSets == null) {
+      return undefined;
+    }
+    const weight = this.transloco.translate<string>('session.values.weight', {
+      value: formatDecimal(topWeight, language),
+    });
+    const [firstReps, ...otherReps] = topWeightReps ?? [];
+    if (otherReps.some((reps) => reps !== firstReps)) {
+      return this.transloco.translate<string>('progress.volume.weightDifferentReps', {
+        weight,
+        reps: topWeightReps!.join(', '),
+      });
+    }
+    return this.transloco.translate<string>(pluralKey('progress.volume.weightSets', topWeightSets, language), {
+      weight:
+        firstReps === undefined
+          ? weight
+          : this.transloco.translate<string>(pluralKey('progress.volume.weightReps', firstReps, language), {
+              weight,
+              count: firstReps,
+            }),
+      count: topWeightSets,
+    });
+  }
 }

@@ -610,10 +610,21 @@
     "archived": "{{name}} (archived)",
     "volume": {
       "title": "Volume",
-      "subtitle": "Weight × reps, since the first day in the period. From all routines.",
+      "subtitle": "Weight × reps of all the day's sets, and the change since the first day shown. From all routines.",
       "line": "Exercise",
       "none": "No exercise is shown here yet. Turn on “Show in progress” in an exercise to add its line.",
       "chooseExercises": "Go to Exercises",
+      "lifted": "Lifted",
+      "volume": "Volume",
+      "weightReps": {
+        "zero": "{{weight}} × {{count}} reps",
+        "one": "{{weight}} × {{count}} rep",
+        "two": "{{weight}} × {{count}} reps",
+        "few": "{{weight}} × {{count}} reps",
+        "many": "{{weight}} × {{count}} reps",
+        "other": "{{weight}} × {{count}} reps"
+      },
+      "weightDifferentReps": "{{weight}} × {{reps}} reps",
       "weightSets": {
         "zero": "{{weight}} × {{count}} sets",
         "one": "{{weight}} × {{count}} set",

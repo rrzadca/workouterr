@@ -71,27 +71,40 @@
                   @for (row of box.rows; track row.line.id) {
                     <div data-row class="mt-1 flex items-start gap-2 leading-snug">
                       <app-line-marker class="mt-1 size-2.5" [look]="row.line" />
-                      <span class="flex min-w-0 flex-1 flex-col">
-                        <!-- On one line, so the rows keep to the height of the drawing. -->
-                        <span data-part="line" class="truncate text-text-default">{{ row.line.label }}</span>
-                        @if (row.ownDate; as ownDate) {
-                          <span data-part="date" class="whitespace-nowrap text-text-muted">{{ ownDate }}</span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-start gap-2">
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <!-- On one line, so the rows keep to the height of the drawing. -->
+                            <span data-part="line" class="truncate text-text-default">{{ row.line.label }}</span>
+                            @if (!row.detail && row.ownDate; as ownDate) {
+                              <span data-part="date" class="whitespace-nowrap text-text-muted">{{ ownDate }}</span>
+                            }
+                          </span>
+                          <span
+                            data-part="value"
+                            class="font-mono font-semibold whitespace-nowrap text-text-strong tabular-nums"
+                          >
+                            {{ row.value }}
+                          </span>
+                          @if (row.change; as change) {
+                            <span
+                              data-part="change"
+                              class="min-w-12 text-right font-mono whitespace-nowrap text-text-default tabular-nums"
+                            >
+                              {{ change }}
+                            </span>
+                          }
+                        </div>
+                        @if (row.detail; as detail) {
+                          <!-- Cut too when it is wider than the drawing: the table has it whole. -->
+                          <p data-detail-line class="truncate text-text-muted">
+                            @if (row.ownDate; as ownDate) {
+                              <span data-part="date">{{ ownDate }}</span> ·
+                            }
+                            <span data-part="detail">{{ detail }}</span>
+                          </p>
                         }
-                      </span>
-                      <span
-                        data-part="value"
-                        class="font-mono font-semibold whitespace-nowrap text-text-strong tabular-nums"
-                      >
-                        {{ row.value }}
-                      </span>
-                      @if (row.change; as change) {
-                        <span
-                          data-part="change"
-                          class="min-w-12 text-right font-mono whitespace-nowrap text-text-default tabular-nums"
-                        >
-                          {{ change }}
-                        </span>
-                      }
+                      </div>
                     </div>
                   }
                   @if (box.dayRows.length > 0) {
@@ -140,8 +153,13 @@
               <thead>
                 <tr>
                   <th scope="col">{{ texts().lineColumn }}</th>
-                  @for (column of tableColumns(); track column) {
-                    <th scope="col">{{ t('charts.columns.' + column) }}</th>
+                  <th scope="col">{{ t('charts.columns.date') }}</th>
+                  @if (texts().detailColumn; as detailColumn) {
+                    <th scope="col">{{ detailColumn }}</th>
+                  }
+                  <th scope="col">{{ texts().valueColumn ?? t('charts.columns.value') }}</th>
+                  @if (scale().formatChange !== null) {
+                    <th scope="col">{{ t('charts.columns.change') }}</th>
                   }
                 </tr>
               </thead>
@@ -150,6 +168,9 @@
                   <tr>
                     <th scope="row">{{ row.label }}</th>
                     <td>{{ row.date }}</td>
+                    @if (texts().detailColumn) {
+                      <td>{{ row.detail ?? '–' }}</td>
+                    }
                     <td>{{ row.value }}</td>
                     @if (row.change; as change) {
                       <td>{{ change }}</td>

@@ -1533,6 +1533,7 @@ export const VolumePointResponse = zod.object({
   changePercent: zod.number(),
   topWeight: zod.number().nullish(),
   topWeightSets: zod.int().nullish(),
+  topWeightReps: zod.array(zod.int()).nullish(),
 });
 
 export type VolumePointResponse = zod.input<typeof VolumePointResponse>;

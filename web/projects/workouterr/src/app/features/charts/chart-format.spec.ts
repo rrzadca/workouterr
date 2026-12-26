@@ -10,12 +10,15 @@ import {
   formatAxisDate,
   formatAxisDistance,
   formatChange,
+  formatVolume,
   ftpAxis,
   ftpScale,
   loadAxis,
   loadScale,
   nearestDate,
   pointsAt,
+  volumeAxis,
+  volumeScale,
 } from './chart-format';
 import type { ChartPoints } from './chart-line';
 
@@ -130,6 +133,50 @@ describe('distanceAxis', () => {
   it('has its labels in km', () => {
     expect([0, 1500].map((kilometers) => formatAxisDistance(kilometers, 'en'))).toEqual(['0 km', '1500 km']);
     expect(formatAxisDistance(1500, 'pl')).toBe('1500 km');
+  });
+});
+
+// Task 103, AC-7
+describe('volumeAxis', () => {
+  const volumePoint = (volume: number, changePercent = 0) => ({ date: '2026-12-07', volume, changePercent });
+
+  it.each([
+    { highest: 0.25, axis: { min: 0, max: 1, interval: 1 } },
+    { highest: 787.5, axis: { min: 0, max: 800, interval: 200 } },
+    // A whole step itself: the axis ends on the next, so the point isn't at the edge.
+    { highest: 1500, axis: { min: 0, max: 2000, interval: 500 } },
+    { highest: 12_358.5, axis: { min: 0, max: 15_000, interval: 5000 } },
+  ])('goes from 0 to a whole step above $highest kg', ({ highest, axis }) => {
+    expect(volumeAxis({ squat: [volumePoint(highest)], curl: [volumePoint(0.25)] })).toEqual(axis);
+    expect(volumeScale.axis({ squat: [volumePoint(highest)] })).toEqual(axis);
+  });
+
+  it('draws the volume, and keeps the change as a text', () => {
+    const point = volumePoint(1440, 33.3);
+    expect(volumeScale.height(point)).toBe(1440);
+    expect(volumeScale.formatChange?.(point, 'en')).toBe('+33.3%');
+  });
+
+  it('has its labels in kg, from 0, with the thousands apart', () => {
+    const labels = (language: string) =>
+      [0, 1500, 12_000].map((volume) => volumeScale.formatAxisLabel(volume, language).replaceAll('\u00a0', ' '));
+    expect(labels('en')).toEqual(['0 kg', '1,500 kg', '12,000 kg']);
+    // Polish sets the thousands apart from five digits on.
+    expect(labels('pl')).toEqual(['0 kg', '1500 kg', '12 000 kg']);
+  });
+});
+
+// Task 103, AC-11
+describe('formatVolume', () => {
+  it.each([
+    { volume: 787.5, english: '788 kg', polish: '788 kg' },
+    { volume: 787.49, english: '787 kg', polish: '787 kg' },
+    { volume: 0.25, english: '1 kg', polish: '1 kg' },
+    { volume: 1440, english: '1,440 kg', polish: '1440 kg' },
+    { volume: 12_358.5, english: '12,359 kg', polish: '12 359 kg' },
+  ])('writes $volume kg in whole kilograms, at least 1', ({ volume, english, polish }) => {
+    expect(formatVolume(volume, 'en').replaceAll('\u00a0', ' ')).toBe(english);
+    expect(formatVolume(volume, 'pl').replaceAll('\u00a0', ' ')).toBe(polish);
   });
 });
 

@@ -610,10 +610,21 @@
     "archived": "{{name}} (zarchiwizowane)",
     "volume": {
       "title": "Objętość",
-      "subtitle": "Ciężar × powtórzenia, od pierwszego dnia w okresie. Ze wszystkich rutyn.",
+      "subtitle": "Ciężar × powtórzenia ze wszystkich serii dnia i zmiana od pierwszego pokazanego dnia. Ze wszystkich rutyn.",
       "line": "Ćwiczenie",
       "none": "Nie ma tu jeszcze żadnego ćwiczenia. Włącz „Pokazuj w postępach” w ćwiczeniu, żeby dodać jego linię.",
       "chooseExercises": "Przejdź do ćwiczeń",
+      "lifted": "Wykonano",
+      "volume": "Objętość",
+      "weightReps": {
+        "zero": "{{weight}} × {{count}} powt.",
+        "one": "{{weight}} × {{count}} powt.",
+        "two": "{{weight}} × {{count}} powt.",
+        "few": "{{weight}} × {{count}} powt.",
+        "many": "{{weight}} × {{count}} powt.",
+        "other": "{{weight}} × {{count}} powt."
+      },
+      "weightDifferentReps": "{{weight}} × {{reps}} powt.",
       "weightSets": {
         "zero": "{{weight}} × {{count}} serii",
         "one": "{{weight}} × {{count}} seria",

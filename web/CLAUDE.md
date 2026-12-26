@@ -267,7 +267,8 @@ other pages' notes are in the Pages section below.
   (task 87), under the bike chart, draws `GET /api/progress/distances/bike/years` as one line of bars, each year a point on its
   January 1, with no period; it renders nothing without years, like `DistanceCard`. Its trend (task 93) is drawn to its real
   end, also below 0 km, where the axis cuts it, and written as 0 km there. A volume point is written as
-  its heaviest weight × sets, not its volume. No personal records since task 76. The fitness and volume cards open on 3 months,
+  its volume in whole kg, with its heaviest weight, reps and sets as the `detail` (task 103); an answer without `topWeightReps`, from an
+  API older than that, gives "60 kg × 3 sets". No personal records since task 76. The fitness and volume cards open on 3 months,
   the distances on 1 year: each names its own (task 94). Online only.
 
 ## Commands

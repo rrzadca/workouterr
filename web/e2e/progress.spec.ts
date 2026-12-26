@@ -31,7 +31,7 @@ import {
 } from './fixtures';
 
 // Plan task 74's "done when": a user with finished sessions of two exercises turns "Show in progress" on for both, sees
-// two lines and the real values after a tap (weight × sets since task 76), and turns one off again. Once in English and the light theme, once in
+// two lines and the real values after a tap (the volume, the change and what was lifted since task 103), and turns one off again. Once in English and the light theme, once in
 // Polish and the dark one.
 
 interface Words {
@@ -116,22 +116,24 @@ test('charts the volume of the chosen exercises, in English and the light theme'
     await resizeTo(page, viewport, words.card);
     // Task 79, AC-9: with a mouse.
     await hoverChart(page, 'first', words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/1,080 kg\s*0\.0%\s*60 kg × 6 reps × 3 sets/);
     await expectBoxInsideCard(page, words.card);
     await hoverFirstBox(page, words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/1,080 kg\s*0\.0%\s*60 kg × 6 reps × 3 sets/);
     await hoverChart(page, 'last', words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/1,440 kg\s*\+33\.3%\s*60 kg × 8 reps × 3 sets/);
     await expectBoxInsideCard(page, words.card);
     await leaveChart(page, words.card);
     await expect(chartBox(page, words.card)).toHaveCount(0);
     // With a finger.
     await tapChart(page, 'first', words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*0\.0%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/1,080 kg\s*0\.0%\s*60 kg × 6 reps × 3 sets/);
     await expectBoxInsideCard(page, words.card);
     await tapChart(page, 'last', words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 sets\s*\+33\.3%/);
-    await expect(boxRow(page, 'Bench press', words.card)).toContainText(/52\.5 kg × 3 sets\s*-12\.5%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/1,440 kg\s*\+33\.3%\s*60 kg × 8 reps × 3 sets/);
+    await expect(boxRow(page, 'Bench press', words.card)).toContainText(
+      /788 kg\s*-12\.5%\s*52\.5 kg × 5 reps × 3 sets/,
+    );
     await expectBoxInsideCard(page, words.card);
     // The marked date again.
     await tapChart(page, 'last', words.card);
@@ -178,8 +180,12 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport, words.card);
     await tapChart(page, 'last', words.card);
-    await expect(boxRow(page, 'Back squat', words.card)).toContainText(/60 kg × 3 serie\s*\+33,3%/);
-    await expect(boxRow(page, 'Bench press', words.card)).toContainText(/52,5 kg × 3 serie\s*-12,5%/);
+    await expect(boxRow(page, 'Back squat', words.card)).toContainText(
+      /1440 kg\s*\+33,3%\s*60 kg × 8 powt\. × 3 serie/,
+    );
+    await expect(boxRow(page, 'Bench press', words.card)).toContainText(
+      /788 kg\s*-12,5%\s*52,5 kg × 5 powt\. × 3 serie/,
+    );
     await expectBoxInsideCard(page, words.card);
     await tapChart(page, 'last', words.card);
     await expect(chartBox(page, words.card)).toHaveCount(0);
@@ -191,7 +197,8 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(card.getByRole('listitem')).toHaveText(['Back squat']);
 });
 
-// AC-26: the box at its tallest and widest, a row per line and a date under every name but the last session's.
+// AC-26; task 103, AC-16: the box at its tallest and widest, a row per line, each with what was lifted under it, after a date
+// but for the last session's. One exercise had other reps in each of its ten sets, the longest text there is.
 test('the box holds six lines with long names inside the drawing', async ({ page, user }) => {
   const names = [
     'Martwy ciąg rumuński ze sztangą na podwyższeniu',
@@ -218,9 +225,12 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     name: 'Push',
     entries: [{ exerciseId: (await findExercise(page, 'Bench press')).id, sets: 3, repLadder: [6, 8, 10] }],
   });
-  const done = (weight: number, ids: string[]) =>
-    ids.map((exerciseId) => ({ exerciseId, sets: Array.from({ length: 10 }, () => ({ weight, reps: 33 })) }));
   const ids = exercises.map(({ id }) => id);
+  const done = (weight: number, exerciseIds: string[]) =>
+    exerciseIds.map((exerciseId) => ({
+      exerciseId,
+      sets: Array.from({ length: 10 }, (_, index) => ({ weight, reps: exerciseId === ids[2] ? 38 - index : 33 })),
+    }));
   await saveFinishedSession(page, routine.id, daysAgo(15), done(137, ids));
   await saveFinishedSession(page, routine.id, daysAgo(8), done(374.5, ids));
   await saveFinishedSession(page, routine.id, daysAgo(1), done(374.5, ids.slice(5)));
@@ -243,7 +253,10 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     await tapChart(page, 'last', card);
     await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(6);
     await expect(chartBox(page, card).locator('[data-part="date"]')).toHaveCount(5);
-    await expect(boxRow(page, names[1], card)).toContainText(/374,5 kg × 10 serii\s*\+173,4%/);
+    await expect(boxRow(page, names[1], card)).toContainText(
+      /123\s585 kg\s*\+173,4%[^%]*374,5 kg × 33 powt\. × 10 serii/,
+    );
+    await expect(boxRow(page, names[2], card)).toContainText('374,5 kg × 38, 37, 36, 35, 34, 33, 32, 31, 30, 29 powt.');
     await expectBoxInsideCard(page, card);
     await expectNoSidewaysScroll(page, card);
     await tapChart(page, 'last', card);
@@ -535,7 +548,7 @@ for (const words of [
     all: 'All',
     noneIn: (year: string) => `Nothing in ${year}.`,
     fitness: 'Fitness and form',
-    volume: { card: 'Volume', value: /60 kg × 3 sets\s*0\.0%/ },
+    volume: { card: 'Volume', value: /1,080 kg\s*0\.0%[^%]*60 kg × 6 reps × 3 sets/ },
     distances: [
       { card: 'Bike distances', line: 'Ride' },
       { card: 'Walking and running distances', line: 'Walk' },
@@ -554,7 +567,7 @@ for (const words of [
     all: 'Wszystko',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
     fitness: 'Kondycja i forma',
-    volume: { card: 'Objętość', value: /60 kg × 3 serie\s*0,0%/ },
+    volume: { card: 'Objętość', value: /1080 kg\s*0,0%[^%]*60 kg × 6 powt\. × 3 serie/ },
     distances: [
       { card: 'Dystanse rowerowe', line: 'Jazda' },
       { card: 'Dystanse spacerów i biegów', line: 'Spacer' },
