@@ -624,14 +624,13 @@
       }
     },
     "fitness": {
-      "title": "Kondycja, zmęczenie i forma",
-      "subtitle": "Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały.",
+      "title": "Kondycja i forma",
+      "subtitle": "Szacowane na podstawie czasu i tętna z treningów. Potrzeba około sześciu tygodni historii, żeby wartości się ustabilizowały. Forma to kondycja pomniejszona o zmęczenie z ostatnich dni.",
       "addRestingHeartRate": "Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.",
       "line": "Wartość",
       "table": "Każda niedziela na wykresie i jego ostatni dzień",
       "lines": {
         "fitness": "Kondycja",
-        "fatigue": "Zmęczenie",
         "form": "Forma"
       },
       "more": {
@@ -678,7 +677,7 @@
     "serverError": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     "bodyDetails": {
       "title": "Dane o ciele",
-      "description": "Wzrost służy do obliczania BMI na stronie Pomiary. Płeć i tętno służą do szacowania kondycji, zmęczenia i formy na stronie Postęp, a z roku urodzenia szacujemy tętno maksymalne, jeśli go nie podasz. Każde z tych pól możesz zostawić puste.",
+      "description": "Wzrost służy do obliczania BMI na stronie Pomiary. Płeć i tętno służą do szacowania kondycji i formy na stronie Postęp, a z roku urodzenia szacujemy tętno maksymalne, jeśli go nie podasz. Każde z tych pól możesz zostawić puste.",
       "height": "Wzrost (cm)",
       "heightInvalid": "Wpisz wzrost od {{min}} do {{max}} cm, z najwyżej 1 miejscem po przecinku.",
       "gender": "Płeć",

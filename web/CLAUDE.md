@@ -254,7 +254,7 @@ other pages' notes are in the Pages section below.
   `ChartChoice` (`chart-choice.ts`): its period or picked year, and the request's parameters. `lastAnswerOf` keeps the last
   answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen. `FitnessCard`
   has All in place of the years (task 96): a plain `period`, and the last answer kept as `FtpCard` keeps it. `FitnessCard`
-  (task 91), first, draws `GET /api/progress/fitness`, a point a day: three lines told apart by their stroke, the day's
+  (task 91), first, draws `GET /api/progress/fitness`, a point a day: two lines told apart by their stroke (the answer's `fatigue` isn't shown, task 102), the day's
   trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings
   (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the

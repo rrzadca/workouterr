@@ -15,19 +15,18 @@ import { lineLooks, lineStrokes } from '../../charts/line-looks';
 // In the order of the legend, each drawn over the one before it.
 const lineDrawings = [
   { id: 'fitness', stroke: 'thick', look: lineLooks.square },
-  { id: 'fatigue', stroke: 'thin', look: lineLooks.circle },
-  { id: 'form', stroke: 'dashed', look: lineLooks.diamond },
+  { id: 'form', stroke: 'thin', look: lineLooks.diamond },
 ] as const;
 type LineName = (typeof lineDrawings)[number]['id'];
 
-// The rows the box has room for under the three numbers, on a phone too.
+// The rows the box has room for under the two numbers, on a phone too.
 const mostTrainingRows = 4;
 const sunday = 0;
 
-// Fitness, fatigue and form (project scope, Progress), a point a day, on the shared `ChartCard`, from
-// `GET /api/progress/fitness`. A year of days has no room for markers, so the lines differ by their stroke. The box also
-// names the day's sessions and activities with their loads. The card isn't there for a user without any load: it leaves no
-// gap, as its host has no box.
+// Fitness and form (project scope, Progress), a point a day, on the shared `ChartCard`, from `GET /api/progress/fitness`.
+// The answer has the fatigue too, which isn't shown (task 102): its swings hid the fitness. A year of days has no room for
+// markers, so the lines differ by their stroke. The box also names the day's sessions and activities with their loads. The
+// card isn't there for a user without any load: it leaves no gap, as its host has no box.
 @Component({
   host: { class: 'contents' },
   imports: [ChartCard, RouterLink, TranslocoDirective],
@@ -60,7 +59,7 @@ export class FitnessCard {
     });
     return [...rows, { text, value: formatDecimal(restLoad, language) }];
   };
-  // A row for each day of a year, three times, would be too many to listen to.
+  // A row for each day of a year, twice, would be too many to listen to.
   protected readonly isInTable = (date: string) =>
     new Date(date).getUTCDay() === sunday || date === this.lastAnswer()?.days.at(-1)?.date;
 
@@ -95,6 +94,6 @@ export class FitnessCard {
   protected readonly chart = computed(() => {
     const days = this.lastAnswer()?.days;
     const pointsOf = (line: LineName) => (days ?? []).map((day) => ({ date: day.date, value: day[line] }));
-    return days ? { fitness: pointsOf('fitness'), fatigue: pointsOf('fatigue'), form: pointsOf('form') } : null;
+    return days ? { fitness: pointsOf('fitness'), form: pointsOf('form') } : null;
   });
 }

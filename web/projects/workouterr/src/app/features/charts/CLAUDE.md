@@ -47,8 +47,8 @@ request, keeps the last answer while another period loads, and gives the lines, 
   tap finds, and are smoothed. `LinesChart` draws it as a straight series after the lines, cut at the axes' edges
   (`clip`; ECharts then keeps the slope of one that goes below 0 km). `ChartScale.axis` takes its ends' heights, so every axis
   has room for it. The page gives both ends on the chart's scale, and the sentence for screen readers in its own words.
-  `trendLook` dashes a line's look; `barTrendLook` is another grey, as the bars' own can't be seen on them. "Form" is dashed
-  too, on the fitness chart, which has no trend.
+  `trendLook` dashes a line's look; `barTrendLook` is another grey, as the bars' own can't be seen on them. No line of a
+  chart is dashed itself, so dashes always mean a trend (form was, until task 102).
 - `chart-format.ts` has the pure parts (nearest date, axes, texts).
 - The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
 - Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs

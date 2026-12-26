@@ -99,7 +99,7 @@ test('charts the volume of the chosen exercises, in English and the light theme'
   await openFromSidebar(page, words.link);
   const card = page.getByRole('region', { name: words.card });
   await expect(card).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Fitness, fatigue and form', words.card]);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Fitness and form', words.card]);
   await card.getByRole('link', { name: 'Go to Exercises' }).click();
   await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
   await setOption(page, words, 'Back squat', true);
@@ -410,7 +410,7 @@ for (const words of [
   });
 }
 
-// Task 91, AC-28: a day with a session and a ride, then the ride's load from its heart rate once Settings has a resting
+// Task 91, AC-28, without the fatigue since task 102 (AC-10): a day with a session and a ride, then the ride's load from its heart rate once Settings has a resting
 // one. Cleared again on the iPad, so the phone starts the same. The loads by hand: a gym hour is 37, the ride of 5548 s
 // 121 by its sport, and 140 at 140 bpm between 50 and 190.
 for (const words of [
@@ -419,8 +419,8 @@ for (const words of [
     language: 'English',
     colorScheme: 'light',
     settings: 'Settings',
-    card: 'Fitness, fatigue and form',
-    lines: ['Fitness', 'Fatigue', 'Form'],
+    card: 'Fitness and form',
+    lines: ['Fitness', 'Form'],
     hint: 'Add your resting heart rate in Settings for a better estimate.',
     restingHeartRate: 'Resting heart rate (bpm)',
     save: 'Save',
@@ -430,14 +430,14 @@ for (const words of [
     language: 'Polski',
     colorScheme: 'dark',
     settings: 'Ustawienia',
-    card: 'Kondycja, zmęczenie i forma',
-    lines: ['Kondycja', 'Zmęczenie', 'Forma'],
+    card: 'Kondycja i forma',
+    lines: ['Kondycja', 'Forma'],
     hint: 'Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.',
     restingHeartRate: 'Tętno spoczynkowe (ud./min)',
     save: 'Zapisz',
   },
 ] as const) {
-  test(`charts fitness, fatigue and form, ${words.title}`, async ({ page, user }) => {
+  test(`charts fitness and form, ${words.title}`, async ({ page, user }) => {
     const { card, lines } = words;
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
@@ -492,7 +492,7 @@ for (const words of [
       await expect(region.getByRole('listitem')).toHaveText([...lines]);
       await resizeTo(page, viewport, card);
       await expectFirstDay(
-        ['4', '23', '-19'],
+        ['4', '-19'],
         [
           ['Push', '37'],
           ['Forest ride', '121'],
@@ -506,7 +506,7 @@ for (const words of [
       await resizeTo(page, viewport, card);
       await expect(hint).toHaveCount(0);
       await expectFirstDay(
-        ['4', '25', '-21'],
+        ['4', '-21'],
         [
           ['Push', '37'],
           ['Forest ride', '140'],
@@ -534,7 +534,7 @@ for (const words of [
     oneYear: '1 year',
     all: 'All',
     noneIn: (year: string) => `Nothing in ${year}.`,
-    fitness: 'Fitness, fatigue and form',
+    fitness: 'Fitness and form',
     volume: { card: 'Volume', value: /60 kg × 3 sets\s*0\.0%/ },
     distances: [
       { card: 'Bike distances', line: 'Ride' },
@@ -553,7 +553,7 @@ for (const words of [
     oneYear: '1 rok',
     all: 'Wszystko',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
-    fitness: 'Kondycja, zmęczenie i forma',
+    fitness: 'Kondycja i forma',
     volume: { card: 'Objętość', value: /60 kg × 3 serie\s*0,0%/ },
     distances: [
       { card: 'Dystanse rowerowe', line: 'Jazda' },
@@ -670,8 +670,8 @@ for (const words of [
       await expectNoSidewaysScroll(page, card);
 
       await region.getByRole('radio', { name: words.oneYear }).check();
-      // The screen readers' table has at least 52 Sundays for each of the three lines, so the year has come.
-      await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(156);
+      // The screen readers' table has at least 52 Sundays for each of the two lines, so the year has come.
+      await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(104);
       await expect(rows.filter({ hasText: first })).toHaveCount(0);
 
       await region.getByRole('radio', { name: words.all }).check();

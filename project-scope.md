@@ -29,7 +29,7 @@ the app with a demo account.
 - **Body details** in Settings (task 88, 2026-12-25), for demos too: the height (100–250 cm, at most 1 decimal), the
   gender (woman, man or not given) and the year of birth (1900 to the current year minus 16, the age the terms ask for).
   Each is optional and can be cleared; one button saves them. The height is used for the BMI (Body measures), the others
-  for the training load (Progress, Fitness, fatigue and form); the card says what each is for
+  for the training load (Progress, Fitness and form); the card says what each is for
   - The resting (30–100) and the maximum heart rate (120–230), whole beats per minute, since task 91 (2026-12-25)
   - Without a maximum it is estimated from the year of birth: 208 − 0.7 × age, rounded to a whole number, where the age is
     the activity's year minus the year of birth. A typed maximum always wins
@@ -412,9 +412,10 @@ the app with a demo account.
     legend names it last, "Trend" ("Weight trend" on "Changes over time"), only while there is one
   - The box doesn't have it, and a tap finds no date of it. Screen readers get one sentence with both ends before the table:
     "Trend: from 3.02 W/kg to 3.21 W/kg."
-- **Fitness, fatigue and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
-  built up (fitness), what the last days cost (fatigue), and the difference of the two (form). Worked out from the whole
-  history on every call, never stored, so an edited session or a changed detail in Settings shows at once
+- **Fitness and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
+  built up (fitness), and of that minus what the last days cost, the fatigue (form). The fatigue is worked out but not shown
+  since task 102 (2026-12-26), as its swings hid the fitness; the API still sends it, for tabs left open. Worked out
+  from the whole history on every call, never stored, so an edited session or a changed detail in Settings shows at once
   - Every finished session and stored activity has a **load**, by Banister's TRIMP: minutes × f × 0.64 × e^(1.92 f) for a
     man, minutes × f × 0.86 × e^(1.67 f) for a woman, the mean of both without a gender; rounded to a whole number. The
     minutes are the moving time, or the elapsed time without one
@@ -431,13 +432,14 @@ the app with a demo account.
   - A point per day from the period's first Monday, or from the first load when it is later, to today. Days before the
     period still count, so a date has the same numbers in every period. Periods: 3 months (at first, since task 94), 1 year
     and All, from the first load ever (since task 96, in place of a picked year; the API still takes one, for tabs left open).
-    Accepted: over many years of dense training All is crowded, and the fatigue can hide the fitness
-  - The three lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (thick,
-    thin, dashed), in the legend and the box too. A single day is a dot each. The axis has no unit and always includes 0
-  - A tap or a hover opens the box with the day's three numbers and its sessions and activities with their loads, by start
+    Accepted: over many years of dense training All is crowded. Form swings from day to day, but is never above the fitness
+  - The two lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (fitness
+    thick, form thin, both solid since task 102), in the legend and the box too. A single day is a dot each. The axis has
+    no unit and always includes 0
+  - A tap or a hover opens the box with the day's two numbers and its sessions and activities with their loads, by start
     time: up to four, else the first three and "N more" with the load of the rest
-  - The card says that it is an estimate and needs about six weeks of history to settle, and without a resting heart rate
-    asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
+  - The card says that it is an estimate and needs about six weeks of history to settle, and what form is (since task 102);
+    without a resting heart rate it asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
   - The screen readers' table has every Sunday of the chart and its last day, today, not every day
   - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
   - Without any load the card isn't shown

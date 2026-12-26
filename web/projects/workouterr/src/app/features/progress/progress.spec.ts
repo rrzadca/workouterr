@@ -215,9 +215,9 @@ describe('Progress', () => {
   });
 
   // Task 91, AC-18
-  it('shows fitness, fatigue and form first, and changes its period alone', async () => {
+  it('shows fitness and form first, and changes its period alone', async () => {
     const { settle, card, titles, untilAsked } = open();
-    const title = 'Fitness, fatigue and form';
+    const title = 'Fitness and form';
     expectFitness().flush(oneDay);
     expectChart().flush(squatVolumes);
     expectYears().flush(noYears);
@@ -236,7 +236,7 @@ describe('Progress', () => {
   // Task 91, AC-23
   it("says so on the fitness card alone when it can't be loaded, and asks only for it again", async () => {
     const { settle, rows, card, clickButton, untilAsked } = open();
-    const title = 'Fitness, fatigue and form';
+    const title = 'Fitness and form';
     expectFitness().flush(null, serverError);
     expectChart().flush(squatVolumes);
     expectYears().flush(twoYears);
@@ -256,7 +256,7 @@ describe('Progress', () => {
     expectFitness().flush(oneDay);
     await settle();
     expect(card(title)?.querySelector('[role="alert"]')).toBeNull();
-    expect(rows(title, 'li')).toEqual(['Fitness', 'Fatigue', 'Form']);
+    expect(rows(title, 'li')).toEqual(['Fitness', 'Form']);
   });
 
   // AC-24
