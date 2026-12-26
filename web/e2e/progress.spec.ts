@@ -27,6 +27,7 @@ import {
   replaceActivityArchive,
   saveFinishedSession,
   test,
+  type TestUser,
 } from './fixtures';
 
 // Plan task 74's "done when": a user with finished sessions of two exercises turns "Show in progress" on for both, sees
@@ -521,6 +522,7 @@ for (const words of [
 
 // Task 92, AC-21: a session, a ride and a walk of 34.709 km each two years ago and this year, and none in between.
 // Task 94, AC-10: the period each chart opens on, and the current year first in the select.
+// Task 96, AC-6: the fitness has All in place of the select, which the volume and the distances keep.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -530,8 +532,8 @@ for (const words of [
     select: 'Year',
     threeMonths: '3 months',
     oneYear: '1 year',
+    all: 'All',
     noneIn: (year: string) => `Nothing in ${year}.`,
-    lastDayOf: (year: string) => `Dec 31, ${year}`,
     fitness: 'Fitness, fatigue and form',
     volume: { card: 'Volume', value: /60 kg × 3 sets\s*0\.0%/ },
     distances: [
@@ -549,8 +551,8 @@ for (const words of [
     select: 'Rok',
     threeMonths: '3 miesiące',
     oneYear: '1 rok',
+    all: 'Wszystko',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
-    lastDayOf: (year: string) => `31 gru ${year}`,
     fitness: 'Kondycja, zmęczenie i forma',
     volume: { card: 'Objętość', value: /60 kg × 3 serie\s*0,0%/ },
     distances: [
@@ -561,10 +563,10 @@ for (const words of [
     yearly: 'Dystans rowerowy według lat',
   },
 ] as const) {
-  test(`shows a picked year on each chart, ${words.title}`, async ({ page, user }) => {
-    const { select, fitness, volume, distances, kilometers } = words;
-    const thisYear = new Date().getFullYear();
-    const [first, empty, current] = [thisYear - 2, thisYear - 1, thisYear].map(String);
+  const thisYear = new Date().getFullYear();
+  const [first, empty, current] = [thisYear - 2, thisYear - 1, thisYear].map(String);
+
+  async function trainTwoYearsApart(page: Page, user: TestUser) {
     // At noon UTC, so on the same date on this device.
     const starts = [new Date(Date.UTC(thisYear - 2, 3, 1, 12)), new Date(Date.UTC(thisYear, 0, 1, 12))];
     await page.emulateMedia({ colorScheme: words.colorScheme });
@@ -590,24 +592,19 @@ for (const words of [
     await page.goto('/settings');
     await page.getByRole('radio', { name: words.language }).check();
     await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+  }
 
+  async function expectFirstBoxIn(page: Page, card: string, year: string) {
+    await tapChart(page, 'first', card);
+    await expect(chartBox(page, card).locator('[data-part="heading"]')).toContainText(year);
+    await expectBoxInsideCard(page, card);
+    await expectNoSidewaysScroll(page, card);
+  }
+
+  test(`shows a picked year on each chart but the fitness, ${words.title}`, async ({ page, user }) => {
+    const { select, volume, distances, kilometers } = words;
     const region = (card: string) => page.getByRole('region', { name: card });
-    const heading = (card: string) => chartBox(page, card).locator('[data-part="heading"]');
-    async function expectBoxAt(
-      end: 'first' | 'last',
-      card: string,
-      year: string,
-      line?: string,
-      value?: RegExp | string,
-    ) {
-      await tapChart(page, end, card);
-      await expect(heading(card)).toContainText(year);
-      if (line && value) {
-        await expect(boxRow(page, line, card)).toContainText(value);
-      }
-      await expectBoxInsideCard(page, card);
-      await expectNoSidewaysScroll(page, card);
-    }
+    await trainTwoYearsApart(page, user);
 
     for (const viewport of [page.viewportSize()!, phone]) {
       await page.setViewportSize(viewport);
@@ -622,6 +619,7 @@ for (const words of [
       ]) {
         const oneYear = region(card).getByRole('radio', { name: words.oneYear });
         const opened = region(card).getByRole('radio', { name: firstPeriod });
+        await expect(region(card).getByRole('radio')).toHaveCount(2);
         await expect(opened).toBeChecked();
         await region(card).getByRole('combobox', { name: select }).click();
         await expect(page.getByRole('option')).toHaveText([select, current, empty, first]);
@@ -630,7 +628,8 @@ for (const words of [
         await expect(region(card).locator('tbody tr').first()).toContainText(first);
         await resizeTo(page, viewport, card);
         await expectHeaderInsideCard(page, card);
-        await expectBoxAt('first', card, first, line, value);
+        await expectFirstBoxIn(page, card, first);
+        await expect(boxRow(page, line, card)).toContainText(value);
 
         // With the box open, which closes.
         await pickYear(page, card, select, empty);
@@ -649,22 +648,36 @@ for (const words of [
         await expect(region(card).getByRole('combobox', { name: select })).toHaveText(select);
         await expect(chartBox(page, card)).toHaveCount(0);
       }
+    }
+  });
 
-      // Never empty after the first training: it runs to December 31, and through a year without any.
-      const threeMonths = region(fitness).getByRole('radio', { name: words.threeMonths });
-      await expect(threeMonths).toBeChecked();
-      await pickYear(page, fitness, select, first);
-      await expect(region(fitness).locator('tbody tr').first()).toContainText(first);
-      await resizeTo(page, viewport, fitness);
-      await expectHeaderInsideCard(page, fitness);
-      // A tap can miss the last of so many days, so the table tells which it is.
-      await expect(region(fitness).locator('tbody tr').last()).toContainText(words.lastDayOf(first));
-      await expectBoxAt('last', fitness, first);
-      await pickYear(page, fitness, select, empty);
-      await expect(region(fitness).locator('tbody tr').first()).toContainText(empty);
-      await expect(chartBox(page, fitness)).toHaveCount(0);
-      await pickYear(page, fitness, select, select);
-      await expect(threeMonths).toBeChecked();
+  test(`shows the older training on All of the fitness, ${words.title}`, async ({ page, user }) => {
+    const card = words.fitness;
+    const region = page.getByRole('region', { name: card });
+    const rows = region.locator('tbody tr');
+    await trainTwoYearsApart(page, user);
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/progress');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      // The years are here, so a select would be too.
+      await expect(page.getByRole('combobox', { name: words.select })).toHaveCount(3);
+      await expect(region.getByRole('combobox')).toHaveCount(0);
+      await expect(region.getByRole('radio')).toHaveCount(3);
+      await expect(region.getByRole('radio', { name: words.threeMonths })).toBeChecked();
+      await expectHeaderInsideCard(page, card, null);
+      await expectNoSidewaysScroll(page, card);
+
+      await region.getByRole('radio', { name: words.oneYear }).check();
+      // The screen readers' table has at least 52 Sundays for each of the three lines, so the year has come.
+      await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(156);
+      await expect(rows.filter({ hasText: first })).toHaveCount(0);
+
+      await region.getByRole('radio', { name: words.all }).check();
+      await expect(rows.first()).toContainText(first);
+      await resizeTo(page, viewport, card);
+      await expectFirstBoxIn(page, card, first);
     }
   });
 }

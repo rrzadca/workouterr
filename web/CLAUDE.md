@@ -234,10 +234,10 @@ other pages' notes are in the Pages section below.
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
 - Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of cards that load, fail and
   retry apart. It owns `today`, read again on `visibilitychange`, and asks once for the years to pick from (`GET
-/api/progress/years`, task 92), which every card but the yearly one gets; none when that fails. Each of those cards has a
+/api/progress/years`, task 92), which `VolumeCard` and the two `DistanceCard`s get; none when that fails. Each of those has a
   `ChartChoice` (`chart-choice.ts`): its period or picked year, and the request's parameters. `lastAnswerOf` keeps the last
-  answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen, and `FitnessCard`
-  disappears only for a period without days, never for a year. `FitnessCard`
+  answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen. `FitnessCard`
+  has All in place of the years (task 96): a plain `period`, and the last answer kept as `FtpCard` keeps it. `FitnessCard`
   (task 91), first, draws `GET /api/progress/fitness`, a point a day: three lines told apart by their stroke, the day's
   trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings
   (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
@@ -252,7 +252,7 @@ other pages' notes are in the Pages section below.
   January 1, with no period; it renders nothing without years, like `DistanceCard`. Its trend (task 93) is drawn to its real
   end, also below 0 km, where the axis cuts it, and written as 0 km there. A volume point is written as
   its heaviest weight × sets, not its volume. No personal records since task 76. The fitness and volume cards open on 3 months,
-  the distances on 1 year: each gives its own to its `ChartChoice` (task 94). Online only.
+  the distances on 1 year: each names its own (task 94). Online only.
 
 ## Commands
 

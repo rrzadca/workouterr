@@ -1,8 +1,8 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { FitnessChartResponse } from '@workouterr/api-client';
+import { type ChartPeriod, FitnessChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatDecimal } from '../../../core/utils/format';
 import { pluralKey } from '../../../core/utils/plural';
@@ -11,7 +11,6 @@ import { ChartCard, type DayRow, type PointTexts } from '../../charts/chart-card
 import { type LoadPoint, loadScale } from '../../charts/chart-format';
 import type { ChartLine } from '../../charts/chart-line';
 import { lineLooks, lineStrokes } from '../../charts/line-looks';
-import { ChartChoice, lastAnswerOf } from '../chart-choice';
 
 // In the order of the legend, each drawn over the one before it.
 const lineDrawings = [
@@ -40,6 +39,7 @@ export class FitnessCard {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly scale = loadScale;
+  protected readonly periods: readonly ChartPeriod[] = ['THREE_MONTHS', 'ONE_YEAR', 'ALL'];
   protected readonly describePoint = (_lineId: LineName, { date, value }: LoadPoint): PointTexts => ({
     value: formatDecimal(value, this.languages.language()),
     date: formatIsoDate(date, this.today(), this.languages.language()),
@@ -47,7 +47,7 @@ export class FitnessCard {
   // By start time, as the API gives them; the last row stands for all that don't fit.
   protected readonly describeDay = (date: string): DayRow[] => {
     const language = this.languages.language();
-    const trainings = this.lastAnswer()?.answer.days.find((day) => day.date === date)?.trainings ?? [];
+    const trainings = this.lastAnswer()?.days.find((day) => day.date === date)?.trainings ?? [];
     const shown = trainings.length > mostTrainingRows ? trainings.slice(0, mostTrainingRows - 1) : trainings;
     const rows = shown.map(({ name, load }) => ({ text: name, value: formatDecimal(load, language) }));
     const rest = trainings.slice(shown.length);
@@ -62,25 +62,25 @@ export class FitnessCard {
   };
   // A row for each day of a year, three times, would be too many to listen to.
   protected readonly isInTable = (date: string) =>
-    new Date(date).getUTCDay() === sunday || date === this.lastAnswer()?.answer.days.at(-1)?.date;
+    new Date(date).getUTCDay() === sunday || date === this.lastAnswer()?.days.at(-1)?.date;
 
   // As `localDay` gives it.
   readonly today = input.required<number>();
-  // Those to pick from.
-  readonly years = input<readonly number[]>([]);
 
-  protected readonly choice = new ChartChoice('THREE_MONTHS');
+  protected readonly period = signal<ChartPeriod>('THREE_MONTHS');
   protected readonly fitness = httpResource(
-    () => ({ url: '/api/progress/fitness', params: { today: isoDate(this.today()), ...this.choice.params() } }),
+    () => ({ url: '/api/progress/fitness', params: { today: isoDate(this.today()), period: this.period() } }),
     { parse: FitnessChartResponse.parse },
   );
-  private readonly lastAnswer = lastAnswerOf(this.fitness, this.choice);
-  // The year on screen, also while another loads; null for a period.
-  protected readonly shownYear = computed(() => this.lastAnswer()?.year ?? null);
+  // The last answer: a resource forgets its value when its request changes, and the old lines stay until the new ones come.
+  private readonly lastAnswer = linkedSignal<FitnessChartResponse | null, FitnessChartResponse | null>({
+    source: () => (this.fitness.hasValue() ? this.fitness.value() : null),
+    computation: (answer, previous) => answer ?? previous?.value ?? null,
+  });
   // Until the first answer there may be some, so the card keeps its place for them. A period without a day means that there
-  // never was a load; a year without one, only that there was none by then.
-  protected readonly isShown = computed(() => this.shownYear() !== null || this.lastAnswer()?.answer.days.length !== 0);
-  protected readonly needsRestingHeartRate = computed(() => this.lastAnswer()?.answer.hasRestingHeartRate === false);
+  // never was a load.
+  protected readonly isShown = computed(() => this.lastAnswer()?.days.length !== 0);
+  protected readonly needsRestingHeartRate = computed(() => this.lastAnswer()?.hasRestingHeartRate === false);
   protected readonly lines = computed((): ChartLine<LineName>[] => {
     // Read for the language: the names follow a switch.
     this.languages.language();
@@ -93,7 +93,7 @@ export class FitnessCard {
     }));
   });
   protected readonly chart = computed(() => {
-    const days = this.lastAnswer()?.answer.days;
+    const days = this.lastAnswer()?.days;
     const pointsOf = (line: LineName) => (days ?? []).map((day) => ({ date: day.date, value: day[line] }));
     return days ? { fitness: pointsOf('fitness'), fatigue: pointsOf('fatigue'), form: pointsOf('form') } : null;
   });

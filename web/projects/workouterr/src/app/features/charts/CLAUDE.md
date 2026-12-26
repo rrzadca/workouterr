@@ -25,15 +25,15 @@ request, keeps the last answer while another period loads, and gives the lines, 
   its own room to it.
 - `chart-periods.ts` has `usualPeriods`, the two `ChartCard` offers unless its `periods` input says otherwise. There is no usual
   first one: each chart names what it opens on (task 94), with no default to forget it behind. `ALL` is on
-  the two Measures charts alone (tasks 78 and 95), which have no select of years; the others lost it at task 76.
+  the charts with periods but no select of years: the two Measures ones (tasks 78 and 95) and fitness (task 96).
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
   change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the four: `changeScale` (%, Measures and "Volume"),
   `distanceScale` (km from 0, of weeks, months or years) and `ftpScale` (W/kg around the results, at least 0.5, task 85; its axis is worked out in
   whole hundredths, as decimals would move an end by a step). `loadScale` (no unit, always with 0, below it when a value is) is the fitness chart's. Without a change, the box and the table have no such column.
   `pointSpan` decides the labels of the date axis: months are at least 28 days apart, or ECharts writes one several times.
   Years are all given to it (`customValues`), as its own steps skip some that fit; `hideOverlap` drops those that don't.
-- `years`, oldest first as the API gives them, puts a select of calendar years beside the switch (task 92, the Progress charts
-  alone); `yearOptions` alone turns them round, so the latest comes first after "Year" (task 94). While `year` has one, the switch
+- `years`, oldest first as the API gives them, puts a select of calendar years beside the switch (task 92; the Progress page's
+  volume and distances, not its fitness since task 96); `yearOptions` alone turns them round, so the latest comes first after "Year" (task 94). While `year` has one, the switch
   shows no period; `ChartCard` only tells what was picked, and the page's `ChartChoice` decides what that does. The two stand
   in one wrapper, so a narrow header moves them under the title together.
 - `ChartCard` without a `period` has no switch, and no select: "Bike distance by year" (task 87), which shows the whole history.

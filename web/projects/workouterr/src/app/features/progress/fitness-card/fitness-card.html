@@ -7,7 +7,6 @@
       subtitle: t('progress.fitness.subtitle'),
       lineColumn: t('progress.fitness.line'),
       table: t('progress.fitness.table'),
-      emptyPeriod: shownYear() === null ? undefined : t('charts.noneInYear', { year: shownYear() }),
     }"
     [chart]="chart()"
     [lines]="lines()"
@@ -18,13 +17,11 @@
     [failed]="!!fitness.error()"
     [loading]="fitness.isLoading()"
     [hasLines]="true"
-    [period]="choice.period()"
-    [years]="years()"
-    [year]="choice.year()"
+    [periods]="periods"
+    [period]="period()"
     [today]="today()"
     [isTall]="true"
-    (periodPicked)="choice.pickPeriod($event)"
-    (yearPicked)="choice.pickYear($event)"
+    (periodPicked)="period.set($event)"
     (retry)="fitness.reload()"
   >
     @if (needsRestingHeartRate()) {

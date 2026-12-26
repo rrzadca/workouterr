@@ -45,30 +45,13 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–95 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–96 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
-defaults, and All on the measures chart) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+defaults, All on the measures chart, and All on the fitness chart) are in `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## No year on two charts
-
-- [ ] **96. "All" in place of the year on "Fitness, fatigue and form" and "Volume".** Both charts lose the select with the
-      calendar years (task 92) and offer 3 months (at first), 1 year and All (the owner, 2026-12-26). The two charts of
-      distances keep their select. The API already answers All, and still takes a `year` for both, for tabs left open, so
-      the web app alone changes.
-      Watch for: `ChartChoice` and `lastAnswerOf`, shared with the distance charts, which still need the year;
-      `ChartCard`, whose select must stay away without years; what the two cards do only for a picked year ("Nothing in
-      2024.", the fitness card that stays without days); texts that no chart uses any more; and the tests, the demo's
-      among them, that pick a year on either chart.
-      Scope: Progress (Picking a year; Fitness, fatigue and form; Volume chart). Updated by this task.
-      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
-      Spec: `specs/096-no-year-on-two-charts/`.
-      Done when: component tests cover both charts without the select, also for a user with older years, and the distance
-      charts with it; and the end-to-end tests pass, in both themes and languages, on an iPad-sized and a phone-sized
-      viewport.
 
 ## Top bar and footer always on screen
 

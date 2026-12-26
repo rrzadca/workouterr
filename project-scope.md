@@ -368,18 +368,19 @@ the app with a demo account.
 
 ### Progress
 
-- **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the fitness, volume, bike distances, and walking and
-  running charts have a select with the calendar years, so older training can be seen too. "Bike distance by year" has none:
+- **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the volume, bike distances, and walking and
+  running charts have a select with the calendar years, so older training can be seen too. The fitness chart has "All" in its
+  place (since task 96, 2026-12-26). "Bike distance by year" has none:
   with a year picked it would repeat the "All rides" bars of the chart above it. Nor do the charts on the Measures page
-  - The years run from the one of the user's oldest activity to the current one, the same on every chart, those
+  - The years run from the one of the user's oldest activity to the current one, the same on each of them, those
     without training included. The oldest activity is the earliest finished session or stored activity of any sport, by its
     local start date. Without any there is no select, nor when the list can't be loaded: the charts then work without it
-  - "Year" stands first, for none picked, and every chart opens that way. Then comes the current year and each one before it,
+  - "Year" stands first, for none picked, and each of them opens that way. Then comes the current year and each one before it,
     down to the oldest (since task 94, 2026-12-25). A picked year takes the place of the period, so
     neither period is chosen; picking a period, or "Year" again, goes back to a period (the one shown before the year).
     Each chart has its own choice, forgotten on leaving the page
   - A year has what started from January 1 to December 31 by local start date, exactly, not from a Monday as a period. On the
-    fitness and distance charts the current one ends today
+    distance charts the current one ends today
   - A year with nothing on a chart leaves the card there, with its legend and select, and says "Nothing in 2024."
 - **Trend** (task 93, 2026-12-25): a dashed straight line that shows which way the values go, over their ups and downs. Three
   charts have one: "Bike distance by year" (below), the weight on "Changes over time" and the FTP chart (Body measures)
@@ -410,16 +411,16 @@ the app with a demo account.
     the first load. Both are kept exact from day to day and shown as whole numbers; form is the shown fitness minus the
     shown fatigue, so it can be below 0
   - A point per day from the period's first Monday, or from the first load when it is later, to today. Days before the
-    period still count, so a date has the same numbers in both periods. Periods: 3 months (at first, since task 94) and 1 year, or a picked
-    year, whose January 1 goes on from the days before it
+    period still count, so a date has the same numbers in every period. Periods: 3 months (at first, since task 94), 1 year
+    and All, from the first load ever (since task 96, in place of a picked year; the API still takes one, for tabs left open).
+    Accepted: over many years of dense training All is crowded, and the fatigue can hide the fitness
   - The three lines have no markers, as a year of days has no room for them: they differ by colour and by stroke (thick,
     thin, dashed), in the legend and the box too. A single day is a dot each. The axis has no unit and always includes 0
   - A tap or a hover opens the box with the day's three numbers and its sessions and activities with their loads, by start
     time: up to four, else the first three and "N more" with the load of the rest
   - The card says that it is an estimate and needs about six weeks of history to settle, and without a resting heart rate
     asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
-  - The screen readers' table has every Sunday of the chart and its last day (today, or a past year's December 31), not every
-    day
+  - The screen readers' table has every Sunday of the chart and its last day, today, not every day
   - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
   - Without any load the card isn't shown
 - **Volume chart** (task 74, 2026-12-23; it replaced a chart of one picked exercise): one line for each exercise with
@@ -434,7 +435,7 @@ the app with a demo account.
   - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
     task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78) and "Changes over time"
     (task 95), both on the Measures page (Body measures),
-    and "Bike distance by year" (task 87; Distance charts)
+    the fitness chart (task 96), and "Bike distance by year" (task 87; Distance charts)
   - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with what was
     lifted and the change of every line started by then, from its last point up to that date, which it names when it is
     earlier; the same date again closes it, as does another period
