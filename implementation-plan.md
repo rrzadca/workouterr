@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 112). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 113). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -88,3 +88,19 @@ New tasks go below, under the milestone they build.
       FTP result), a date only the app has, several weighings on one day, a refused weight, a failure halfway, a second
       run, a run without `--apply`, and an account that is unknown or not connected; another user's weights are untouched;
       and the owner has run it on the server after a backup and seen the weights on the Measures page.
+
+- [ ] **112. Import the weights with a button.** The Garmin card in Settings gets an "Import weights" button, which replaces the
+      existing weights with Garmin's after a confirmation. It takes the place of task 111's command, which the owner never ran on
+      the server, and reuses its import.
+      Decide in the spec: whether weights on dates that Garmin doesn't have go too (recommended: yes, all of them); what the
+      dialog says (recommended: a fixed warning, without counts); whether the command stays (recommended: removed); and how task
+      111 is closed (recommended: ticked, with its check on production moved here).
+      Watch for: deleted weights being gone for good; an answer without weights never emptying the app; all or nothing when
+      Garmin fails; FTP results staying; a second tap while an import runs; and no email, key, date or weight in the logs.
+      Scope: Garmin; Body measures. Updated by this task, with `docs/server-setup.md` (Garmin) and the commands in
+      `api/CLAUDE.md`.
+      Design: not in the mockups; built from the Strava card's archive section and its dialog.
+      Spec: `specs/112-garmin-weights-button/`.
+      Done when: API tests cover the replacement, an answer without weights, every failure, an unconnected account and another
+      user's weights; component tests cover the dialog, the busy button, the result and every failure; and the owner has imported
+      the weights on production and seen them on the Measures page.
