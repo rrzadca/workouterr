@@ -45,41 +45,14 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–106 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–107 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
-Measures chart without its button, BMI ranges in a dialog, and Total on the bike distances chart) are in `docs/history/completed-tasks.md`;
+Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, and Weight and
+measures on separate charts) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Weight and measures on separate charts
-
-- [ ] **107. Weight and measures apart.** "Changes over time" on the Measures page becomes two charts, each a card of its
-      own: one with the weight's line alone, one with the four measures (chest, arm, waist, leg). Only the weight's has a
-      trend. The points stay as they are: the week's average for the weight, each date taken for a measure.
-      The web app alone changes: `GET /api/body/chart` already sends every line with its values and changes, and
-      the weight's trend with both.
-      Decide in the spec: whether the weight is drawn in kg (recommended: yes, as it was in % only to share an axis with
-      centimetres; the box can keep the change in %) and the measures stay in % (recommended: yes, as an arm and a chest
-      are too far apart in cm for one axis to show their changes); the least the kg axis covers, so a change of 0.2 kg
-      isn't a cliff; the titles, in both languages (recommended: "Weight over time" and "Measures over time"); their
-      place (recommended: the weight, the measures, then the FTP, each over the whole width); whether each has its own
-      period (recommended: yes, as every other chart, both opening on 3 months); and what a card says without any entry
-      of its kind (recommended: each its own sentence, the card staying there).
-      Watch for: the one request both cards now read, which with two periods becomes two, both made again after every
-      add or delete; `lastChart`, the old lines kept while another period loads, now for each card; one card failing
-      and trying again without the other; `hasEntries`, true with a weight alone, which each card now needs for its
-      own kind; the trend's height, `changePercent` today and the value on an axis in kg; the legend of a single line;
-      and task 104, which takes the button "Last added measures" away (if it isn't built first, the button goes to the
-      measures' card).
-      Scope: Body measures (One card, Changes over time, FTP chart), Progress (Trend). Updated by this task.
-      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
-      Spec: `specs/107-separate-weight-chart/`.
-      Done when: component tests cover each chart's lines, legend and box, the trend on the weight's alone and its
-      sentence in kg, each period changed without the other, one card failing alone, only weights, only measures and no
-      entries; the contract is unchanged; and the end-to-end tests pass, in both themes and languages, on an iPad-sized
-      and a phone-sized viewport.

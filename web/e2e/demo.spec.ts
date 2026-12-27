@@ -99,8 +99,9 @@ for (const words of [
     volume: { card: 'Volume', value: /\d kg\s*[+-]?\d+\.\d%[^%]*\d kg × [\d, ]+ reps/ },
     measures: {
       card: 'Latest',
-      changes: 'Changes over time',
-      weightTrend: 'Weight trend',
+      weightChart: 'Weight over time',
+      measuresChart: 'Measures over time',
+      lines: ['Chest', 'Arm', 'Waist', 'Leg'],
       tiles: [/^FTP\s*260 W\s*3\.15 W\/kg/, /^Weight\s*\d+\.\d kg/, /^BMI\s*24\.\d\s*Normal weight/],
     },
     years: 'Bike distance by year',
@@ -123,8 +124,9 @@ for (const words of [
     volume: { card: 'Objętość', value: /\d kg\s*[+-]?\d+,\d%[^%]*\d kg × [\d, ]+ powt\./ },
     measures: {
       card: 'Ostatnie wyniki',
-      changes: 'Zmiany w czasie',
-      weightTrend: 'Trend wagi',
+      weightChart: 'Waga w czasie',
+      measuresChart: 'Pomiary w czasie',
+      lines: ['Klatka piersiowa', 'Ramię', 'Talia', 'Noga'],
       tiles: [/^FTP\s*260 W\s*3,15 W\/kg/, /^Waga\s*\d+,\d kg/, /^BMI\s*24,\d\s*Waga prawidłowa/],
     },
     years: 'Dystans rowerowy według lat',
@@ -228,17 +230,21 @@ for (const words of [
     // Task 78, AC-10: the FTP's own chart, with the four results of the year.
     await expect(page.getByRole('region', { name: 'FTP', exact: true }).locator('tbody tr')).toHaveCount(4);
     // Task 93, AC-20
-    for (const [card, trend] of [
-      ['FTP', 'Trend'],
-      [words.measures.changes, words.measures.weightTrend],
-    ]) {
+    for (const card of ['FTP', words.measures.weightChart]) {
       const region = page.getByRole('region', { name: card, exact: true });
-      await expect(region.getByRole('listitem').last()).toHaveText(trend);
+      await expect(region.getByRole('listitem').last()).toHaveText('Trend');
       await expect(drawnTrend(page, card)).toHaveCount(1);
     }
+    // Task 107, AC-16
+    const measuresChart = page.getByRole('region', { name: words.measures.measuresChart });
+    await expect(measuresChart.getByRole('listitem')).toHaveText(words.measures.lines);
+    for (const line of words.measures.lines) {
+      await expect(measuresChart.locator('tbody tr', { hasText: line }).first()).toBeAttached();
+    }
+    await expect(drawnTrend(page, words.measures.measuresChart)).toHaveCount(0);
     const tiles = page.getByRole('region', { name: words.measures.card }).locator('[data-tile]');
     for (const viewport of [ipad, phone]) {
-      await resizeTo(page, viewport, words.measures.changes);
+      await resizeTo(page, viewport, words.measures.weightChart);
       await expect(tiles).toHaveCount(3);
       for (const [index, name] of words.measures.tiles.entries()) {
         await expect(tiles.nth(index)).toHaveText(name);

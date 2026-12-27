@@ -575,11 +575,16 @@
       "recent": "Ostatnio dodane wyniki FTP",
       "line": "Wynik"
     },
-    "changes": {
-      "title": "Zmiany w czasie",
-      "subtitle": "Od pierwszej wartości w okresie. Waga to średnia z każdego tygodnia.",
-      "none": "Dodaj wagę lub pomiary, a ten wykres pokaże, jak się zmieniają.",
-      "weightTrend": "Trend wagi",
+    "weightChart": {
+      "title": "Waga w czasie",
+      "subtitle": "Średnia z każdego tygodnia. Zmiana liczona od pierwszego tygodnia w okresie.",
+      "none": "Dodaj wagę, a ten wykres pokaże, jak się zmienia.",
+      "line": "Pomiar"
+    },
+    "measuresChart": {
+      "title": "Pomiary w czasie",
+      "subtitle": "Zmiana liczona od pierwszej wartości w okresie.",
+      "none": "Dodaj pomiary, a ten wykres pokaże, jak się zmieniają.",
       "line": "Pomiar"
     },
     "form": {

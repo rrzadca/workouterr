@@ -5,12 +5,9 @@ import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import {
-  type BodyChartPeriod,
-  type BodyChartResponse,
   type BodyOverviewResponse,
   type BodyWeightWeekResponse,
   type FtpPointResponse,
-  GetBodyChartResponse,
   GetBodyOverviewResponse,
   type NormalWeightResponse,
 } from '@workouterr/api-client';
@@ -24,23 +21,35 @@ import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
 import { BmiDialog, type BmiDialogData, type NormalWeightView } from './bmi-dialog/bmi-dialog';
 import type { BmiView } from './bmi-tile/bmi-tile';
 import type { BodyEntryKind } from './body-api';
-import { ChangesCard } from './changes-card/changes-card';
+import { bodyChart } from './body-chart';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
 import { FtpCard } from './ftp-card/ftp-card';
 import { type FtpView, LatestCard, type WeekView } from './latest-card/latest-card';
 import { type EntriesTile, entryKindOf } from './latest-card/latest-tile';
+import { MeasuresChartCard } from './measures-chart-card/measures-chart-card';
 import { formatAverage, formatWattsPerKilogram } from './measures-format';
+import { WeightChartCard } from './weight-chart-card/weight-chart-card';
 
 // Body weight and measures (project scope, Body measures): the latest FTP, the week's average weight and the BMI
 // (`LatestCard`), behind the first two the entries added last (`EntriesDialog`) and behind the BMI its ranges
 // (`BmiDialog`), all from `GET /api/body`, asked again after every change, so the average is always the API's. The
-// measures have no list: they are on the chart alone.
+// measures have no list: they are on their chart alone.
 // The API takes this device's date from the page, read again when the page is shown again: a page left open into a new
-// week moves on to it. The chart (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can
-// change, or its load fail, without the card. So does the FTP's (`FtpCard`), there once a result is.
+// week moves on to it. The charts of the weight (`WeightChartCard`) and of the measures (`MeasuresChartCard`) have
+// a request each (`bodyChart`), so a period can change, or a load fail, without the rest of the page. So does the FTP's
+// (`FtpCard`), there once a result is.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [ChangesCard, FtpCard, LatestCard, PageLayout, RadButton, RadSpinner, TranslocoDirective],
+  imports: [
+    FtpCard,
+    LatestCard,
+    MeasuresChartCard,
+    PageLayout,
+    RadButton,
+    RadSpinner,
+    TranslocoDirective,
+    WeightChartCard,
+  ],
   selector: 'app-measures',
   templateUrl: './measures.html',
 })
@@ -72,18 +81,9 @@ export class Measures {
     }),
     computation: ({ answer, failed }, previous) => (failed ? null : (answer ?? previous?.value ?? null)),
   });
-  // Entries are made every few days, so the last months say the most.
-  protected readonly period = signal<BodyChartPeriod>('THREE_MONTHS');
-  protected readonly chart = httpResource(
-    () => ({ url: '/api/body/chart', params: { today: isoDate(this.today()), period: this.period() } }),
-    { parse: GetBodyChartResponse.parse },
-  );
-  // The points last answered: a resource forgets its value when its request changes, and the old lines stay until the
-  // new ones come.
-  protected readonly lastChart = linkedSignal<BodyChartResponse | null, BodyChartResponse | null>({
-    source: () => (this.chart.hasValue() ? this.chart.value() : null),
-    computation: (answer, previous) => answer ?? previous?.value ?? null,
-  });
+  // Asked for with the overview, not by the cards, which are there only once it has answered.
+  protected readonly weightChart = bodyChart(this.today);
+  protected readonly measuresChart = bodyChart(this.today);
 
   // The page's texts, once the overview has loaded; a reload after a change keeps the ones on screen until it answers.
   protected readonly view = computed(() => {
@@ -102,8 +102,9 @@ export class Measures {
         // An API older than task 83 names none, and deletes none.
         ftpResults: (ftpResults ?? []).map((result) => ({ id: result.id, watts: this.watts(result.watts) })),
       })),
-      // Of the kinds on the chart.
-      hasEntries: recentWeights.length > 0 || recentMeasures.length > 0,
+      // For each chart: an empty period can't tell whether there is anything in another.
+      hasWeights: recentWeights.length > 0,
+      hasMeasures: recentMeasures.length > 0,
       latestFtp: latestFtp ? this.ftpView(latestFtp) : null,
       ftp: (recentFtp ?? []).map(({ id, date, watts }) => this.entryView(id, date, this.watts(watts))),
     };
@@ -178,7 +179,8 @@ export class Measures {
     if (changed) {
       this.updateNow();
       this.overview.reload();
-      this.chart.reload();
+      this.weightChart.reload();
+      this.measuresChart.reload();
       this.revision.update((revision) => revision + 1);
     }
   }

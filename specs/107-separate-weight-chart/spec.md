@@ -1,6 +1,6 @@
 ---
 task: 107
-status: approved
+status: done
 ---
 
 # 107. Weight and measures apart

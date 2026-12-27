@@ -1,14 +1,13 @@
 <app-chart-card
   *transloco="let t"
-  titleId="measures-changes"
+  titleId="measures-measures-chart"
   [texts]="{
-    title: t('measures.changes.title'),
-    subtitle: t('measures.changes.subtitle'),
-    lineColumn: t('measures.changes.line'),
+    title: t('measures.measuresChart.title'),
+    subtitle: t('measures.measuresChart.subtitle'),
+    lineColumn: t('measures.measuresChart.line'),
   }"
   [chart]="points()"
   [lines]="lines()"
-  [trend]="trend()"
   [scale]="scale"
   [describePoint]="describePoint"
   [failed]="failed()"
@@ -20,5 +19,5 @@
   (periodPicked)="periodPicked.emit($event)"
   (retry)="retry.emit()"
 >
-  <p class="py-4 text-text-muted">{{ t('measures.changes.none') }}</p>
+  <p class="py-4 text-text-muted">{{ t('measures.measuresChart.none') }}</p>
 </app-chart-card>

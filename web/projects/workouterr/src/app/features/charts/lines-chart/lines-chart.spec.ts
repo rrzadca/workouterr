@@ -3,25 +3,30 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import type { BodyChartPointResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
-import { type ChartLineName, chartLineNames, chartLines } from '../../measures/chart-lines';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartLine, ChartPoint, ChartPoints, ChartTrend, PointSpan } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
-import { changeScale, distanceScale, ftpScale, loadScale } from '../chart-format';
+import { distanceScale, ftpScale, loadScale, measuresScale } from '../chart-format';
 import { barLook, barTrendLook, lineLooks, lineStrokes, trendLook } from '../line-looks';
 import { LinesChart } from './lines-chart';
 
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
 const distance = (date: string, kilometers: number) => ({ date, kilometers });
 const ftpResult = (date: string, wattsPerKilogram: number) => ({ date, wattsPerKilogram });
-const chart: ChartPoints<ChartLineName, BodyChartPointResponse> = {
+const chart: ChartPoints<string, BodyChartPointResponse> = {
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   chest: [],
   arm: [point('2026-12-05', 35, 0), point('2026-12-12', 36, 2.9)],
   waist: [point('2026-12-12', 86.5, 0)],
   leg: [],
 };
-const lines = chartLineNames.map((name) => ({ id: name, label: name, ...chartLines[name] }));
+const lines: ChartLine[] = [
+  { id: 'weight', label: 'weight', width: 3.5, ...lineLooks.circle },
+  { id: 'chest', label: 'chest', width: 1.75, ...lineLooks.square },
+  { id: 'arm', label: 'arm', width: 1.75, ...lineLooks.triangle },
+  { id: 'waist', label: 'waist', width: 1.75, ...lineLooks.diamond },
+  { id: 'leg', label: 'leg', width: 1.75, ...lineLooks.pin },
+];
 const size = { width: 600, height: 256 };
 
 // The only spec that runs ECharts. jsdom has neither a layout nor a ResizeObserver.
@@ -48,7 +53,7 @@ class FakeResizeObserver {
 })
 class BoxHost {
   readonly chart = chart;
-  readonly scale = changeScale;
+  readonly scale = measuresScale;
   readonly lines = lines;
   readonly markedDate = signal<string | null>('2026-12-05');
 }
@@ -103,7 +108,7 @@ describe('LinesChart', () => {
       trend?: ChartTrend;
     } = {
       chart,
-      scale: changeScale,
+      scale: measuresScale,
     },
   ) {
     setReducedMotion(reducedMotion);
@@ -143,7 +148,7 @@ describe('LinesChart', () => {
     for (const colour of Object.values(colours.light)) {
       expect(strokes()).toContain(colour);
     }
-    expect(labels()).toEqual(expect.arrayContaining(['-2%', '0%', '+3%']));
+    expect(labels()).toEqual(expect.arrayContaining(['30 cm', '60 cm', '90 cm']));
     expect(labels().some((label) => /^Dec \d+$/.test(label!))).toBe(true);
   });
 
@@ -764,7 +769,7 @@ describe('LinesChart', () => {
         texts: { title: 'Changes', subtitle: '', lineColumn: 'Line' },
         chart,
         lines,
-        scale: changeScale,
+        scale: measuresScale,
         describePoint: (_id: string, { date }: ChartPoint) => ({ value: '', date }),
         failed: false,
         loading: false,
@@ -839,9 +844,10 @@ describe('LinesChart', () => {
     expect(FakeResizeObserver.all.map((observer) => observer.disconnected)).toEqual([true]);
   });
 
-  it('gives each line a token, a class and a marker of its own', () => {
+  it('has a token, a class and a marker of its own for each look', () => {
+    const looks = Object.values(lineLooks);
     for (const key of ['token', 'colourClass', 'marker'] as const) {
-      expect(new Set(chartLineNames.map((name) => chartLines[name][key])).size).toBe(5);
+      expect(new Set(looks.map((look) => look[key])).size).toBe(looks.length);
     }
   });
 });

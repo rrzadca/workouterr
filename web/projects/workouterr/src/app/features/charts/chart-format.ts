@@ -6,12 +6,19 @@ import type { ChartPoint, ChartPoints, ChartScale, PointSpan, ValueAxis } from '
 // themselves, the totals, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
 // text; times are midnight UTC of a date, as in `week.ts`.
 
-// The change axis covers at least this much each way, so a change of 0.1% doesn't look like a cliff.
-const leastChangeShown = 2;
-// The FTP axis, in hundredths of a W/kg: it covers at least 0.5 W/kg, so a rise of 0.02 doesn't look like a cliff, and its
-// steps are at least 0.1, as its labels have one decimal.
-const leastHundredthsShown = 50;
-const smallestHundredthsStep = 10;
+// How an axis around its values, not from 0, is worked out: in whole small units, which the API's decimals are, and
+// divided only at the end, as a rounding error in the decimals would move an end by a step.
+interface AxisAroundValues {
+  readonly unitsInOne: number;
+  // Both in those small units. The least the axis covers, so a small change doesn't look like a cliff.
+  readonly leastShown: number;
+  // As fine as the labels are written.
+  readonly smallestStep: number;
+}
+// At least 0.5 W/kg, in steps of at least 0.1.
+const ftpAxisShape: AxisAroundValues = { unitsInOne: 100, leastShown: 50, smallestStep: 10 };
+// At least 4 kg or 4 cm, in whole ones.
+const bodyAxisShape: AxisAroundValues = { unitsInOne: 10, leastShown: 40, smallestStep: 10 };
 const mostSteps = 6;
 const longSpanDays = 366;
 // Between the vertical line and the box beside it, in pixels.
@@ -26,6 +33,11 @@ export interface ChangePoint extends ChartPoint {
 // A day's volume in kg, exact, and its change since the line's first point.
 export interface VolumePoint extends ChangePoint {
   readonly volume: number;
+}
+
+// A week's average weight in kg or a measure in cm, and its change since the line's first point.
+export interface BodyPoint extends ChangePoint {
+  readonly value: number;
 }
 
 export interface DistancePoint extends ChartPoint {
@@ -73,17 +85,6 @@ export function boxLeft(lineX: number, boxWidth: number, chartWidth: number) {
   return Math.max(0, Math.min(beside, chartWidth - boxWidth));
 }
 
-// The change axis: both ends are whole steps.
-export function changeAxis(chart: ChartPoints<string, ChangePoint>, trendHeights: readonly number[] = []) {
-  const changes = [...everyPoint(chart).map(({ changePercent }) => changePercent), ...trendHeights];
-  const lowest = Math.min(-leastChangeShown, ...changes);
-  const highest = Math.max(leastChangeShown, ...changes);
-  return axisInSteps((interval) => ({
-    min: Math.floor(lowest / interval) * interval,
-    max: Math.ceil(highest / interval) * interval,
-  }));
-}
-
 // The distance axis: from 0 to the first whole step above the longest one. A trend that goes below 0 is cut there.
 export function distanceAxis(chart: ChartPoints<string, DistancePoint>, trendHeights: readonly number[] = []) {
   return axisFromZero([...everyPoint(chart).map(({ kilometers }) => kilometers), ...trendHeights]);
@@ -94,23 +95,17 @@ export function volumeAxis(chart: ChartPoints<string, VolumePoint>, trendHeights
   return axisFromZero([...everyPoint(chart).map(({ volume }) => volume), ...trendHeights]);
 }
 
-// The FTP axis: around the results, not from 0, where a season's rise would be a flat line. A narrower range than the
-// least shown is widened evenly on both sides; both ends are whole steps. Worked out in whole hundredths, which the API's
-// two decimals are, and divided only at the end: a rounding error in the decimals would move an end by a step.
-export function ftpAxis(chart: ChartPoints<string, FtpPoint>, trendHeights: readonly number[] = []): ValueAxis {
-  const heights = [...everyPoint(chart).map(({ wattsPerKilogram }) => wattsPerKilogram), ...trendHeights];
-  const hundredths = heights.map((height) => Math.round(height * 100));
-  const lowest = Math.min(...hundredths);
-  const highest = Math.max(...hundredths);
-  const room = Math.max(0, leastHundredthsShown - (highest - lowest)) / 2;
-  const { min, max, interval } = axisInSteps(
-    (interval) => ({
-      min: Math.floor((lowest - room) / interval) * interval,
-      max: Math.ceil((highest + room) / interval) * interval,
-    }),
-    smallestHundredthsStep,
+// The FTP axis: around the results, not from 0, where a season's rise would be a flat line.
+export function ftpAxis(chart: ChartPoints<string, FtpPoint>, trendHeights: readonly number[] = []) {
+  return axisAround(
+    [...everyPoint(chart).map(({ wattsPerKilogram }) => wattsPerKilogram), ...trendHeights],
+    ftpAxisShape,
   );
-  return { min: min / 100, max: max / 100, interval: interval / 100 };
+}
+
+// The axis of the weight, and that of the measures: around the values, as the FTP's.
+export function bodyAxis(chart: ChartPoints<string, BodyPoint>, trendHeights: readonly number[] = []) {
+  return axisAround([...everyPoint(chart).map(({ value }) => value), ...trendHeights], bodyAxisShape);
 }
 
 // The axis of the loads: always with 0, and below it when a value is. From the whole step at or below the lowest one to
@@ -123,6 +118,22 @@ export function loadAxis(chart: ChartPoints<string, LoadPoint>, trendHeights: re
     min: Math.floor(lowest / interval) * interval,
     max: (Math.floor(highest / interval) + 1) * interval,
   }));
+}
+
+// A narrower range than the least shown is widened evenly on both sides; both ends are whole steps.
+function axisAround(heights: readonly number[], { unitsInOne, leastShown, smallestStep }: AxisAroundValues): ValueAxis {
+  const units = heights.map((height) => Math.round(height * unitsInOne));
+  const lowest = Math.min(...units);
+  const highest = Math.max(...units);
+  const room = Math.max(0, leastShown - (highest - lowest)) / 2;
+  const { min, max, interval } = axisInSteps(
+    (interval) => ({
+      min: Math.floor((lowest - room) / interval) * interval,
+      max: Math.ceil((highest + room) / interval) * interval,
+    }),
+    smallestStep,
+  );
+  return { min: min / unitsInOne, max: max / unitsInOne, interval: interval / unitsInOne };
 }
 
 function axisFromZero(heights: readonly number[]) {
@@ -158,11 +169,6 @@ export function formatChange(changePercent: number, language: string) {
   return percentFormat(language, 1).format(changePercent);
 }
 
-// A label of the change axis, whose steps are whole ("+2%").
-export function formatAxisChange(changePercent: number, language: string) {
-  return percentFormat(language, 0).format(changePercent);
-}
-
 // A label of the distance axis ("50 km").
 export function formatAxisDistance(kilometers: number, language: string) {
   return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilometer', useGrouping: false }).format(kilometers);
@@ -171,12 +177,17 @@ export function formatAxisDistance(kilometers: number, language: string) {
 // A volume as the box and the table write it: whole kilograms, halves up, and never "0 kg", as a point has a volume
 // ("1,440 kg"; Polish sets the thousands apart from five digits on).
 export function formatVolume(volume: number, language: string) {
-  return formatAxisVolume(Math.max(1, Math.round(volume)), language);
+  return formatAxisKilograms(Math.max(1, Math.round(volume)), language);
 }
 
-// A label of the volume axis, whose steps are whole ("1,500 kg").
-export function formatAxisVolume(volume: number, language: string) {
-  return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilogram' }).format(volume);
+// A label of the volume's axis and of the weight's, whose steps are whole ("1,500 kg").
+export function formatAxisKilograms(kilograms: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilogram' }).format(kilograms);
+}
+
+// A label of the measures' axis, whose steps are whole ("86 cm").
+export function formatAxisCentimetres(centimetres: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'unit', unit: 'centimeter' }).format(centimetres);
 }
 
 // A label of the FTP axis, always with one decimal ("3.0 W/kg"). `Intl` has no watts, so the unit is written here.
@@ -198,20 +209,23 @@ export function formatAxisDate(time: number, named: NamedSpan, language: string)
   return new Intl.DateTimeFormat(language, { ...axisDateFormats[named], timeZone: 'UTC' }).format(time);
 }
 
-// How far each point is from its line's first one, in percent, as the API gives it.
-export const changeScale: ChartScale<ChangePoint> = {
-  height: ({ changePercent }) => changePercent,
-  axis: changeAxis,
-  formatAxisLabel: formatAxisChange,
+// Each week's average weight, in kg. The change stays beside it as a text, as beside a measure.
+export const weightScale: ChartScale<BodyPoint> = {
+  height: ({ value }) => value,
+  axis: bodyAxis,
+  formatAxisLabel: formatAxisKilograms,
   formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
   pointSpan: 'day',
 };
+
+// The body measures, in cm, on one axis.
+export const measuresScale: ChartScale<BodyPoint> = { ...weightScale, formatAxisLabel: formatAxisCentimetres };
 
 // Kilograms from 0, of a day's sets. The change stays beside them as a text.
 export const volumeScale: ChartScale<VolumePoint> = {
   height: ({ volume }) => volume,
   axis: volumeAxis,
-  formatAxisLabel: formatAxisVolume,
+  formatAxisLabel: formatAxisKilograms,
   formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
   pointSpan: 'day',
 };

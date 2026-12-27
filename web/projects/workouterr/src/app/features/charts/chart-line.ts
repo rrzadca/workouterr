@@ -13,8 +13,9 @@ export type ChartPoints<Id extends string, Point extends ChartPoint> = Readonly<
 // What a point stands for: its own day, or the whole calendar week, month or year dated on its first day.
 export type PointSpan = 'day' | 'week' | 'month' | 'year';
 
-// What the points of a chart measure, and so its axes and texts: a change in % (`changeScale`), a volume
-// (`volumeScale`), a distance (`distanceScale`), an FTP (`ftpScale`) or a training load (`loadScale`).
+// What the points of a chart measure, and so its axes and texts: a weight (`weightScale`), body measures
+// (`measuresScale`), a volume (`volumeScale`), a distance (`distanceScale`), an FTP (`ftpScale`) or a training load
+// (`loadScale`).
 export interface ChartScale<Point extends ChartPoint> {
   // How high the point is drawn.
   readonly height: (point: Point) => number;

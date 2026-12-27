@@ -22,15 +22,26 @@
           (bmiTapped)="openBmi()"
         />
 
-        <app-changes-card
-          [chart]="lastChart()"
-          [failed]="!!chart.error()"
-          [loading]="chart.isLoading()"
-          [hasEntries]="view.hasEntries"
-          [period]="period()"
+        <app-weight-chart-card
+          [chart]="weightChart.lastAnswer()"
+          [failed]="weightChart.failed()"
+          [loading]="weightChart.loading()"
+          [hasEntries]="view.hasWeights"
+          [period]="weightChart.period()"
           [today]="today()"
-          (periodPicked)="period.set($event)"
-          (retry)="chart.reload()"
+          (periodPicked)="weightChart.period.set($event)"
+          (retry)="weightChart.reload()"
+        />
+
+        <app-measures-chart-card
+          [chart]="measuresChart.lastAnswer()"
+          [failed]="measuresChart.failed()"
+          [loading]="measuresChart.loading()"
+          [hasEntries]="view.hasMeasures"
+          [period]="measuresChart.period()"
+          [today]="today()"
+          (periodPicked)="measuresChart.period.set($event)"
+          (retry)="measuresChart.reload()"
         />
 
         @if (view.latestFtp) {
