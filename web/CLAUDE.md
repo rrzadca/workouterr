@@ -185,7 +185,7 @@ other pages' notes are in the Pages section below.
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
   with the page's login, and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `saveFinishedSession`,
-  `importActivityArchive`, `openFromSidebar`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
+  `importActivityArchive`, `openFromSidebar`, `chooseLanguage`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Pages
 

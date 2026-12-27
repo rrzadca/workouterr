@@ -19,6 +19,7 @@ import {
   tapChart,
 } from './charts';
 import {
+  chooseLanguage,
   createExercise,
   createRoutine,
   expect,
@@ -163,9 +164,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await page.emulateMedia({ colorScheme: 'dark' });
   await logIn(page, user);
   await saveTwoSessions(page);
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   // `openFromSidebar` finds the menu button by its English name: the addresses open the pages here.
   await page.goto('/exercises');
   await expect(page.getByRole('heading', { name: words.exercises, level: 1 })).toBeVisible();
@@ -240,9 +239,7 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     headers: { Origin: new URL(page.url()).origin },
   });
   expect(archived.ok()).toBe(true);
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   await page.goto('/progress');
   const card = 'Objętość';
   const region = page.getByRole('region', { name: card });
@@ -276,9 +273,7 @@ test('the box holds all six kinds of rides and their total inside the drawing', 
       (sport) => [8, 1].map((days) => ({ name: sport, sport, startedAt: daysAgo(days) })),
     ),
   );
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   await page.goto('/progress');
   const card = 'Dystanse rowerowe';
   // Weeks, so the two days of rides are never in one point.
@@ -338,9 +333,7 @@ for (const words of [
         (sport) => [8, 1].map((days) => ({ name: sport, sport, startedAt: daysAgo(days) })),
       ),
     );
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
     await page.goto('/progress');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
     const card = page.getByRole('region', { name: words.card });
@@ -386,9 +379,7 @@ for (const words of [
     await logIn(page, user);
     await importActivityArchive(page, [ride(thisYear - 2, 3), ride(thisYear - 2, 6), ride(thisYear, 0)]);
     if (words.language) {
-      await page.goto('/settings');
-      await page.getByRole('radio', { name: words.language.name }).check();
-      await expect(page.getByRole('heading', { name: words.language.settings })).toBeVisible();
+      await chooseLanguage(page, words.language.name, words.language.settings);
     }
 
     await page.goto('/progress');
@@ -453,9 +444,7 @@ for (const words of [
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
     await replaceActivityArchive(page, [...rides(thisYear - 3, 1), ...lastTwoYearsAndThis]);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language.name }).check();
-    await expect(page.getByRole('heading', { name: words.language.settings })).toBeVisible();
+    await chooseLanguage(page, words.language.name, words.language.settings);
 
     await page.goto('/progress');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
@@ -528,9 +517,7 @@ for (const words of [
       headers: { Origin: new URL(page.url()).origin },
     });
     expect(maximum.ok()).toBe(true);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
 
     const region = page.getByRole('region', { name: card });
     const hint = region.getByRole('link', { name: words.hint });
@@ -662,9 +649,7 @@ for (const words of [
     for (const startedAt of starts) {
       await saveFinishedSession(page, routine.id, startedAt, [{ exerciseId: squat.id, sets: threeSets(60, 6) }]);
     }
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
   }
 
   async function expectFirstBoxIn(page: Page, card: string, year: string) {
@@ -857,9 +842,7 @@ for (const words of [
         new Date(Date.UTC(thisYear, 0, 1, 12)),
       ].map((startedAt) => ({ name: 'Ride', sport: 'Ride', startedAt })),
     );
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
 
     const ipad = page.viewportSize()!;
     const computer = { width: 1440, height: 900 };

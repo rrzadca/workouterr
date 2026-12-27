@@ -1,5 +1,5 @@
 import { GetInProgressSessionResponse } from '@workouterr/api-client';
-import { createRoutine, expect, findExercise, logIn, test } from './fixtures';
+import { chooseLanguage, createRoutine, expect, findExercise, logIn, test } from './fixtures';
 
 // The task's "done when": the app works in Polish, and `1,25` (the iPad's Polish keyboard has only the comma) is
 // 1.25 kg. The texts themselves are checked by the unit tests (every key in every language).
@@ -11,9 +11,7 @@ test('in Polish the app speaks Polish and reads 1,25 as 1.25 kg', async ({ page,
     entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8] }],
   });
 
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
 
   // Saved on the account: a new load starts in Polish.
   await page.goto('/');

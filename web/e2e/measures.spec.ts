@@ -16,7 +16,7 @@ import {
   leaveChart,
   tapChart,
 } from './charts';
-import { expect, logIn, openFromSidebar, test } from './fixtures';
+import { chooseLanguage, expect, logIn, openFromSidebar, test } from './fixtures';
 
 // Plan task 71's "done when": a new user opens Measures from the sidebar, adds two weights and a set of measures, and
 // sees the average of the two and the measures. Once in English and the light theme, once in Polish and the dark one.
@@ -266,9 +266,7 @@ test('the lists open by keyboard, and the focus never leaves for the page behind
 // without an FTP, and with each hint in the BMI's tile.
 test('the card holds its values and buttons without cutting or breaking them', async ({ page, user }) => {
   await logIn(page, user);
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   const card = page.getByRole('region', { name: 'Ostatnie wyniki' });
   const ipad = page.viewportSize()!;
   const buttons = ['Dodaj FTP', 'Dodaj wagę', 'Dodaj pomiary'];
@@ -393,9 +391,7 @@ for (const words of [
       { date: daysAgo(400), waistCm: 88 },
       { date: daysAgo(0), waistCm: 86.5 },
     ]);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
 
     for (const viewport of [page.viewportSize()!, phone]) {
       await page.goto('/measures');
@@ -437,9 +433,7 @@ test('the box holds all four measures inside the drawing', async ({ page, user }
     { date: daysAgo(14), chestCm: 103.5, armCm: 100.5, waistCm: 100.5, legCm: 100.5 },
     { date: daysAgo(0), chestCm: 104.5 },
   ]);
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   await page.goto('/measures');
   await expect(page.getByTestId('drawn-lines').locator('svg')).toBeVisible();
 
@@ -481,9 +475,7 @@ for (const words of [
       { date: daysAgo(14), chestCm: 103.5, armCm: 35, waistCm: 88, legCm: 58 },
       { date: daysAgo(0), chestCm: 104.5, armCm: 36, waistCm: 86, legCm: 59 },
     ]);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
     await page.goto('/measures');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
     await expect(
@@ -547,9 +539,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   };
   await page.emulateMedia({ colorScheme: 'dark' });
   await logIn(page, user);
-  await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Polski' }).check();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
   // `openFromSidebar` finds the menu button by its English name: the address opens the page here.
   await page.goto('/measures');
   await expect(page.getByRole('heading', { name: words.page, level: 1 })).toBeVisible();
@@ -652,9 +642,7 @@ for (const words of [
   test(`an FTP result is added, charted and deleted, ${words.title}`, async ({ page, user }) => {
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
     await page.goto('/measures');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
     const ftpTile = tile(page, words.latest, /^FTP/);
@@ -802,9 +790,7 @@ for (const words of [
       { date: daysAgo(7), watts: 255, weightKg: 82.4 },
       { date: daysAgo(0), watts: 260, weightKg: 81.6 },
     ]);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
     await page.goto('/measures');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
     const region = (card: string) => page.getByRole('region', { name: card, exact: true });
@@ -885,9 +871,7 @@ for (const words of [
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
     await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 82.3 }]);
-    await page.goto('/settings');
-    await page.getByRole('radio', { name: words.language }).check();
-    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await chooseLanguage(page, words.language, words.settings);
     const details = page.locator('app-body-details-card');
     const height = details.getByLabel(words.height);
     const save = details.getByRole('button', { name: words.save });
