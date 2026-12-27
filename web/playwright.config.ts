@@ -27,6 +27,9 @@ export default defineConfig({
     baseURL: appUrl,
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
+    // No animations: a card that is still opening moves its buttons, and a test clicks so soon that one can move away between
+    // the press and the release, which is then no click on it.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     // The gym's device, Safari's engine on an iPad, held both ways: the session screen lays out by orientation.

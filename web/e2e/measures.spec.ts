@@ -46,6 +46,12 @@ function daysAgo(days: number) {
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 }
 
+// A day of last week not after its Saturday, where the chart draws the week's weight: from a Sunday the chart would start with
+// the weight alone, a day before the measures.
+function dayOfLastWeek() {
+  return daysAgo(new Date().getDay() === 0 ? 8 : 7);
+}
+
 // A tile of the card, which opens the entries of its kind: its name is what it says.
 function tile(page: Page, card: string, name: string | RegExp) {
   return page.getByRole('region', { name: card }).getByRole('button', { name });
@@ -151,8 +157,8 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(points.filter({ hasText: 'Chest' })).toContainText('103.5 cm');
 
   // Task 72, AC-26
-  await addWeight(page, words, '83', daysAgo(7));
-  await addMeasures(page, words, { chest: '103.5', waist: '88' }, daysAgo(7));
+  await addWeight(page, words, '83', dayOfLastWeek());
+  await addMeasures(page, words, { chest: '103.5', waist: '88' }, dayOfLastWeek());
   await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText([
     'Weight',
     'Chest',
@@ -481,8 +487,8 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
 
   // Task 72, AC-26
   const card = 'Zmiany w czasie';
-  await addWeight(page, words, '83', daysAgo(7));
-  await addMeasures(page, words, { chest: '103,5', waist: '88' }, daysAgo(7));
+  await addWeight(page, words, '83', dayOfLastWeek());
+  await addMeasures(page, words, { chest: '103,5', waist: '88' }, dayOfLastWeek());
   await expect.poll(() => drawnColours(page)).toContain('rgb(210, 77, 117)');
 
   for (const viewport of [page.viewportSize()!, phone]) {
