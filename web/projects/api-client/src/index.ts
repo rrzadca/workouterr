@@ -2303,8 +2303,11 @@ export const GetProgressYearsHeader = zod.object({
 
 export const GetProgressYearsResponse = ProgressYearsResponse;
 
+export const getYearSummaryQueryYearMin = 1;
+
 export const GetYearSummaryQueryParams = zod.object({
   today: zod.iso.date(),
+  year: zod.int().min(getYearSummaryQueryYearMin).optional(),
 });
 
 export const GetYearSummaryHeader = zod.object({

@@ -175,7 +175,8 @@ the Features section below.
   `GET /api/progress/year-summary?today=` (`GetYearSummary`, `YearSummaryEndpoint`, task 99) answers the start page's "This
   year" card, already rounded. PostgreSQL adds the activities up by sport type (only values above 0) and C# rounds;
   sessions are counted in C#, by `SessionDates`. The rides are `BikeLines` and the kilometres `DistanceChartRules.Kilometers`,
-  as on the yearly chart, so the two always agree.
+  as on the yearly chart, so the two always agree. An optional `year` (task 110) asks for an earlier year, read by
+  `ChartRange.TryReadYear`, the charts' own check; without it, the year of `today`.
 - Shown in progress (`Exercise.ShowInProgress`, WEIGHT_REPS only): `ExerciseEndpoints` refuses turning on one more than
   `Exercise.MaxShownInProgress`, archived ones counted, with a 400 keyed `ShowInProgress` that carries the limit as
   `maxShownInProgress`. Only turning it on is checked, so a user over the limit (two saves at once) can still save.

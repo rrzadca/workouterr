@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Infrastructure.Charts;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Api.Infrastructure.Validation;
 using Workouterr.Domain.Charts;
@@ -22,18 +23,31 @@ public static class YearSummaryEndpoint
     public static void MapYearSummaryEndpoint(this IEndpointRouteBuilder progress) =>
         progress.MapGet("/year-summary", GetYearSummary)
             .WithName("GetYearSummary")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem()
+            .DescribeYear();
 
-    /// <summary>The user's current calendar year in a few numbers (project-scope.md, Session tracking): the stored
-    /// rides, hikes and walks, and the weight trainings, finished sessions and stored activities together. Each counts
-    /// by its own local start date.</summary>
-    /// <param name="today">The date on the user's device, which the API can't know: its year is the one summed up.</param>
-    private static async Task<Ok<YearSummaryResponse>> GetYearSummary(
-        [FromQuery] DateOnly today, ClaimsPrincipal user, AppDbContext database, TimeProvider clock,
-        CancellationToken cancellationToken)
+    /// <summary>One of the user's calendar years, the current one or an earlier one, in a few numbers (project-scope.md,
+    /// Session tracking): the stored rides, hikes and walks, and the weight trainings, finished sessions and stored
+    /// activities together. Each counts by its own local start date.</summary>
+    /// <param name="today">The date on the user's device, which the API can't know: its year is the current one.</param>
+    /// <param name="yearText">The year summed up, the current one without it. See
+    /// <see cref="ChartPeriods.DescribeYear"/>.</param>
+    private static async Task<Results<Ok<YearSummaryResponse>, ValidationProblem>> GetYearSummary(
+        [FromQuery] DateOnly today, [FromQuery(Name = ChartRange.YearParameter)] string? yearText, ClaimsPrincipal user,
+        AppDbContext database, TimeProvider clock, CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        var year = LatestDate.NoLaterThanOnEarth(today, clock.GetUtcNow()).Year;
+        var now = clock.GetUtcNow();
+        int year;
+        if (yearText is null)
+        {
+            // Held to a possible date, not refused: a device with a wrong clock still gets an answer.
+            year = LatestDate.NoLaterThanOnEarth(today, now).Year;
+        }
+        else if (!ChartRange.TryReadYear(yearText, today, now, out year, out var errors))
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
 
         var bySportType = await SumActivitiesAsync(database, userId, year, cancellationToken);
         var rides = Together(bySportType, RideTypes);
@@ -105,9 +119,9 @@ public static class YearSummaryEndpoint
         string SportType, int Count, decimal Meters, decimal ElevationGain, long MovingSeconds);
 }
 
-/// <summary>The current calendar year in a few numbers, each 0 without anything. Every one is added up exactly and
+/// <summary>A calendar year in a few numbers, each 0 without anything. Every one is added up exactly and
 /// rounded once, halves away from zero.</summary>
-/// <param name="Rides">The six kinds of ride of the bike charts, so its distance is that of the current year's bar.</param>
+/// <param name="Rides">The six kinds of ride of the bike charts, so its distance is that of the year's bar.</param>
 /// <param name="WeightTrainings">The finished gym sessions and the stored Weight Training activities together.</param>
 public record YearSummaryResponse(
     YearClimbResponse Rides, YearClimbResponse Hikes, YearWalksResponse Walks, int WeightTrainings);

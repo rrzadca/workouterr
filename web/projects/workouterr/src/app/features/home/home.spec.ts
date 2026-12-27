@@ -164,7 +164,8 @@ describe('Home', () => {
     walks: { kilometers: 0, movingTimeMinutes: 0 },
     weightTrainings: 0,
   };
-  const yearRequest = (today = '2026-12-17') => nextRequest(`/api/progress/year-summary?today=${today}`);
+  const yearRequest = (today = '2026-12-17', year?: number) =>
+    nextRequest(`/api/progress/year-summary?today=${today}${year === undefined ? '' : `&year=${year}`}`);
 
   const isSave = (request: HttpRequest<unknown>) => request.method === 'PUT';
 
@@ -841,5 +842,60 @@ describe('Home', () => {
     await settle();
     await fixture.whenStable();
     expect(yearCard(element).querySelector('dl')?.textContent).toMatch(/Weight training\s*1\s*$/);
+  });
+
+  // Moving between years (task 110)
+
+  const previousYear = { ariaLabel: english.home.year.previous };
+  const nextYear = { ariaLabel: english.home.year.next };
+  const yearTitle = (element: HTMLElement) => element.querySelector('#home-year')?.textContent.trim();
+
+  // As `moveWeek`, for the year card. Any other request would fail `verify`.
+  async function moveYear(
+    { fixture, loader }: Rendered,
+    button: Parameters<typeof RadButtonHarness.with>[0],
+    today: string,
+    year?: number,
+  ) {
+    const clicking = (await loader.getHarness(RadButtonHarness.with(button))).click();
+    (await yearRequest(today, year)).flush(someYear);
+    await clicking;
+    await settle();
+    await fixture.whenStable();
+  }
+
+  // Task 110, AC-12
+  it('stays on an earlier year when the date changes, with next leading through the year just ended', async () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    const page = await render(null, { week: weekOf('2026-12-28', '2027-01-03'), today: '2026-12-31' });
+    const { fixture, element } = page;
+    await moveYear(page, previousYear, '2026-12-31', 2025);
+
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    document.dispatchEvent(new Event('visibilitychange'));
+    // The same year, asked for again with the new date.
+    (await yearRequest('2027-01-01', 2025)).flush(someYear);
+    await settle();
+    await fixture.whenStable();
+    expect(yearTitle(element)).toBe('2025');
+
+    await moveYear(page, nextYear, '2027-01-01', 2026);
+    expect(yearTitle(element)).toBe('2026');
+    await moveYear(page, nextYear, '2027-01-01');
+    expect(yearTitle(element)).toBe('This year');
+  });
+
+  // Task 110, AC-14 and AC-13: found by their names, so the week's and the year's buttons are told apart.
+  it('moves the week and the year each on its own', async () => {
+    const page = await render(null);
+    const { element } = page;
+
+    await moveYear(page, previousYear, '2026-12-17', 2025);
+    expect(yearTitle(element)).toBe('2025');
+    expect(weekTitle(element)).toBe('This week');
+
+    await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'));
+    expect(yearTitle(element)).toBe('2025');
+    expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
   });
 });

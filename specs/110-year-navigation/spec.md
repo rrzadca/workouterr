@@ -1,6 +1,6 @@
 ---
 task: 110
-status: approved
+status: done
 ---
 
 # 110. Previous and next year on the "This year" card

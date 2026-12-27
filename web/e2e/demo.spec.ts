@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { ActivityDetailsResponse, ActivitySummaryResponse, SessionSummaryResponse } from '@workouterr/api-client';
 import {
   boxRow,
@@ -263,7 +263,8 @@ for (const words of [
   });
 }
 
-// Task 99, AC-16: the numbers are added up here from the demo's own data, as what is in this year depends on the day.
+// Task 99, AC-16, and task 110, AC-15, for the year before: the numbers are added up here from the demo's own data, as what
+// is in either year depends on the day.
 for (const look of [
   {
     title: 'in English and the light theme',
@@ -273,6 +274,8 @@ for (const look of [
     card: 'This year',
     parts: ['Bike rides', 'Hikes', 'Walks', 'Weight training'],
     hour: 'h',
+    previous: 'Previous year',
+    next: 'Next year',
   },
   {
     title: 'in Polish and the dark theme',
@@ -282,9 +285,11 @@ for (const look of [
     card: 'Ten rok',
     parts: ['Jazda na rowerze', 'Wędrówki', 'Spacery', 'Trening siłowy'],
     hour: 'godz.',
+    previous: 'Poprzedni rok',
+    next: 'Następny rok',
   },
 ] as const) {
-  test(`the demo's start page sums up its year, ${look.title}`, async ({ page }) => {
+  test(`the demo's start page sums up its year and the one before, ${look.title}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: look.colorScheme });
     await page.goto('/login');
     await page.getByRole('button', { name: 'Try the demo' }).click();
@@ -292,48 +297,82 @@ for (const look of [
     await dialog.getByRole('radio', { name: look.language }).check();
     await dialog.getByRole('button', { name: 'Start the demo' }).click();
 
-    const card = page.getByRole('region', { name: look.card, exact: true });
-    await expect(card.locator('dt')).toHaveText([...look.parts]);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', look.colorScheme);
-
-    const year = await yearOf(page);
+    const thisYear = new Date().getFullYear();
+    const cardOf = (title: string) => page.getByRole('region', { name: title, exact: true });
     const write = (value: number, digits = 0) =>
       new Intl.NumberFormat(look.locale, { maximumFractionDigits: digits }).format(value);
-    const [hours, minutes] = [Math.floor(year.walkMinutes / 60), year.walkMinutes % 60];
-    const expected = [
-      `${write(year.rideKilometers, 1)} km`,
-      `${write(year.rideElevationGain)} m`,
-      '0 km',
-      '0 m',
-      `${write(year.walkKilometers, 1)} km`,
-      hours > 0 ? `${hours} ${look.hour} ${minutes} min` : `${minutes} min`,
-      String(year.weightTrainings),
-    ];
     const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
-    expect((await card.locator('[data-part="value"]').allTextContents()).map(clean)).toEqual(expected.map(clean));
+    const expectNumbersOf = async (card: Locator, calendarYear: number) => {
+      await expect(card.locator('dt')).toHaveText([...look.parts]);
+      // The names are there before the numbers, and reading the texts below doesn't wait.
+      await expect(card.locator('[data-part="value"]')).toHaveCount(7);
+      const year = await yearOf(page, calendarYear);
+      const [hours, minutes] = [Math.floor(year.walkMinutes / 60), year.walkMinutes % 60];
+      const expected = [
+        `${write(year.rideKilometers, 1)} km`,
+        `${write(year.rideElevationGain)} m`,
+        '0 km',
+        '0 m',
+        `${write(year.walkKilometers, 1)} km`,
+        hours > 0 ? `${hours} ${look.hour} ${minutes} min` : `${minutes} min`,
+        String(year.weightTrainings),
+      ];
+      expect((await card.locator('[data-part="value"]').allTextContents()).map(clean)).toEqual(expected.map(clean));
+    };
+    const ipad = page.viewportSize()!;
+    const expectToFit = async (card: Locator) => {
+      for (const viewport of [ipad, phone]) {
+        await page.setViewportSize(viewport);
+        await card.scrollIntoViewIfNeeded();
+        expect(await hiddenWidth(page)).toBe(0);
+        // Whole: no text is wider than its part, and the title isn't cut off by the buttons.
+        const tooWide = await card
+          .locator('h2, dl > div')
+          .evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth).length);
+        expect(tooWide).toBe(0);
+        // Side by side, the parts' first numbers stand in line, also when a name takes two lines (Polish, iPad portrait).
+        const firstNumbers = await card
+          .locator('dl > div')
+          .evaluateAll((parts) => parts.map((part) => part.querySelector('dd')!.getBoundingClientRect().top));
+        expect(new Set(firstNumbers).size).toBe(viewport === phone ? 2 : 1);
+        // The header is one line: the buttons stand in one row, with the title's middle inside it.
+        const header = await card.evaluate((element) => {
+          const title = element.querySelector('h2')!.getBoundingClientRect();
+          const buttons = [...element.querySelectorAll('button')].map((button) => button.getBoundingClientRect());
+          return {
+            titleMiddle: (title.top + title.bottom) / 2,
+            tops: buttons.map(({ top }) => Math.round(top)),
+            bottom: Math.min(...buttons.map(({ bottom }) => bottom)),
+          };
+        });
+        expect(new Set(header.tops).size).toBe(1);
+        expect(header.titleMiddle).toBeGreaterThan(header.tops[0]);
+        expect(header.titleMiddle).toBeLessThan(header.bottom);
+      }
+      await page.setViewportSize(ipad);
+    };
 
-    for (const viewport of [page.viewportSize()!, phone]) {
-      await page.setViewportSize(viewport);
-      await card.scrollIntoViewIfNeeded();
-      expect(await hiddenWidth(page)).toBe(0);
-      // Whole: no text is wider than its part.
-      const tooWide = await card
-        .locator('dl > div')
-        .evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth).length);
-      expect(tooWide).toBe(0);
-      // Side by side, the parts' first numbers stand in line, also when a name takes two lines (Polish, iPad portrait).
-      const firstNumbers = await card
-        .locator('dl > div')
-        .evaluateAll((parts) => parts.map((part) => part.querySelector('dd')!.getBoundingClientRect().top));
-      expect(new Set(firstNumbers).size).toBe(viewport === phone ? 2 : 1);
-    }
+    const current = cardOf(look.card);
+    await expect(current).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', look.colorScheme);
+    await expectNumbersOf(current, thisYear);
+    await expect(current.getByRole('button', { name: look.next })).toBeDisabled();
+    await expectToFit(current);
+
+    await current.getByRole('button', { name: look.previous }).click();
+    const earlier = cardOf(String(thisYear - 1));
+    await expectNumbersOf(earlier, thisYear - 1);
+    await expect(earlier.getByRole('button', { name: look.next })).toBeEnabled();
+    await expectToFit(earlier);
+
+    await earlier.getByRole('button', { name: look.card }).click();
+    await expectNumbersOf(current, thisYear);
   });
 }
 
-// What the page's user did this year, from the API's lists, by the rules of the card.
-async function yearOf(page: Page) {
-  const thisYear = new Date().getFullYear();
-  const range = `from=${thisYear}-01-01&to=${thisYear}-12-31`;
+// What the page's user did in a calendar year, from the API's lists, by the rules of the card.
+async function yearOf(page: Page, year: number) {
+  const range = `from=${year}-01-01&to=${year}-12-31`;
   const list = async <Item>(path: string) => {
     const response = await page.request.get(path);
     expect(response.ok()).toBe(true);

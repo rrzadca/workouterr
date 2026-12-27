@@ -48,17 +48,26 @@ public sealed record ChartRange
         {
             errors = ErrorOf(YearParameter, "Give a period or a year, not both.");
         }
-        // Digits only: no sign, no spaces.
-        else if (int.TryParse(yearText, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
-            && year >= DateOnly.MinValue.Year && year <= LatestDate.NoLaterThanOnEarth(today, now).Year)
+        else if (TryReadYear(yearText, today, now, out var year, out errors))
         {
             range = new ChartRange(null, year);
         }
-        else
-        {
-            errors = ErrorOf(YearParameter, $"'{yearText}' is not a year up to the current one.");
-        }
         return range is not null;
+    }
+
+    /// <summary>Reads a year on its own, for the charts and the start page's year alike: whole digits, from 1 to the
+    /// current year.</summary>
+    /// <param name="today">The date on the user's device: its year is the last one to ask for.</param>
+    /// <param name="errors">The 400's, which names <see cref="YearParameter"/>.</param>
+    public static bool TryReadYear(
+        string yearText, DateOnly today, DateTimeOffset now,
+        out int year, [NotNullWhen(false)] out Dictionary<string, string[]>? errors)
+    {
+        // Digits only: no sign, no spaces.
+        var isYear = int.TryParse(yearText, NumberStyles.None, CultureInfo.InvariantCulture, out year)
+            && year >= DateOnly.MinValue.Year && year <= LatestDate.NoLaterThanOnEarth(today, now).Year;
+        errors = isYear ? null : ErrorOf(YearParameter, $"'{yearText}' is not a year up to the current one.");
+        return isYear;
     }
 
     /// <summary>The day the range reaches back to: January 1, or the period's
