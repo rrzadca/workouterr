@@ -36,9 +36,11 @@ request, keeps the last answer while another period loads, and gives the lines, 
   volume and distances, not its fitness since task 96); `yearOptions` alone turns them round, so the latest comes first after "Year" (task 94). While `year` has one, the switch
   shows no period; `ChartCard` only tells what was picked, and the page's `ChartChoice` decides what that does. The two stand
   in one wrapper, so a narrow header moves them under the title together.
-- `total` (`ChartTotal`, task 106; "Bike distances" alone) puts a label and a number in the header, between the title and the
-  switch, with the subtitle on a line of its own. Only then is the header a grid, laid out by the card's width (a container
-  query, as the sidebar takes a part of the screen); without the input it keeps its old classes. A `text` of null means none
+- `total` (`ChartTotal`, task 106; "Bike distances" alone) puts a label and a number in the middle of the header. Only then is the header a
+  grid, laid out by the card's width (a container query, as the sidebar takes a part of the screen); without the input it keeps
+  its old classes. From 600 px it has three equal columns (task 108): the title with the subtitle under it, the total, and the
+  switch with the select, which wraps under it where a third can't hold both. They have no gap: on an iPad in landscape a third
+  is 205 px and the Polish switch 200. Narrower, the total is at the right edge beside the title, and the switch goes last. A `text` of null means none
   now, and its place stays, or the switch would move; an input of null means the chart has none.
 - `ChartCard` without a `period` has no switch, and no select: "Bike distance by year" (task 87), which shows the whole history.
 - A point's `detail` (`PointTexts`, task 103; the volume's "60 kg × 8 reps × 3 sets") stands on a line of its own under its row in the
