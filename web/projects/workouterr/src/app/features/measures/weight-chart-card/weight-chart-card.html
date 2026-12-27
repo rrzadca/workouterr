@@ -1,0 +1,25 @@
+<app-chart-card
+  *transloco="let t"
+  titleId="measures-weight-chart"
+  [texts]="{
+    title: t('measures.weightChart.title'),
+    subtitle: t('measures.weightChart.subtitle'),
+    lineColumn: t('measures.weightChart.line'),
+  }"
+  [chart]="points()"
+  [lines]="lines()"
+  [trend]="trend()"
+  [scale]="scale"
+  [describePoint]="describePoint"
+  [formatMarkedDate]="weekOf"
+  [failed]="failed()"
+  [loading]="loading()"
+  [hasLines]="hasEntries()"
+  [periods]="periods"
+  [period]="period()"
+  [today]="today()"
+  (periodPicked)="periodPicked.emit($event)"
+  (retry)="retry.emit()"
+>
+  <p class="py-4 text-text-muted">{{ t('measures.weightChart.none') }}</p>
+</app-chart-card>

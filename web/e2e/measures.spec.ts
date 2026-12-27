@@ -22,7 +22,7 @@ import { expect, logIn, openFromSidebar, test } from './fixtures';
 // Plan task 72's: with entries from a week earlier too, the chart shows the lines, and a tap the real values.
 // Plan task 73's: one card holds the average, its tile opens the entries, where a mistyped one is deleted, and a tap on
 // the chart opens a box inside it. Plan task 88's: the measures are on the chart alone, and the card has
-// the BMI once Settings has a height. Plan task 104's: a mistyped measure is corrected by adding the right one on its date.
+// the BMI once Settings has a height. Plan task 107's: the weight and the measures have a chart each. Plan task 104's: a mistyped measure is corrected by adding the right one on its date.
 
 // The screen's words in each language.
 interface Words {
@@ -44,12 +44,6 @@ function daysAgo(days: number) {
   date.setDate(date.getDate() - days);
   const twoDigits = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-}
-
-// A day of last week not after its Saturday, where the chart draws the week's weight: from a Sunday the chart would start with
-// the weight alone, a day before the measures.
-function dayOfLastWeek() {
-  return daysAgo(new Date().getDay() === 0 ? 8 : 7);
 }
 
 // A tile of the card, which opens the entries of its kind: its name is what it says.
@@ -126,9 +120,21 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const latest = page.getByRole('region', { name: 'Latest' });
   await expect(latest).toContainText('No weight yet.');
+  // Task 107, AC-14: the first entry of a kind gives its chart a point and a switch.
+  const weightCard = 'Weight over time';
+  const card = 'Measures over time';
+  const weightChart = page.getByRole('region', { name: weightCard });
+  const measuresChart = page.getByRole('region', { name: card });
+  await expect(weightChart).toContainText('Add a weight, and this chart will show how it changes.');
+  await expect(weightChart.getByRole('radio')).toHaveCount(0);
   await addWeight(page, words, '82.2');
+  await expect(weightChart.locator('tbody tr')).toHaveText([/This week\s*82\.2 kg/]);
+  await expect(weightChart.getByRole('radio')).toHaveCount(3);
+  await expect(measuresChart).toContainText('Add measures, and this chart will show how they change.');
+  await expect(measuresChart.getByRole('radio')).toHaveCount(0);
   await addWeight(page, words, '82.3');
   await addMeasures(page, words, { chest: '103.5', waist: '68' });
+  await expect(measuresChart.getByRole('radio')).toHaveCount(3);
 
   // 82.25, rounded away from zero.
   const weightTile = tile(page, 'Latest', /^Weight/);
@@ -147,8 +153,7 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(weightTile).toHaveAccessibleName(/^Weight 82\.2 kg This week$/);
 
   // Task 104, AC-4: the right value on the same date replaces the mistyped one, and the chest stays.
-  const card = 'Changes over time';
-  const points = page.getByRole('region', { name: card }).locator('tbody tr');
+  const points = measuresChart.locator('tbody tr');
   await expect(points.filter({ hasText: 'Waist' })).toContainText('68 cm');
   await addMeasures(page, words, { waist: '86' });
   await expect(points.filter({ hasText: 'Waist' })).toContainText('86 cm');
@@ -157,52 +162,65 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(points.filter({ hasText: 'Chest' })).toContainText('103.5 cm');
 
   // Task 72, AC-26
-  await addWeight(page, words, '83', dayOfLastWeek());
-  await addMeasures(page, words, { chest: '103.5', waist: '88' }, dayOfLastWeek());
-  await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText([
-    'Weight',
-    'Chest',
-    'Arm',
-    'Waist',
-    'Leg',
-  ]);
-  await expect.poll(() => drawnColours(page)).toContain('rgb(184, 50, 95)');
-  expect(await drawnColours(page)).toContain('rgb(94, 165, 41)');
+  await addWeight(page, words, '83', daysAgo(7));
+  await addMeasures(page, words, { chest: '103.5', waist: '88' }, daysAgo(7));
+  await expect(weightChart.getByRole('listitem')).toHaveText(['Weight']);
+  await expect(measuresChart.getByRole('listitem')).toHaveText(['Chest', 'Arm', 'Waist', 'Leg']);
+  await expect.poll(() => drawnColours(page, weightCard)).toContain('rgb(184, 50, 95)');
+  await expect.poll(() => drawnColours(page, card)).toContain('rgb(94, 165, 41)');
   await expect(chartBox(page)).toHaveCount(0);
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
+    await resizeTo(page, viewport, card);
     // Task 79, AC-9: with a mouse.
-    await hoverChart(page, 'first');
-    await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
+    await hoverChart(page, 'first', card);
+    await expect(boxRow(page, 'Waist', card)).toContainText(/88 cm\s*0\.0%/);
     await expectBoxInsideCard(page, card);
-    await hoverFirstBox(page);
-    await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
-    await hoverChart(page, 'last');
-    await expect(boxRow(page, 'Waist')).toContainText(/86 cm\s*-2\.3%/);
+    await hoverFirstBox(page, card);
+    await expect(boxRow(page, 'Waist', card)).toContainText(/88 cm\s*0\.0%/);
+    await hoverChart(page, 'last', card);
+    await expect(boxRow(page, 'Waist', card)).toContainText(/86 cm\s*-2\.3%/);
     await expectBoxInsideCard(page, card);
-    await leaveChart(page);
+    await leaveChart(page, card);
     await expect(chartBox(page)).toHaveCount(0);
     // With a finger.
-    await tapChart(page, 'first');
-    await expect(boxRow(page, 'Waist')).toContainText(/88 cm\s*0\.0%/);
+    await tapChart(page, 'first', card);
+    await expect(boxRow(page, 'Waist', card)).toContainText(/88 cm\s*0\.0%/);
     await expectBoxInsideCard(page, card);
-    // (82.2 - 83) / 83 and (86 - 88) / 88.
-    await tapChart(page, 'last');
-    await expect(boxRow(page, 'Weight')).toContainText(/This week\s*82\.2 kg\s*-1\.0%/);
-    await expect(boxRow(page, 'Waist')).toContainText(/86 cm\s*-2\.3%/);
-    await expect(boxRow(page, 'Chest')).toContainText(/103\.5 cm\s*0\.0%/);
-    await expect(boxRow(page, 'Arm')).toHaveCount(0);
+    // (86 - 88) / 88.
+    await tapChart(page, 'last', card);
+    await expect(boxRow(page, 'Waist', card)).toContainText(/86 cm\s*-2\.3%/);
+    await expect(boxRow(page, 'Chest', card)).toContainText(/103\.5 cm\s*0\.0%/);
+    await expect(boxRow(page, 'Arm', card)).toHaveCount(0);
     await expectBoxInsideCard(page, card);
     // The marked date again.
-    await tapChart(page, 'last');
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page)).toHaveCount(0);
+
+    // Task 107, AC-5 and AC-15: the weight's box, headed by the week, with a mouse and a finger. (82.2 - 83) / 83.
+    await resizeTo(page, viewport, weightCard);
+    await hoverChart(page, 'last', weightCard);
+    await expect(boxRow(page, 'Weight', weightCard)).toContainText(/82\.2 kg\s*-1\.0%/);
+    await expectBoxInsideCard(page, weightCard);
+    await leaveChart(page, weightCard);
+    await expect(chartBox(page)).toHaveCount(0);
+    await tapChart(page, 'first', weightCard);
+    await expect(boxRow(page, 'Weight', weightCard)).toContainText(/83\.0 kg\s*0\.0%/);
+    await tapChart(page, 'last', weightCard);
+    await expect(chartBox(page, weightCard)).toHaveText(/^\s*This week\s*Weight\s*82\.2 kg\s*-1\.0%\s*$/);
+    await expectBoxInsideCard(page, weightCard);
+    await tapChart(page, 'last', weightCard);
     await expect(chartBox(page)).toHaveCount(0);
   }
 
-  await tapChart(page, 'last');
-  // Task 82, AC-8: the chart opens on 3 months.
-  await page.getByRole('radio', { name: '1 year' }).check();
-  await expect(chartBox(page)).toHaveCount(0);
+  // Another period closes the box of its own chart alone.
+  await tapChart(page, 'last', card);
+  await tapChart(page, 'last', weightCard);
+  await expect(chartBox(page)).toHaveCount(2);
+  await weightChart.getByRole('radio', { name: '1 year' }).check();
+  await expect(chartBox(page, weightCard)).toHaveCount(0);
+  await expect(chartBox(page, card)).toHaveCount(1);
+  await expect(measuresChart.getByRole('radio', { name: '3 months' })).toBeChecked();
 });
 
 // Task 73, AC-6 and AC-12
@@ -319,91 +337,102 @@ test('the card holds its values and buttons without cutting or breaking them', a
   await addThroughApi(page, 'measures', [{ date: daysAgo(0), waistCm: 100.5 }]);
   await page.goto('/measures');
   await page.setViewportSize(phone);
-  const changes = page.getByRole('region', { name: 'Zmiany w czasie' });
-  await expect(changes.locator('tbody tr', { hasText: 'Talia' })).toHaveCount(1);
-  await expect(changes.getByRole('button')).toHaveCount(0);
-  const [title, period] = await Promise.all(
-    [changes.getByRole('heading'), changes.getByRole('radiogroup')].map(async (part) => (await part.boundingBox())!),
-  );
-  expect(period.y).toBeGreaterThan(title.y + title.height);
-  await expectNoSidewaysScroll(page, 'Zmiany w czasie');
+  for (const [name, line] of [
+    ['Waga w czasie', 'Waga'],
+    ['Pomiary w czasie', 'Talia'],
+  ]) {
+    const chart = page.getByRole('region', { name });
+    await expect(chart.locator('tbody tr', { hasText: line })).toHaveCount(1);
+    await expect(chart.getByRole('button')).toHaveCount(0);
+    const [title, period] = await Promise.all(
+      [chart.getByRole('heading'), chart.getByRole('radiogroup')].map(async (part) => (await part.boundingBox())!),
+    );
+    expect(period.y).toBeGreaterThan(title.y + title.height);
+    await expectNoSidewaysScroll(page, name);
+  }
 });
 
-// Task 95, AC-5 and AC-6: a weight from before the last year is on All alone, and the header has room for three periods.
+// Task 95, AC-5 and AC-6, and task 107, AC-15: an entry from before the last year is on All alone, and each header has
+// room for three periods.
 for (const words of [
   {
     title: 'in English and the light theme',
     colorScheme: 'light',
     language: 'English',
     settings: 'Settings',
-    card: 'Changes over time',
     periods: ['3 months', '1 year', 'All'],
-    weight: 'Weight',
-    first: /82\.0 kg\s*0\.0%/,
-    last: /80\.0 kg\s*-2\.4%/,
+    charts: [
+      { card: 'Weight over time', line: 'Weight', first: /82\.0 kg\s*0\.0%/, last: /80\.0 kg\s*-2\.4%/ },
+      { card: 'Measures over time', line: 'Waist', first: /88 cm\s*0\.0%/, last: /86\.5 cm\s*-1\.7%/ },
+    ],
   },
   {
     title: 'in Polish and the dark theme',
     colorScheme: 'dark',
     language: 'Polski',
     settings: 'Ustawienia',
-    card: 'Zmiany w czasie',
     periods: ['3 miesiące', '1 rok', 'Wszystko'],
-    weight: 'Waga',
-    first: /82,0 kg\s*0,0%/,
-    last: /80,0 kg\s*-2,4%/,
+    charts: [
+      { card: 'Waga w czasie', line: 'Waga', first: /82,0 kg\s*0,0%/, last: /80,0 kg\s*-2,4%/ },
+      { card: 'Pomiary w czasie', line: 'Talia', first: /88 cm\s*0,0%/, last: /86,5 cm\s*-1,7%/ },
+    ],
   },
 ] as const) {
-  test(`the weight's whole history is on All, ${words.title}`, async ({ page, user }) => {
-    const { card, periods, weight } = words;
+  test(`the whole history is on All of each chart, ${words.title}`, async ({ page, user }) => {
+    const { charts, periods } = words;
     await page.emulateMedia({ colorScheme: words.colorScheme });
     await logIn(page, user);
     await addThroughApi(page, 'weights', [
       { date: daysAgo(400), weightKg: 82 },
       { date: daysAgo(0), weightKg: 80 },
     ]);
-    // Neither the first date nor the last: the weights have those.
-    await addThroughApi(page, 'measures', [{ date: daysAgo(30), waistCm: 86 }]);
+    await addThroughApi(page, 'measures', [
+      { date: daysAgo(400), waistCm: 88 },
+      { date: daysAgo(0), waistCm: 86.5 },
+    ]);
     await page.goto('/settings');
     await page.getByRole('radio', { name: words.language }).check();
     await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
-    const region = page.getByRole('region', { name: card });
-    const weights = region.locator('tbody tr', { hasText: weight });
 
     for (const viewport of [page.viewportSize()!, phone]) {
       await page.goto('/measures');
       await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
-      await expect(region.getByRole('radio')).toHaveCount(3);
-      await expect(region.getByRole('radio', { name: periods[0] })).toBeChecked();
-      await resizeTo(page, viewport, card);
-      // Task 104, AC-9
-      await expect(region.getByRole('button')).toHaveCount(0);
-      await expectHeaderInsideCard(page, card, null);
-      for (const [index, points] of [1, 1, 2].entries()) {
-        const answer = index === 0 ? null : page.waitForResponse(/body\/chart/);
-        await region.getByRole('radio', { name: periods[index] }).check();
-        await answer;
-        await expect(weights).toHaveCount(points);
+      for (const { card, line, first, last } of charts) {
+        const region = page.getByRole('region', { name: card });
+        const points = region.locator('tbody tr', { hasText: line });
+        await expect(region.getByRole('radio')).toHaveCount(3);
+        await expect(region.getByRole('radio', { name: periods[0] })).toBeChecked();
+        await resizeTo(page, viewport, card);
+        // Task 104, AC-9
+        await expect(region.getByRole('button')).toHaveCount(0);
+        await expectHeaderInsideCard(page, card, null);
+        for (const [index, count] of [1, 1, 2].entries()) {
+          const answer = index === 0 ? null : page.waitForResponse(/body\/chart/);
+          await region.getByRole('radio', { name: periods[index] }).check();
+          await answer;
+          await expect(points).toHaveCount(count);
+        }
+        // The mouse is still on the switch, where scrolling can bring the chart under it.
+        await resizeTo(page, viewport, card);
+        await tapChart(page, 'first', card);
+        await expect(boxRow(page, line, card)).toContainText(first);
+        await expectBoxInsideCard(page, card);
+        await tapChart(page, 'last', card);
+        await expect(boxRow(page, line, card)).toContainText(last);
+        await expectBoxInsideCard(page, card);
+        await expectNoSidewaysScroll(page, card);
       }
-      // The mouse is still on the switch, where scrolling can bring the chart under it.
-      await resizeTo(page, viewport, card);
-      await tapChart(page, 'first', card);
-      await expect(boxRow(page, weight, card)).toContainText(words.first);
-      await expectBoxInsideCard(page, card);
-      await tapChart(page, 'last', card);
-      await expect(boxRow(page, weight, card)).toContainText(words.last);
-      await expectBoxInsideCard(page, card);
-      await expectNoSidewaysScroll(page, card);
     }
   });
 }
 
-// Task 73, AC-16: the box at its tallest, a row per line and a date under each name, in the longer language.
-test('the box holds all five lines inside the drawing', async ({ page, user }) => {
+// Task 73, AC-16: the box at its tallest, a row per measure and a date under each name but one, in the longer
+// language.
+test('the box holds all four measures inside the drawing', async ({ page, user }) => {
   await logIn(page, user);
-  await addThroughApi(page, 'weights', [{ date: daysAgo(0), weightKg: 102.5 }]);
   await addThroughApi(page, 'measures', [
     { date: daysAgo(14), chestCm: 103.5, armCm: 100.5, waistCm: 100.5, legCm: 100.5 },
+    { date: daysAgo(0), chestCm: 104.5 },
   ]);
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'Polski' }).check();
@@ -413,11 +442,11 @@ test('the box holds all five lines inside the drawing', async ({ page, user }) =
 
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport);
-    // The weight's date, so every measure has its own, earlier one.
+    // The chest's date, so every other measure has its own, earlier one.
     await tapChart(page, 'last');
-    await expect(chartBox(page).locator('[data-row]')).toHaveCount(5);
-    await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(5);
-    await expectBoxInsideCard(page, 'Zmiany w czasie');
+    await expect(chartBox(page).locator('[data-row]')).toHaveCount(4);
+    await expect(chartBox(page).locator('[data-part="date"]')).toHaveCount(3);
+    await expectBoxInsideCard(page, 'Pomiary w czasie');
     await tapChart(page, 'last');
     await expect(chartBox(page)).toHaveCount(0);
   }
@@ -425,12 +454,13 @@ test('the box holds all five lines inside the drawing', async ({ page, user }) =
 
 // Task 72, AC-24: ECharts is a file of its own, held back here until the page has been measured without it.
 // The route finds it by name: `namedChunks` (angular.json) names it on CI, where Angular doesn't prebundle packages.
-test("the page doesn't jump when the drawing arrives", async ({ page, user }) => {
+test("the page doesn't jump when the drawings arrive", async ({ page, user }) => {
   await logIn(page, user);
   await addThroughApi(page, 'weights', [
     { date: daysAgo(7), weightKg: 83 },
     { date: daysAgo(0), weightKg: 82 },
   ]);
+  await addThroughApi(page, 'measures', [{ date: daysAgo(0), waistCm: 86 }]);
   let release = () => undefined as void;
   const released = new Promise<void>((resolve) => (release = resolve));
   let held = 0;
@@ -441,16 +471,20 @@ test("the page doesn't jump when the drawing arrives", async ({ page, user }) =>
   });
 
   await page.goto('/measures');
-  const card = page.getByRole('region', { name: 'Changes over time' });
-  // The legend doesn't need the drawing.
-  await expect(card.getByRole('listitem').filter({ hasText: 'Weight' })).toBeVisible();
+  const cards = ['Weight over time', 'Measures over time'].map((name) => page.getByRole('region', { name }));
+  const places = () => Promise.all(cards.map((card) => card.boundingBox()));
+  // The legends don't need the drawings.
+  await expect(cards[0].getByRole('listitem').filter({ hasText: 'Weight' })).toBeVisible();
+  await expect(cards[1].getByRole('listitem').filter({ hasText: 'Waist' })).toBeVisible();
   await expect.poll(() => held).toBeGreaterThan(0);
   await expect(page.locator('app-lines-chart')).toHaveCount(0);
-  const before = await card.boundingBox();
+  const before = await places();
 
   release();
-  await expect(page.getByTestId('drawn-lines').locator('svg')).toBeVisible();
-  expect(await card.boundingBox()).toEqual(before);
+  for (const card of cards) {
+    await expect(card.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+  }
+  expect(await places()).toEqual(before);
 });
 
 test('works in Polish, with decimal commas, in the dark theme', async ({ page, user }) => {
@@ -486,21 +520,26 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
   await expect(weightTile).toHaveAccessibleName(/^Waga 82,1 kg Ten tydzień$/);
 
   // Task 72, AC-26
-  const card = 'Zmiany w czasie';
-  await addWeight(page, words, '83', dayOfLastWeek());
-  await addMeasures(page, words, { chest: '103,5', waist: '88' }, dayOfLastWeek());
-  await expect.poll(() => drawnColours(page)).toContain('rgb(210, 77, 117)');
+  const weightCard = 'Waga w czasie';
+  const card = 'Pomiary w czasie';
+  await addWeight(page, words, '83', daysAgo(7));
+  await addMeasures(page, words, { chest: '103,5', waist: '88' }, daysAgo(7));
+  await expect.poll(() => drawnColours(page, weightCard)).toContain('rgb(210, 77, 117)');
 
   for (const viewport of [page.viewportSize()!, phone]) {
-    await resizeTo(page, viewport);
-    await tapChart(page, 'first');
-    await expect(boxRow(page, 'Talia')).toContainText(/88 cm\s*0,0%/);
+    await resizeTo(page, viewport, card);
+    await tapChart(page, 'first', card);
+    await expect(boxRow(page, 'Talia', card)).toContainText(/88 cm\s*0,0%/);
     await expectBoxInsideCard(page, card);
-    // (82.1 - 83) / 83 and (86.5 - 88) / 88.
-    await tapChart(page, 'last');
-    await expect(boxRow(page, 'Waga')).toContainText(/Ten tydzień\s*82,1 kg\s*-1,1%/);
-    await expect(boxRow(page, 'Talia')).toContainText(/86,5 cm\s*-1,7%/);
+    // (86.5 - 88) / 88 and (82.1 - 83) / 83.
+    await tapChart(page, 'last', card);
+    await expect(boxRow(page, 'Talia', card)).toContainText(/86,5 cm\s*-1,7%/);
     await expectBoxInsideCard(page, card);
+    await resizeTo(page, viewport, weightCard);
+    await tapChart(page, 'last', weightCard);
+    await expect(chartBox(page, weightCard)).toHaveText(/^\s*Ten tydzień\s*Waga\s*82,1 kg\s*-1,1%\s*$/);
+    await expectBoxInsideCard(page, weightCard);
+    await tapChart(page, 'last', weightCard);
   }
 
   // On the phone still: a mistyped entry deleted.
@@ -667,9 +706,9 @@ for (const words of [
     close: 'Close',
     trends: [
       {
-        card: 'Changes over time',
-        name: 'Weight trend',
-        lines: ['Weight', 'Chest', 'Arm', 'Waist', 'Leg'],
+        card: 'Weight over time',
+        name: 'Trend',
+        lines: ['Weight'],
         sentence: 'Trend: from 83.0 kg to 81.6 kg.',
         colour: 'rgb(184, 50, 95)',
       },
@@ -694,9 +733,9 @@ for (const words of [
     close: 'Zamknij',
     trends: [
       {
-        card: 'Zmiany w czasie',
-        name: 'Trend wagi',
-        lines: ['Waga', 'Klatka piersiowa', 'Ramię', 'Talia', 'Noga'],
+        card: 'Waga w czasie',
+        name: 'Trend',
+        lines: ['Waga'],
         sentence: 'Trend: od 83,0 kg do 81,6 kg.',
         colour: 'rgb(210, 77, 117)',
       },

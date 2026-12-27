@@ -1,12 +1,9 @@
 import type { BodyChartPointResponse } from '@workouterr/api-client';
-import type { ChartLineName } from '../measures/chart-lines';
 import {
   boxLeft,
-  changeAxis,
   chartDates,
   dateAxis,
   distanceAxis,
-  formatAxisChange,
   formatAxisDate,
   formatAxisDistance,
   formatChange,
@@ -15,14 +12,17 @@ import {
   ftpScale,
   loadAxis,
   loadScale,
+  measuresScale,
   nearestDate,
   pointsAt,
   volumeAxis,
   volumeScale,
+  weightScale,
 } from './chart-format';
 import type { ChartPoints } from './chart-line';
 
-const empty: ChartPoints<ChartLineName, BodyChartPointResponse> = {
+type LineName = 'weight' | 'chest' | 'arm' | 'waist' | 'leg';
+const empty: ChartPoints<LineName, BodyChartPointResponse> = {
   weight: [],
   chest: [],
   arm: [],
@@ -30,7 +30,7 @@ const empty: ChartPoints<ChartLineName, BodyChartPointResponse> = {
   leg: [],
 };
 const point = (date: string, value: number, changePercent: number) => ({ date, value, changePercent });
-const chart: ChartPoints<ChartLineName, BodyChartPointResponse> = {
+const chart: ChartPoints<LineName, BodyChartPointResponse> = {
   ...empty,
   weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -0.7), point('2026-12-19', 81.6, -1.7)],
   waist: [point('2026-12-05', 88, 0), point('2026-12-15', 86.5, -1.7)],
@@ -93,23 +93,43 @@ describe('boxLeft', () => {
   });
 });
 
-describe('changeAxis', () => {
-  const axisFor = (...changes: number[]) =>
-    changeAxis({ ...empty, chest: changes.map((change) => point('2026-12-05', 40, change)) });
+// Task 107, AC-2 and AC-19. The ends are exact, as the FTP's.
+describe('the axes of the weight and the measures', () => {
+  const pointsOf = (values: readonly number[]) => values.map((value) => point('2026-12-05', value, 0));
 
-  it('covers at least -2% to +2%', () => {
-    expect(axisFor(0, 0.1)).toEqual({ min: -2, max: 2, interval: 1 });
-    expect(axisFor()).toEqual({ min: -2, max: 2, interval: 1 });
+  it.each([
+    { averages: [82, 82.2], axis: { min: 80, max: 85, interval: 1 } },
+    { averages: [82], axis: { min: 80, max: 84, interval: 1 } },
+    { averages: [78, 102.5], axis: { min: 75, max: 105, interval: 5 } },
+    // Exactly the least shown, which is not widened.
+    { averages: [80, 84], axis: { min: 80, max: 84, interval: 1 } },
+    // Widened by 0.3 each way, onto whole kilograms exactly.
+    { averages: [80.3, 83.7], axis: { min: 80, max: 84, interval: 1 } },
+  ])('covers at least 4 kg, on whole steps, around $averages', ({ averages, axis }) => {
+    expect(weightScale.axis({ weight: pointsOf(averages) })).toEqual(axis);
   });
 
   it.each([
-    { changes: [0, -2.1], axis: { min: -3, max: 2, interval: 1 } },
-    { changes: [-9, 4], axis: { min: -10, max: 5, interval: 5 } },
-    { changes: [-30, 12.5], axis: { min: -30, max: 20, interval: 10 } },
-    // The furthest the API's limits allow a line to go: 10 cm to 250 cm.
-    { changes: [0, 2400], axis: { min: -500, max: 2500, interval: 500 } },
-  ])('ends on whole steps for $changes', ({ changes, axis }) => {
-    expect(axisFor(...changes)).toEqual(axis);
+    { measures: { arm: [38], chest: [103.5] }, axis: { min: 20, max: 120, interval: 20 } },
+    { measures: { waist: [86] }, axis: { min: 84, max: 88, interval: 1 } },
+    { measures: { waist: [88, 86.5], leg: [] }, axis: { min: 85, max: 90, interval: 1 } },
+  ])('covers at least 4 cm, on whole steps, around $measures', ({ measures, axis }) => {
+    const chart = Object.fromEntries(Object.entries(measures).map(([name, values]) => [name, pointsOf(values)]));
+    expect(measuresScale.axis(chart)).toEqual(axis);
+  });
+
+  // Task 107, AC-1 and AC-6
+  it.each([
+    { unit: 'kg', scale: weightScale },
+    { unit: 'cm', scale: measuresScale },
+  ])('draw the $unit, with whole labels, and keep the change as a text', ({ unit, scale }) => {
+    const first = point('2026-12-12', 82.4, -0.7);
+
+    expect(scale.height(first)).toBe(82.4);
+    expect(scale.formatChange?.(first, 'pl')).toBe('-0,7%');
+    for (const language of ['en', 'pl']) {
+      expect(scale.formatAxisLabel(105, language).replaceAll('\u00a0', ' ')).toBe(`105 ${unit}`);
+    }
   });
 });
 
@@ -242,12 +262,13 @@ describe('loadAxis', () => {
 
 // Task 93, AC-14
 describe('the axis with a trend', () => {
-  const changes = { weight: [point('2026-12-05', 83, 0), point('2026-12-12', 82.4, -1.7)] };
+  const averages = { weight: [point('2026-12-05', 80, 0), point('2026-12-12', 84, 5)] };
   const results = [3, 3.5].map((wattsPerKilogram) => ({ date: '2026-12-07', wattsPerKilogram }));
   const kilometers = [900, 64].map((kilometers) => ({ date: '2026-01-01', kilometers }));
 
   it.each([
-    { scale: '%', axis: changeAxis(changes, [2.1, -2.3]), ends: { min: -3, max: 3, interval: 1 } },
+    // Task 107, AC-3
+    { scale: 'kg', axis: weightScale.axis(averages, [79.9, 84.1]), ends: { min: 79, max: 85, interval: 1 } },
     { scale: 'W/kg', axis: ftpAxis({ ftp: results }, [2.94, 3.56]), ends: { min: 2.8, max: 3.6, interval: 0.2 } },
     // From 0 whatever the trend does.
     {
@@ -265,7 +286,7 @@ describe('the axis with a trend', () => {
   });
 
   it('is the points alone when the trend is among them', () => {
-    expect(changeAxis(changes, [0.1, -1.6])).toEqual(changeAxis(changes));
+    expect(weightScale.axis(averages, [80.1, 83.9])).toEqual(weightScale.axis(averages));
     expect(ftpAxis({ ftp: results }, [3.1, 3.4])).toEqual(ftpAxis({ ftp: results }));
     expect(distanceAxis({ total: kilometers }, [800, 100])).toEqual(distanceAxis({ total: kilometers }));
   });
@@ -314,7 +335,6 @@ describe('texts', () => {
   });
 
   it('writes the axes', () => {
-    expect([-2, 0, 2].map((change) => formatAxisChange(change, 'en'))).toEqual(['-2%', '0%', '+2%']);
     expect(formatAxisDate(day('2026-12-05'), 'day', 'en')).toBe('Dec 5');
     expect(formatAxisDate(day('2026-12-05'), 'day', 'pl')).toBe('5 gru');
     expect(formatAxisDate(day('2026-12-05'), 'month', 'en')).toBe('Dec 2026');

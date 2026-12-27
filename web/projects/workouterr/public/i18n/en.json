@@ -575,11 +575,16 @@
       "recent": "Last added FTP results",
       "line": "Result"
     },
-    "changes": {
-      "title": "Changes over time",
-      "subtitle": "Since the first value in the period. The weight is each week's average.",
-      "none": "Add a weight or measures, and this chart will show how they change.",
-      "weightTrend": "Weight trend",
+    "weightChart": {
+      "title": "Weight over time",
+      "subtitle": "Each week's average. The change is since the first week in the period.",
+      "none": "Add a weight, and this chart will show how it changes.",
+      "line": "Measure"
+    },
+    "measuresChart": {
+      "title": "Measures over time",
+      "subtitle": "The change is since the first value in the period.",
+      "none": "Add measures, and this chart will show how they change.",
       "line": "Measure"
     },
     "form": {

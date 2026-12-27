@@ -401,7 +401,7 @@ the app with a demo account.
     distance charts the current one ends today
   - A year with nothing on a chart leaves the card there, with its legend and select, and says "Nothing in 2024."
 - **Trend** (task 93, 2026-12-25): a dashed straight line that shows which way the values go, over their ups and downs. Three
-  charts have one: "Bike distance by year" (below), the weight on "Changes over time" and the FTP chart (Body measures)
+  charts have one: "Bike distance by year" (below), the weight on "Weight over time" and the FTP chart (Body measures)
   - It is the straight line that fits the points shown best (least squares), spaced by real time, each point counting the
     same. Worked out in the API from the values as shown, its ends rounded like them. It needn't go through any point
   - It needs three points; with fewer the chart is as without a trend. It runs from the first point it counts to the last,
@@ -409,7 +409,7 @@ the app with a demo account.
   - It follows the period shown, so another period can show another direction. Accepted: one very odd point pulls it, and
     three points close in time can make it steep
   - It has the colour of its line, dashed and without markers; over the bars another grey. The axes have room for it. The
-    legend names it last, "Trend" ("Weight trend" on "Changes over time"), only while there is one
+    legend names it last, "Trend", only while there is one
   - The box doesn't have it, and a tap finds no date of it. Screen readers get one sentence with both ends before the table:
     "Trend: from 3.02 W/kg to 3.21 W/kg."
 - **Fitness and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
@@ -453,10 +453,10 @@ the app with a demo account.
   - Periods: 3 months (at first, since task 94) and 1 year. A period starts on the Monday of the week it reaches back
     to
   - "All" left every chart at task 76 (2026-12-23): what is older than a year shows by picking its year (since
-    task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78) and "Changes over time"
-    (task 95), both on the Measures page (Body measures),
+    task 92). The API still answers "All", for tabs left open. The exceptions are the FTP chart (task 78), "Weight over time" and
+    "Measures over time" (task 95), all on the Measures page (Body measures),
     the fitness chart (task 96), and "Bike distance by year" (task 87; Distance charts)
-  - A tap or a hover (task 79; Body measures, Changes over time) marks the nearest date and opens a box with the volume,
+  - A tap or a hover (task 79; Body measures, Weight over time and Measures over time) marks the nearest date and opens a box with the volume,
     the change and what was lifted of every line started by then, from its last point up to that date, which it names when
     it is earlier; the same date again closes it, as does another period
   - The volume is written in whole kg, halves up, at least "1 kg" (task 103). The change is in percent since the line's
@@ -573,7 +573,7 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   (task 88), with an Add button for each kind of entry, in the order FTP, weight, measures. Three equal tiles: the name,
   the value and its date, for the weight and the BMI the week. All in one row on the iPad; on a phone the FTP has a row,
   and the weight and the BMI share the next. The FTP has a tile only once there is a result; without a weight a sentence
-  stands above the tiles. The measures have no tile: they are on "Changes over time". A tap on the FTP opens the last five
+  stands above the tiles. The measures have no tile: they are on "Measures over time". A tap on the FTP opens the last five
   added results, on the weight the last five added weights. A tap on the BMI opens its ranges (below); without a
   height it opens Settings, and with a height but no weight it does nothing. Each weight and FTP result in these lists can
   be deleted after a confirmation. No editing: a mistyped one is deleted and added again
@@ -583,52 +583,57 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     first. With another weighing left on the date, only the chosen one goes. A result that the confirmation didn't name
     stays, as after an older client's delete. Deleting an FTP result keeps the weighing
   - The measures have no list since task 104 (2026-12-26): a wrong value is corrected by adding the right one on the same
-    date, as the entry added later wins (Changes over time). Accepted that an entry on a wrong date, or a measure that
+    date, as the entry added later wins (Measures over time). Accepted that an entry on a wrong date, or a measure that
     shouldn't be there, stays. The API still sends the last five entries and deletes one, for tabs left open
   - The BMI's dialog (task 105, 2026-12-26), "Your BMI": the BMI and its range, the average weight it comes from with its
     week, the kilograms to lose or to gain to reach the normal range (or that the weight is in it), the normal weights for
     the user's height, and the four ranges, each with its numbers and one neutral sentence. The user's own is marked with
     the accent colour and the words "Your range", never green or red. A note says that the ranges are the WHO's for adults
     and that a BMI can't tell muscle from fat. No medical advice. It keeps the numbers it opened with
-- **Changes over time** (task 72, 2026-12-23): a chart under the card, over the page's whole width, with up to five
-  lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
-  % since its own first value in the period shown
-  - The weight follows each week's average, as on the Latest card, drawn at the week's Saturday, the day the owner takes
-    the measures; the current week's point lies ahead of today until then. No single weighings
-  - A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
-    one added later wins, measure by measure
-  - The change is worked out in the API from the values as shown, rounded to one decimal, halves away from zero
+- **Weight over time** and **Measures over time** (task 107, 2026-12-27; one chart, "Changes over time", from task 72,
+  2026-12-23): two charts under the card, the weight's first, each a card of its own over the page's whole width. Before,
+  one axis for kilograms and centimetres meant that every line was a change in %, and no value could be read without a tap
+  - **The weight** is one line in kg: each week's average, as on the Latest card, drawn at the week's Saturday; the current
+    week's point lies ahead of today until then. No single weighings. The axis is in whole kilograms, doesn't start at 0 and
+    covers at least 4 kg, so the swing of water and meals isn't magnified. Its box is headed by the week, not the Saturday,
+    a day nobody weighed on and often one still to come
+  - The weight has a trend (task 93; Progress, Trend), through the weekly averages, the current week's too, drawn and
+    written in kg
+  - **The measures** are four lines in cm: chest, arm, waist and leg, without a trend, as up to eight lines couldn't be read.
+    A measure has a point on each date it was taken; an entry without it leaves no gap. Of two entries on one date, the
+    one added later wins, measure by measure. The axis is in whole centimetres, doesn't start at 0 and covers at least 4 cm.
+    Accepted: with all four it runs from the arm to the chest, so the lines look flat; the box has the exact change
+  - The change, in % since the line's own first value in the period, is in the box and the screen readers' table. It is
+    worked out in the API from the values as shown, rounded to one decimal, halves away from zero
   - Periods: 3 months (at first, since task 82), 1 year and All (gone at task 76, back since task 95, 2026-12-25), which shows
-    every entry, its changes since each line's very first value. A period starts on the
-    Monday of the week that holds the same day 3 months or a year ago. An entry after the current week's Sunday waits
-    for its own week
-  - The date axis runs from the first point to the last, spaced by real time; the change axis covers at least -2% to +2%
+    every entry, its changes since each line's very first value. Each chart has its own period; accepted that the weight and
+    the waist are harder to compare. A period starts on the Monday of the week that holds the same day 3 months or a year
+    ago. An entry after the current week's Sunday waits for its own week
+  - The date axis runs from the first point to the last, spaced by real time
   - The lines are smooth curves through the points, on every chart of the app (task 86, 2026-12-24). A curve never goes
     above or below the two points it joins, so it shows no value that wasn't measured; the bars of all rides stay bars
   - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
     never the only difference
-  - Under the chart, one line of markers and names is the legend, always of all five lines; it doesn't hide lines (task
-    73). After them comes the weight's trend, while there is one
-  - The weight has a trend (task 93; Progress, Trend), through the weekly averages, the current week's too. It is drawn in %
-    since the first week, like the weight's line, so it needn't start at 0%; its sentence for screen readers is in kg.
-    The measures have none: up to ten lines couldn't be read
+  - Under each chart, one line of markers and names is the legend, always of all its lines; it doesn't hide lines (task
+    73). After the weight comes its trend, while there is one
   - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real
-    value up to that date, its change, and its own date when earlier (the week, for the weight). No box until a tap
-    or a hover; a tap on the marked date, another period or a delete that takes the date away closes it (task 73)
+    value up to that date, its change, and its own date when earlier. No box until a tap or a hover; a tap on the marked
+    date, another period or a delete that takes the date away closes it (task 73)
   - A mouse or a trackpad opens the box by hovering (task 79, 2026-12-23): it follows to the nearest date with a point and
     closes when the pointer leaves the drawing. A mouse click does nothing. What is used at that moment decides, not the
-    device; an Apple Pencil counts as a finger, so it taps, and hovering with it does nothing. There is only ever one box:
-    a hover takes over the one a tap left open, and closes it on leaving
-  - One value is a marker at 0%. An empty period, no entries at all, points that can't be loaded and a drawing that can't
-    be loaded each say so in the card; the card above still works
+    device; an Apple Pencil counts as a finger, so it taps, and hovering with it does nothing. A chart has only ever one
+    box: a hover takes over the one a tap left open, and closes it on leaving
+  - One value is a marker at 0%. An empty period, no entry of the chart's kind at all (its card stays, without a switch, and
+    says what will appear), points that can't be loaded and a drawing that can't be loaded each say so in the card; the
+    other cards still work, and each asks again for its own points alone
   - A screen reader gets a table of every point instead of the drawing. No zooming; no animation under reduced motion
-- **FTP chart** (task 78, 2026-12-23): a card of its own under "Changes over time", there once there is a result. One line
+- **FTP chart** (task 78, 2026-12-23): a card of its own under "Measures over time", there once there is a result. One line
   in W/kg (task 85, 2026-12-24; in watts before), a point for each date with a result and a weighing; of two results on
   one date, the one added later
   - A result without a W/kg isn't on the chart, and adding that day's weight brings it there. When a period has only such
     results, the card says so
   - Periods: 1 year (at first, since task 94) and All: a few tests a year can need longer
-    to make a line. Its period is its own. A period starts and ends as on "Changes over time"
+    to make a line. Its period is its own. A period starts and ends as on "Weight over time"
   - The axis doesn't start at 0 and covers at least 0.5 W/kg, so a season's rise can be seen and one of 0.02 isn't a cliff
   - Its trend (task 93; Progress, Trend) is of the results with a W/kg in the period
   - A tap or a hover (task 79) opens the box with the date, the watts and the W/kg; no change in %

@@ -13,12 +13,16 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `AddWeightDialog`, `AddMeasuresDialog`, `AddFtpDialog` and `DeleteEntryDialog` make their own calls (`BodyApi`) and close with true;
   `EntryDateField` is the date in every form, a Signal Forms control over a native `<input type="date">` that shows its
   own error.
-- The chart (task 72) has its own request, `GET /api/body/chart`, for 3 months at first (task 82), 1 year or "All" (task 95), also made again after
-  a change; `Measures` keeps the last answer (`lastChart`), so the old lines stay while another period loads, when a tap
-  on them does nothing.
-  `ChangesCard` puts it on the shared `ChartCard` (`features/charts/CLAUDE.md`); `chart-lines.ts` has the five lines,
-  each with its look and width. It hands on those five alone: the answer has `weightTrend` too, and `ChartCard` would take
-  it for a line. The trend is drawn by its `changePercent` and written in kg.
+- The charts of the weight and of the measures (task 107; one until then): `WeightChartCard` and `MeasuresChartCard`, on the
+  shared `ChartCard` (`features/charts/CLAUDE.md`), only show what the page gives them. The page calls `bodyChart(today)`
+  (`body-chart.ts`) once for each: its period (3 months at first, 1 year or "All"), its request to `GET /api/body/chart` and its
+  last answer, so the old lines stay while another period loads, when a tap on them does nothing. The page makes the
+  requests, not the cards, which are there only once the overview has answered. Both ask for the same address, on the same
+  period with the very same one: a spec matches two requests (`expectCharts`), not one. After a change both ask again.
+- That answer has every line and `weightTrend`, and each card hands on its own lines alone, as `ChartCard` would take the rest
+  for lines too. The weight, its axis and its trend are drawn by `value` (kg), as the measures (cm); `changePercent` is only
+  written. The trend's own `changePercent` is unused, but open tabs still draw by it. `chart-lines.ts` has the lines' looks;
+  `chart-cards.testing.ts` renders either card for its spec.
 - The FTP (task 78): a tile and `FtpCard`, both only once the overview has `latestFtp`; an API without it gives neither.
   `FtpCard` makes its own request, so without a result nothing is asked, and asks again when the page counts `revision`
   up, after every change: a weight's too, as it can change a W/kg. It offers 1 year and "All", and opens on
@@ -32,8 +36,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   `BmiRules` for the reader, and its spec holds them to `contracts/domain-cases/bmi.json`. The first focus is the title
   (`cdkFocusInitial`), or a phone would open the dialog scrolled to Close; only the end-to-end test can check it, as the
   CDK finds nothing focusable in jsdom. The measures have neither a tile nor a list (task 104): a wrong value is
-  corrected by adding the right one on the same date. The page reads `recentMeasures` only to know whether the chart has
-  anything to show (`hasEntries`); the API still sends and deletes the entries, for older clients.
+  corrected by adding the right one on the same date. The page reads `recentMeasures` only to know whether their chart has
+  anything to show (`hasMeasures`, as `hasWeights` for the weight's: an empty period can't tell); the API still sends and deletes the entries, for older clients.
 - `AddFtpDialog` also takes that day's weight (task 83), filled in from `GET /api/body/weights?date=`, an `httpResource`
   on the form's date. One `effect` writes it with the field's `reset(value)`, which leaves the field not `dirty`; so
   `dirty` and not empty means the user's own weight, which is never replaced. A new date empties a filled-in weight before
