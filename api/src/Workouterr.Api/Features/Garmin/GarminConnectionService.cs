@@ -18,7 +18,7 @@ public partial class GarminConnectionService(
     /// of connecting; anything but <see cref="GarminConnectResult.Connected"/> leaves it as it was.</summary>
     public async Task<GarminConnectResult> ConnectAsync(string email, string apiKey, CancellationToken cancellationToken)
     {
-        if (await FindUserAsync(email) is not { } user)
+        if (await FindUserAsync(users, email) is not { } user)
         {
             return GarminConnectResult.UnknownAccount;
         }
@@ -60,7 +60,7 @@ public partial class GarminConnectionService(
     /// connection and nothing to delete.</summary>
     public async Task<bool> DisconnectAsync(string email, bool deleteActivities, CancellationToken cancellationToken)
     {
-        if (await FindUserAsync(email) is not { } user)
+        if (await FindUserAsync(users, email) is not { } user)
         {
             return false;
         }
@@ -86,7 +86,7 @@ public partial class GarminConnectionService(
     }
 
     // A demo has no Garmin account, and expires within a day.
-    private async Task<User?> FindUserAsync(string email) =>
+    internal static async Task<User?> FindUserAsync(UserManager<User> users, string email) =>
         await users.FindByEmailAsync(email) is { IsDemo: false } user ? user : null;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Garmin connected for user {UserId}")]
