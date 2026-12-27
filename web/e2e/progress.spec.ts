@@ -8,6 +8,7 @@ import {
   drawnTrend,
   expectBoxInsideCard,
   expectHeaderInsideCard,
+  expectLineColours,
   expectNoSidewaysScroll,
   phone,
   pickYear,
@@ -297,6 +298,64 @@ test('the box holds all six kinds of rides and their total inside the drawing', 
     await expect(chartBox(page, card)).toHaveCount(0);
   }
 });
+
+// Task 109, AC-6 and AC-7
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    card: 'Bike distances',
+    weeks: '3 months',
+    allRides: 'All rides',
+    lines: ['Ride', 'Gravel Ride', 'Mountain Bike Ride', 'E-Mountain Bike Ride', 'Virtual Ride', 'E-Bike Ride'],
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    card: 'Dystanse rowerowe',
+    weeks: '3 miesiące',
+    allRides: 'Wszystkie jazdy',
+    lines: [
+      'Jazda',
+      'Jazda gravelowa',
+      'Jazda na rowerze górskim',
+      'Jazda na e-MTB',
+      'Jazda wirtualna',
+      'Jazda na rowerze elektrycznym',
+    ],
+  },
+] as const) {
+  test(`the rides' colours can be told apart, ${words.title}`, async ({ page, user }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await importActivityArchive(
+      page,
+      ['Ride', 'Gravel Ride', 'Mountain Bike Ride', 'E-Mountain Bike Ride', 'Virtual Ride', 'E-Bike Ride'].flatMap(
+        (sport) => [8, 1].map((days) => ({ name: sport, sport, startedAt: daysAgo(days) })),
+      ),
+    );
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await page.goto('/progress');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    const card = page.getByRole('region', { name: words.card });
+    // Weeks, so the two days of rides are never in one point, which would draw no line.
+    await card.getByRole('radio', { name: words.weeks }).check();
+    await expect(card.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await resizeTo(page, viewport, words.card);
+      // The lines of the weeks may still be on their way.
+      await expect.poll(() => drawnColours(page, words.card)).not.toEqual([]);
+      await expectLineColours(page, words.card, [...words.lines], words.allRides);
+    }
+  });
+}
 
 // Task 87, AC-17: two rides the year before last, none last year and one this year, of 34.709 km each. Not from a demo,
 // whose rides can all be in one year.

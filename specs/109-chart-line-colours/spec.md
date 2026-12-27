@@ -1,6 +1,6 @@
 ---
 task: 109
-status: approved
+status: done
 ---
 
 # 109. Orange waist, and new colours for the rides

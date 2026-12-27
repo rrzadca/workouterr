@@ -97,14 +97,17 @@
   --status-warn: var(--orange-500);
   --status-warn-soft: var(--amber-100);
   --status-info: var(--blue-500);
-  /* The charts' lines (tasks 72 and 74): lines and markers only, never text or a border. Each is named after
-     its marker (`line-looks.ts`). */
+  /* The charts' lines (tasks 72 and 74): lines and markers only, never text or a border. The first six are named after
+     their marker, the last three after their colour, for the lines that ask for one (task 109; `line-looks.ts`). */
   --chart-circle: #b8325f;
   --chart-square: #3c41ae;
   --chart-triangle: #2098db;
   --chart-diamond: #5ea529;
   --chart-pin: #455c01;
   --chart-star: #944dd3;
+  --chart-orange: #f06410;
+  --chart-red: #bd0b37;
+  --chart-blue: #1b5c9f;
   /* The bars behind the lines (task 76): neutral, and faint enough for every line to show on them. */
   --chart-total: var(--gray-300);
   /* The trend over those bars: apart from them and from the card. */
@@ -170,6 +173,9 @@
   --chart-diamond: #20b339;
   --chart-pin: #3b793f;
   --chart-star: #b974fd;
+  --chart-orange: #f0741a;
+  --chart-red: #d71908;
+  --chart-blue: #4270cc;
   --chart-total: #34505f;
   --chart-total-trend: #93a6ae;
   --scrim: rgba(2, 10, 15, 0.55);
@@ -299,6 +305,9 @@
   --color-chart-diamond: var(--chart-diamond);
   --color-chart-pin: var(--chart-pin);
   --color-chart-star: var(--chart-star);
+  --color-chart-orange: var(--chart-orange);
+  --color-chart-red: var(--chart-red);
+  --color-chart-blue: var(--chart-blue);
   --color-chart-total: var(--chart-total);
   --color-chart-total-trend: var(--chart-total-trend);
   --color-scrim: var(--scrim);

@@ -32,6 +32,23 @@ export async function useFakeLinesChart() {
   await TestBed.compileComponents();
 }
 
+// The colour and the marker beside each line's name, in the legend (`li`) or in the rows of the box.
+export function markersByLine(element: HTMLElement, rows: string) {
+  return Object.fromEntries(
+    [...element.querySelectorAll(rows)].map((row) => {
+      const name = row.querySelector('[data-part="line"]') ?? row;
+      const marker = row.querySelector('app-line-marker svg')!;
+      return [
+        name.textContent!.trim(),
+        {
+          colourClass: /text-chart-[\w-]+/.exec(marker.getAttribute('class')!)?.[0],
+          marker: marker.querySelector('path')!.getAttribute('d'),
+        },
+      ];
+    }),
+  );
+}
+
 // The select of the years, of the one card (`ancestor`, its selector) or the only one; null when there is none.
 export function yearSelect(fixture: ComponentFixture<unknown>, ancestor?: string) {
   return TestbedHarnessEnvironment.loader(fixture).getHarnessOrNull(

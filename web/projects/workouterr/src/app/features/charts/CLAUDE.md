@@ -48,7 +48,13 @@ request, keeps the last answer while another period loads, and gives the lines, 
   the value (`valueColumn` names that one). Six rows with it just fit `isTall` on a phone.
 - `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
-  `LineMarker`). A new colour must stay apart from every other in both themes, for colour-blind users too.
+  `LineMarker`). Their colours are named after the marker and shared by every chart. A line that needs another keeps its
+  marker and takes the colour with `inColour`: one of `lineColours` (orange, red, blue) or another look's (task 109). Never
+  add a colour to `lineLooks`: the volume chart takes its looks by their place there.
+- A new colour must stay apart from every other on its chart in both themes, for colour-blind users too: at least 15 for
+  normal vision and 8 for protanopia and deuteranopia (OKLab distance × 100), and 3:1 with the card. `expectLineColours`
+  (`e2e/charts.ts`, the sums in `e2e/colours.ts`) checks the measures' and the rides' in the browser; the margins are
+  small, so run it after any change of a value.
 - A look with a `stroke` (`lineStrokes`: thick, thin, dashed; task 91) has no markers, for a chart with too many points to
   have room for them: the stroke tells the lines apart, and `LineMarker` draws a piece of the line. A single date is a
   dot. Give the line its stroke's `width`.

@@ -1665,3 +1665,28 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       overflows or moves with another period or a year without a ride; the narrow layout holds in portrait and on a phone;
       the other charts' headers are unchanged; and the end-to-end tests pass, in both themes and languages, on an
       iPad-sized and a phone-sized viewport.
+
+## Colours of the measures and bike distances charts
+
+- [x] **109. Orange waist, and new colours for the rides.** On the measures chart the waist's line turns orange (green
+      today). On "Bike distances" the ride turns blue (rose today), the gravel ride orange (indigo today) and the
+      mountain bike ride red (light blue today). Each colour changes wherever the line's look is shown: the line, its
+      markers, its trend, the legend and the box. Every other line keeps its colour, on these charts and the others.
+      The web app alone changes: the chart tokens (`tokens.css`), the looks (`line-looks.ts`) and the two lists that pick
+      them (`chart-lines.ts`, `distance-lines.ts`).
+      Decide in the spec: how a line gets a colour other than its marker's, as each token is named after its marker and
+      shared by every chart, so changing a token's value would recolour the others too (recommended: new tokens named
+      after their colours, `--chart-orange`, `--chart-red` and `--chart-blue`, used by these lines only, which keep their
+      markers); whether the blue is new or the triangle's (recommended: new, as the triangle's is close to teal in the
+      dark theme); and the exact values in both themes.
+      Watch for: orange beside red, and both beside the greens of the e-mountain bike and virtual rides and of the leg, for
+      colour-blind users: each pair on a chart is checked in both themes, as the present ones were; the blue beside the
+      e-bike ride's purple; the contrast of the orange on the light card; and the red, which must not read as an error.
+      Scope: Body measures (The measures, whose colours are written there as "blues and greens"); Progress (Distance
+      charts). Updated by this task.
+      Design: not in the mockups; built from the existing charts (`docs/design/README.md`).
+      Spec: `specs/109-chart-line-colours/`.
+      Done when: the four lines have their new colours in the drawing, the legend and the box, in both themes, with their
+      markers unchanged; every pair of colours on the two charts passes the check for normal vision and the two common
+      red-green colour blindnesses; component tests cover which look each line has; the other charts are unchanged; and
+      the end-to-end tests pass, in both themes and languages, on an iPad-sized and a phone-sized viewport.

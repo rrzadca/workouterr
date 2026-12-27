@@ -491,7 +491,9 @@ the app with a demo account.
     differ from the sum of the bars. A picked year's is its bar on "Bike distance by year". There is none without a ride in
     the days shown, and none for walks and runs
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
-    ever had a distance in, the same in every period and year; one with none in it has no line and no row in the box
+    ever had a distance in, the same in every period and year; one with none in it has no line and no row in the box.
+    On "Bike distances" the ride is blue, the gravel ride orange, the mountain bike ride red and the e-mountain bike ride
+    light blue (task 109, 2026-12-27), the virtual ride dark green and the e-bike ride purple
   - A tap or a hover (task 79) marks the nearest week or month and opens a box named after it ("This week", "Dec 14 –
     20", "November 2026"), with the km of every line
   - Each of these two charts has its own period (1 year at first, task 78), and isn't shown to a user without any distance
@@ -614,8 +616,9 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - The date axis runs from the first point to the last, spaced by real time
   - The lines are smooth curves through the points, on every chart of the app (task 86, 2026-12-24). A curve never goes
     above or below the two points it joins, so it shows no value that wasn't measured; the bars of all rides stay bars
-  - The weight is a thicker rose line, the measures thinner blues and greens, each with its own marker, so colour is
-    never the only difference
+  - The weight is a thicker rose line; the measures are thinner: the chest indigo, the arm light blue, the waist orange
+    (task 109, 2026-12-27; green before) and the leg dark green. Each has its own marker, so colour is never the only
+    difference
   - Under each chart, one line of markers and names is the legend, always of all its lines; it doesn't hide lines (task
     73). After the weight comes its trend, while there is one
   - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real

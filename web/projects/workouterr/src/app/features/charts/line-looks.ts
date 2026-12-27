@@ -1,10 +1,13 @@
 // What tells one line of a chart from another, for the drawing, the legend and the box: the colour's token (and its
 // Tailwind class) and the marker, an SVG path in a 10 × 10 box, so colour is never the only difference. Every pair of
-// colours was checked for normal vision and the two common red-green colour blindnesses, in both themes. Each
-// colour is named after its marker, as a look is no page's own.
-export interface LineLook {
+// colours on one chart was checked for normal vision and the two common red-green colour blindnesses, in both themes. The
+// colours of the six looks are named after their marker, as a look is no page's own; a line can take another (`inColour`).
+export interface LineColour {
   readonly token: string;
   readonly colourClass: string;
+}
+
+export interface LineLook extends LineColour {
   readonly marker: string;
   // For a chart with too many points for markers: the line is told apart by its stroke instead.
   readonly stroke?: LineStroke;
@@ -42,6 +45,19 @@ const looks = {
 } satisfies Record<string, LineLook>;
 
 export const lineLooks: Readonly<Record<keyof typeof looks, LineLook>> = looks;
+
+// Colours that belong to no marker, for the lines that ask for one (task 109). Not among the looks: the volume chart takes
+// those by their place in the list.
+export const lineColours = {
+  orange: { token: '--chart-orange', colourClass: 'text-chart-orange' },
+  red: { token: '--chart-red', colourClass: 'text-chart-red' },
+  blue: { token: '--chart-blue', colourClass: 'text-chart-blue' },
+} as const satisfies Record<string, LineColour>;
+
+// A look with its own marker, in another colour: one of `lineColours`, or another look's.
+export function inColour(look: LineLook, { token, colourClass }: LineColour): LineLook {
+  return { ...look, token, colourClass };
+}
 
 // The look of the bars behind the lines (`ChartLine.isBars`): neutral, and not one of the lines' looks.
 export const barLook: LineLook = {
