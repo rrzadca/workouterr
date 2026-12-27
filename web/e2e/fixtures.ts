@@ -203,6 +203,25 @@ function activityArchive(activities: ArchiveActivity[]) {
   return lines.map((cells) => `${row(cells)}\n`).join('');
 }
 
+/**
+ * Chooses the app's language in Settings, by its name there, and waits until the account has it and the page's title is in
+ * it. The page changes language before the API has saved it, so a test that loads another page at once would cancel that.
+ */
+export async function chooseLanguage(page: Page, language: 'English' | 'Polski', settingsTitle: string) {
+  await page.goto('/settings');
+  const choice = page.getByRole('radio', { name: language });
+  await expect(choice).toBeVisible();
+  // The language already chosen saves nothing.
+  if (!(await choice.isChecked())) {
+    const saving = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && new URL(response.url()).pathname === '/api/settings',
+    );
+    await choice.check();
+    expect((await saving).ok()).toBe(true);
+  }
+  await expect(page.getByRole('heading', { name: settingsTitle })).toBeVisible();
+}
+
 /** Imports a Strava archive with these activities (at least one) through Settings, and waits for its result. */
 export async function importActivityArchive(page: Page, activities: ArchiveActivity[]) {
   await openFromSidebar(page, 'Settings');
