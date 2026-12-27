@@ -6,6 +6,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
+import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
 import type { GarminConnectionResponse, GarminWeightImportFailure } from '@workouterr/api-client';
 import english from '../../../../../public/i18n/en.json';
 import { AuthService } from '../../../core/auth/auth';
@@ -61,7 +62,10 @@ describe('GarminCard', () => {
         const dialog = await documentLoader.getHarness(RadDialogHarness);
         await (await dialog.getHarness(RadButtonHarness.with({ text: button }))).click();
       },
-      status: () => element.querySelector('[role="status"]')?.textContent?.trim(),
+      // Toasts open in an overlay too: each one's text.
+      toasts: async () =>
+        Promise.all((await documentLoader.getAllHarnesses(RadToastHarness)).map((toast) => toast.getMessage())),
+      leave: () => fixture.destroy(),
       element,
       // Narrow no-break spaces (before PM) read as plain ones.
       text: () => element.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -136,8 +140,9 @@ describe('GarminCard', () => {
 
     await (await importButtons())[0].click();
     const dialog = await documentLoader.getHarness(RadDialogHarness);
-    expect(await dialog.getTitleText()).toBe('Replace all weights?');
+    expect(await dialog.getTitleText()).toBe('Import weights from Garmin?');
     const text = await (await dialog.host()).text();
+    expect(text).toContain('Your weights on other days stay');
     expect(text).toContain("can't be undone");
     expect(text).toContain('export your data first');
     await (await dialog.getHarness(RadButtonHarness.with({ text: 'Cancel' }))).click();
@@ -158,17 +163,18 @@ describe('GarminCard', () => {
       { imported: 1113, leftOut: 2 },
       '1,113 weights imported from Garmin. 2 weighings outside the limits for a weight were left out.',
     ],
-  ])('imports the weights once confirmed, and says how many: %o', async (answer, message) => {
-    const { importButtons, answerDialog, status, alert, settle } = await render(synced);
+  ])('imports the weights once confirmed, and a toast says how many: %o', async (answer, message) => {
+    const { importButtons, answerDialog, toasts, alert, settle } = await render(synced);
 
-    await answerDialog('Replace weights');
+    await answerDialog('Import');
     const [button] = await importButtons();
     expect(await button.isLoading()).toBe(true);
+    expect(await toasts()).toEqual([]);
     httpTesting.expectOne(importRequest).flush(answer);
     await settle();
 
     expect(await button.isLoading()).toBe(false);
-    expect(status()?.replace(/\s+/g, ' ')).toBe(message);
+    expect(await toasts()).toEqual([message]);
     expect(alert()).toBeUndefined();
   });
 
@@ -179,30 +185,44 @@ describe('GarminCard', () => {
     ['UNREADABLE', "Garmin's answer can't be read"],
     ['NO_WEIGHTS', 'Garmin has no weights to import'],
   ])('says why the weights were not imported: %s', async (reason, message) => {
-    const { answerDialog, alert, status, settle } = await render(synced);
+    const { answerDialog, alert, toasts, settle } = await render(synced);
 
-    await answerDialog('Replace weights');
+    await answerDialog('Import');
     httpTesting.expectOne(importRequest).flush({ status: 409, reason }, { status: 409, statusText: 'Conflict' });
     await settle();
 
     expect(alert()).toContain(message);
     expect(alert()).toContain('No weight was changed.');
-    expect(status()).toBeUndefined();
+    expect(await toasts()).toEqual([]);
   });
 
   it('says when an import could not reach Workouterr, and drops the message at the next one', async () => {
-    const { answerDialog, alert, status, settle } = await render(synced);
+    const { answerDialog, alert, toasts, settle } = await render(synced);
 
-    await answerDialog('Replace weights');
+    await answerDialog('Import');
     httpTesting.expectOne(importRequest).error(new ProgressEvent('error'));
     await settle();
     expect(alert()).toBe(english.settings.unreachable);
 
-    await answerDialog('Replace weights');
+    await answerDialog('Import');
     httpTesting.expectOne(importRequest).flush({ imported: 113, leftOut: 0 });
     await settle();
     expect(alert()).toBeUndefined();
-    expect(status()).toContain('113 weights');
+    expect(await toasts()).toEqual(['113 weights imported from Garmin.']);
+  });
+
+  it('says why an import failed also after the page was left', async () => {
+    const { answerDialog, leave } = await render(synced);
+
+    await answerDialog('Import');
+    const request = httpTesting.expectOne(importRequest);
+    leave();
+    request.flush({ status: 409, reason: 'PAUSED' }, { status: 409, statusText: 'Conflict' });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    // Not through a harness, which needs the card that is gone.
+    expect(document.body.textContent).toContain(english.settings.garmin.weights.failures.PAUSED);
   });
 
   it('offers no import while the key must be replaced', async () => {

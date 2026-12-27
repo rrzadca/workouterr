@@ -9,8 +9,8 @@ using Workouterr.Api.Infrastructure.Validation;
 namespace Workouterr.Api.Features.Garmin;
 
 /// <summary>
-/// Makes the user's stored weights exactly Garmin's, for the Garmin card's button: one per date, every other weight
-/// deleted. Everything is read before anything is written, so an import that fails changes nothing, and running one twice
+/// Stores the user's weights from Garmin, for the Garmin card's button: one per date, in place of the app's on that date. A
+/// date Garmin doesn't have keeps its own. Everything is read before anything is written, so an import that fails changes nothing, and running one twice
 /// changes nothing more. It isn't part of the sync: the connection's state is read, never written.
 /// </summary>
 public partial class GarminWeightImport(
@@ -65,7 +65,7 @@ public partial class GarminWeightImport(
 
         if (weights.Days.Count == 0)
         {
-            // An empty answer never empties the app.
+            // Said as such, rather than as an import of 0 weights.
             return new(GarminWeightImportFailure.NoWeights);
         }
 
@@ -103,8 +103,10 @@ public partial class GarminWeightImport(
             });
         }
 
+        // Only on Garmin's dates: every other weight stays.
+        var dates = weights.Days.Select(day => day.Date).ToList();
         var deleted = await database.BodyWeights
-            .Where(weight => weight.UserId == userId && !keptIds.Contains(weight.Id))
+            .Where(weight => weight.UserId == userId && dates.Contains(weight.Date) && !keptIds.Contains(weight.Id))
             .ExecuteDeleteAsync(cancellationToken);
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -118,6 +120,6 @@ public partial class GarminWeightImport(
 }
 
 /// <param name="Failure">Null when the weights were stored; otherwise nothing changed.</param>
-/// <param name="Imported">The weights the app has now, one per date.</param>
+/// <param name="Imported">Garmin's weights, one per date, those the app already had included.</param>
 /// <param name="LeftOut">Weighings outside the limits.</param>
 public record GarminWeightImportResult(GarminWeightImportFailure? Failure, int Imported = 0, int LeftOut = 0);

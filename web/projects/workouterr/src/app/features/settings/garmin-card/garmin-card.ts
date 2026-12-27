@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
 import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
+import { RadToast } from '@rrzadca/radinf-ui/toast';
 import type { GarminWeightImportFailure, GarminWeightImportResponse } from '@workouterr/api-client';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { LanguageService } from '../../../core/i18n/language';
@@ -12,7 +13,7 @@ import { GarminService, weightImportFailure } from '../garmin';
 import { ImportWeightsDialog, importWeightsDescriptionId } from '../import-weights-dialog/import-weights-dialog';
 
 // The Settings page's Garmin card: the last sync, Sync now, why activities stopped arriving, and the import of the
-// weights, which replaces the app's once the user confirms it. Rendered only for the
+// weights, which replaces the app's on the same days once the user confirms it. Rendered only for the
 // account the owner connected on the server. Always open, unlike the Strava card, so a key that ended is seen.
 @Component({
   imports: [RadButton, RadCard, RadCardHeader, RadIcon, TranslocoDirective],
@@ -21,8 +22,10 @@ import { ImportWeightsDialog, importWeightsDescriptionId } from '../import-weigh
 })
 export class GarminCard {
   private readonly garmin = inject(GarminService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(RadDialog);
   private readonly languages = inject(LanguageService);
+  private readonly toast = inject(RadToast);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly connection = computed(() =>
@@ -33,7 +36,6 @@ export class GarminCard {
 
   protected readonly importing = signal(false);
   protected readonly importFailure = signal<GarminWeightImportFailure | RequestErrorKind | null>(null);
-  private readonly importResult = signal<GarminWeightImportResponse | null>(null);
 
   // "Dec 22, 2026, 4:10 PM", in the user's language and on this device's clock.
   protected readonly lastSync = computed(() => {
@@ -56,21 +58,6 @@ export class GarminCard {
       return 'garmin.needsNewKey';
     }
     return connection?.lastSyncFailed ? 'garmin.syncFailed' : null;
-  });
-
-  // "113 weights imported from Garmin.", and how many weighings were left out, if any.
-  protected readonly importedText = computed(() => {
-    const result = this.importResult();
-    if (!result) {
-      return null;
-    }
-    const language = this.languages.language();
-    const count = (key: string, value: number) =>
-      this.transloco.translate(pluralKey(`settings.garmin.weights.${key}`, value, language), {
-        count: new Intl.NumberFormat(language).format(value),
-      });
-    const imported = count('imported', result.imported);
-    return result.leftOut > 0 ? `${imported} ${count('leftOut', result.leftOut)}` : imported;
   });
 
   // The failed import's key under `settings`: the API's reasons under `garmin.weights.failures`.
@@ -107,16 +94,33 @@ export class GarminCard {
       });
   }
 
+  // Its end is a toast, which shows on any page: the user may have left this one. A failure stays on the card instead,
+  // while there is one.
   private async importWeights() {
     this.importFailure.set(null);
-    this.importResult.set(null);
     this.importing.set(true);
     try {
-      this.importResult.set(await this.garmin.importWeights());
+      const result = await this.garmin.importWeights();
+      this.toast.show(this.importedText(result), { variant: 'success' });
     } catch (error) {
       this.importFailure.set(weightImportFailure(error));
+      const failureKey = this.importFailureKey();
+      if (this.destroyRef.destroyed && failureKey) {
+        this.toast.show(this.transloco.translate(`settings.${failureKey}`), { variant: 'danger' });
+      }
     } finally {
       this.importing.set(false);
     }
+  }
+
+  // "113 weights imported from Garmin.", and how many weighings were left out, if any.
+  private importedText({ imported, leftOut }: GarminWeightImportResponse) {
+    const language = this.languages.language();
+    const count = (key: string, value: number) =>
+      this.transloco.translate(pluralKey(`settings.garmin.weights.${key}`, value, language), {
+        count: new Intl.NumberFormat(language).format(value),
+      });
+    const importedCount = count('imported', imported);
+    return leftOut > 0 ? `${importedCount} ${count('leftOut', leftOut)}` : importedCount;
   }
 }

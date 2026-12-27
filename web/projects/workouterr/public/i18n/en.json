@@ -823,13 +823,13 @@
       "needsNewKey": "Garmin no longer accepts the API key, so new activities don't arrive. Create a new key in Garmin Connect and run the “garmin connect” command on the server.",
       "weights": {
         "title": "Weights",
-        "help": "Replaces all your weights in Workouterr with those from Garmin Connect, one per day.",
+        "help": "Adds your weights from Garmin Connect, one per day. On days that already have a weight in Workouterr, Garmin's replaces it.",
         "import": "Import weights",
         "dialog": {
-          "title": "Replace all weights?",
-          "description": "All your weights in Workouterr will be deleted and replaced with those from Garmin, including weights on days that Garmin doesn't have. This can't be undone. To keep a copy, export your data first.",
+          "title": "Import weights from Garmin?",
+          "description": "On days when both Garmin and Workouterr have a weight, Garmin's replaces yours. Your weights on other days stay. This can't be undone. To keep a copy, export your data first.",
           "cancel": "Cancel",
-          "confirm": "Replace weights"
+          "confirm": "Import"
         },
         "imported": {
           "zero": "{{count}} weights imported from Garmin.",

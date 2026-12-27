@@ -798,15 +798,16 @@ and analysing one's own data. The same key reads the weights, for their import o
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, a key that
   must be replaced, and the import of the weights
 - **Import of the weights** (task 112, 2026-12-27; task 111's command, never run, is gone): "Import weights" on the Garmin card
-  replaces **all** the user's weights with the whole weight history in Garmin. No sync: later weights are typed in, and
-  the next import deletes them again
-  - A dialog warns first: every weight goes, also on dates Garmin doesn't have, and it can't be undone. It advises exporting the
-    data, which the app can't import back. Afterwards the card says how many weights came, or why none did
+  stores the whole weight history in Garmin. On a date that already has weights in the app, Garmin's replaces them all; a
+  date Garmin doesn't have keeps its own. No sync: later weights are typed in
+  - A dialog warns first that weights on the same days are replaced, which can't be undone. It advises exporting the
+    data, which the app can't import back. A notification says how many weights came, on any
+    page; why an import failed shows on the card, or as a notification when the user has left Settings
   - One weight per date: the last weighing of the day, on its local date, rounded to one decimal, halves away from zero. Garmin
     doesn't say where a weight came from (a scale, or typed in), so all count
   - A weight outside 20–400 kg is left out and counted; the one before it that day counts
-  - The FTP results stay, with their W/kg from the new weight, or without one when Garmin has none for the date
-  - All or nothing, also when Garmin has no usable weight: an empty answer never empties the app
+  - The FTP results stay, with their W/kg from the new weight
+  - All or nothing, and with no usable weight in Garmin nothing changes
 
 ## Non-functional requirements
 

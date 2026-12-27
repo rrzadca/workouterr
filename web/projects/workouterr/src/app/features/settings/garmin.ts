@@ -28,7 +28,7 @@ export class GarminService {
     this.status.set(SyncGarminResponse.parse(await firstValueFrom(this.http.post('/api/garmin/sync', null))));
   }
 
-  // Replaces all the account's weights with Garmin's, and answers how many. Rejects with the request's error; no weight
+  // Stores Garmin's weights in place of the account's on the same days, and answers how many. Rejects with the request's error; no weight
   // changed then (`weightImportFailure` says why).
   async importWeights() {
     return ImportGarminWeightsResponse.parse(await firstValueFrom(this.http.post('/api/garmin/weights/import', null)));

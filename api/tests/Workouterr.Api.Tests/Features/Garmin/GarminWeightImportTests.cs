@@ -11,7 +11,7 @@ using static Workouterr.Api.Tests.Features.Garmin.GarminTestSetup;
 
 namespace Workouterr.Api.Tests.Features.Garmin;
 
-/// <summary><c>POST /api/garmin/weights/import</c> (task 112): the app's weights give way to Garmin's.</summary>
+/// <summary><c>POST /api/garmin/weights/import</c> (task 112): Garmin's weights take the place of the app's on the same dates.</summary>
 [Collection(GarminCollection.Name)]
 public class GarminWeightImportTests(ApiFactory factory)
 {
@@ -23,11 +23,12 @@ public class GarminWeightImportTests(ApiFactory factory)
 
     // AC-1
     [Fact]
-    public async Task Import_LeavesExactlyGarminsWeights()
+    public async Task Import_ReplacesTheDatesGarminHas_AndKeepsTheOthers()
     {
         await using var setup = await ConnectAsync("garmin-weights-apply@example.com");
         await StoreWeightsAsync(setup, setup.User.Id,
-            (Day.AddDays(1), 80.5m), (Day.AddDays(2), 81m), (Day.AddDays(2), 81.5m), (Day.AddDays(3), 82.25m));
+            (Day.AddDays(1), 80.5m), (Day.AddDays(2), 81m), (Day.AddDays(2), 81.5m),
+            (Day.AddDays(3), 82.25m), (Day.AddDays(3), 82.5m));
         setup.Garmin.AddWeighing(At(Day), 72300);
         setup.Garmin.AddWeighing(At(Day.AddDays(1)), 72400);
         setup.Garmin.AddWeighing(At(Day.AddDays(2)), 72500);
@@ -35,14 +36,18 @@ public class GarminWeightImportTests(ApiFactory factory)
         await AssertImportsAsync(setup, imported: 3);
 
         Assert.Equal(
-            [(Day, 72.3m), (Day.AddDays(1), 72.4m), (Day.AddDays(2), 72.5m)], await StoredWeightsAsync(setup));
+            [
+                (Day, 72.3m), (Day.AddDays(1), 72.4m), (Day.AddDays(2), 72.5m),
+                (Day.AddDays(3), 82.25m), (Day.AddDays(3), 82.5m),
+            ],
+            await StoredWeightsAsync(setup));
     }
 
     // AC-3: read as the Measures page reads it.
     [Theory]
     [InlineData("garmin-weights-ftp@example.com", true)]
     [InlineData("garmin-weights-ftp-alone@example.com", false)]
-    public async Task AnFtpResult_Stays_WithGarminsWeightOrNone(string email, bool garminHasItsDate)
+    public async Task AnFtpResult_Stays_WithTheWeightOfItsDate(string email, bool garminHasItsDate)
     {
         await using var setup = await ConnectAsync(email);
         await StoreWeightsAsync(setup, setup.User.Id, (Day, 80m));
@@ -53,18 +58,18 @@ public class GarminWeightImportTests(ApiFactory factory)
                 Id = Guid.NewGuid(),
                 UserId = setup.User.Id,
                 Date = Day,
-                Watts = 250,
+                Watts = 240,
                 AddedAt = Start,
             });
             return database.SaveChangesAsync(CancellationToken);
         });
-        setup.Garmin.AddWeighing(At(garminHasItsDate ? Day : Day.AddDays(1)), 62500);
+        setup.Garmin.AddWeighing(At(garminHasItsDate ? Day : Day.AddDays(1)), 60000);
 
         await AssertImportsAsync(setup, imported: 1);
 
         var ftp = (await GetOverviewAsync(setup))["latestFtp"]!;
-        Assert.Equal(250, ftp["watts"]!.GetValue<int>());
-        Assert.Equal(garminHasItsDate ? 4m : null, ftp["wattsPerKilogram"]?.GetValue<decimal>());
+        Assert.Equal(240, ftp["watts"]!.GetValue<int>());
+        Assert.Equal(garminHasItsDate ? 4m : 3m, ftp["wattsPerKilogram"]!.GetValue<decimal>());
     }
 
     // AC-2
@@ -112,6 +117,7 @@ public class GarminWeightImportTests(ApiFactory factory)
     public async Task AWeighingOutsideTheLimits_IsLeftOut_AndTheOneBeforeItCounts()
     {
         await using var setup = await ConnectAsync("garmin-weights-limits@example.com");
+        await StoreWeightsAsync(setup, setup.User.Id, (Day.AddDays(3), 80m));
         setup.Garmin.AddWeighing(At(Day), 19950);
         setup.Garmin.AddWeighing(At(Day.AddDays(1)), 400040);
         setup.Garmin.AddWeighing(At(Day.AddDays(2), hour: 7), 72000);
@@ -120,7 +126,10 @@ public class GarminWeightImportTests(ApiFactory factory)
 
         await AssertImportsAsync(setup, imported: 3, leftOut: 2);
 
-        Assert.Equal([(Day, 20m), (Day.AddDays(1), 400m), (Day.AddDays(2), 72m)], await StoredWeightsAsync(setup));
+        // The last date's only weighing is left out, so its own weight stays.
+        Assert.Equal(
+            [(Day, 20m), (Day.AddDays(1), 400m), (Day.AddDays(2), 72m), (Day.AddDays(3), 80m)],
+            await StoredWeightsAsync(setup));
     }
 
     // AC-2
@@ -208,7 +217,7 @@ public class GarminWeightImportTests(ApiFactory factory)
         Assert.Equivalent(before, await StoredRowsAsync(setup, setup.User.Id), strict: true);
     }
 
-    // AC-4: an empty answer never empties the app.
+    // AC-4
     [Theory]
     [InlineData("garmin-weights-none@example.com", false)]
     [InlineData("garmin-weights-none-usable@example.com", true)]

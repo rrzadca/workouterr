@@ -823,13 +823,13 @@
       "needsNewKey": "Garmin nie przyjmuje już klucza API, więc nowe aktywności nie docierają. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”.",
       "weights": {
         "title": "Waga",
-        "help": "Zastępuje wszystkie Twoje pomiary wagi w Workouterr pomiarami z Garmin Connect, po jednym na dzień.",
+        "help": "Dodaje Twoje pomiary wagi z Garmin Connect, po jednym na dzień. Jeśli dzień ma już pomiar w Workouterr, zastępuje go pomiar z Garmina.",
         "import": "Importuj wagę",
         "dialog": {
-          "title": "Zastąpić wszystkie pomiary wagi?",
-          "description": "Wszystkie Twoje pomiary wagi w Workouterr zostaną usunięte i zastąpione pomiarami z Garmina, także te z dni, których Garmin nie ma. Tego nie można cofnąć. Aby zachować kopię, najpierw wyeksportuj swoje dane.",
+          "title": "Zaimportować wagę z Garmina?",
+          "description": "W dniach, w których pomiar mają i Garmin, i Workouterr, pomiar z Garmina zastąpi Twój. Twoje pomiary z innych dni pozostaną. Tego nie można cofnąć. Aby zachować kopię, najpierw wyeksportuj swoje dane.",
           "cancel": "Anuluj",
-          "confirm": "Zastąp pomiary"
+          "confirm": "Importuj"
         },
         "imported": {
           "zero": "Zaimportowano {{count}} pomiarów wagi z Garmina.",

@@ -47,7 +47,7 @@ public static class GarminEndpoints
             ? TypedResults.Ok(new GarminStatusResponse(GarminConnectionResponse.From(connection)))
             : NotConnected();
 
-    /// <summary>Replaces all the user's weights with Garmin's. A failed import is a 409 with its reason, and changes
+    /// <summary>Stores Garmin's weights in place of the user's on the same dates. A failed import is a 409 with its reason, and changes
     /// nothing.</summary>
     private static async Task<Results<Ok<GarminWeightImportResponse>, ProblemHttpResult>> ImportGarminWeights(
         ClaimsPrincipal user, GarminWeightImport import, CancellationToken cancellationToken)

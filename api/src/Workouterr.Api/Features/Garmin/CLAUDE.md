@@ -21,10 +21,10 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
   the day before its first moment, because Garmin filters by local date. Stored rows are found by window and by ID, as a
   start can be edited. A connection replaced or deleted while Garmin was answering stores nothing. `GarminSyncGate` lets
   one sync run at a time. An unreadable activity fails the whole sync, so a changed format never removes anything.
-- `GarminWeightImport` (tasks 111 and 112, `POST /api/garmin/weights/import`): makes the user's weights exactly Garmin's. `GarminWeights.From`
+- `GarminWeightImport` (tasks 111 and 112, `POST /api/garmin/weights/import`): Garmin's weights take the place of the user's on the
+  same dates; other dates keep theirs. `GarminWeights.From`
   is the pure part (grams to one decimal, the limits after rounding, the last of the day); the service deletes and adds in one
-  transaction under the same lock, keeping the row of a date that already has just that weight. No usable weight changes nothing, or an empty
-  answer would delete everything. A failure is a 409 with its `reason` (`GarminWeightImportProblem`). It never writes
+  transaction under the same lock, keeping the row of a date that already has just that weight. No usable weight is a failure too. A failure is a 409 with its `reason` (`GarminWeightImportProblem`). It never writes
   `GarminConnection`. An imported `BodyWeight.AddedAt` is the moment of the weighing. The answer's shape was checked with the owner's key on
   2026-12-27 (`specs/111-garmin-weight-import/spec.md`): grams, no ID, no source, and one request holds the whole history.
 - `ActivityWrites.IsSameActivity` (60 s) is the rule for one activity in two sources; the import applies it too.

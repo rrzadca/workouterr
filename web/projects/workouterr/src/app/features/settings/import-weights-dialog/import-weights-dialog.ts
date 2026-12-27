@@ -6,7 +6,7 @@ import { RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-u
 // The `aria-describedby` target the card passes when it opens this dialog.
 export const importWeightsDescriptionId = 'import-weights-description';
 
-// Asked before Garmin's weights replace the app's, which can't be undone. Closes with true for "Replace weights"; Cancel,
+// Asked before Garmin's weights replace the app's on the same days, which can't be undone. Closes with true for "Import"; Cancel,
 // Escape and the backdrop close it with nothing. The card imports.
 @Component({
   imports: [RadButton, RadDialogFooter, RadDialogTitle, TranslocoDirective],

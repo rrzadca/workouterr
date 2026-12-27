@@ -1748,13 +1748,13 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       run, a run without `--apply`, and an account that is unknown or not connected; another user's weights are untouched;
       and the owner has run it on the server after a backup and seen the weights on the Measures page.
 
-- [x] **112. Import the weights with a button.** The Garmin card in Settings gets an "Import weights" button, which replaces the
-      existing weights with Garmin's after a confirmation. It takes the place of task 111's command, which the owner never ran on
+- [x] **112. Import the weights with a button.** The Garmin card in Settings gets an "Import weights" button, which after a
+      confirmation replaces the weights on the dates that Garmin has and leaves the others. It takes the place of task 111's command, which the owner never ran on
       the server, and reuses its import.
-      Decide in the spec: whether weights on dates that Garmin doesn't have go too (recommended: yes, all of them); what the
+      Decide in the spec: whether weights on dates that Garmin doesn't have go too (they stay); what the
       dialog says (recommended: a fixed warning, without counts); whether the command stays (recommended: removed); and how task
       111 is closed (recommended: ticked, with its check on production moved here).
-      Watch for: deleted weights being gone for good; an answer without weights never emptying the app; all or nothing when
+      Watch for: replaced weights being gone for good; an answer without weights; all or nothing when
       Garmin fails; FTP results staying; a second tap while an import runs; and no email, key, date or weight in the logs.
       Scope: Garmin; Body measures. Updated by this task, with `docs/server-setup.md` (Garmin) and the commands in
       `api/CLAUDE.md`.

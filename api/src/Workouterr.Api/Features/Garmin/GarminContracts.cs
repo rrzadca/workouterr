@@ -16,7 +16,7 @@ public record GarminConnectionResponse(DateTimeOffset? LastSyncedAt, bool LastSy
         new(connection.LastSyncedAt, connection.LastSyncFailed, connection.NeedsNewKey);
 }
 
-/// <param name="Imported">The weights the app has now: Garmin's, one per date.</param>
+/// <param name="Imported">Garmin's weights, one per date, those the app already had included.</param>
 /// <param name="LeftOut">Garmin's weighings outside the limits of a weight.</param>
 public record GarminWeightImportResponse(int Imported, int LeftOut);
 
