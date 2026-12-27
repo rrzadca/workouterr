@@ -31,10 +31,10 @@ takes adding up 13 or more bars by hand, and the bars are rounded. The owner wan
 ## Behaviour
 
 - "Bike distances" shows the distance of all rides in the days shown: the label "All rides" ("Wszystkie jazdy") and a large
-  number, "1,234.5 km". It stands in the middle of the card's header: the title and subtitle on the left, the total, then the
-  switch and the select on the right.
-- Where the three don't fit in one row, as on a phone, the title and the total share the first row and the switch and the select go
-  under them together.
+  number, "1,234.5 km". It stands in the middle of the card's header: the title on the left, the total, then the switch and the
+  select on the right. The subtitle is under them, over the whole width.
+- Where the three don't fit in one row, as on a phone, the title and the total share the first row, the subtitle is under
+  them, and the switch and the select go under it together.
 - It counts what the bars count: the same six kinds of rides in the same weeks or months, the first one whole and the current
   one with what is in it so far.
 - It is added up from exact metres and rounded once, so it can differ slightly from the sum of the bars as written.
@@ -44,7 +44,7 @@ takes adding up 13 or more bars by hand, and the bars are rounded. The owner wan
   the "This year" card.
 - Without a ride in the period or year there is no total: the card says "Nothing in 2024." as today.
 - While the first answer loads, and when loading fails, there is no total.
-- Screen readers read the title, the label with the number, then the switch and the select. A change isn't announced by itself, as with
+- Screen readers read the title, the subtitle, the label with the number, then the switch and the select. A change isn't announced by itself, as with
   the rest of the card.
 - "Walking and running distances" and every other chart look as they do today.
 
@@ -115,7 +115,8 @@ From the owner's answers (2026-12-27), all but Q2 as recommended:
   exactly 3 months or 1 year back from today, which would leave out rides that the first bar has.
 - Q2: the total stands in the header, in the middle of three columns: the title, the total, the switch with the select. Rejected: a
   row of its own above the drawing, as recommended, which makes the card higher; and the legend, where it is easily missed. The
-  label is small and grey, with the number under it at 22 px in the figures' font, as the BMI in its dialog.
+  label is small and grey, with the number under it at 22 px in the figures' font, as the BMI in its dialog. Corrected with the plan (2026-12-27): the
+  subtitle has a line of its own under the three, as beside them it would be a narrow column of four or five lines (`plan.md`, Q1).
 - Q3: thousands are separated, as on the "This year" card; Polish does it only from five digits. Rejected: written as on the charts,
   which is harder to read in the largest number on the page.
 - Q4: without a ride there is no total, as the card already says "Nothing in 2024.". Rejected: "0 km", which says it twice.
