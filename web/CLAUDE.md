@@ -263,7 +263,8 @@ other pages' notes are in the Pages section below.
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the choice, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
   nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
-  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. `YearlyDistanceCard`
+  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. The answer's
+  `totalKilometers` (task 106) is the number in that chart's header (`ChartCard`'s `total`), from the same last answer as the bars. `YearlyDistanceCard`
   (task 87), under the bike chart, draws `GET /api/progress/distances/bike/years` as one line of bars, each year a point on its
   January 1, with no period; it renders nothing without years, like `DistanceCard`. Its trend (task 93) is drawn to its real
   end, also below 0 km, where the axis cuts it, and written as 0 km there. A volume point is written as
@@ -296,5 +297,6 @@ other pages' notes are in the Pages section below.
 - `npm run e2e`: the end-to-end tests (Docker must be running). Arguments go to Playwright: `npm run e2e -- --ui`,
   `npm run e2e -- --headed`. `npx playwright install webkit` once per Playwright version (the deploy script runs it).
   A failed test keeps its trace in `test-results/`: `npx playwright show-trace <path>/trace.zip`.
+  The browser asks for reduced motion (`playwright.config.ts`), so nothing moves under a click; an animation is a unit test's.
   All tests run in parallel (`fullyParallel`), those of one file too, so none may rely on another's data or order; CI
   splits them over four jobs (`--shard`).

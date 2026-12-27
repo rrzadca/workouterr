@@ -292,6 +292,38 @@ describe('ChartCard', () => {
     expect(cells()[0]).toEqual(['weight', '2026-12-05', '–', '83 kg', '0.0%']);
   });
 
+  // Task 106, AC-16 and AC-17
+  it('has a total between the title and the switch, as a term and its value, only for a page that gives one', async () => {
+    const { fixture, setInput } = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    const place = () => element.querySelector('[data-testid="chart-total"]');
+    expect(place()).toBeNull();
+
+    await setInput('total', { label: 'All of it', text: '1,234.5 km' });
+    const list = place()!.querySelector('dl')!;
+    expect([...list.querySelectorAll('dt, dd')].map((part) => [part.tagName, part.textContent?.trim()])).toEqual([
+      ['DT', 'All of it'],
+      ['DD', '1,234.5 km'],
+    ]);
+    const inOrder = [...element.querySelectorAll('h2, dl, [role="radiogroup"]')].map((part) => part.tagName);
+    expect(inOrder.slice(0, 2)).toEqual(['H2', 'DL']);
+    expect(inOrder).toHaveLength(3);
+  });
+
+  // Task 106, AC-13 and AC-15: the place stays, so the switch doesn't move.
+  it('keeps the place of a total that is not there now, and says none when loading failed', async () => {
+    const { fixture, setInput } = await render({ total: { label: 'All of it', text: null } });
+    const element = fixture.nativeElement as HTMLElement;
+    const place = () => element.querySelector('[data-testid="chart-total"]');
+    expect(place()?.textContent?.trim()).toBe('');
+    expect(element.querySelector('dl')).toBeNull();
+
+    await setInput('total', { label: 'All of it', text: '5 km' });
+    expect(place()?.textContent).toContain('5 km');
+    await setInput('failed', true);
+    expect(place()?.textContent?.trim()).toBe('');
+  });
+
   // Task 85, AC-6
   it("says that a period is empty, in the page's own words if it has any", async () => {
     const { setInput, text } = await render();

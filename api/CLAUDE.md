@@ -20,7 +20,7 @@ the Features section below.
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and
   `VolumeChartRules.Points` (the first and last day shown, one exercise's days with their sets → a point per day: its volume, the change since the
   first, its heaviest weight, the sets done with it and the reps of each, in the order it is given them), and `DistanceChartRules.Chart` (activities' metres by sport and
-  date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, and the total of them all; `Years`: rides' metres by
+  date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, the total of them all, and the one of all the days shown; `Years`: rides' metres by
   date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share.
   `TrendRules.Fit` (task 93; points at whole-number positions → the straight line's two ends, or null with fewer than three)
   gives them as fractions (`ExactValue`), so each is divided and rounded once; which points count and the rounding are each
@@ -156,7 +156,8 @@ the Features section below.
   points are weeks or months. `BikeLines` and `OnFootSports.ChartLines` (`Features/Activities/`)
   are the one place that puts a sport type on a line. The answer
   sends `totals`, all rides together, for the bike chart only (null on foot); like a volume point's `topWeight` and
-  `topWeightSets` (and `topWeightReps`, task 103), it is optional in the document, as it was added at task 76. The query
+  `topWeightSets` (and `topWeightReps`, task 103), it is optional in the document, as it was added at task 76. So is
+  `totalKilometers` (task 106), all rides in all the weeks or months shown: null on foot and without a ride in them. The query
   reads the whole history of those sports in every period, as the legend and the first point need it; the rule cuts the
   period. `today` is held to `LatestDate.OnEarth`, silently: with a point for every month up to it, the year 9999 would
   answer megabytes. `GET /api/progress/distances/bike/years?today=` (`GetBikeYears`, task 87) answers the km of all the

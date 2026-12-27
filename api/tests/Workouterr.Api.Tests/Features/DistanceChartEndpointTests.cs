@@ -217,8 +217,63 @@ public class DistanceChartEndpointTests(ApiFactory factory)
             NewActivity(userId, "Ride", "2024-05-01T10:00", 12000m),
             NewActivity(userId, "Run", "2026-11-17T10:00", 5000m));
 
-        Assert.Empty((await GetChartAsync(client, Bike, ThreeMonths)).Totals!);
-        Assert.Null((await GetChartAsync(client, OnFoot, ThreeMonths)).Totals);
+        var bike = await GetChartAsync(client, Bike, ThreeMonths);
+        Assert.Empty(bike.Totals!);
+        // Task 106, AC-8
+        Assert.Null(bike.TotalKilometers);
+        var onFoot = await GetChartAsync(client, OnFoot, ThreeMonths);
+        Assert.Null(onFoot.Totals);
+        Assert.Null(onFoot.TotalKilometers);
+    }
+
+    // Task 106, AC-7: 1, 2, 4, … km, so the total tells which activities are in it.
+    [Theory]
+    [InlineData(ThreeMonths, 1 + 2)]
+    [InlineData(OneYear, 1 + 2 + 4)]
+    [InlineData("2025", 8 + 16)]
+    public async Task TheTotalOfTheDaysShown_HasEveryKindOfTheUsersRides_AndNothingElse(string periodOrYear, int kilometers)
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        var (otherId, _) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2026-11-17T10:00", 1000m),
+            NewActivity(userId, "VirtualRide", "2026-09-17T10:00", 2000m),
+            NewActivity(userId, "EBikeRide", "2026-03-17T10:00", 4000m),
+            NewActivity(userId, "GravelRide", "2025-10-17T10:00", 8000m),
+            NewActivity(userId, "Ride", "2025-02-17T10:00", 16000m),
+            NewActivity(userId, "Walk", "2026-11-17T12:00", 32000m),
+            NewActivity(userId, "Walk", "2025-02-17T12:00", 32000m),
+            NewActivity(otherId, "Ride", "2026-11-17T10:00", 64000m),
+            NewActivity(otherId, "Ride", "2025-02-17T10:00", 64000m));
+
+        Assert.Equal(kilometers, (await GetChartAsync(client, Bike, periodOrYear)).TotalKilometers);
+    }
+
+    // Task 106, AC-9: half an hour either side of each New Year, still or already in the other year in UTC, and metres whose
+    // rounded months don't add up to the rounded year.
+    [Fact]
+    public async Task AYearsTotal_IsItsBarOnTheYearlyChart_AndTheCurrentOneIsOnTheStartPage()
+    {
+        var (userId, client) = await LogInNewUserAsync();
+        await StoreAsync(
+            NewActivity(userId, "Ride", "2024-12-31T23:30", 1040m, hoursFromUtc: -5),
+            NewActivity(userId, "Ride", "2025-01-01T00:30", 2040m, hoursFromUtc: 1),
+            NewActivity(userId, "GravelRide", "2025-12-31T23:30", 4040m, hoursFromUtc: -5),
+            NewActivity(userId, "Ride", "2026-01-01T00:30", 8040m, hoursFromUtc: 1),
+            NewActivity(userId, "VirtualRide", "2026-11-17T10:00", 16040m));
+
+        var bars = await GetYearsAsync(client);
+        var totals = new List<decimal?>();
+        foreach (var bar in bars)
+        {
+            totals.Add((await GetChartAsync(client, Bike, bar.Year.ToString(CultureInfo.InvariantCulture))).TotalKilometers);
+        }
+        var thisYear = await client.GetFromJsonAsync<YearSummaryResponse>(
+            $"/api/progress/year-summary?today={Today}", CancellationToken);
+
+        Assert.Equal([1m, 6.1m, 24.1m], totals);
+        Assert.Equal(bars.Select(bar => (decimal?)bar.Kilometers), totals);
+        Assert.Equal(thisYear!.Rides.Kilometers, totals[^1]);
     }
 
     // AC-12: the names are the wire's, not C#'s, and not numbers.

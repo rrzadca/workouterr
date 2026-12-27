@@ -8,6 +8,7 @@ import { GetYearSummaryResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatGroupedDecimal } from '../../../core/utils/format';
 import { isoDate } from '../../../core/utils/week';
+import { formatGroupedKilometers } from '../../activities/activity-format';
 import { formatDurationSeconds, type ExerciseViewFormat } from '../../history/history-format';
 
 // The start page's last card: the current calendar year in four parts (project scope, Session tracking), from
@@ -45,7 +46,7 @@ export class YearCard {
     const grouped = (value: number) => formatGroupedDecimal(value, language);
     const distance = ({ kilometers }: { kilometers: number }) => ({
       label: 'distance',
-      text: withUnitsAttached(format.translate('activities.distance', { value: grouped(kilometers) })),
+      text: withUnitsAttached(formatGroupedKilometers(kilometers, format)),
     });
     const elevationGain = ({ elevationGainMeters }: { elevationGainMeters: number }) => ({
       label: 'elevationGain',

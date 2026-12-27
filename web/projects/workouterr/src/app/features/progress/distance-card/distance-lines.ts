@@ -10,7 +10,7 @@ interface DistanceChart {
   readonly url: string;
   readonly titleId: string;
   readonly titleKey: string;
-  // The bars' name; null for a chart without them.
+  // The name of the bars and of the total in the header; null for a chart without them.
   readonly totalKey: string | null;
   readonly lines: readonly { readonly sportType: string; readonly look: LineLook }[];
 }

@@ -122,7 +122,8 @@ public static class DistanceChartEndpoints
                 .Select(line => new DistanceLineResponse(
                     line.Sport, line.Points.Select(DistancePointResponse.From).ToList()))
                 .ToList(),
-            hasTotals ? chart.Totals.Select(DistancePointResponse.From).ToList() : null));
+            hasTotals ? chart.Totals.Select(DistancePointResponse.From).ToList() : null,
+            hasTotals ? chart.TotalKilometers : null));
     }
 
     // The user's activities of a chart's sports that count on it.
@@ -143,8 +144,12 @@ public static class DistanceChartEndpoints
 /// <param name="Totals">All kinds of ride together, on the same dates as the lines; empty without any distance in the
 /// period or year. Null on the chart of walks and runs, which has none. Optional in the document, as it was added later (task
 /// 76).</param>
+/// <param name="TotalKilometers">All kinds of ride in all the weeks or months shown together: added up exactly, then rounded
+/// once to one decimal, so it can differ from the sum of the totals. Null without any distance in the period or year, and on
+/// the chart of walks and runs. Optional in the document, as it was added later (task 106).</param>
 public record DistanceChartResponse(
-    DistanceStep Step, IReadOnlyList<DistanceLineResponse> Lines, IReadOnlyList<DistancePointResponse>? Totals = null);
+    DistanceStep Step, IReadOnlyList<DistanceLineResponse> Lines, IReadOnlyList<DistancePointResponse>? Totals = null,
+    decimal? TotalKilometers = null);
 
 /// <param name="SportType">Strava's key of the line's sport (<c>Ride</c>), as on an activity; text, so a line added later
 /// doesn't break an open tab.</param>

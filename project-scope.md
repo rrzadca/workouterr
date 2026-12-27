@@ -272,7 +272,7 @@ the app with a demo account.
       activity's others still count; a walk without a moving time adds no time
     - Added up exactly and rounded once, halves away from zero: distances to 0.1 km (at least 0.1 with any distance),
       elevation to whole metres, time to whole minutes. Thousands are separated as the language does it ("12,450 m",
-      "12 450 m"), on this card only
+      "12 450 m"), on this card and in the total of "Bike distances" (Progress) only
     - A number of 0 is written, so the card keeps its four parts on January 1 and for a new account
     - The page doesn't wait for it. When it can't be loaded, only this card says so, with its own "Try again"
     - When the date changes with the page open, the card follows it to the new year, like the week
@@ -483,6 +483,11 @@ the app with a demo account.
   - Behind the lines of the bike chart stand bars (task 76): the distance of all its rides together in the same week or
     month, "All rides", first in the legend and the box, in a neutral colour. It is added up from exact metres and
     rounded once, so it can differ by 0.1 km from the sum of the lines. Walks and runs have no such total
+  - "Bike distances" also shows the distance of all rides together in the period or year shown (task 106, 2026-12-27): "All
+    rides" and "1,234.5 km", in the card's header between the title and the switch. It counts the days of the bars, the first
+    week or month whole, so 1 year can hold up to a month more. It is added up from exact metres and rounded once, so it can
+    differ from the sum of the bars. A picked year's is its bar on "Bike distance by year". There is none without a ride in
+    the days shown, and none for walks and runs
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user
     ever had a distance in, the same in every period and year; one with none in it has no line and no row in the box
   - A tap or a hover (task 79) marks the nearest week or month and opens a box named after it ("This week", "Dec 14 –

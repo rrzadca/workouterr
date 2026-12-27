@@ -26,7 +26,12 @@ export async function pickYear(page: Page, card: string, selectName: string, opt
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
-// The title, the periods' switch and what stands beside them (the years' select, unless given; null for nothing), all whole
+// The total in the card's header, or the place kept for it; not there on a chart without one.
+export function chartTotal(page: Page, card: string) {
+  return page.getByRole('region', { name: card }).getByTestId('chart-total');
+}
+
+// The title, the total if the chart has one, the periods' switch and what stands beside them (the years' select, unless given; null for nothing), all whole
 // and none over another.
 export async function expectHeaderInsideCard(
   page: Page,
@@ -36,9 +41,12 @@ export async function expectHeaderInsideCard(
   const region = page.getByRole('region', { name: card });
   const edges = (await region.boundingBox())!;
   const parts = await Promise.all(
-    [region.getByRole('heading', { level: 2 }), region.getByRole('radiogroup'), ...(beside ? [beside] : [])].map(
-      async (part) => (await part.boundingBox())!,
-    ),
+    [
+      region.getByRole('heading', { level: 2 }),
+      ...(await chartTotal(page, card).all()),
+      region.getByRole('radiogroup'),
+      ...(beside ? [beside] : []),
+    ].map(async (part) => (await part.boundingBox())!),
   );
   for (const [index, part] of parts.entries()) {
     expect(part.x).toBeGreaterThanOrEqual(edges.x);

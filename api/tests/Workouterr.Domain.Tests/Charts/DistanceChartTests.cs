@@ -6,8 +6,8 @@ namespace Workouterr.Domain.Tests.Charts;
 public record DistanceChartInput(
     DistanceStep Step, DateOnly? From, DateOnly Today, IReadOnlyList<SportDistance> Distances, DateOnly? To = null);
 
-/// <summary>The distance charts' lines (task 75, AC-1 to AC-5) and totals (task 76, AC-3), and a picked year (task 92,
-/// AC-2 and AC-3).</summary>
+/// <summary>The distance charts' lines (task 75, AC-1 to AC-5) and totals (task 76, AC-3), a picked year (task 92,
+/// AC-2 and AC-3), and the total of all the days shown (task 106, AC-1 to AC-6).</summary>
 public class DistanceChartTests
 {
     private static readonly DomainCaseFile<DistanceChartInput, DistanceChart> CaseFile =
@@ -29,5 +29,6 @@ public class DistanceChartTests
         Assert.All(
             @case.Expected.Lines.Zip(lines), pair => Assert.Equal(pair.First.Points, pair.Second.Points));
         Assert.Equal(@case.Expected.Totals, chart.Totals);
+        Assert.Equal(@case.Expected.TotalKilometers, chart.TotalKilometers);
     }
 }

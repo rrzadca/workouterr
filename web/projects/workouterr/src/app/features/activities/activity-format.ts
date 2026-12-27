@@ -1,5 +1,5 @@
 import type { ActivityDetailsResponse, ActivitySummaryResponse } from '@workouterr/api-client';
-import { formatDecimal } from '../../core/utils/format';
+import { formatDecimal, formatGroupedDecimal } from '../../core/utils/format';
 import { formatDurationSeconds, type ExerciseViewFormat } from '../history/history-format';
 import { sportOf } from './sports';
 
@@ -18,6 +18,15 @@ export function formatDistance(meters: number | null, format: ExerciseViewFormat
 // Kilometres already rounded, as the distance charts get them, 0 included.
 export function formatKilometers(kilometers: number, format: Pick<ExerciseViewFormat, 'language' | 'translate'>) {
   return format.translate('activities.distance', { value: formatDecimal(kilometers, format.language) });
+}
+
+// The same with thousands separated (`1,234.5 km`), for the large totals: the "This year" card's, and the one in the header of
+// "Bike distances".
+export function formatGroupedKilometers(
+  kilometers: number,
+  format: Pick<ExerciseViewFormat, 'language' | 'translate'>,
+) {
+  return format.translate('activities.distance', { value: formatGroupedDecimal(kilometers, format.language) });
 }
 
 // `1 h 32 min`, like a session's duration (the elapsed time too). Null without a time, or with one that would read
