@@ -263,7 +263,8 @@ other pages' notes are in the Pages section below.
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the choice, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
   nothing (`display: contents`, so no gap). The bike chart's `totals` are one more line, first and
-  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. `YearlyDistanceCard`
+  drawn as bars (`isBars`); without them, as from an API older than task 76, there are none. The answer's
+  `totalKilometers` (task 106) is the number in that chart's header (`ChartCard`'s `total`), from the same last answer as the bars. `YearlyDistanceCard`
   (task 87), under the bike chart, draws `GET /api/progress/distances/bike/years` as one line of bars, each year a point on its
   January 1, with no period; it renders nothing without years, like `DistanceCard`. Its trend (task 93) is drawn to its real
   end, also below 0 km, where the axis cuts it, and written as 0 km there. A volume point is written as

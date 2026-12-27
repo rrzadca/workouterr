@@ -7006,6 +7006,13 @@
             "items": {
               "$ref": "#/components/schemas/DistancePointResponse"
             }
+          },
+          "totalKilometers": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

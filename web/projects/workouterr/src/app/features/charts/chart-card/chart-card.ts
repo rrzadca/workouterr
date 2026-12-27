@@ -31,6 +31,13 @@ export interface ChartTexts {
   readonly table?: string;
 }
 
+// A number for all the dates shown together, in the card's header, already written.
+export interface ChartTotal {
+  readonly label: string;
+  // Null when there is none now, as in a year without a ride: its place stays, so the switch doesn't move.
+  readonly text: string | null;
+}
+
 // One more row of the box, under those of the lines.
 export interface DayRow {
   readonly text: string;
@@ -83,6 +90,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly lines = input.required<readonly ChartLine<Id>[]>();
   // The line that shows which way the points go, named last in the legend; null without one.
   readonly trend = input<ChartTrend | null>(null);
+  // Null for a chart without one, whose header then has no place for it.
+  readonly total = input<ChartTotal | null>(null);
   // What the points measure: how high each is drawn, the axes, and the text of a change, if they have one.
   readonly scale = input.required<ChartScale<Point>>();
   readonly describePoint = input.required<(id: Id, point: Point) => PointTexts>();

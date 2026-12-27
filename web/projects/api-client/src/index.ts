@@ -696,6 +696,7 @@ export const DistanceChartResponse = zod.object({
   step: DistanceStep,
   lines: zod.array(DistanceLineResponse),
   totals: zod.array(DistancePointResponse).nullish(),
+  totalKilometers: zod.number().nullish(),
 });
 
 export type DistanceChartResponse = zod.input<typeof DistanceChartResponse>;

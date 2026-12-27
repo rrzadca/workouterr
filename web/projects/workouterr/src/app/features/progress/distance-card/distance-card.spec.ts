@@ -31,6 +31,12 @@ const ridesWithTotals: DistanceChartResponse = {
   ],
 };
 
+// The label and the number in the header; null without a total.
+function totalIn(element: HTMLElement) {
+  const parts = [...element.querySelectorAll('[data-testid="chart-total"] :is(dt, dd)')];
+  return parts.length === 0 ? null : parts.map((part) => part.textContent?.replace(/\s+/g, ' ').trim());
+}
+
 describe('DistanceCard', () => {
   let httpTesting: HttpTestingController;
 
@@ -69,6 +75,7 @@ describe('DistanceCard', () => {
       element,
       text: () => clean(element.textContent),
       title: () => clean(element.querySelector('h2')?.textContent),
+      total: () => totalIn(element),
       legend: () => [...element.querySelectorAll('li')].map((item) => clean(item.textContent)),
       markers: () => [...element.querySelectorAll('li svg path')].map((path) => path.getAttribute('d')),
       box() {
@@ -282,6 +289,121 @@ describe('DistanceCard', () => {
 
     expect(text()).toContain('Nothing in this period.');
     expect(legend()).toEqual(['All rides', 'Ride']);
+  });
+
+  // Task 106, AC-11
+  it('has the total of the days shown in the header, in the language on screen', async () => {
+    const { element, fixture, total } = await render({ ...ridesByMonth, totalKilometers: 1234.5 });
+
+    expect(total()).toEqual(['All rides', '1,234.5 km']);
+    const [title, number, periodSwitch] = ['h2', 'dd', '[role="radiogroup"]'].map((part) =>
+      element.querySelector(part)!,
+    );
+    expect(title.compareDocumentPosition(number)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(number.compareDocumentPosition(periodSwitch)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(total()).toEqual(['Wszystkie jazdy', '1234,5 km']);
+  });
+
+  // Task 106, AC-11
+  it('separates the thousands of a total of five digits in Polish too', async () => {
+    const { fixture, total } = await render({ ...ridesByMonth, totalKilometers: 12_345.6 });
+    expect(total()).toEqual(['All rides', '12,345.6 km']);
+
+    await TestBed.inject(LanguageService).use('pl');
+    await fixture.whenStable();
+    expect(total()).toEqual(['Wszystkie jazdy', '12 345,6 km']);
+  });
+
+  // Task 106, AC-12 and AC-13
+  it('changes the total with the bars, once another period or year has come, and has none without a ride', async () => {
+    const { fixture, periods, total, text, untilAsked, settle } = await render({
+      ...ridesByMonth,
+      totalKilometers: 1450.3,
+    });
+    const expectYear = (year: number) =>
+      httpTesting.expectOne(`/api/progress/distances/bike?today=2026-12-17&year=${year}`);
+
+    periods()[0].click();
+    await untilAsked();
+    expect(total()).toEqual(['All rides', '1,450.3 km']);
+    expectChart('bike', 'THREE_MONTHS').flush({ ...ridesWithTotals, totalKilometers: 162.9 });
+    await settle();
+    expect(total()).toEqual(['All rides', '162.9 km']);
+
+    await pickYear(fixture, '2025');
+    expect(total()).toEqual(['All rides', '162.9 km']);
+    expectYear(2025).flush({ ...answer('MONTH', line('Ride', ['2025-12-01', 7.5])), totalKilometers: 7.5 });
+    await settle();
+    expect(total()).toEqual(['All rides', '7.5 km']);
+
+    await pickYear(fixture, '2024');
+    expect(total()).toEqual(['All rides', '7.5 km']);
+    expectYear(2024).flush({ ...answer('MONTH', line('Ride')), totals: [], totalKilometers: null });
+    await settle();
+    expect(text()).toContain('Nothing in 2024.');
+    expect(total()).toBeNull();
+
+    await pickYear(fixture, 'Year');
+    expect(total()).toBeNull();
+    expectChart('bike', 'THREE_MONTHS').flush({ ...ridesWithTotals, totalKilometers: 162.9 });
+    await settle();
+    expect(total()).toEqual(['All rides', '162.9 km']);
+  });
+
+  // Task 106, AC-14: left out by an API from before it.
+  it.each([
+    ['null', { totalKilometers: null }],
+    ['not in the answer', {}],
+  ])('draws the lines and the bars without a total that is %s', async (_, field) => {
+    const { total, legend, tableRows } = await render({ ...ridesWithTotals, ...field });
+
+    expect(total()).toBeNull();
+    expect(legend()).toEqual(['All rides', 'Ride', 'Gravel Ride', 'Virtual Ride']);
+    expect(tableRows()[0]).toEqual(['All rides', 'Nov 30 – Dec 6', '78.4 km']);
+  });
+
+  // Task 106, AC-15
+  it('has no total before the first answer, nor when loading fails', async () => {
+    const fixture = TestBed.createComponent(DistanceCard);
+    fixture.componentRef.setInput('chartName', 'bike');
+    fixture.componentRef.setInput('today', Date.UTC(2026, 11, 17));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const { settle, untilAsked } = screenOf(fixture);
+    expect(element.querySelector('h2')).not.toBeNull();
+    expect(totalIn(element)).toBeNull();
+
+    const failure = { status: 500, statusText: 'Server Error' };
+    expectChart().flush(null, failure);
+    await settle();
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+    expect(totalIn(element)).toBeNull();
+
+    element.querySelector<HTMLElement>('rad-button button, button')!.click();
+    await untilAsked();
+    expectChart().flush({ ...ridesByMonth, totalKilometers: 1450.3 });
+    await settle();
+    expect(totalIn(element)).toEqual(['All rides', '1,450.3 km']);
+
+    element.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+    await untilAsked();
+    expectChart('bike', 'THREE_MONTHS').flush(null, failure);
+    await settle();
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+    expect(totalIn(element)).toBeNull();
+  });
+
+  // Task 106, AC-17: not even a place for one, whatever the answer holds.
+  it('has no total of the walks and runs', async () => {
+    const { element } = await render(
+      { ...answer('WEEK', line('Walk', ['2026-12-14', 3])), totalKilometers: 3 },
+      'onFoot',
+    );
+
+    expect(element.querySelector('[data-testid="chart-total"]')).toBeNull();
   });
 
   // AC-16

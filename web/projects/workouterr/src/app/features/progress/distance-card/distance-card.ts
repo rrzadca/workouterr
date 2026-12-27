@@ -4,8 +4,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { DistanceChartResponse, type DistancePointResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { isoDate, monthTitle, weekTitle } from '../../../core/utils/week';
-import { formatKilometers } from '../../activities/activity-format';
-import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
+import { formatGroupedKilometers, formatKilometers } from '../../activities/activity-format';
+import { ChartCard, type ChartTotal, type PointTexts } from '../../charts/chart-card/chart-card';
 import { distanceScale } from '../../charts/chart-format';
 import type { ChartLine } from '../../charts/chart-line';
 import { barLook } from '../../charts/line-looks';
@@ -36,11 +36,12 @@ export class DistanceCard {
       ? (monthTitle(day, today, language) ?? this.transloco.translate<string>('progress.distances.thisMonth'))
       : (weekTitle(day, today, language) ?? this.transloco.translate<string>('progress.distances.thisWeek'));
   };
+  private readonly valueFormat = computed(() => ({
+    language: this.languages.language(),
+    translate: (key: string, params: Record<string, unknown>) => this.transloco.translate<string>(key, params),
+  }));
   protected readonly describePoint = (_sportType: string, { date, kilometers }: DistancePointResponse): PointTexts => ({
-    value: formatKilometers(kilometers, {
-      language: this.languages.language(),
-      translate: (key, params) => this.transloco.translate(key, params),
-    }),
+    value: formatKilometers(kilometers, this.valueFormat()),
     date: this.titleOf(date),
   });
 
@@ -72,6 +73,20 @@ export class DistanceCard {
   );
   // Until the first answer there may be some, so the card keeps its place for them.
   protected readonly hasLines = computed(() => this.lastAnswer() === null || this.knownLines().length > 0);
+  // All rides in the days shown, in the header; its text is null in days without one, and from an API that doesn't have it
+  // yet. No total at all on the chart of walks and runs. From the last answer, like the bars, so they change together.
+  protected readonly distanceTotal = computed((): ChartTotal | null => {
+    const nameKey = this.distanceChart().totalKey;
+    if (nameKey === null) {
+      return null;
+    }
+    const format = this.valueFormat();
+    const kilometers = this.lastAnswer()?.answer.totalKilometers ?? null;
+    return {
+      label: format.translate(nameKey, {}),
+      text: kilometers === null ? null : formatGroupedKilometers(kilometers, format),
+    };
+  });
   // Null without bars: on the chart of walks and runs, and from an API that doesn't have the totals yet.
   private readonly total = computed(() => {
     const nameKey = this.distanceChart().totalKey;

@@ -1,42 +1,76 @@
 <section [attr.aria-labelledby]="titleId()" [attr.aria-busy]="loading()" *transloco="let t">
   <rad-card class="shadow-card">
-    <div class="mb-4 flex flex-wrap items-start gap-3">
-      <div class="min-w-0 flex-1 basis-60">
-        <h2 [id]="titleId()" class="text-title-3 font-semibold tracking-title text-text-strong">
-          {{ texts().title }}
-        </h2>
-        @if (hasLines()) {
-          <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
-          <ng-content select="[chartHint]" />
-        }
-      </div>
-      @if (hasLines() && period(); as period) {
-        <!-- Together, so a header too narrow for both beside the title moves them under it as one. -->
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
-          <rad-form-input-radio-group
-            size="lg"
-            orientation="horizontal"
-            [ariaLabel]="t('charts.periods.label')"
-            [value]="year() === null ? period : null"
-            (valueChange)="pickPeriod($event)"
-          >
-            @for (option of periods(); track option) {
-              <rad-form-input-radio [value]="option">{{ t('charts.periods.' + option) }}</rad-form-input-radio>
-            }
-          </rad-form-input-radio-group>
-          @if (years().length > 0) {
-            <rad-form-input-select
-              class="w-28"
-              size="sm"
-              [ariaLabel]="t('charts.year')"
-              [options]="yearOptions()"
-              [value]="year()"
-              (valueChange)="pickYear($event)"
-            />
+    <!-- With a total the header is a grid, as wide as the card allows, not the screen: the sidebar takes a part of that. The
+      title, the total and the switch share a row, with the subtitle under them; in a narrow card the switch goes last. -->
+    <div [class]="total() ? '@container' : null">
+      <div
+        class="mb-4"
+        [class]="
+          total()
+            ? 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 @min-[600px]:grid-cols-[minmax(0,1fr)_auto_auto]'
+            : 'flex flex-wrap items-start gap-3'
+        "
+      >
+        <div [class]="total() ? 'contents' : 'min-w-0 flex-1 basis-60'">
+          <h2 [id]="titleId()" class="text-title-3 font-semibold tracking-title text-text-strong">
+            {{ texts().title }}
+          </h2>
+          @if (hasLines()) {
+            <div [class]="total() ? 'col-span-full row-start-2' : null">
+              <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
+              <ng-content select="[chartHint]" />
+            </div>
           }
         </div>
-      }
+        @if (total(); as total) {
+          <!-- As high and as wide as with a number in it, so nothing moves when there is none. -->
+          <div
+            data-testid="chart-total"
+            class="col-start-2 row-start-1 min-h-11.5 min-w-36 text-right whitespace-nowrap"
+          >
+            @if (total.text !== null && !failed()) {
+              <dl>
+                <dt class="text-label text-text-muted">{{ total.label }}</dt>
+                <dd class="font-mono text-title-2 font-semibold text-text-strong tabular-nums">{{ total.text }}</dd>
+              </dl>
+            }
+          </div>
+        }
+        @if (hasLines() && period(); as period) {
+          <!-- Together, so a header too narrow for both beside the title moves them under it as one. -->
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-2"
+            [class]="
+              total()
+                ? 'col-span-full row-start-3 @min-[600px]:col-span-1 @min-[600px]:col-start-3 @min-[600px]:row-start-1'
+                : null
+            "
+          >
+            <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+            <rad-form-input-radio-group
+              size="lg"
+              orientation="horizontal"
+              [ariaLabel]="t('charts.periods.label')"
+              [value]="year() === null ? period : null"
+              (valueChange)="pickPeriod($event)"
+            >
+              @for (option of periods(); track option) {
+                <rad-form-input-radio [value]="option">{{ t('charts.periods.' + option) }}</rad-form-input-radio>
+              }
+            </rad-form-input-radio-group>
+            @if (years().length > 0) {
+              <rad-form-input-select
+                class="w-28"
+                size="sm"
+                [ariaLabel]="t('charts.year')"
+                [options]="yearOptions()"
+                [value]="year()"
+                (valueChange)="pickYear($event)"
+              />
+            }
+          </div>
+        }
+      </div>
     </div>
 
     @if (!hasLines()) {

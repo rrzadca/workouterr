@@ -207,6 +207,20 @@ public class OpenApiDocumentTests(ApiFactory factory)
             point.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
+    // Task 106, AC-10: null too, as on foot.
+    [Fact]
+    public async Task ADistanceChart_HasItsTotal_WhichIsNotRequired()
+    {
+        using var document = await GetDocumentAsync();
+
+        var chart = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("DistanceChartResponse");
+        Assert.Equal(["null", "number"],
+            chart.GetProperty("properties").GetProperty("totalKilometers").GetProperty("type").EnumerateArray()
+                .Select(type => type.GetString()));
+        Assert.Equal(["step", "lines"], chart.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
     [Fact]
     public async Task RestoringARoutine_CanAnswerWithItsArchivedExercises()
     {

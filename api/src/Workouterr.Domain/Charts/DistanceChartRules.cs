@@ -30,7 +30,10 @@ public sealed record DistanceLine(string Sport, IReadOnlyList<DistancePoint> Poi
 /// <param name="Lines">One per sport, in no order.</param>
 /// <param name="Totals">The distance of all the sports together, on the dates the lines share. Empty when none has a
 /// distance in the days shown.</param>
-public sealed record DistanceChart(IReadOnlyList<DistanceLine> Lines, IReadOnlyList<DistancePoint> Totals);
+/// <param name="TotalKilometers">All the sports in all the weeks or months shown, to one decimal. Null when none has a
+/// distance in them.</param>
+public sealed record DistanceChart(
+    IReadOnlyList<DistanceLine> Lines, IReadOnlyList<DistancePoint> Totals, decimal? TotalKilometers);
 
 /// <summary>One ride as the yearly chart needs it.</summary>
 /// <param name="Date">The local date it started on.</param>
@@ -60,7 +63,8 @@ public static class DistanceChartRules
     /// their points' dates: every week or month from the first one shown, or from the first distance of any sport when
     /// that is later, to the last one shown, with 0 where the sport has none. A sport without a distance among them has no
     /// points. The totals are added up from
-    /// exact metres too, so one can differ by 0.1 km from the sum of the lines.
+    /// exact metres too, so one can differ by 0.1 km from the sum of the lines. So is the total of all the days shown: it
+    /// can differ from the sum of the others.
     /// </summary>
     /// <param name="from">The first day shown: its week or month is taken whole. Null for no start.</param>
     /// <param name="to">The last day shown, today or earlier: its week or month is taken whole too.</param>
@@ -81,7 +85,7 @@ public static class DistanceChartRules
                     .ToDictionary(start => start.Key, start => start.Sum()));
         if (metersBySport.Count == 0)
         {
-            return new DistanceChart([], []);
+            return new DistanceChart([], [], null);
         }
 
         var first = metersBySport.Values.SelectMany(meters => meters.Keys).Min();
@@ -98,7 +102,8 @@ public static class DistanceChartRules
             .ToDictionary(start => start.Key, start => start.Sum());
         return new DistanceChart(
             metersBySport.Select(sport => new DistanceLine(sport.Key, PointsOf(starts, sport.Value))).ToList(),
-            PointsOf(starts, metersTogether));
+            PointsOf(starts, metersTogether),
+            TotalOf(starts, metersTogether));
     }
 
     /// <summary>
@@ -145,6 +150,12 @@ public static class DistanceChartRules
         starts.Exists(meters.ContainsKey)
             ? starts.Select(start => new DistancePoint(start, Kilometers(meters.GetValueOrDefault(start)))).ToList()
             : [];
+
+    // Null without a distance among the starts.
+    private static decimal? TotalOf(List<DateOnly> starts, Dictionary<DateOnly, decimal> meters) =>
+        starts.Exists(meters.ContainsKey)
+            ? Kilometers(starts.Sum(start => meters.GetValueOrDefault(start)))
+            : null;
 
     private static DateOnly StartOf(DistanceStep step, DateOnly date) => step switch
     {

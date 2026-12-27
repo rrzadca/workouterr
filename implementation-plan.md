@@ -45,44 +45,16 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–105 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–106 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
-Measures chart without its button, and BMI ranges in a dialog) are in `docs/history/completed-tasks.md`;
+Measures chart without its button, BMI ranges in a dialog, and Total on the bike distances chart) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Total on the bike distances chart
-
-- [ ] **106. Total distance on "Bike distances".** At the top of the "Bike distances" card on the Progress page stands the
-      distance of all rides together in the period or year shown ("1,234.5 km"), the same six kinds as the "All rides"
-      bars. It follows the switch of periods and the select of a year.
-      The total is new: added up in `DistanceChartRules` from exact metres and rounded once, as every distance is, cases
-      first (`domain-rule` skill), and sent as an optional field (`api-change` skill). The browser doesn't add up the
-      bars, whose rounding would show.
-      Decide in the spec: which days count (recommended: the weeks or months of the bars, the first one whole, so the
-      total and the bars never disagree, though 1 year can then hold a few weeks more than a year); where it stands
-      and how it looks (recommended: under the title, above the drawing, a large number with a short label, "All
-      rides"); whether thousands are separated (recommended: yes, as on the "This year" card); what a year without a ride
-      says (recommended: no total, as the card already says "Nothing in 2024."); and whether "Walking and running
-      distances" gets one too (recommended: no, as it has no total of its sports).
-      Watch for: the old total, which must stay with the old bars while another period loads (`lastAnswerOf`); the shared
-      `ChartCard`, which has no place for it yet and must look the same on the other charts; the header on a phone, where
-      the switch and the select already move under the title; screen readers, which need the total with its label; and a
-      picked year, whose total must equal its bar on "Bike distance by year" and, for the current one, the rides on the
-      "This year" card.
-      Scope: Progress (Distance charts). Updated by this task.
-      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
-      Spec: `specs/106-bike-distance-total/`.
-      Done when: the domain cases cover weeks, months and a picked year, a first month taken whole, a total that differs
-      from the sum of the rounded bars, a distance under 0.1 km and no ride in the days shown; an API test covers the new
-      field, null on foot; component tests cover the total in both languages, its change with the period and the year, the
-      chart on foot without it, a year without a ride and an answer without the new field; and the end-to-end tests pass,
-      in both themes and languages, on an iPad-sized and a phone-sized viewport.
 
 ## Weight and measures on separate charts
 

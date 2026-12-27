@@ -1,6 +1,12 @@
 import { GetActivityResponse, ListActivitiesResponse, type ActivityDetailsResponse } from '@workouterr/api-client';
 import { valueFormatFor } from '../session/services/session-format.testing';
-import { activityValues, activityView, formatDistance, formatMovingTime } from './activity-format';
+import {
+  activityValues,
+  activityView,
+  formatDistance,
+  formatGroupedKilometers,
+  formatMovingTime,
+} from './activity-format';
 
 const english = valueFormatFor('REPS');
 const polish = valueFormatFor('REPS', { language: 'pl' });
@@ -24,6 +30,15 @@ describe('formatDistance', () => {
   it('writes none for no distance, or 0', () => {
     expect(formatDistance(null, english)).toBeNull();
     expect(formatDistance(0, english)).toBeNull();
+  });
+});
+
+// Task 106, AC-11: Polish separates thousands from five digits on, with a space that doesn't break.
+describe('formatGroupedKilometers', () => {
+  it('separates thousands, in the language', () => {
+    expect(inBoth(formatGroupedKilometers, 1234.5)).toEqual(['1,234.5 km', '1234,5 km']);
+    expect(inBoth(formatGroupedKilometers, 12_345.6)).toEqual(['12,345.6 km', '12\u00a0345,6 km']);
+    expect(inBoth(formatGroupedKilometers, 0)).toEqual(['0 km', '0 km']);
   });
 });
 

@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   boxRow,
   chartBox,
+  chartTotal,
   drawnColours,
   drawnLabels,
   drawnTrend,
@@ -691,6 +692,113 @@ for (const words of [
       await expect(rows.first()).toContainText(first);
       await resizeTo(page, viewport, card);
       await expectFirstBoxIn(page, card, first);
+    }
+  });
+}
+
+// Plan task 106's "done when": the total of all rides follows the period and the year, in the header, which stays whole.
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    language: 'English',
+    colorScheme: 'light',
+    settings: 'Settings',
+    card: 'Bike distances',
+    label: 'All rides',
+    select: 'Year',
+    noneIn: (year: string) => `Nothing in ${year}.`,
+    oneRide: '34.7 km',
+    twoRides: '69.4 km',
+  },
+  {
+    title: 'in Polish and the dark theme',
+    language: 'Polski',
+    colorScheme: 'dark',
+    settings: 'Ustawienia',
+    card: 'Dystanse rowerowe',
+    label: 'Wszystkie jazdy',
+    select: 'Rok',
+    noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
+    oneRide: '34,7 km',
+    twoRides: '69,4 km',
+  },
+] as const) {
+  test(`has the total of all rides in the days shown, ${words.title}`, async ({ page, user }) => {
+    const { card, label, select, oneRide, twoRides } = words;
+    const thisYear = new Date().getFullYear();
+    const [first, empty] = [thisYear - 2, thisYear - 1].map(String);
+    const region = page.getByRole('region', { name: card });
+    const total = chartTotal(page, card);
+    // In the card, as the page can scroll.
+    const placeOf = async (part: Locator) => {
+      const [edges, box] = [(await region.boundingBox())!, (await part.boundingBox())!];
+      return { x: box.x - edges.x, y: box.y - edges.y, width: box.width, height: box.height };
+    };
+    const places = () =>
+      Promise.all(
+        [
+          region.getByRole('heading', { level: 2 }),
+          total,
+          region.getByRole('radiogroup'),
+          region.getByRole('combobox'),
+        ].map(placeOf),
+      );
+    const expectWholeHeader = async () => {
+      await expectHeaderInsideCard(page, card);
+      await expectNoSidewaysScroll(page, card);
+    };
+
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await importActivityArchive(
+      page,
+      // At noon UTC, so on the same date on this device. The first two are in no "1 year".
+      [
+        new Date(Date.UTC(thisYear - 2, 3, 1, 12)),
+        new Date(Date.UTC(thisYear - 2, 7, 1, 12)),
+        new Date(Date.UTC(thisYear, 0, 1, 12)),
+      ].map((startedAt) => ({ name: 'Ride', sport: 'Ride', startedAt })),
+    );
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+
+    const ipad = page.viewportSize()!;
+    for (const viewport of [ipad, phone]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/progress');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+      await expect(total.getByRole('term')).toHaveText(label);
+      await expect(total.getByRole('definition')).toHaveText(oneRide);
+      await expectWholeHeader();
+
+      const [title, number, periods, years] = await places();
+      expect(number.y).toBeCloseTo(title.y, 0);
+      expect(number.x).toBeGreaterThanOrEqual(title.x + title.width);
+      if (viewport === phone) {
+        expect(periods.y).toBeGreaterThanOrEqual(number.y + number.height);
+        expect(years.y).toBeGreaterThanOrEqual(number.y + number.height);
+      } else if (viewport.width > viewport.height) {
+        expect(periods.y).toBeLessThan(title.y + title.height);
+        expect(periods.x).toBeGreaterThanOrEqual(number.x + number.width);
+        expect(years.x).toBeGreaterThanOrEqual(periods.x + periods.width);
+      }
+
+      await pickYear(page, card, select, first);
+      await expect(total.getByRole('definition')).toHaveText(twoRides);
+      await expectWholeHeader();
+      const [, , periodsWithRides, yearsWithRides] = await places();
+
+      await pickYear(page, card, select, empty);
+      await expect(region.getByText(words.noneIn(empty))).toBeVisible();
+      await expect(total).toHaveText('');
+      await expectWholeHeader();
+      const [, , periodsWithout, yearsWithout] = await places();
+      expect(periodsWithout).toEqual(periodsWithRides);
+      expect(yearsWithout).toEqual(yearsWithRides);
+
+      await pickYear(page, card, select, select);
+      await expect(total.getByRole('definition')).toHaveText(oneRide);
     }
   });
 }
