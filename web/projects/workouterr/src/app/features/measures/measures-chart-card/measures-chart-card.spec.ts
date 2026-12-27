@@ -3,7 +3,8 @@ import type { BodyChartResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import { measuresScale } from '../../charts/chart-format';
-import { useFakeLinesChart } from '../../charts/charts.testing';
+import { markersByLine, useFakeLinesChart } from '../../charts/charts.testing';
+import { lineLooks } from '../../charts/line-looks';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import { type ChartCardInputs, chartPoint, emptyChart, renderChartCard } from '../chart-cards.testing';
 import { MeasuresChartCard } from './measures-chart-card';
@@ -34,18 +35,27 @@ describe('MeasuresChartCard', () => {
 
   const render = (inputs: Partial<ChartCardInputs> = {}) => renderChartCard(MeasuresChartCard, { chart, ...inputs });
 
-  // Task 73, AC-13; task 107, AC-6
+  // Task 73, AC-13; task 107, AC-6; task 109, AC-1
   it('names every line under the chart, with its colour and marker and without a value', async () => {
     const { element, legend, drawing } = await render();
 
     expect(legend()).toEqual(['Chest', 'Arm', 'Waist', 'Leg']);
     const markers = [...element.querySelectorAll('li svg')];
     expect(markers.map((marker) => /text-chart-\w+/.exec(marker.getAttribute('class')!)?.[0])).toEqual(
-      ['square', 'triangle', 'diamond', 'pin'].map((look) => `text-chart-${look}`),
+      ['square', 'triangle', 'orange', 'pin'].map((colour) => `text-chart-${colour}`),
     );
-    expect(new Set(markers.map((marker) => marker.querySelector('path')?.getAttribute('d'))).size).toBe(4);
+    const { square, triangle, diamond, pin } = lineLooks;
+    expect(markers.map((marker) => marker.querySelector('path')?.getAttribute('d'))).toEqual(
+      [square, triangle, diamond, pin].map(({ marker }) => marker),
+    );
 
     const shown = await drawing();
+    expect(shown.lines()!.map(({ id, token, marker }) => [id, token, marker])).toEqual([
+      ['chest', '--chart-square', square.marker],
+      ['arm', '--chart-triangle', triangle.marker],
+      ['waist', '--chart-orange', diamond.marker],
+      ['leg', '--chart-pin', pin.marker],
+    ]);
     expect(shown.chart()).toEqual(drawn);
     expect(shown.scale()).toBe(measuresScale);
   });
@@ -85,6 +95,20 @@ describe('MeasuresChartCard', () => {
     await fixture.whenStable();
     expect(box()!.heading).toBe('Dec 15');
     expect(box()!.rows.at(-1)).toEqual(['Waist', '86.5 cm', '-1.7%']);
+  });
+
+  // Task 109, AC-3
+  it("has each line's colour and marker of the legend in the box", async () => {
+    const { element, fixture, drawing } = await render();
+    (await drawing()).datePicked.emit('2026-12-12');
+    await fixture.whenStable();
+
+    const legend = markersByLine(element, 'li');
+    expect(legend['Waist'].colourClass).toBe('text-chart-orange');
+    expect(markersByLine(element, '[data-testid="chart-box"] [data-row]')).toEqual({
+      Arm: legend['Arm'],
+      Waist: legend['Waist'],
+    });
   });
 
   // Task 73, AC-15

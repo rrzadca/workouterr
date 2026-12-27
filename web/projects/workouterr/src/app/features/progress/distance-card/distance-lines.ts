@@ -1,4 +1,4 @@
-import { type LineLook, lineLooks } from '../../charts/line-looks';
+import { inColour, lineColours, type LineLook, lineLooks } from '../../charts/line-looks';
 
 // The two distance charts of the Progress page (project scope, Progress): where each asks, its title, and the lines it
 // can have, in the order of the legend, each always in the same look. A line is named by its sport type, whose name is
@@ -22,10 +22,11 @@ export const distanceCharts: Readonly<Record<DistanceChartName, DistanceChart>> 
     titleKey: 'progress.distances.bikeTitle',
     totalKey: 'progress.distances.allRides',
     lines: [
-      { sportType: 'Ride', look: lineLooks.circle },
-      { sportType: 'GravelRide', look: lineLooks.square },
-      { sportType: 'MountainBikeRide', look: lineLooks.triangle },
-      { sportType: 'EMountainBikeRide', look: lineLooks.diamond },
+      { sportType: 'Ride', look: inColour(lineLooks.circle, lineColours.blue) },
+      { sportType: 'GravelRide', look: inColour(lineLooks.square, lineColours.orange) },
+      { sportType: 'MountainBikeRide', look: inColour(lineLooks.triangle, lineColours.red) },
+      // Not its green, which looks like the gravel ride's orange to a colour-blind user (task 109).
+      { sportType: 'EMountainBikeRide', look: inColour(lineLooks.diamond, lineLooks.triangle) },
       { sportType: 'VirtualRide', look: lineLooks.pin },
       { sportType: 'EBikeRide', look: lineLooks.star },
     ],

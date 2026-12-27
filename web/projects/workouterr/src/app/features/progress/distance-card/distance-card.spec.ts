@@ -3,7 +3,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import type { DistanceChartResponse, DistanceStep } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
-import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
+import { FakeLinesChart, markersByLine, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
 import { barLook, lineLooks } from '../../charts/line-looks';
 import { DistanceCard } from './distance-card';
 
@@ -112,13 +112,13 @@ describe('DistanceCard', () => {
     expect(markers()).toEqual([circle.marker, square.marker, pin.marker]);
     const drawing = await draw();
     expect(drawing.lines()!.map(({ id, token }) => [id, token])).toEqual([
-      ['Ride', circle.token],
-      ['GravelRide', square.token],
-      ['VirtualRide', pin.token],
+      ['Ride', '--chart-blue'],
+      ['GravelRide', '--chart-orange'],
+      ['VirtualRide', '--chart-pin'],
     ]);
   });
 
-  // AC-13
+  // AC-13; task 109, AC-2 and AC-5
   it('has all six kinds of rides, and the walks, hikes and runs, in the order of the legend', async () => {
     const all = ['EBikeRide', 'VirtualRide', 'EMountainBikeRide', 'MountainBikeRide', 'GravelRide', 'Ride'];
     const bike = await render(answer('WEEK', ...all.map((sport) => line(sport, ['2026-12-14', 1]))));
@@ -131,6 +131,14 @@ describe('DistanceCard', () => {
       'E-Bike Ride',
     ]);
     expect(bike.markers()).toEqual(Object.values(lineLooks).map(({ marker }) => marker));
+    expect((await bike.draw()).lines()!.map(({ id, token, colourClass }) => [id, token, colourClass])).toEqual([
+      ['Ride', '--chart-blue', 'text-chart-blue'],
+      ['GravelRide', '--chart-orange', 'text-chart-orange'],
+      ['MountainBikeRide', '--chart-red', 'text-chart-red'],
+      ['EMountainBikeRide', '--chart-triangle', 'text-chart-triangle'],
+      ['VirtualRide', '--chart-pin', 'text-chart-pin'],
+      ['EBikeRide', '--chart-star', 'text-chart-star'],
+    ]);
 
     const onFoot = await render(
       answer('WEEK', ...['Run', 'Walk', 'Hike'].map((sport) => line(sport, ['2026-12-14', 1]))),
@@ -138,6 +146,25 @@ describe('DistanceCard', () => {
     );
     expect(onFoot.title()).toBe('Walking and running distances');
     expect(onFoot.legend()).toEqual(['Walk', 'Hike', 'Run']);
+    const { circle, square, triangle } = lineLooks;
+    expect((await onFoot.draw()).lines()!.map(({ id, token, marker }) => [id, token, marker])).toEqual([
+      ['Walk', '--chart-circle', circle.marker],
+      ['Hike', '--chart-square', square.marker],
+      ['Run', '--chart-triangle', triangle.marker],
+    ]);
+  });
+
+  // Task 109, AC-3
+  it("has each ride's colour and marker of the legend in the box", async () => {
+    const all = ['Ride', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide', 'VirtualRide', 'EBikeRide'];
+    const { element, draw, tap } = await render(answer('WEEK', ...all.map((sport) => line(sport, ['2026-12-14', 1]))));
+    await tap(await draw(), '2026-12-14');
+
+    const legend = markersByLine(element, 'li');
+    expect(Object.values(legend).map(({ colourClass }) => colourClass)).toEqual(
+      ['blue', 'orange', 'red', 'triangle', 'pin', 'star'].map((colour) => `text-chart-${colour}`),
+    );
+    expect(markersByLine(element, '[data-testid="chart-box"] [data-row]')).toEqual(legend);
   });
 
   // AC-13: a line the API learnt after this build.

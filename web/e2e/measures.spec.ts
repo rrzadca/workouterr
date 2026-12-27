@@ -7,6 +7,7 @@ import {
   drawnTrend,
   expectBoxInsideCard,
   expectHeaderInsideCard,
+  expectLineColours,
   expectNoSidewaysScroll,
   phone,
   resizeTo,
@@ -167,7 +168,7 @@ test("shows the week's average and the measures over time, in English and the li
   await expect(weightChart.getByRole('listitem')).toHaveText(['Weight']);
   await expect(measuresChart.getByRole('listitem')).toHaveText(['Chest', 'Arm', 'Waist', 'Leg']);
   await expect.poll(() => drawnColours(page, weightCard)).toContain('rgb(184, 50, 95)');
-  await expect.poll(() => drawnColours(page, card)).toContain('rgb(94, 165, 41)');
+  await expect.poll(() => drawnColours(page, card)).toContain('rgb(240, 100, 16)');
   await expect(chartBox(page)).toHaveCount(0);
 
   for (const viewport of [page.viewportSize()!, phone]) {
@@ -451,6 +452,48 @@ test('the box holds all four measures inside the drawing', async ({ page, user }
     await expect(chartBox(page)).toHaveCount(0);
   }
 });
+
+// Task 109, AC-6 and AC-7
+for (const words of [
+  {
+    title: 'in English and the light theme',
+    colorScheme: 'light',
+    language: 'English',
+    settings: 'Settings',
+    card: 'Measures over time',
+    lines: ['Chest', 'Arm', 'Waist', 'Leg'],
+  },
+  {
+    title: 'in Polish and the dark theme',
+    colorScheme: 'dark',
+    language: 'Polski',
+    settings: 'Ustawienia',
+    card: 'Pomiary w czasie',
+    lines: ['Klatka piersiowa', 'Ramię', 'Talia', 'Noga'],
+  },
+] as const) {
+  test(`the measures' colours can be told apart, ${words.title}`, async ({ page, user }) => {
+    await page.emulateMedia({ colorScheme: words.colorScheme });
+    await logIn(page, user);
+    await addThroughApi(page, 'measures', [
+      { date: daysAgo(14), chestCm: 103.5, armCm: 35, waistCm: 88, legCm: 58 },
+      { date: daysAgo(0), chestCm: 104.5, armCm: 36, waistCm: 86, legCm: 59 },
+    ]);
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: words.language }).check();
+    await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
+    await page.goto('/measures');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
+    await expect(
+      page.getByRole('region', { name: words.card }).getByTestId('drawn-lines').locator('svg'),
+    ).toBeVisible();
+
+    for (const viewport of [page.viewportSize()!, phone]) {
+      await resizeTo(page, viewport, words.card);
+      await expectLineColours(page, words.card, [...words.lines]);
+    }
+  });
+}
 
 // Task 72, AC-24: ECharts is a file of its own, held back here until the page has been measured without it.
 // The route finds it by name: `namedChunks` (angular.json) names it on CI, where Angular doesn't prebundle packages.

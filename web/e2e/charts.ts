@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { expectColoursApart } from './colours';
 
 // Steps shared by the tests of the pages with a chart (Measures, Progress). A page with several names the card.
 
@@ -143,6 +144,34 @@ export function drawnColours(page: Page, card?: string) {
   return drawingOf(page, card)
     .locator('[data-testid="drawn-lines"] svg path')
     .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).stroke));
+}
+
+// The colour beside each line's name in the legend, and the card's own behind them.
+async function legendColours(page: Page, card: string) {
+  const region = page.getByRole('region', { name: card });
+  const colours = await region
+    .getByRole('listitem')
+    .evaluateAll((items) =>
+      items.map((item) => [
+        item.textContent.trim(),
+        getComputedStyle(item.querySelector('app-line-marker svg path')!).fill,
+      ]),
+    );
+  const cardColour = await region.locator('rad-card').evaluate((element) => getComputedStyle(element).backgroundColor);
+  return { colours: Object.fromEntries(colours) as Record<string, string>, cardColour };
+}
+
+// Task 109: the lines (all of the legend but the bars) are drawn in their colours of the legend, and those can be told
+// apart, by a colour-blind user too.
+export async function expectLineColours(page: Page, card: string, lines: string[], bars?: string) {
+  const { colours, cardColour } = await legendColours(page, card);
+  expect(Object.keys(colours)).toEqual(bars === undefined ? lines : [bars, ...lines]);
+  const lineColours = Object.fromEntries(lines.map((line) => [line, colours[line]]));
+  const drawn = await drawnColours(page, card);
+  for (const [line, colour] of Object.entries(lineColours)) {
+    expect(drawn, line).toContain(colour);
+  }
+  expectColoursApart(lineColours, cardColour);
 }
 
 // The dashed line of a trend, on a chart where nothing else is dashed.

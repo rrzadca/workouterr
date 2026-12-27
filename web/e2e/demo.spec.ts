@@ -106,10 +106,14 @@ for (const words of [
     },
     years: 'Bike distance by year',
     year: 'Year',
-    bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride' },
-    onFoot: { card: 'Walking and running distances', legend: ['Walk', 'Run'], line: 'Run' },
-    // Of the first line, in the theme.
-    colour: 'rgb(184, 50, 95)',
+    // The colour is the ride's and the walk's, in the theme.
+    bike: { card: 'Bike distances', legend: ['All rides', 'Ride'], line: 'Ride', colour: 'rgb(27, 92, 159)' },
+    onFoot: {
+      card: 'Walking and running distances',
+      legend: ['Walk', 'Run'],
+      line: 'Run',
+      colour: 'rgb(184, 50, 95)',
+    },
   },
   {
     title: 'in Polish and the dark theme',
@@ -131,13 +135,18 @@ for (const words of [
     },
     years: 'Dystans rowerowy według lat',
     year: 'Rok',
-    bike: { card: 'Dystanse rowerowe', legend: ['Wszystkie jazdy', 'Jazda'], line: 'Jazda' },
+    bike: {
+      card: 'Dystanse rowerowe',
+      legend: ['Wszystkie jazdy', 'Jazda'],
+      line: 'Jazda',
+      colour: 'rgb(66, 112, 204)',
+    },
     onFoot: {
       card: 'Dystanse spacerów i biegów',
       legend: ['Spacer', 'Bieganie'],
       line: 'Bieganie',
+      colour: 'rgb(210, 77, 117)',
     },
-    colour: 'rgb(210, 77, 117)',
   },
 ] as const) {
   test(`the demo charts its lifts, its rides, and its walks and runs, ${words.title}`, async ({ page }) => {
@@ -151,9 +160,9 @@ for (const words of [
 
     await page.goto('/progress');
     await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
-    for (const { card, legend } of [words.bike, words.onFoot]) {
+    for (const { card, legend, colour } of [words.bike, words.onFoot]) {
       await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText([...legend]);
-      await expect.poll(() => drawnColours(page, card)).toContain(words.colour);
+      await expect.poll(() => drawnColours(page, card)).toContain(colour);
     }
 
     // The points of one line, from the screen readers' table: the date and the km of each with a distance.
