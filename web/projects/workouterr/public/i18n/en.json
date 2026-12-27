@@ -820,7 +820,41 @@
       "neverSynced": "Not synced yet.",
       "syncNow": "Sync now",
       "syncFailed": "The last sync with Garmin didn't work. It is tried again automatically.",
-      "needsNewKey": "Garmin no longer accepts the API key, so new activities don't arrive. Create a new key in Garmin Connect and run the “garmin connect” command on the server."
+      "needsNewKey": "Garmin no longer accepts the API key, so new activities don't arrive. Create a new key in Garmin Connect and run the “garmin connect” command on the server.",
+      "weights": {
+        "title": "Weights",
+        "help": "Adds your weights from Garmin Connect, one per day. On days that already have a weight in Workouterr, Garmin's replaces it.",
+        "import": "Import weights",
+        "dialog": {
+          "title": "Import weights from Garmin?",
+          "description": "On days when both Garmin and Workouterr have a weight, Garmin's replaces yours. Your weights on other days stay. This can't be undone. To keep a copy, export your data first.",
+          "cancel": "Cancel",
+          "confirm": "Import"
+        },
+        "imported": {
+          "zero": "{{count}} weights imported from Garmin.",
+          "one": "{{count}} weight imported from Garmin.",
+          "two": "{{count}} weights imported from Garmin.",
+          "few": "{{count}} weights imported from Garmin.",
+          "many": "{{count}} weights imported from Garmin.",
+          "other": "{{count}} weights imported from Garmin."
+        },
+        "leftOut": {
+          "zero": "{{count}} weighings outside the limits for a weight were left out.",
+          "one": "{{count}} weighing outside the limits for a weight was left out.",
+          "two": "{{count}} weighings outside the limits for a weight were left out.",
+          "few": "{{count}} weighings outside the limits for a weight were left out.",
+          "many": "{{count}} weighings outside the limits for a weight were left out.",
+          "other": "{{count}} weighings outside the limits for a weight were left out."
+        },
+        "failures": {
+          "KEY_REFUSED": "Garmin no longer accepts the API key. No weight was changed. Create a new key in Garmin Connect and run the “garmin connect” command on the server.",
+          "PAUSED": "Garmin asked for a pause. No weight was changed. Try again in about an hour.",
+          "GARMIN_UNREACHABLE": "Garmin can't be reached. No weight was changed. Try again later.",
+          "UNREADABLE": "Garmin's answer can't be read. No weight was changed.",
+          "NO_WEIGHTS": "Garmin has no weights to import. No weight was changed."
+        }
+      }
     },
     "email": {
       "title": "Email",

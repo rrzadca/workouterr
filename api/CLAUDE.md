@@ -258,8 +258,6 @@ the Features section below.
 - `dotnet run --project src/Workouterr.Api -- garmin connect <email>`: connect the owner's account to Garmin, or replace
   its API key; asks for the key with hidden input, or reads one line from a pipe. `garmin disconnect <email>
   [--delete-activities]` deletes the key, and the Garmin activities when asked. Exit code 1 with the reason.
-  `garmin import-weights <email> [--apply]` imports the account's weights from Garmin, replacing the app's on the same dates;
-  without `--apply` it only counts. Back the weights up first (`docs/server-setup.md`, Garmin).
   On a Mac, set `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` for it and for the API, or Garmin can't be reached:
   it accepts only TLS 1.3, which .NET on macOS leaves off by default.
 - Command mode (`CommandLineInterface.IsCommand`): any first argument that is a word, not an option, runs the CLI

@@ -1,6 +1,6 @@
 ---
 task: 111
-status: approved
+status: done
 ---
 
 # 111. One-time import of the weights from Garmin Connect
@@ -124,6 +124,9 @@ From the owner's answers (2026-12-27):
 - Q6: the backup is the owner's rows of `body_weights` only, copied with `psql` to a file on the Mac and deleted once the import looks right.
   Both commands, backup and restore, go into `docs/server-setup.md`, tried on the local stack first. Rejected: a full `pg_dump`, which copies
   every user's data; and the app's data export, which can't be imported back.
+
+- **The owner's run (AC-18) moved to task 112** (2026-12-27): the command was never run on the server; a button takes its place, with
+  other rules for the dates that Garmin doesn't have.
 
 ## Open questions
 

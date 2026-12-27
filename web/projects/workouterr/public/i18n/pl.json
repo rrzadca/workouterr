@@ -820,7 +820,41 @@
       "neverSynced": "Jeszcze nie zsynchronizowano.",
       "syncNow": "Synchronizuj teraz",
       "syncFailed": "Ostatnia synchronizacja z Garminem się nie udała. Zostanie automatycznie ponowiona.",
-      "needsNewKey": "Garmin nie przyjmuje już klucza API, więc nowe aktywności nie docierają. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”."
+      "needsNewKey": "Garmin nie przyjmuje już klucza API, więc nowe aktywności nie docierają. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”.",
+      "weights": {
+        "title": "Waga",
+        "help": "Dodaje Twoje pomiary wagi z Garmin Connect, po jednym na dzień. Jeśli dzień ma już pomiar w Workouterr, zastępuje go pomiar z Garmina.",
+        "import": "Importuj wagę",
+        "dialog": {
+          "title": "Zaimportować wagę z Garmina?",
+          "description": "W dniach, w których pomiar mają i Garmin, i Workouterr, pomiar z Garmina zastąpi Twój. Twoje pomiary z innych dni pozostaną. Tego nie można cofnąć. Aby zachować kopię, najpierw wyeksportuj swoje dane.",
+          "cancel": "Anuluj",
+          "confirm": "Importuj"
+        },
+        "imported": {
+          "zero": "Zaimportowano {{count}} pomiarów wagi z Garmina.",
+          "one": "Zaimportowano {{count}} pomiar wagi z Garmina.",
+          "two": "Zaimportowano {{count}} pomiary wagi z Garmina.",
+          "few": "Zaimportowano {{count}} pomiary wagi z Garmina.",
+          "many": "Zaimportowano {{count}} pomiarów wagi z Garmina.",
+          "other": "Zaimportowano {{count}} pomiaru wagi z Garmina."
+        },
+        "leftOut": {
+          "zero": "Pominięto {{count}} pomiarów spoza dozwolonego zakresu wagi.",
+          "one": "Pominięto {{count}} pomiar spoza dozwolonego zakresu wagi.",
+          "two": "Pominięto {{count}} pomiary spoza dozwolonego zakresu wagi.",
+          "few": "Pominięto {{count}} pomiary spoza dozwolonego zakresu wagi.",
+          "many": "Pominięto {{count}} pomiarów spoza dozwolonego zakresu wagi.",
+          "other": "Pominięto {{count}} pomiaru spoza dozwolonego zakresu wagi."
+        },
+        "failures": {
+          "KEY_REFUSED": "Garmin nie przyjmuje już klucza API. Żaden pomiar wagi się nie zmienił. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”.",
+          "PAUSED": "Garmin poprosił o przerwę. Żaden pomiar wagi się nie zmienił. Spróbuj ponownie za około godzinę.",
+          "GARMIN_UNREACHABLE": "Nie udało się połączyć z Garminem. Żaden pomiar wagi się nie zmienił. Spróbuj ponownie później.",
+          "UNREADABLE": "Nie udało się odczytać odpowiedzi Garmina. Żaden pomiar wagi się nie zmienił.",
+          "NO_WEIGHTS": "Garmin nie ma pomiarów wagi do zaimportowania. Żaden pomiar wagi się nie zmienił."
+        }
+      }
     },
     "email": {
       "title": "Adres e-mail",

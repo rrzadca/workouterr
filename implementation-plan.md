@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 112). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 113). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–110 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–112 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -53,38 +53,7 @@ defaults, All on the measures chart, All on the fitness chart, Top bar and foote
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
-distances charts, and Earlier years on the start page) are in `docs/history/completed-tasks.md`;
+distances charts, Earlier years on the start page, and Weights from Garmin) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Weights from Garmin
-
-- [ ] **111. One-time import of the weights from Garmin Connect.** A CLI command, run once by the owner on the server,
-      stores the weight history of the connected account as ordinary weights: one per date, Garmin's. A date that already
-      has weights in the app gets Garmin's instead; a date that Garmin doesn't have keeps its own. The weights then count
-      everywhere a typed one does: the week's average, the BMI, the weight chart, the W/kg of that date's FTP and the
-      export. No sync, no button and nothing new on screen: later weights are still typed in.
-      It uses the key stored by `garmin connect` and `GET /weight-service/weight/range/{start}/{end}?includeAll=true` of the
-      Personal API, which Garmin's official Python client lists. Its answer is described nowhere we found.
-      Decide in the spec: the answer's fields, unit, dates and longest range, from a read-only check with the owner's key
-      before anything else; the command (recommended: `garmin import-weights <email>`, which only counts what it would add
-      and replace unless `--apply` is given); which weighing stands for a date with several (recommended: the last of the
-      day, as in the app the one added later wins); how far back it reads (recommended: everything Garmin has); how many
-      decimals are kept (recommended: 2, halves away from zero); what happens to a weight outside 20–400 kg (recommended:
-      left out and counted); and which `AddedAt` the rows get, as the weight list shows the last five added (recommended:
-      Garmin's time of the weighing, so old weights don't fill the list).
-      Watch for: the replaced weights being gone for good, so a database backup comes first; every weight of a replaced
-      date going, not only the last; the FTP results of a replaced date staying, with their W/kg worked out from the new
-      weight; all or nothing, in one transaction, when Garmin fails halfway or an answer can't be read; a second run
-      changing nothing; the date being the local one of the weighing, not UTC's; exact decimals from Garmin's number to
-      `numeric`; weights that Garmin fills in without a weighing (from the profile), if it does; and no email, key or
-      weight in the output or the logs, only counts.
-      Scope: Body measures; Garmin (which says "no history", true of the activities only). Updated by this task, with
-      `docs/server-setup.md` (Garmin) and the commands in `api/CLAUDE.md`.
-      Design: none, no UI.
-      Spec: `specs/111-garmin-weight-import/`.
-      Done when: API tests with `FakeGarmin` cover an added date, a replaced one (with one and with two weights, and with an
-      FTP result), a date only the app has, several weighings on one day, a refused weight, a failure halfway, a second
-      run, a run without `--apply`, and an account that is unknown or not connected; another user's weights are untouched;
-      and the owner has run it on the server after a backup and seen the weights on the Measures page.

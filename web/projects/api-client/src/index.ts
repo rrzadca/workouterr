@@ -930,6 +930,37 @@ export const GarminStatusResponse = zod.object({
 export type GarminStatusResponse = zod.input<typeof GarminStatusResponse>;
 export type GarminStatusResponseOutput = zod.output<typeof GarminStatusResponse>;
 
+export const GarminWeightImportFailure = zod.enum([
+  'KEY_REFUSED',
+  'PAUSED',
+  'GARMIN_UNREACHABLE',
+  'UNREADABLE',
+  'NO_WEIGHTS',
+]);
+
+export type GarminWeightImportFailure = zod.input<typeof GarminWeightImportFailure>;
+export type GarminWeightImportFailureOutput = zod.output<typeof GarminWeightImportFailure>;
+
+export const GarminWeightImportProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  reason: GarminWeightImportFailure,
+});
+
+export type GarminWeightImportProblem = zod.input<typeof GarminWeightImportProblem>;
+export type GarminWeightImportProblemOutput = zod.output<typeof GarminWeightImportProblem>;
+
+export const GarminWeightImportResponse = zod.object({
+  imported: zod.int(),
+  leftOut: zod.int(),
+});
+
+export type GarminWeightImportResponse = zod.input<typeof GarminWeightImportResponse>;
+export type GarminWeightImportResponseOutput = zod.output<typeof GarminWeightImportResponse>;
+
 export const HealthStatus = zod.enum(['Unhealthy', 'Degraded', 'Healthy']);
 
 export type HealthStatus = zod.input<typeof HealthStatus>;
@@ -2554,3 +2585,12 @@ export const SyncGarminHeader = zod.object({
 });
 
 export const SyncGarminResponse = GarminStatusResponse;
+
+export const ImportGarminWeightsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const ImportGarminWeightsResponse = GarminWeightImportResponse;
