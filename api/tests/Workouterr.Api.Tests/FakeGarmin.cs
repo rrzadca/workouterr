@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Workouterr.Api.Tests;
 
 /// <summary>
-/// Garmin's Personal API in memory, behind the API's <c>GarminClient</c>: the key's exchange and the activity list with
-/// its date filter, order and pages. Each API key has its own <see cref="Account"/>, so tests never see each other's; a
+/// Garmin's Personal API in memory, behind the API's <c>GarminClient</c>: the key's exchange, the activity list with
+/// its date filter, order and pages, and the weights of a range of dates. Each API key has its own <see cref="Account"/>, so tests never see each other's; a
 /// key no test made is refused (401), like a made-up one is by Garmin.
 /// </summary>
 public class FakeGarmin : HttpMessageHandler
@@ -25,6 +25,8 @@ public class FakeGarmin : HttpMessageHandler
         accountsByKey[account.ApiKey] = account;
         return account;
     }
+
+    private const string WeightRangePath = "/weight-service/weight/range/";
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -41,6 +43,11 @@ public class FakeGarmin : HttpMessageHandler
                 accountsByKey.Values.SingleOrDefault(account => account.CurrentToken == parameter) is { } owner
                     ? owner.List(QueryHelpers.ParseQuery(request.RequestUri.Query)
                         .ToDictionary(pair => pair.Key, pair => pair.Value.ToString()))
+                    : new HttpResponseMessage(HttpStatusCode.Unauthorized),
+            var path when path.StartsWith(WeightRangePath, StringComparison.Ordinal)
+                && request.Method == HttpMethod.Get && request.Headers.Authorization?.Scheme == "Bearer" =>
+                accountsByKey.Values.SingleOrDefault(account => account.CurrentToken == parameter) is { } owner
+                    ? owner.WeightRange(path[WeightRangePath.Length..].Split('/'), request.RequestUri.Query)
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         });
@@ -77,7 +84,21 @@ public class FakeGarmin : HttpMessageHandler
         /// <summary>The query of every list request.</summary>
         public List<Dictionary<string, string>> ListQueries { get; } = [];
 
-        public int Requests => KeyExchanges + ListQueries.Count;
+        /// <summary>The weighings, in no order.</summary>
+        public List<JsonObject> Weighings { get; } = [];
+
+        /// <summary>Every weight answer is this status instead.</summary>
+        public HttpStatusCode? WeightStatus { get; set; }
+
+        /// <summary>No weight answer comes in time.</summary>
+        public bool WeightTimesOut { get; set; }
+
+        /// <summary>The body of every weight answer instead of the weighings.</summary>
+        public string? WeightBody { get; set; }
+
+        public int WeightRequests { get; private set; }
+
+        public int Requests => KeyExchanges + ListQueries.Count + WeightRequests;
 
         public void RevokeToken() => CurrentToken = null;
 
@@ -106,6 +127,66 @@ public class FakeGarmin : HttpMessageHandler
             };
             Activities.Add(activity);
             return activity;
+        }
+
+        /// <summary>A weighing as Garmin writes it (checked with the owner's key on 2026-12-27: no ID, no source).</summary>
+        /// <param name="weighedAt">With the offset of where it was: its date is the local one.</param>
+        public JsonObject AddWeighing(DateTimeOffset weighedAt, decimal grams)
+        {
+            var weighing = new JsonObject
+            {
+                // The local clock's time, written as if it were UTC's.
+                ["date"] = new DateTimeOffset(weighedAt.DateTime, TimeSpan.Zero).ToUnixTimeMilliseconds(),
+                ["calendarDate"] = weighedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["weight"] = grams,
+                ["bmi"] = null,
+                ["bodyFat"] = null,
+                ["timestampGMT"] = weighedAt.ToUnixTimeMilliseconds(),
+                ["weightDelta"] = 200.00000000000284,
+            };
+            Weighings.Add(weighing);
+            return weighing;
+        }
+
+        internal HttpResponseMessage WeightRange(string[] dates, string query)
+        {
+            WeightRequests++;
+            if (WeightTimesOut)
+            {
+                throw new TaskCanceledException("The request timed out.");
+            }
+            if (WeightStatus is { } status)
+            {
+                return new HttpResponseMessage(status);
+            }
+            if (WeightBody is not null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(WeightBody, Encoding.UTF8, "application/json"),
+                };
+            }
+            if (query != "?includeAll=true" || dates.Length != 2)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest);
+            }
+            // The newest day first. A test can take the date out of a weighing, which then is in every range.
+            var days = Weighings
+                .GroupBy(weighing => weighing["calendarDate"]?.GetValue<string>())
+                .Where(day => day.Key is null || (string.CompareOrdinal(day.Key, dates[0]) >= 0
+                    && string.CompareOrdinal(day.Key, dates[1]) <= 0))
+                .OrderByDescending(day => day.Key, StringComparer.Ordinal)
+                .Select(day => new
+                {
+                    summaryDate = day.Key,
+                    numOfWeightEntries = day.Count(),
+                    latestWeight = day.First(),
+                    allWeightMetrics = day.ToList(),
+                });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { dailyWeightSummaries = days, totalAverage = new { } }),
+            };
         }
 
         internal HttpResponseMessage ExchangeKey()

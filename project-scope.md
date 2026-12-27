@@ -545,6 +545,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
 - Three kinds of entry, each with a calendar date: a **weight** (20–400 kg, at most 2 decimals), **measures**: chest,
   arm, waist and leg (10–250 cm, at most 1 decimal), at least one of the four, and an **FTP** (task 78, 2026-12-23:
   functional threshold power, the watts a rider can hold for about an hour; 50–600 W, whole)
+  - A weight can also come from the one-time import from Garmin (task 111; Garmin): an ordinary one, but listed by the time of its
+    weighing, not of the import, so old ones don't fill the list of the last five added
   - The date is today at first; any earlier one can be picked, no later one. A date, not a moment: it can't move to
     another week when the user travels
   - Chest: at nipple height, after breathing out, arms down. Arm: the upper arm, relaxed, at its widest. Waist: at the
@@ -769,7 +771,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
 
 New activities from the owner's Garmin devices, and indoor rides that apps such as MyWhoosh send to Garmin Connect, show
 in the week and the history by themselves (decided 2026-12-22; task 65). They come from Garmin's Personal API, whose terms allow storing
-and analysing one's own data.
+and analysing one's own data. The same key reads the weights, for their one-time import only (below).
 
 - **The owner's account only**: Garmin's terms let an API key be used only by its owner, in tools they run themselves,
   and never shared. So the app doesn't ask any user for a key: the owner connects their account on the server with the
@@ -778,7 +780,7 @@ and analysing one's own data.
 - **Sync**: every 10 minutes and on "Sync now", as Garmin's Personal API can't notify the app. Each reads the last 14
   days (or back to the last good sync, when that is longer ago): new activities are added, changed ones updated, and
   ones deleted in Garmin Connect removed. A change to an older one isn't noticed
-  - Only activities that start after connecting; no history. A newer Strava archive fills the days before
+  - Only activities that start after connecting; no history of activities. A newer Strava archive fills the days before
   - When Garmin fails, nothing stored changes and the next sync tries again; when it throttles, syncs pause for an hour;
     when it refuses the key, they stop until the key is replaced
 - **Kept per activity**: Garmin's ID, name, type, start (UTC and local, with the UTC offset, as Garmin names no time
@@ -795,6 +797,15 @@ and analysing one's own data.
   left out: the session is in the week. The archive import has the same rule (task 101)
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, and a key that
   must be replaced
+- **The weights, once** (task 111, 2026-12-27): `garmin import-weights <email>` counts what an import of the whole weight history in
+  Garmin would change, and with `--apply` does it. No sync, and nothing on screen: later weights are typed in
+  - One weight per date: the last weighing of the day, on its local date, rounded to one decimal, halves away from zero. It
+    replaces every weight the app has on that date; a date Garmin doesn't have keeps its own. The FTP results stay, with
+    their W/kg from the new weight
+  - A weight outside 20–400 kg is left out and counted; the one before it that day counts. Garmin doesn't say where a weight
+    came from (a scale, or typed in), so all count
+  - All or nothing, and a second run changes nothing. Accepted: a later run would replace a weight typed since on a date Garmin
+    has, and bring back a deleted one
 
 ## Non-functional requirements
 

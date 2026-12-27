@@ -19,6 +19,7 @@ public class BodyWeight
 
     public decimal WeightKg { get; set; }
 
-    /// <summary>When it was stored, in UTC: the page lists the entries added last, whatever date they have.</summary>
+    /// <summary>When it was stored, in UTC: the page lists the entries added last, whatever date they have. A weight
+    /// imported from Garmin has the moment of its weighing instead, so old ones don't fill that list.</summary>
     public DateTimeOffset AddedAt { get; set; }
 }

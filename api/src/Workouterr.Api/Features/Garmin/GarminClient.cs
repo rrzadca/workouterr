@@ -9,7 +9,7 @@ namespace Workouterr.Api.Features.Garmin;
 
 /// <summary>
 /// Garmin's Personal API (https://developer.garmin.com/gc-developer-program/personal/personal-api/) as a typed <see
-/// cref="HttpClient"/>: the key's exchange for an access token, and the activity list. A 401 has its own exceptions; any
+/// cref="HttpClient"/>: the key's exchange for an access token, the activity list and the weighings. A 401 has its own exceptions; any
 /// other failure is the <see cref="HttpRequestException"/> (or the timeout's <see cref="TaskCanceledException"/>) that may
 /// pass, and an answer that can't be read is a <see cref="JsonException"/>.
 /// </summary>
@@ -53,15 +53,7 @@ public class GarminClient(HttpClient httpClient)
             // Oldest first, so an activity that arrives between two pages lands at the end and moves none.
             var url = string.Create(CultureInfo.InvariantCulture,
                 $"activitylist-service/activities/search/activities?startDate={from:yyyy-MM-dd}&sortOrder=asc&start={activities.Count}&limit={PageSize}");
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            using var response = await httpClient.SendAsync(request, cancellationToken);
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                throw new GarminTokenRefusedException();
-            }
-            response.EnsureSuccessStatusCode();
-            var page = await response.Content.ReadFromJsonAsync<List<GarminActivity>>(cancellationToken)
+            var page = await GetAsync<List<GarminActivity>>(url, accessToken, cancellationToken)
                 ?? throw new JsonException("Garmin's activity list is null.");
             activities.AddRange(page);
             if (page.Count < PageSize)
@@ -69,6 +61,34 @@ public class GarminClient(HttpClient httpClient)
                 return activities;
             }
         }
+    }
+
+    /// <summary>Every weighing dated from the one day to the other, both included, in Garmin's order. One request holds a
+    /// whole history. An answer without its lists is a <see cref="JsonException"/>, never "no weighings". A token Garmin
+    /// refuses is <see cref="GarminTokenRefusedException"/>.</summary>
+    public async Task<List<GarminWeighing>> ListWeighingsAsync(
+        string accessToken, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var url = string.Create(CultureInfo.InvariantCulture,
+            $"weight-service/weight/range/{from:yyyy-MM-dd}/{to:yyyy-MM-dd}?includeAll=true");
+        var range = await GetAsync<GarminWeightRange>(url, accessToken, cancellationToken);
+        var days = range?.DailyWeightSummaries ?? throw new JsonException("Garmin's weights have no list of days.");
+        return [.. days.SelectMany(day => day?.AllWeightMetrics
+            ?? throw new JsonException("A day of Garmin's weights has no weighings."))];
+    }
+
+    private async Task<TAnswer?> GetAsync<TAnswer>(
+        string url, string accessToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            throw new GarminTokenRefusedException();
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<TAnswer>(cancellationToken);
     }
 
     // The token's own `exp` claim (Unix seconds). Its signature isn't checked: only Garmin reads the token, and this
@@ -116,6 +136,21 @@ public record GarminActivity(
     JsonElement? Steps);
 
 public record GarminActivityType(string? TypeKey);
+
+/// <summary>The weights of a range of dates: an entry for each day with a weighing.</summary>
+public record GarminWeightRange(List<GarminWeightDay?>? DailyWeightSummaries);
+
+public record GarminWeightDay(List<GarminWeighing>? AllWeightMetrics);
+
+/// <summary>A weighing: only what the import needs is read. Garmin gives it no ID and doesn't say where it came from (a
+/// scale, or typed in).</summary>
+/// <param name="CalendarDate">The local date, <c>2026-10-20</c>.</param>
+/// <param name="Weight">In grams.</param>
+/// <param name="TimestampGmt">Its moment, in Unix milliseconds.</param>
+public record GarminWeighing(
+    string? CalendarDate,
+    decimal? Weight,
+    [property: System.Text.Json.Serialization.JsonPropertyName("timestampGMT")] long? TimestampGmt);
 
 /// <summary>Garmin refused the API key: it ended, was deleted, or never was one. Only a new key helps.</summary>
 public class GarminKeyRefusedException() : Exception("Garmin refused the API key (401).");

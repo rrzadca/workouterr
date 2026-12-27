@@ -18,6 +18,7 @@ public static class GarminServices
             .RedactLoggedHeaders(["Authorization"]);
         services.AddScoped<GarminActivitySync>();
         services.AddScoped<GarminConnectionService>();
+        services.AddScoped<GarminWeightImport>();
         services.AddHostedService<GarminSyncWorker>();
         return services;
     }
