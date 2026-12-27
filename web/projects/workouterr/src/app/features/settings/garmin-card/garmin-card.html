@@ -27,6 +27,37 @@
           <rad-button size="sm" [loading]="syncing()" (click)="sync()">{{ t('garmin.syncNow') }}</rad-button>
         }
       </div>
+
+      <!-- Garmin can't be asked until the key is replaced. -->
+      @if (!connection.needsNewKey) {
+        <section class="flex flex-col gap-3 border-t border-border-hairline pt-4">
+          <div class="flex flex-col gap-1">
+            <h3 class="font-semibold text-text-strong">{{ t('garmin.weights.title') }}</h3>
+            <p class="text-label text-text-muted">{{ t('garmin.weights.help') }}</p>
+          </div>
+          <rad-button size="sm" class="self-start" [loading]="importing()" (click)="confirmImport()">
+            {{ t('garmin.weights.import') }}
+          </rad-button>
+          @if (importFailureKey(); as failure) {
+            <p
+              role="alert"
+              class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger"
+            >
+              <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+              {{ t(failure) }}
+            </p>
+          }
+          @if (importedText(); as imported) {
+            <p
+              role="status"
+              class="flex items-center gap-2 rounded-md bg-status-success-soft px-3 py-2.5 text-status-success"
+            >
+              <rad-icon name="circle-check" class="[--rad-icon-size:18px]" />
+              {{ imported }}
+            </p>
+          }
+        </section>
+      }
     </div>
   </rad-card>
 }

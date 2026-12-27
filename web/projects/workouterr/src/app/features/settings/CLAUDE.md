@@ -40,7 +40,9 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   logged in; `connection` is null for everyone but the account the owner connected on the server. `GarminCard` (under
   the Strava card) then shows the last sync and Sync now (`POST /api/garmin/sync`, which answers 200 with
   `lastSyncFailed` for a sync that failed), or that the key must be replaced, without the button. It is always open, so a
-  key that ended is seen.
+  key that ended is seen. Its "Weights" part (task 112) opens `ImportWeightsDialog`, then `importWeights()` posts
+  `/api/garmin/weights/import` and the card shows the counts or the reason (`weightImportFailure`). Measures asks for its data on
+  every visit, so nothing is reloaded here.
 - Activity archive (`src/app/features/settings/strava-archive.ts`): `StravaArchiveService` (root) loads
   `/api/activities/strava-archive` (the last import and the count) for a logged-in account that isn't a demo, once
   read. `StravaArchiveSection` (`strava-archive-section/`) sits in the Strava card under the connection or the connect

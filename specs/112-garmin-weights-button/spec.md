@@ -1,6 +1,6 @@
 ---
 task: 112
-status: draft
+status: done
 ---
 
 # 112. Import the weights with a button
@@ -24,8 +24,6 @@ didn't work for them and asked for a button on the Garmin card in Settings inste
 - **A copy of the weights** can be had in Settings: "Export" holds them all (`bodyWeights`), but the app can't import it back.
 
 ## Behaviour
-
-Written for the recommended answers below.
 
 - The Garmin card has a second part, "Weights", with a line on what it does and the button **Import weights**.
 - The button opens a dialog: all weights in Workouterr are deleted and replaced by Garmin's, and this can't be undone. **Cancel**,
@@ -77,45 +75,24 @@ Written for the recommended answers below.
 From the owner (2026-12-27):
 
 - A button on the Garmin card in Settings starts the import, in place of the command on the server.
-- It overrides the existing weights (how far: Q1).
+- It overrides the existing weights (how far: Q1 below).
 
 Found while writing, with no choice left:
 
-- **An answer without weights changes nothing.** With Q1 a), it would otherwise delete everything.
+- **An answer without weights changes nothing.** It would otherwise delete everything.
 - **The import still never writes the connection**, so a failed one doesn't stop or delay the activity sync.
+
+From the owner's answers (2026-12-27), all as recommended:
+
+- Q1: a weight on a date that Garmin doesn't have is deleted too, as "override all existing weights" says. Accepted: an FTP result on such a
+  date loses its W/kg. Rejected: keeping those weights, as in task 111.
+- Q2: the dialog is a fixed warning, with the advice to download the export first. Rejected: the counts first, which asks Garmin twice.
+- Q3: the command is removed, with its steps in `docs/server-setup.md`: one way to import, one set of rules.
+- Q4: task 111 is ticked as built; its check on production (its AC-18) is AC-14 here.
 
 ## Open questions
 
-### Q1. What happens to a weight on a date that Garmin doesn't have?
-
-- **a) It is deleted too**: the app then has exactly Garmin's weights. A weight typed on such a date is gone for good, and an FTP result on that
-  date loses its W/kg.
-- **b) It stays**, as in task 111: only dates that Garmin has are replaced.
-
-Recommendation: a), because "override all existing weights" says so. Choose b) if some weights were only ever typed into Workouterr and
-should stay.
-
-### Q2. What does the dialog say before the import?
-
-- **a) A fixed warning**, that all weights are replaced and it can't be undone, with the advice to download the export first. One request to
-  Garmin, one endpoint.
-- **b) The counts first** (added, replaced, deleted), as the command did: Garmin is asked twice, and the dialog waits for it.
-
-Recommendation: a), because with Q1 a) every weight goes whatever the counts are. With Q1 b), the counts say more, but a) still does.
-
-### Q3. Does the command stay?
-
-- **a) Removed**, with its steps in `docs/server-setup.md`: one way to import, one set of rules.
-- **b) Kept**: two ways, which must both follow Q1.
-
-Recommendation: a), because it was made for a single run that the button now does.
-
-### Q4. How is task 111 closed?
-
-- **a) Ticked as built**, its check on production (its AC-18) replaced by AC-14 here.
-- **b) Left open** until the button has been used.
-
-Recommendation: a), because its code is merged and is what the button runs, and an open 111 would be picked again by `/next-task`.
+None.
 
 ## Scope changes
 

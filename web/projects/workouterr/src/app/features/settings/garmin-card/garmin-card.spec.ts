@@ -4,8 +4,9 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type { GarminConnectionResponse } from '@workouterr/api-client';
+import type { GarminConnectionResponse, GarminWeightImportFailure } from '@workouterr/api-client';
 import english from '../../../../../public/i18n/en.json';
 import { AuthService } from '../../../core/auth/auth';
 import { appIcons } from '../../../core/icons';
@@ -13,6 +14,7 @@ import { GarminCard } from './garmin-card';
 
 describe('GarminCard', () => {
   const syncRequest = { method: 'POST', url: '/api/garmin/sync' };
+  const importRequest = { method: 'POST', url: '/api/garmin/weights/import' };
   // Written without a zone in the expectations' own clock, so the tests pass in any time zone.
   const syncedAt = new Date(2026, 11, 22, 16, 10).toISOString();
   const laterAt = new Date(2026, 11, 22, 16, 25).toISOString();
@@ -47,7 +49,19 @@ describe('GarminCard', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const loader = TestbedHarnessEnvironment.loader(fixture);
+    // Dialogs open in an overlay outside the card.
+    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    const importButtons = () => loader.getAllHarnesses(RadButtonHarness.with({ text: 'Import weights' }));
     return {
+      documentLoader,
+      importButtons,
+      // Opens the dialog and answers it with the button of that name.
+      answerDialog: async (button: string) => {
+        await (await importButtons())[0].click();
+        const dialog = await documentLoader.getHarness(RadDialogHarness);
+        await (await dialog.getHarness(RadButtonHarness.with({ text: button }))).click();
+      },
+      status: () => element.querySelector('[role="status"]')?.textContent?.trim(),
       element,
       // Narrow no-break spaces (before PM) read as plain ones.
       text: () => element.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -115,5 +129,85 @@ describe('GarminCard', () => {
 
     expect(alert()).toBe(english.settings.unreachable);
     expect(text()).toContain('4:10 PM');
+  });
+
+  it('warns before importing the weights, and Cancel sends nothing', async () => {
+    const { documentLoader, importButtons, answerDialog } = await render(synced);
+
+    await (await importButtons())[0].click();
+    const dialog = await documentLoader.getHarness(RadDialogHarness);
+    expect(await dialog.getTitleText()).toBe('Replace all weights?');
+    const text = await (await dialog.host()).text();
+    expect(text).toContain("can't be undone");
+    expect(text).toContain('export your data first');
+    await (await dialog.getHarness(RadButtonHarness.with({ text: 'Cancel' }))).click();
+    await answerDialog('Cancel');
+
+    httpTesting.expectNone(importRequest);
+    expect(await documentLoader.getAllHarnesses(RadDialogHarness)).toEqual([]);
+  });
+
+  it.each([
+    [{ imported: 113, leftOut: 0 }, '113 weights imported from Garmin.'],
+    [{ imported: 1, leftOut: 0 }, '1 weight imported from Garmin.'],
+    [
+      { imported: 5, leftOut: 1 },
+      '5 weights imported from Garmin. 1 weighing outside the limits for a weight was left out.',
+    ],
+    [
+      { imported: 1113, leftOut: 2 },
+      '1,113 weights imported from Garmin. 2 weighings outside the limits for a weight were left out.',
+    ],
+  ])('imports the weights once confirmed, and says how many: %o', async (answer, message) => {
+    const { importButtons, answerDialog, status, alert, settle } = await render(synced);
+
+    await answerDialog('Replace weights');
+    const [button] = await importButtons();
+    expect(await button.isLoading()).toBe(true);
+    httpTesting.expectOne(importRequest).flush(answer);
+    await settle();
+
+    expect(await button.isLoading()).toBe(false);
+    expect(status()?.replace(/\s+/g, ' ')).toBe(message);
+    expect(alert()).toBeUndefined();
+  });
+
+  it.each<[GarminWeightImportFailure, string]>([
+    ['KEY_REFUSED', 'Garmin no longer accepts the API key'],
+    ['PAUSED', 'Garmin asked for a pause'],
+    ['GARMIN_UNREACHABLE', "Garmin can't be reached"],
+    ['UNREADABLE', "Garmin's answer can't be read"],
+    ['NO_WEIGHTS', 'Garmin has no weights to import'],
+  ])('says why the weights were not imported: %s', async (reason, message) => {
+    const { answerDialog, alert, status, settle } = await render(synced);
+
+    await answerDialog('Replace weights');
+    httpTesting.expectOne(importRequest).flush({ status: 409, reason }, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    expect(alert()).toContain(message);
+    expect(alert()).toContain('No weight was changed.');
+    expect(status()).toBeUndefined();
+  });
+
+  it('says when an import could not reach Workouterr, and drops the message at the next one', async () => {
+    const { answerDialog, alert, status, settle } = await render(synced);
+
+    await answerDialog('Replace weights');
+    httpTesting.expectOne(importRequest).error(new ProgressEvent('error'));
+    await settle();
+    expect(alert()).toBe(english.settings.unreachable);
+
+    await answerDialog('Replace weights');
+    httpTesting.expectOne(importRequest).flush({ imported: 113, leftOut: 0 });
+    await settle();
+    expect(alert()).toBeUndefined();
+    expect(status()).toContain('113 weights');
+  });
+
+  it('offers no import while the key must be replaced', async () => {
+    const { importButtons } = await render({ ...synced, needsNewKey: true });
+
+    expect(await importButtons()).toEqual([]);
   });
 });

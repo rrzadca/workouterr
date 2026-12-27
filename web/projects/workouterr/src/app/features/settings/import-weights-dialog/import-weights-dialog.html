@@ -1,0 +1,8 @@
+<ng-container *transloco="let t; prefix: 'settings.garmin.weights.dialog'">
+  <h2 radDialogTitle>{{ t('title') }}</h2>
+  <p class="text-pretty text-text-muted" [id]="descriptionId">{{ t('description') }}</p>
+  <rad-dialog-footer>
+    <rad-button size="sm" (click)="cancel()">{{ t('cancel') }}</rad-button>
+    <rad-button variant="danger" size="sm" (click)="confirm()">{{ t('confirm') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

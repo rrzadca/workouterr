@@ -23,6 +23,11 @@ public static class GarminEndpoints
         garmin.MapPost("/sync", SyncGarmin)
             .WithName("SyncGarmin")
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        garmin.MapPost("/weights/import", ImportGarminWeights)
+            .WithName("ImportGarminWeights")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces<GarminWeightImportProblem>(StatusCodes.Status409Conflict, "application/problem+json");
     }
 
     private static async Task<Ok<GarminStatusResponse>> GetGarminStatus(
@@ -40,5 +45,28 @@ public static class GarminEndpoints
         ClaimsPrincipal user, GarminActivitySync sync, CancellationToken cancellationToken) =>
         await sync.SyncAsync(user.UserId(), cancellationToken) is { } connection
             ? TypedResults.Ok(new GarminStatusResponse(GarminConnectionResponse.From(connection)))
-            : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Garmin isn't connected");
+            : NotConnected();
+
+    /// <summary>Replaces all the user's weights with Garmin's. A failed import is a 409 with its reason, and changes
+    /// nothing.</summary>
+    private static async Task<Results<Ok<GarminWeightImportResponse>, ProblemHttpResult>> ImportGarminWeights(
+        ClaimsPrincipal user, GarminWeightImport import, CancellationToken cancellationToken)
+    {
+        if (await import.ImportAsync(user.UserId(), cancellationToken) is not { } result)
+        {
+            return NotConnected();
+        }
+
+        return result.Failure is { } failure
+            ? TypedResults.Problem(new GarminWeightImportProblem
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "The weights weren't imported. Nothing was changed.",
+                Reason = failure,
+            })
+            : TypedResults.Ok(new GarminWeightImportResponse(result.Imported, result.LeftOut));
+    }
+
+    private static ProblemHttpResult NotConnected() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Garmin isn't connected");
 }

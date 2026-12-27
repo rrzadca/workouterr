@@ -517,43 +517,6 @@ To stop: `garmin disconnect <email>` in the same way (`--delete-activities` also
 key in Garmin Connect. Before going back to an API from before task 65, disconnect with `--delete-activities`: that API
 can't export Garmin activities.
 
-### Import the weights, once
-
-Garmin's weights replace the app's on the same dates for good (`project-scope.md`, Garmin), so the account's weights are saved to the Mac
-first. Only that account's: a dump of the whole database would copy every user's data. Run it all from the Mac, in one terminal.
-
-1. Set the account's email, and how to reach the database:
-
-   ```zsh
-   email='<email>'
-   database() { ssh workouterr 'cd ~/workouterr && docker compose exec -T postgres psql --username workouterr --dbname workouterr --quiet --set ON_ERROR_STOP=1'; }
-   owner="(SELECT id FROM users WHERE normalized_email = upper('$email'))"
-   ```
-
-2. Save the weights. The file has a line of column names and a line per weight; with the names alone, the email is wrong:
-
-   ```zsh
-   echo "COPY (SELECT * FROM body_weights WHERE user_id = $owner ORDER BY date) TO STDOUT WITH (FORMAT csv, HEADER);" \
-     | database > ~/workouterr-weights.csv
-   wc -l ~/workouterr-weights.csv
-   ```
-
-3. Count what the import would change, then do it:
-
-   ```zsh
-   ssh workouterr "cd ~/workouterr && docker compose run --rm api garmin import-weights $email"
-   ssh workouterr "cd ~/workouterr && docker compose run --rm api garmin import-weights $email --apply"
-   ```
-
-4. Look at the Measures page. When it is right, delete the file: `rm ~/workouterr-weights.csv`.
-
-To go back, restore the file. It replaces all the account's weights, also any typed since; when it fails, nothing changes:
-
-```zsh
-{ echo "BEGIN; DELETE FROM body_weights WHERE user_id = $owner; COPY body_weights FROM STDIN WITH (FORMAT csv, HEADER MATCH);"
-  cat ~/workouterr-weights.csv; printf '\\.\nCOMMIT;\n'; } | database
-```
-
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which
