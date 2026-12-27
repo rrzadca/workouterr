@@ -11,10 +11,13 @@ describe('BmiTile', () => {
     await TestBed.inject(LanguageService).use(language);
     const fixture = TestBed.createComponent(BmiTile);
     fixture.componentRef.setInput('bmi', bmi);
+    const tapped = vi.fn<() => void>();
+    fixture.componentInstance.tapped.subscribe(tapped);
     await fixture.whenStable();
     const tile = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-tile="bmi"]')!;
     return {
       tile,
+      tapped,
       parts: [...tile.querySelectorAll('[data-part]')].map((part) => part.textContent?.trim()),
     };
   }
@@ -39,12 +42,25 @@ describe('BmiTile', () => {
   });
 
   // AC-15
-  it('names an earlier week, and has nothing to tap', async () => {
-    const { tile, parts } = await render({ state: 'value', value: '25.4', range: 'OVERWEIGHT', week: 'Dec 7 – 13' });
+  it('names an earlier week', async () => {
+    const { parts } = await render({ state: 'value', value: '25.4', range: 'OVERWEIGHT', week: 'Dec 7 – 13' });
 
     expect(parts.at(-1)).toBe('Dec 7 – 13');
-    expect(tile.matches('a, button')).toBe(false);
-    expect(tile.querySelector('a, button, rad-icon')).toBeNull();
+  });
+
+  // Task 105, AC-6
+  it('is a button that opens a dialog, named by what it says, and says when it is tapped', async () => {
+    const { tile, tapped } = await render({ state: 'value', value: '25.4', range: 'OVERWEIGHT', week: null });
+
+    expect(tile.tagName).toBe('BUTTON');
+    expect(tile.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(tile.hasAttribute('aria-label')).toBe(false);
+    expect(tile.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^BMI ?25\.4 ?Overweight ?This week$/);
+    expect(tile.querySelector('rad-icon')).not.toBeNull();
+    // Words, not a number: in the text font, and they may take a second line.
+    expect(tile.querySelector('[data-part="detail"]')!.className).not.toMatch(/font-mono|whitespace-nowrap/);
+    tile.click();
+    expect(tapped).toHaveBeenCalledOnce();
   });
 
   // AC-14

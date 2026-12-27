@@ -1,0 +1,62 @@
+<ng-container *transloco="let t">
+  <!-- The first focus, in place of Close at the bottom: on a phone the dialog can be higher than the screen, and would open
+    scrolled to its end. -->
+  <h2 radDialogTitle tabindex="-1" cdkFocusInitial class="focus:outline-none">{{ t('measures.bmi.dialogTitle') }}</h2>
+
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-1">
+      <p class="flex flex-wrap items-baseline gap-x-2.5">
+        <span data-part="value" class="font-mono text-title-2 font-semibold text-text-strong tabular-nums">{{
+          data.value
+        }}</span>
+        <span data-part="range" class="text-text-strong">{{ t('measures.bmi.ranges.' + data.range) }}</span>
+      </p>
+      <p data-part="average" class="text-label text-text-muted">
+        {{ t('measures.bmi.average', { average: data.average, week: data.week ?? t('measures.weight.thisWeek') }) }}
+      </p>
+    </div>
+
+    @if (data.normalWeight; as normalWeight) {
+      <div class="flex flex-col gap-1">
+        <p data-part="distance" class="font-semibold text-text-strong">
+          {{ t(distanceKey, { distance: normalWeight.distance }) }}
+        </p>
+        <p data-part="normalWeights" class="text-label text-text-default">
+          {{ t('measures.bmi.normalWeights', { lightest: normalWeight.lightest, heaviest: normalWeight.heaviest }) }}
+        </p>
+      </div>
+    }
+
+    <ul class="flex flex-col gap-2">
+      @for (row of ranges; track row.range) {
+        <li
+          class="flex flex-col gap-0.5 rounded-lg border px-3 py-2"
+          [class]="row.isOwn ? 'border-accent bg-accent-soft' : 'border-border-hairline'"
+        >
+          <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span data-part="name" class="font-semibold text-text-strong">{{
+              t('measures.bmi.ranges.' + row.range)
+            }}</span>
+            <span data-part="numbers" class="text-label whitespace-nowrap text-text-default tabular-nums">{{
+              row.numbers
+            }}</span>
+          </span>
+          <span data-part="description" class="text-label text-text-default">{{
+            t('measures.bmi.descriptions.' + row.range)
+          }}</span>
+          @if (row.isOwn) {
+            <span data-part="own" class="text-label font-semibold text-accent-hover">{{
+              t('measures.bmi.yourRange')
+            }}</span>
+          }
+        </li>
+      }
+    </ul>
+
+    <p data-part="note" class="text-label text-text-muted">{{ t('measures.bmi.note') }}</p>
+  </div>
+
+  <rad-dialog-footer>
+    <rad-button size="sm" (click)="close()">{{ t('measures.close') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

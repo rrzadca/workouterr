@@ -541,7 +541,28 @@
         "OBESITY": "Otyłość"
       },
       "noHeight": "Dodaj wzrost",
-      "noWeight": "Najpierw dodaj wagę"
+      "noWeight": "Najpierw dodaj wagę",
+      "dialogTitle": "Twoje BMI",
+      "average": "Średnia waga: {{average}}, {{week}}",
+      "distance": {
+        "toLose": "{{distance}} do zrzucenia, by wejść w zakres prawidłowy",
+        "toGain": "{{distance}} do przybrania, by wejść w zakres prawidłowy",
+        "none": "Twoja waga jest w zakresie prawidłowym"
+      },
+      "normalWeights": "Prawidłowa waga dla Twojego wzrostu: {{lightest}}–{{heaviest}} kg",
+      "yourRange": "Twój zakres",
+      "numbers": {
+        "below": "poniżej {{bmi}}",
+        "between": "{{lowest}}–{{highest}}",
+        "orMore": "{{bmi}} lub więcej"
+      },
+      "descriptions": {
+        "UNDERWEIGHT": "Waga jest niska w stosunku do wzrostu.",
+        "NORMAL_WEIGHT": "Waga mieści się w typowym zakresie dla wzrostu.",
+        "OVERWEIGHT": "Waga jest powyżej typowego zakresu dla wzrostu.",
+        "OBESITY": "Waga jest znacznie powyżej typowego zakresu dla wzrostu."
+      },
+      "note": "To zakresy WHO dla dorosłych. BMI nie odróżnia mięśni od tłuszczu, więc u osób trenujących siłowo bywa zawyżone."
     },
     "body": {
       "add": "Dodaj pomiary"

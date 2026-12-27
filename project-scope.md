@@ -560,14 +560,18 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     18.5 a normal weight, from 25.0 overweight, from 30.0 obesity. All in the same neutral colour. The same ranges for
     everyone; accepted that a BMI can't tell muscle from fat
   - Without a height or a weight there is none, and its tile says which is missing: the height first
+  - **The normal weights** for the user's height (task 105, 2026-12-26): those whose BMI, rounded as on the tile, is 18.5
+    to 24.9, from the lightest to the heaviest with one decimal (58.8 to 79.4 kg at 178.5 cm). The kilograms to the normal
+    range are the difference between the week's average and the nearest of them, from obesity too; none inside it. Worked
+    out in the API each time, never stored
 - **One card**, "Latest" (task 73, 2026-12-23), holds the latest FTP, the week's average weight and the BMI, in this order
   (task 88), with an Add button for each kind of entry, in the order FTP, weight, measures. Three equal tiles: the name,
   the value and its date, for the weight and the BMI the week. All in one row on the iPad; on a phone the FTP has a row,
   and the weight and the BMI share the next. The FTP has a tile only once there is a result; without a weight a sentence
   stands above the tiles. The measures have no tile: they are on "Changes over time". A tap on the FTP opens the last five
-  added results, on the weight the last five added weights. The BMI's tile opens Settings without a height, and does
-  nothing else. Each weight and FTP result in these lists can be deleted after a confirmation. No editing: a mistyped one
-  is deleted and added again
+  added results, on the weight the last five added weights. A tap on the BMI opens its ranges (below); without a
+  height it opens Settings, and with a height but no weight it does nothing. Each weight and FTP result in these lists can
+  be deleted after a confirmation. No editing: a mistyped one is deleted and added again
   - The list stays open after a delete and closes with its last entry. An entry older than the last five can't be
     corrected
   - Deleting a date's only weighing deletes the FTP results of that date too (task 83): the confirmation names them
@@ -576,6 +580,11 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   - The measures have no list since task 104 (2026-12-26): a wrong value is corrected by adding the right one on the same
     date, as the entry added later wins (Changes over time). Accepted that an entry on a wrong date, or a measure that
     shouldn't be there, stays. The API still sends the last five entries and deletes one, for tabs left open
+  - The BMI's dialog (task 105, 2026-12-26), "Your BMI": the BMI and its range, the average weight it comes from with its
+    week, the kilograms to lose or to gain to reach the normal range (or that the weight is in it), the normal weights for
+    the user's height, and the four ranges, each with its numbers and one neutral sentence. The user's own is marked with
+    the accent colour and the words "Your range", never green or red. A note says that the ranges are the WHO's for adults
+    and that a BMI can't tell muscle from fat. No medical advice. It keeps the numbers it opened with
 - **Changes over time** (task 72, 2026-12-23): a chart under the card, over the page's whole width, with up to five
   lines: the weight and the four measures. Kilograms and centimetres can't share an axis, so each line is the change in
   % since its own first value in the period shown

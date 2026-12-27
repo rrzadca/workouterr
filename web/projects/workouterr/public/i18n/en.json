@@ -541,7 +541,28 @@
         "OBESITY": "Obesity"
       },
       "noHeight": "Add your height",
-      "noWeight": "Add a weight first"
+      "noWeight": "Add a weight first",
+      "dialogTitle": "Your BMI",
+      "average": "Average weight: {{average}}, {{week}}",
+      "distance": {
+        "toLose": "{{distance}} to lose to reach the normal range",
+        "toGain": "{{distance}} to gain to reach the normal range",
+        "none": "Your weight is in the normal range"
+      },
+      "normalWeights": "Normal weight for your height: {{lightest}}–{{heaviest}} kg",
+      "yourRange": "Your range",
+      "numbers": {
+        "below": "below {{bmi}}",
+        "between": "{{lowest}}–{{highest}}",
+        "orMore": "{{bmi}} or more"
+      },
+      "descriptions": {
+        "UNDERWEIGHT": "The weight is low for the height.",
+        "NORMAL_WEIGHT": "The weight is in the usual range for the height.",
+        "OVERWEIGHT": "The weight is above the usual range for the height.",
+        "OBESITY": "The weight is well above the usual range for the height."
+      },
+      "note": "These are the WHO's ranges for adults. A BMI can't tell muscle from fat, so it can be too high for people who lift weights."
     },
     "body": {
       "add": "Add measures"

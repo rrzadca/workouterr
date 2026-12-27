@@ -95,9 +95,21 @@ public record BodyOverviewResponse(
 /// <summary>The body mass index.</summary>
 /// <param name="Value">Rounded to one decimal, halves away from zero.</param>
 /// <param name="Range">The WHO's range for adults that the rounded value is in.</param>
-public record BmiResponse(decimal Value, BmiRange Range)
+/// <param name="NormalWeight">Optional, as it was added later (task 105).</param>
+public record BmiResponse(decimal Value, BmiRange Range, NormalWeightResponse? NormalWeight = null)
 {
-    public static BmiResponse From(Bmi bmi) => new(bmi.Value, bmi.Range);
+    public static BmiResponse From(Bmi bmi) => new(bmi.Value, bmi.Range, NormalWeightResponse.From(bmi.NormalWeight));
+}
+
+/// <summary>The weights that count as normal at the user's height, each with one decimal.</summary>
+/// <param name="LightestKg">The first weight whose rounded BMI is a normal weight.</param>
+/// <param name="HeaviestKg">The last one.</param>
+/// <param name="DistanceKg">From the week's average to the nearest normal weight; 0 for a normal one. Never negative: the
+/// BMI's range says whether it is to gain or to lose.</param>
+public record NormalWeightResponse(decimal LightestKg, decimal HeaviestKg, decimal DistanceKg)
+{
+    public static NormalWeightResponse From(NormalWeight normalWeight) =>
+        new(normalWeight.LightestKg, normalWeight.HeaviestKg, normalWeight.DistanceKg);
 }
 
 /// <summary>The current week's average weight, or the last week's that has one.</summary>

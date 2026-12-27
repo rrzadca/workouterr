@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import type { BmiView } from '../bmi-tile/bmi-tile';
 import { type FtpView, LatestCard, type WeekView } from './latest-card';
-import type { LatestTile } from './latest-tile';
 
 const week: WeekView = { title: null, average: '82.0 kg' };
 const ftp: FtpView = { value: '265 W', wattsPerKilogram: '3.22 W/kg', date: 'Sep 12' };
@@ -24,20 +23,21 @@ describe('LatestCard', () => {
     card.addWeight.subscribe(() => said.push('add weight'));
     card.addMeasures.subscribe(() => said.push('add measures'));
     card.addFtp.subscribe(() => said.push('add FTP'));
-    card.tileTapped.subscribe((tile: LatestTile) => said.push(tile));
+    card.tileTapped.subscribe((tile) => said.push(tile));
+    card.bmiTapped.subscribe(() => said.push('BMI'));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     return { ...screenOf(fixture), card, element, said };
   }
 
-  // The order of both: task 88, AC-13 and AC-16.
+  // The order of both: task 88, AC-13 and AC-16; the BMI: task 105, AC-6.
   it('says which button or tile was tapped', async () => {
     const { element, said } = await render({ week, ftp, bmi });
 
     element.querySelectorAll<HTMLButtonElement>('[data-add] button').forEach((button) => button.click());
     element.querySelectorAll<HTMLButtonElement>('button[data-tile]').forEach((tile) => tile.click());
 
-    expect(said).toEqual(['add FTP', 'add weight', 'add measures', 'ftp', 'weight']);
+    expect(said).toEqual(['add FTP', 'add weight', 'add measures', 'ftp', 'weight', 'BMI']);
   });
 
   // Task 78, AC-12 and AC-24
@@ -68,10 +68,11 @@ describe('LatestCard', () => {
   });
 
   it('puts the focus on a tile', async () => {
-    const { card, element } = await render({ week, ftp });
+    const { card, element } = await render({ week, ftp, bmi });
 
-    for (const tile of ['weight', 'ftp'] as const) {
+    for (const tile of ['weight', 'ftp', 'bmi'] as const) {
       card.focusTile(tile);
+      expect(document.activeElement?.tagName).toBe('BUTTON');
       expect(document.activeElement).toBe(element.querySelector(`button[data-tile="${tile}"]`));
     }
   });
@@ -79,6 +80,7 @@ describe('LatestCard', () => {
   it.each([
     { tile: 'weight', button: 'Add weight' },
     { tile: 'ftp', button: 'Add FTP' },
+    { tile: 'bmi', button: 'Add weight' },
   ] as const)('puts the focus on "$button" when the tile of $tile is gone', async ({ tile, button }) => {
     const { card } = await render({ week: null });
 

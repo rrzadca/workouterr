@@ -752,7 +752,7 @@ for (const words of [
 }
 
 // Task 88, AC-26: the BMI's tile leads to the height in Settings, and shows the BMI once it is there. Cleared again on
-// the iPad, so the phone starts the same.
+// the iPad, so the phone starts the same. Task 105, AC-14 and AC-15: then the tile opens the BMI's ranges.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -765,6 +765,12 @@ for (const words of [
     save: 'Save',
     hint: 'Add your height',
     bmi: /^BMI\s*25\.8\s*Overweight\s*This week$/,
+    dialog: 'Your BMI',
+    average: 'Average weight: 82.3 kg, This week',
+    distance: '2.9 kg to lose to reach the normal range',
+    normalWeights: 'Normal weight for your height: 58.8–79.4 kg',
+    ownRange: /Overweight\s*25\.0–29\.9.*Your range/,
+    close: 'Close',
   },
   {
     title: 'in Polish and the dark theme',
@@ -777,6 +783,12 @@ for (const words of [
     save: 'Zapisz',
     hint: 'Dodaj wzrost',
     bmi: /^BMI\s*25,8\s*Nadwaga\s*Ten tydzień$/,
+    dialog: 'Twoje BMI',
+    average: 'Średnia waga: 82,3 kg, Ten tydzień',
+    distance: '2,9 kg do zrzucenia, by wejść w zakres prawidłowy',
+    normalWeights: 'Prawidłowa waga dla Twojego wzrostu: 58,8–79,4 kg',
+    ownRange: /Nadwaga\s*25,0–29,9.*Twój zakres/,
+    close: 'Zamknij',
   },
 ] as const) {
   test(`the BMI shows once the height is in Settings, ${words.title}`, async ({ page, user }) => {
@@ -806,6 +818,33 @@ for (const words of [
       expect((await saved).ok()).toBe(true);
       await page.goBack();
       await expect(bmiTile).toHaveText(words.bmi);
+
+      const dialog = page.getByRole('dialog', { name: words.dialog });
+      await bmiTile.click();
+      for (const text of [words.average, words.distance, words.normalWeights]) {
+        await expect(dialog.getByText(text, { exact: true })).toBeVisible();
+      }
+      await expect(dialog.getByRole('listitem')).toHaveCount(4);
+      await expect(dialog.getByRole('listitem').filter({ hasText: words.ownRange })).toHaveCount(1);
+      // It opens at its top, also where it is higher than the screen, with nothing cut or wider than its place.
+      const title = dialog.getByRole('heading', { name: words.dialog });
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport({ ratio: 1 });
+      const cut = await dialog.evaluate((element) =>
+        [element, ...element.querySelectorAll('*')]
+          .filter((part) => part.clientWidth > 0 && part.scrollWidth > part.clientWidth)
+          .map((part) => part.textContent),
+      );
+      expect(cut).toEqual([]);
+      const path = test.info().outputPath(`bmi-dialog-${viewport.width}.png`);
+      await page.screenshot({ path, animations: 'disabled' });
+      if (viewport === phone) {
+        await page.keyboard.press('Escape');
+      } else {
+        await dialog.getByRole('button', { name: words.close }).click();
+      }
+      await expect(dialog).toBeHidden();
+      await expect(bmiTile).toBeFocused();
 
       await page.goto('/settings');
       await expect(height).toHaveValue(words.typed);

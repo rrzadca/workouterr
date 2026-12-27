@@ -30,7 +30,7 @@ the Features section below.
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
   per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
-  BMI and its range, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
+  BMI, its range and the normal weights at that height, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
   `FitnessRules.Points` (the first and last day shown and the whole history's dated loads → a point per day with the load, fitness,
   fatigue and form). The TypeScript `domain` library repeats
@@ -205,7 +205,8 @@ the Features section below.
   `DELETE /weights/{id}?ftpResultIds=` deletes those named, in one transaction, only when no weighing is left on the date:
   named by ID, so a result the user wasn't told about is never deleted.
   BMI (task 88): the overview's `bmi` is `BmiRules.Of` the `weightWeek`'s average and `User.HeightCm`; `hasHeight` says which
-  of the two is missing. Both are optional in the document. `lastMeasures` stays for older clients.
+  of the two is missing. Both are optional in the document. So is the BMI's `normalWeight` (task 105): the lightest and the
+  heaviest normal weight and `distanceKg`, never negative, as the range says which way. `lastMeasures` stays for older clients.
 - Settings (`Features/Settings/`): `PATCH /api/settings` leaves a missing or null field as it is. The height, gender, year
   of birth and two heart rates (task 91), columns of the user's row, have an endpoint of their own, `PATCH /api/settings/body-details`
   (`UpdateBodyDetails`, task 88), where null clears one and a missing one stays (`Has…` flags, as on `StravaExerciseType`).

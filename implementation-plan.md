@@ -45,47 +45,16 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–104 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–105 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
-and Measures chart without its button) are in `docs/history/completed-tasks.md`;
+Measures chart without its button, and BMI ranges in a dialog) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## BMI ranges in a dialog
-
-- [ ] **105. BMI tile opens its ranges.** With a value, the BMI's tile on the "Latest" card is a button like the weight's and
-      the FTP's, the same component (`LatestTileButton`). A tap opens a dialog with the user's BMI, the four ranges
-      (underweight, normal weight, overweight, obesity), each with its numbers and a short description, the user's own
-      one marked, and how many kilograms to lose or gain to be in the normal range. In the normal range it says so
-      instead. Without a height the tile still leads to Settings.
-      The kilograms are new: worked out in the API from exact decimals, never stored, in `BmiRules`, cases first
-      (`domain-rule` skill), and sent as optional fields (`api-change` skill). The browser doesn't compute weights.
-      Decide in the spec: which weight counts as normal (recommended: one whose BMI, rounded as on the tile, is 18.5 to
-      24.9, so the dialog and the tile never disagree; the weights to one decimal, rounded into the range); whether the
-      dialog also names the normal weights for the user's height, "58.8–79.4 kg" at 178.5 cm (recommended: yes, in the
-      normal range too); what the tile does with a height but no weight (recommended: nothing, as now, with its hint);
-      the descriptions, in both languages (recommended: one neutral sentence each, no medical advice, and a note that
-      the ranges are for adults and a BMI can't tell muscle from fat); and how the user's range is marked (recommended:
-      the accent and words, not colour alone, and no red or green, as the tile is neutral).
-      Watch for: `LatestTileButton`'s `detail`, in the number font and on one line, while the BMI's is words ("Normal
-      weight"); `LatestTile` and `entryKindOf`, which take every tile for a list of entries, which the BMI doesn't have;
-      the focus after the dialog closes (`focusTile`), as Safari doesn't focus a tapped button; the ranges' limits, now
-      in `BmiRules` and in the dialog's texts, which must say the same; an API without the new fields, whose dialog has
-      the ranges alone; a past week's average, when this week has no weight; and the tests that expect a BMI tile that
-      can't be tapped (`bmi-tile.spec.ts`, `latest-card.spec.ts`, `e2e/measures.spec.ts`).
-      Scope: Body measures (BMI, One card). Updated by this task: the BMI's tile no longer "does nothing else".
-      Design: not in the mockups; built from the existing tiles and dialogs (`docs/design/README.md`).
-      Spec: `specs/105-bmi-ranges-dialog/`.
-      Done when: the domain cases cover each range, both edges of the normal one, a weight just outside each and no
-      height or weight, against hand-computed kilograms; an API test covers the new fields; component tests cover the
-      tile as a button, the link without a height, the dialog in each range (to gain, to lose, neither), the marked
-      range, an answer without the new fields and the focus on closing; and the end-to-end tests pass, in both themes
-      and languages, on an iPad-sized and a phone-sized viewport.
 
 ## Total on the bike distances chart
 

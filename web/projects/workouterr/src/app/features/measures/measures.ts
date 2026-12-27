@@ -12,6 +12,7 @@ import {
   type FtpPointResponse,
   GetBodyChartResponse,
   GetBodyOverviewResponse,
+  type NormalWeightResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { formatDecimal, localDay } from '../../core/utils/format';
@@ -20,18 +21,20 @@ import { PageLayout } from '../../layout/page-layout/page-layout';
 import { AddFtpDialog } from './add-ftp-dialog/add-ftp-dialog';
 import { AddMeasuresDialog } from './add-measures-dialog/add-measures-dialog';
 import { AddWeightDialog } from './add-weight-dialog/add-weight-dialog';
+import { BmiDialog, type BmiDialogData, type NormalWeightView } from './bmi-dialog/bmi-dialog';
 import type { BmiView } from './bmi-tile/bmi-tile';
 import type { BodyEntryKind } from './body-api';
 import { ChangesCard } from './changes-card/changes-card';
 import { EntriesDialog, type EntriesDialogData, type EntryView } from './entries-dialog/entries-dialog';
 import { FtpCard } from './ftp-card/ftp-card';
 import { type FtpView, LatestCard, type WeekView } from './latest-card/latest-card';
-import { entryKindOf, type LatestTile } from './latest-card/latest-tile';
+import { type EntriesTile, entryKindOf } from './latest-card/latest-tile';
 import { formatAverage, formatWattsPerKilogram } from './measures-format';
 
 // Body weight and measures (project scope, Body measures): the latest FTP, the week's average weight and the BMI
-// (`LatestCard`), and behind the first two the entries added last (`EntriesDialog`), all from `GET /api/body`, asked
-// again after every change, so the average is always the API's. The measures have no list: they are on the chart alone.
+// (`LatestCard`), behind the first two the entries added last (`EntriesDialog`) and behind the BMI its ranges
+// (`BmiDialog`), all from `GET /api/body`, asked again after every change, so the average is always the API's. The
+// measures have no list: they are on the chart alone.
 // The API takes this device's date from the page, read again when the page is shown again: a page left open into a new
 // week moves on to it. The chart (`ChangesCard`) has a request of its own, `GET /api/body/chart`, so a period can
 // change, or its load fail, without the card. So does the FTP's (`FtpCard`), there once a result is.
@@ -129,7 +132,7 @@ export class Measures {
     this.dialog.open<boolean>(AddFtpDialog).closed.subscribe((added) => this.reloadIf(added));
   }
 
-  protected openTileEntries(tile: LatestTile) {
+  protected openTileEntries(tile: EntriesTile) {
     const kind = entryKindOf(tile);
     const dialogRef = this.dialog.open<unknown, EntriesDialogData, EntriesDialog>(EntriesDialog, {
       data: {
@@ -145,6 +148,26 @@ export class Measures {
       // return.
       this.latestCard()?.focusTile(tile);
     });
+  }
+
+  protected openBmi() {
+    const bmi = this.lastOverview()?.bmi;
+    const week = this.view()?.week;
+    if (!bmi || !week) {
+      return;
+    }
+    this.dialog
+      .open<unknown, BmiDialogData>(BmiDialog, {
+        data: {
+          value: formatAverage(bmi.value, this.languages.language()),
+          range: bmi.range,
+          average: week.average,
+          week: week.title,
+          normalWeight: bmi.normalWeight ? this.normalWeightView(bmi.normalWeight) : null,
+        },
+      })
+      // As after a list: Safari doesn't focus a tapped button.
+      .closed.subscribe(() => this.latestCard()?.focusTile('bmi'));
   }
 
   protected updateNow() {
@@ -169,6 +192,15 @@ export class Measures {
     return {
       title: weekTitle(Date.parse(from), this.today(), language),
       average: this.transloco.translate('measures.kilograms', { value: formatAverage(averageKg, language) }),
+    };
+  }
+
+  private normalWeightView({ lightestKg, heaviestKg, distanceKg }: NormalWeightResponse): NormalWeightView {
+    const format = (kilograms: number) => formatAverage(kilograms, this.languages.language());
+    return {
+      lightest: format(lightestKg),
+      heaviest: format(heaviestKg),
+      distance: this.transloco.translate('measures.kilograms', { value: format(distanceKg) }),
     };
   }
 

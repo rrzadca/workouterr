@@ -76,7 +76,7 @@
 
       @if (bmi(); as bmi) {
         <li class="flex" [class.phone:col-span-2]="!week()">
-          <app-bmi-tile [bmi]="bmi" />
+          <app-bmi-tile [bmi]="bmi" (tapped)="bmiTapped.emit()" />
         </li>
       }
     </ul>

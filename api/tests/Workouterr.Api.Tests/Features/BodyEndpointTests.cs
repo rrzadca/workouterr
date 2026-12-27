@@ -489,6 +489,8 @@ public partial class BodyEndpointTests(ApiFactory factory)
 
         Assert.Equal((25.4m, "OVERWEIGHT", true), thisWeek);
         Assert.Equal(thisWeek, twoWeeksLater);
+        // Task 105, AC-4: from the average too (the last weighing alone would give 2.2 kg).
+        Assert.Equal((59.8m, 80.8m, 1.5m), await GetNormalWeightAsync(client, Sunday));
     }
 
     // Task 88, AC-2 and AC-4
@@ -514,6 +516,28 @@ public partial class BodyEndpointTests(ApiFactory factory)
         await AddWeightAsync(client, Monday, 82.3m);
         await SaveHeightAsync(client, null);
         Assert.Equal((null, null, false), await GetBmiAsync(client, Sunday));
+    }
+
+    // Task 105, AC-4
+    [Fact]
+    public async Task TheNormalWeight_FollowsTheWeightsAndTheHeight()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var first = await AddWeightAsync(client, Monday, 82.3m);
+        Assert.Null(await GetNormalWeightAsync(client, Sunday));
+
+        await SaveHeightAsync(client, 180);
+        Assert.Equal((59.8m, 80.8m, 1.5m), await GetNormalWeightAsync(client, Sunday));
+        // An average of 80.3 kg.
+        var second = await AddWeightAsync(client, Wednesday, 78.3m);
+        Assert.Equal((59.8m, 80.8m, 0m), await GetNormalWeightAsync(client, Sunday));
+        await SaveHeightAsync(client, 178.5m);
+        Assert.Equal((58.8m, 79.4m, 0.9m), await GetNormalWeightAsync(client, Sunday));
+        await DeleteAsync(client, Weights, second.Id);
+        Assert.Equal((58.8m, 79.4m, 2.9m), await GetNormalWeightAsync(client, Sunday));
+
+        await DeleteAsync(client, Weights, first.Id);
+        Assert.Null(await GetNormalWeightAsync(client, Sunday));
     }
 
     // Task 88, AC-4
@@ -615,6 +639,17 @@ public partial class BodyEndpointTests(ApiFactory factory)
     {
         var overview = (await client.GetFromJsonAsync<JsonObject>($"/api/body?today={today}", CancellationToken))!;
         return ((decimal?)overview["bmi"]?["value"], (string?)overview["bmi"]?["range"], (bool?)overview["hasHeight"]);
+    }
+
+    // As the wire writes it; null without a BMI.
+    private static async Task<(decimal LightestKg, decimal HeaviestKg, decimal DistanceKg)?> GetNormalWeightAsync(
+        HttpClient client, string today)
+    {
+        var overview = (await client.GetFromJsonAsync<JsonObject>($"/api/body?today={today}", CancellationToken))!;
+        return overview["bmi"]?["normalWeight"] is { } normalWeight
+            ? ((decimal)normalWeight["lightestKg"]!, (decimal)normalWeight["heaviestKg"]!,
+                (decimal)normalWeight["distanceKg"]!)
+            : null;
     }
 
     private static async Task AssertAcceptedAsync(HttpResponseMessage response, bool accepted, string field)
