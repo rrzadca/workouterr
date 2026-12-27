@@ -484,8 +484,10 @@ the app with a demo account.
     month, "All rides", first in the legend and the box, in a neutral colour. It is added up from exact metres and
     rounded once, so it can differ by 0.1 km from the sum of the lines. Walks and runs have no such total
   - "Bike distances" also shows the distance of all rides together in the period or year shown (task 106, 2026-12-27): "All
-    rides" and "1,234.5 km", in the card's header between the title and the switch. It counts the days of the bars, the first
-    week or month whole, so 1 year can hold up to a month more. It is added up from exact metres and rounded once, so it can
+    rides" and "1,234.5 km", in the middle of the card's header, in three columns of equal width: the title with the
+    subtitle under it, the total, and the switch with the select of a year, under it where a third can't hold both (task
+    108). In a narrow card, as in portrait and on a phone, the total is at the right edge beside the title, and the switch
+    goes under them. It counts the days of the bars, the first week or month whole, so 1 year can hold up to a month more. It is added up from exact metres and rounded once, so it can
     differ from the sum of the bars. A picked year's is its bar on "Bike distance by year". There is none without a ride in
     the days shown, and none for walks and runs
   - A sport always has the same colour and marker, and the name the history gives it. The legend has every sport the user

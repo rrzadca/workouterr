@@ -697,6 +697,7 @@ for (const words of [
 }
 
 // Plan task 106's "done when": the total of all rides follows the period and the year, in the header, which stays whole.
+// Task 108: the total stands in the middle of the card, where the card is wide enough for three equal columns.
 for (const words of [
   {
     title: 'in English and the light theme',
@@ -704,11 +705,13 @@ for (const words of [
     colorScheme: 'light',
     settings: 'Settings',
     card: 'Bike distances',
+    subtitle: 'The total of each week, or of each month over a longer period.',
     label: 'All rides',
     select: 'Year',
     noneIn: (year: string) => `Nothing in ${year}.`,
     oneRide: '34.7 km',
     twoRides: '69.4 km',
+    fiveDigits: '12,345.6 km',
   },
   {
     title: 'in Polish and the dark theme',
@@ -716,15 +719,17 @@ for (const words of [
     colorScheme: 'dark',
     settings: 'Ustawienia',
     card: 'Dystanse rowerowe',
+    subtitle: 'Suma z każdego tygodnia, a dla dłuższego okresu z każdego miesiąca.',
     label: 'Wszystkie jazdy',
     select: 'Rok',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
     oneRide: '34,7 km',
     twoRides: '69,4 km',
+    fiveDigits: '12 345,6 km',
   },
 ] as const) {
   test(`has the total of all rides in the days shown, ${words.title}`, async ({ page, user }) => {
-    const { card, label, select, oneRide, twoRides } = words;
+    const { card, subtitle, label, select, oneRide, twoRides, fiveDigits } = words;
     const thisYear = new Date().getFullYear();
     const [first, empty] = [thisYear - 2, thisYear - 1].map(String);
     const region = page.getByRole('region', { name: card });
@@ -734,15 +739,49 @@ for (const words of [
       const [edges, box] = [(await region.boundingBox())!, (await part.boundingBox())!];
       return { x: box.x - edges.x, y: box.y - edges.y, width: box.width, height: box.height };
     };
+    const heading = region.getByRole('heading', { level: 2 });
     const places = () =>
-      Promise.all(
-        [
-          region.getByRole('heading', { level: 2 }),
-          total,
-          region.getByRole('radiogroup'),
-          region.getByRole('combobox'),
-        ].map(placeOf),
-      );
+      Promise.all([heading, total, region.getByRole('radiogroup'), region.getByRole('combobox')].map(placeOf));
+    // Of the text itself, as its element can be higher than one line.
+    const linesOf = (part: Locator) =>
+      part.evaluate((element) => {
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size;
+      });
+    const expectWithinPixel = (actual: number, expected: number) =>
+      expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
+    // Task 108, AC-1 to AC-5.
+    const expectThreeColumns = async (isSelectUnderSwitch: boolean) => {
+      const [title, number, periods, years] = await places();
+      const header = await placeOf(total.locator('..'));
+      const text = await placeOf(total.getByRole('definition'));
+      const under = await placeOf(region.getByText(subtitle));
+      const cardWidth = (await region.boundingBox())!.width;
+      const rightEdge = header.x + header.width;
+
+      expectWithinPixel(title.x, header.x);
+      expectWithinPixel(number.x, header.x + header.width / 3);
+      expectWithinPixel(number.width, header.width / 3);
+      expectWithinPixel(number.x + number.width / 2, cardWidth / 2);
+      expectWithinPixel(text.x + text.width / 2, cardWidth / 2);
+      await expect(total).toHaveCSS('text-align', 'center');
+      expectWithinPixel(years.x + years.width, rightEdge);
+      if (isSelectUnderSwitch) {
+        expectWithinPixel(periods.x + periods.width, rightEdge);
+        expect(years.y).toBeGreaterThanOrEqual(periods.y + periods.height);
+      } else {
+        expect(years.x).toBeGreaterThanOrEqual(periods.x + periods.width);
+        expect(years.y).toBeLessThan(periods.y + periods.height);
+      }
+
+      expect(await linesOf(heading)).toBe(1);
+      const radios = await Promise.all((await region.getByRole('radio').all()).map(placeOf));
+      expect(new Set(radios.map(({ y }) => Math.round(y))).size).toBe(1);
+      expectWithinPixel(under.x, header.x);
+      expect(under.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(under.x + under.width).toBeLessThanOrEqual(number.x + 1);
+    };
     const expectWholeHeader = async () => {
       await expectHeaderInsideCard(page, card);
       await expectNoSidewaysScroll(page, card);
@@ -764,7 +803,8 @@ for (const words of [
     await expect(page.getByRole('heading', { name: words.settings })).toBeVisible();
 
     const ipad = page.viewportSize()!;
-    for (const viewport of [ipad, phone]) {
+    const computer = { width: 1440, height: 900 };
+    for (const viewport of [ipad, phone, computer]) {
       await page.setViewportSize(viewport);
       await page.goto('/progress');
       await expect(page.locator('html')).toHaveAttribute('data-theme', words.colorScheme);
@@ -772,33 +812,52 @@ for (const words of [
       await expect(total.getByRole('definition')).toHaveText(oneRide);
       await expectWholeHeader();
 
-      const [title, number, periods, years] = await places();
-      expect(number.y).toBeCloseTo(title.y, 0);
-      expect(number.x).toBeGreaterThanOrEqual(title.x + title.width);
-      if (viewport === phone) {
-        expect(periods.y).toBeGreaterThanOrEqual(number.y + number.height);
-        expect(years.y).toBeGreaterThanOrEqual(number.y + number.height);
-      } else if (viewport.width > viewport.height) {
-        expect(periods.y).toBeLessThan(title.y + title.height);
-        expect(periods.x).toBeGreaterThanOrEqual(number.x + number.width);
-        expect(years.x).toBeGreaterThanOrEqual(periods.x + periods.width);
+      const isWide = viewport !== phone && viewport.width > viewport.height;
+      const atFirst = await places();
+      if (isWide) {
+        await expectThreeColumns(viewport === ipad);
+      } else {
+        const [title, number, periods, years] = atFirst;
+        const header = await placeOf(total.locator('..'));
+        const under = await placeOf(region.getByText(subtitle));
+        expect(number.y).toBeCloseTo(title.y, 0);
+        expect(number.x).toBeGreaterThanOrEqual(title.x + title.width);
+        expectWithinPixel(number.x + number.width, header.x + header.width);
+        await expect(total).toHaveCSS('text-align', 'right');
+        expect(under.y).toBeGreaterThanOrEqual(number.y + number.height);
+        expect(periods.y).toBeGreaterThanOrEqual(under.y + under.height);
+        expect(years.y).toBeGreaterThanOrEqual(under.y + under.height);
       }
 
       await pickYear(page, card, select, first);
       await expect(total.getByRole('definition')).toHaveText(twoRides);
       await expectWholeHeader();
-      const [, , periodsWithRides, yearsWithRides] = await places();
+      expect(await places()).toEqual(atFirst);
 
       await pickYear(page, card, select, empty);
       await expect(region.getByText(words.noneIn(empty))).toBeVisible();
       await expect(total).toHaveText('');
       await expectWholeHeader();
-      const [, , periodsWithout, yearsWithout] = await places();
-      expect(periodsWithout).toEqual(periodsWithRides);
-      expect(yearsWithout).toEqual(yearsWithRides);
+      expect(await places()).toEqual(atFirst);
 
       await pickYear(page, card, select, select);
       await expect(total.getByRole('definition')).toHaveText(oneRide);
+
+      // Task 108, AC-6: more kilometres than a test can ride.
+      if (viewport === ipad && isWide) {
+        const distances = /\/api\/progress\/distances\/bike\?/;
+        await page.route(distances, async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({ response, json: { ...(await response.json()), totalKilometers: 12_345.6 } });
+        });
+        await page.reload();
+        await expect(total.getByRole('definition')).toHaveText(fiveDigits);
+        expect(await linesOf(total.getByRole('definition'))).toBe(1);
+        expect(await total.evaluate((place) => place.scrollWidth - place.clientWidth)).toBe(0);
+        await expectThreeColumns(true);
+        await expectWholeHeader();
+        await page.unroute(distances);
+      }
     }
   });
 }

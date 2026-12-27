@@ -45,40 +45,14 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–107 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–108 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
 defaults, All on the measures chart, All on the fitness chart, Top bar and footer always on screen, Lower buttons,
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
-Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, and Weight and
-measures on separate charts) are in `docs/history/completed-tasks.md`;
+Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
+measures on separate charts, and Total in the middle of the bike distances chart) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Total in the middle of the bike distances chart
-
-- [ ] **108. Total in the middle of "Bike distances".** In the header of the "Bike distances" card on the Progress page the
-      total ("All rides", "1,234.5 km") stands in the middle of the card. The header gets three columns of equal width: the
-      title aligned to the left, the total centred, the switch of periods and the select of a year aligned to the right.
-      Today the columns are as wide as what is in them and the total is aligned to the right (task 106).
-      The web app alone changes: the header's grid in `ChartCard`, which only a chart with a total uses.
-      Decide in the spec: how the switch and the select fit in a third of the card, as on an iPad in landscape the header is
-      614 px wide, a third of it about 197, and the two side by side take 326 (recommended: the select under the
-      switch there, both aligned to the right, and side by side where the card is wide enough; else the columns can't be
-      equal); where the subtitle stands (recommended: under the three, over the whole width, as now); and what a card too
-      narrow for three columns does, as in portrait and on a phone (recommended: as now, the title and the total in the
-      first row, with the total at the right edge, and the switch under them).
-      Watch for: the switch in Polish, whose names may be wider than a third; the header's height, 70 px in landscape
-      today, which a select under the switch adds to; a total of five digits ("12,345.6 km"), which must stay on one line; a
-      year without a ride, where the total's place stays empty and nothing may move; the order for screen readers, which
-      stays; and the other charts, whose header must not change.
-      Scope: Progress (Distance charts). Updated by this task.
-      Design: not in the mockups; built from the existing chart (`docs/design/README.md`).
-      Spec: `specs/108-centred-bike-total/`.
-      Done when: an end-to-end test measures the header on an iPad in landscape: three columns of equal width, the total's
-      middle on the card's, the title at the left edge and the switch at the right one, in both languages; nothing
-      overflows or moves with another period or a year without a ride; the narrow layout holds in portrait and on a phone;
-      the other charts' headers are unchanged; and the end-to-end tests pass, in both themes and languages, on an
-      iPad-sized and a phone-sized viewport.

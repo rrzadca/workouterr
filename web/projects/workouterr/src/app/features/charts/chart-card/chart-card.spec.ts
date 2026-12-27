@@ -305,9 +305,39 @@ describe('ChartCard', () => {
       ['DT', 'All of it'],
       ['DD', '1,234.5 km'],
     ]);
-    const inOrder = [...element.querySelectorAll('h2, dl, [role="radiogroup"]')].map((part) => part.tagName);
-    expect(inOrder.slice(0, 2)).toEqual(['H2', 'DL']);
-    expect(inOrder).toHaveLength(3);
+  });
+
+  // Task 108, AC-10: the grid places them, so only the order in the page is what screen readers follow.
+  it('keeps the title, the subtitle, the total, the switch and the select in this order', async () => {
+    const { fixture } = await render({
+      texts: { title: 'Changes', subtitle: 'Each week', lineColumn: 'Line' },
+      total: { label: 'All of it', text: '5 km' },
+      years: [2025, 2026],
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    const header = element.querySelector('[data-testid="chart-total"]')!.parentElement!;
+    const inOrder = [...header.querySelectorAll('h2, p, dl, [role="radiogroup"], [role="combobox"]')];
+    expect(inOrder.map((part) => part.getAttribute('role') ?? part.tagName)).toEqual([
+      'H2',
+      'P',
+      'DL',
+      'radiogroup',
+      'combobox',
+    ]);
+  });
+
+  // Task 108, AC-11
+  it('has a grid for a header only with a total', async () => {
+    const { fixture, setInput } = await render({ years: [2025, 2026] });
+    const element = fixture.nativeElement as HTMLElement;
+    const gridClasses = () =>
+      [...element.querySelectorAll('rad-card *')]
+        .flatMap((part) => [...part.classList])
+        .filter((name) => /(^|:)(grid|col|row)(-|$)|@container|@min-/.test(name));
+    expect(gridClasses()).toEqual([]);
+
+    await setInput('total', { label: 'All of it', text: '5 km' });
+    expect(gridClasses()).toContain('grid');
   });
 
   // Task 106, AC-13 and AC-15: the place stays, so the switch doesn't move.

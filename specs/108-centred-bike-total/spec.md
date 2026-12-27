@@ -1,6 +1,6 @@
 ---
 task: 108
-status: approved
+status: done
 ---
 
 # 108. Total in the middle of "Bike distances"

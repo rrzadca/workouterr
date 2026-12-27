@@ -1,13 +1,14 @@
 <section [attr.aria-labelledby]="titleId()" [attr.aria-busy]="loading()" *transloco="let t">
   <rad-card class="shadow-card">
-    <!-- With a total the header is a grid, as wide as the card allows, not the screen: the sidebar takes a part of that. The
-      title, the total and the switch share a row, with the subtitle under them; in a narrow card the switch goes last. -->
+    <!-- With a total the header is a grid, laid out by the card's width, not the screen's: the sidebar takes a part of that.
+      Three equal columns: the title with the subtitle under it, the total in the middle, and the switch. No gap between them, or
+      the switch would break onto two lines on an iPad in landscape. In a narrow card the switch goes last. -->
     <div [class]="total() ? '@container' : null">
       <div
         class="mb-4"
         [class]="
           total()
-            ? 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 @min-[600px]:grid-cols-[minmax(0,1fr)_auto_auto]'
+            ? 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 @min-[600px]:grid-cols-3 @min-[600px]:grid-rows-[auto_1fr] @min-[600px]:gap-x-0'
             : 'flex flex-wrap items-start gap-3'
         "
       >
@@ -16,7 +17,9 @@
             {{ texts().title }}
           </h2>
           @if (hasLines()) {
-            <div [class]="total() ? 'col-span-full row-start-2' : null">
+            <div
+              [class]="total() ? 'col-span-full row-start-2 @min-[600px]:col-span-1 @min-[600px]:col-start-1' : null"
+            >
               <p class="text-label text-text-muted">{{ texts().subtitle }}</p>
               <ng-content select="[chartHint]" />
             </div>
@@ -26,7 +29,7 @@
           <!-- As high and as wide as with a number in it, so nothing moves when there is none. -->
           <div
             data-testid="chart-total"
-            class="col-start-2 row-start-1 min-h-11.5 min-w-36 text-right whitespace-nowrap"
+            class="col-start-2 row-start-1 min-h-11.5 min-w-36 text-right whitespace-nowrap @min-[600px]:row-end-3 @min-[600px]:text-center"
           >
             @if (total.text !== null && !failed()) {
               <dl>
@@ -37,12 +40,13 @@
           </div>
         }
         @if (hasLines() && period(); as period) {
-          <!-- Together, so a header too narrow for both beside the title moves them under it as one. -->
+          <!-- Together, so a header too narrow for both beside the title moves them under it as one. In a column too narrow for
+            both side by side, the select goes under the switch. -->
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-2"
             [class]="
               total()
-                ? 'col-span-full row-start-3 @min-[600px]:col-span-1 @min-[600px]:col-start-3 @min-[600px]:row-start-1'
+                ? 'col-span-full row-start-3 @min-[600px]:col-span-1 @min-[600px]:col-start-3 @min-[600px]:row-start-1 @min-[600px]:row-end-3 @min-[600px]:justify-end'
                 : null
             "
           >
