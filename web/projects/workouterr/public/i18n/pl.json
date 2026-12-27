@@ -131,6 +131,8 @@
     },
     "year": {
       "title": "Ten rok",
+      "previous": "Poprzedni rok",
+      "next": "Następny rok",
       "rides": "Jazda na rowerze",
       "hikes": "Wędrówki",
       "walks": "Spacery",

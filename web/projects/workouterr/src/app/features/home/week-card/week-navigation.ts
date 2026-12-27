@@ -1,21 +1,21 @@
 import { httpResource } from '@angular/common/http';
-import { computed, Injectable, linkedSignal, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { ListActivitiesResponse, ListSessionsResponse } from '@workouterr/api-client';
-import { localDay } from '../../../core/utils/format';
 import { dayMs, mondayOf } from '../../../core/utils/week';
+import { PageDate } from '../page-date';
 import { weekRange } from './week';
 
 // The week the start page's card shows, and its finished sessions and stored activities from the API (project scope,
 // Session tracking → the week card). Provided by `Home`, which waits for the first week; the card shows it and moves it.
 // The card follows today until the user moves (`chosenMonday` null), so a page left open into a new week moves on to it;
-// a week moved to stays shown, and only "current" follows the date. The date is read again when the page is shown
-// again (the card's `visibilitychange`) and on every move.
+// a week moved to stays shown, and only "current" follows the date. The date is the page's (`PageDate`), read again when
+// the page is shown again and on every move.
 @Injectable()
 export class WeekNavigation {
-  private readonly now = signal(new Date());
+  private readonly pageDate = inject(PageDate);
   // The Monday the user moved to; null while the card follows today.
   private readonly chosenMonday = signal<number | null>(null);
-  readonly today = computed(() => localDay(this.now()));
+  readonly today = this.pageDate.today;
   private readonly currentMonday = computed(() => mondayOf(this.today()));
   readonly monday = computed(() => this.chosenMonday() ?? this.currentMonday());
   readonly isCurrent = computed(() => this.monday() === this.currentMonday());
@@ -45,12 +45,12 @@ export class WeekNavigation {
   }).asReadonly();
 
   previous() {
-    this.updateNow();
+    this.pageDate.readAgain();
     this.chosenMonday.set(this.monday() - 7 * dayMs);
   }
 
   next() {
-    this.updateNow();
+    this.pageDate.readAgain();
     if (this.isCurrent()) {
       return;
     }
@@ -60,13 +60,8 @@ export class WeekNavigation {
   }
 
   thisWeek() {
-    this.updateNow();
+    this.pageDate.readAgain();
     this.chosenMonday.set(null);
-  }
-
-  // Reads the date again: the iPad may have kept the page open since another day.
-  updateNow() {
-    this.now.set(new Date());
   }
 
   // Asks again for what failed to load of the shown week.

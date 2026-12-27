@@ -212,7 +212,8 @@ other pages' notes are in the Pages section below.
 - Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
   suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
   holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves
-  on (the date is read again on `visibilitychange` and every move), and a week moved to stays. Its two `httpResource`s
+  on, and a week moved to stays. Today's date is `PageDate`'s (`page-date.ts`, provided by `Home`), one for both cards,
+  read again on `visibilitychange` (`Home`) and on every move of either. Its two `httpResource`s
   ask `GET /api/sessions` and `GET /api/activities` with the same `?from=&to=` (`weekRange`, the Monday-to-Sunday
   local dates); a new week cancels both requests for the one left, and the card shows entries only once both have
   answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and the other still
@@ -232,8 +233,11 @@ other pages' notes are in the Pages section below.
   a session saved through the API (`saveFinishedSession`) and returns, and shows a session beside the activity of an
   archive imported in Settings, on the iPad and resized to a phone, where tapping each opens it in History.
   `YearCard` (`year-card/`, task 99), last on the page, asks `GET /api/progress/year-summary` itself, once the page has
-  loaded, and loads, fails and tries again alone. `Home` passes it `WeekNavigation.today()`, so it moves on with the week; a
-  new date is a new request, which forgets the old year's numbers. Its numbers go through `formatGroupedDecimal`, never
+  loaded, and loads, fails and tries again alone. It moves between years as the week does (task 110): `chosenYear` is null
+  while it follows today, and then only `today` is sent; another year goes with it as `year`. Another year is another
+  request, which cancels the open one and forgets its numbers. The parts stay on the page in every state, the spinner or the
+  message over them in the same grid cell, so the card, last on the page, keeps its height and its buttons stay under the
+  finger (`e2e/year.spec.ts`). A resource keeps its error while it reloads, so the template asks for loading first. Its numbers go through `formatGroupedDecimal`, never
   for a value someone edits. The parts share their rows (`grid-rows-subgrid`), so a name of two lines keeps the numbers in
   line. A spec that renders `Home` has to answer its request.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its

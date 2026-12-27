@@ -17,7 +17,6 @@ import { WeekNavigation } from './week-navigation';
 // Each opens its card in the history. Previous / next move between weeks (never past the current one), and "This week"
 // returns to it; the week and what was done in it come from `WeekNavigation`, which `Home` provides.
 @Component({
-  host: { '(document:visibilitychange)': 'navigation.updateNow()' },
   imports: [RadButton, RadIcon, RouterLink, TranslocoDirective],
   selector: 'app-week-card',
   templateUrl: './week-card.html',

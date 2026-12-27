@@ -131,12 +131,14 @@
     },
     "year": {
       "title": "This year",
+      "previous": "Previous year",
+      "next": "Next year",
       "rides": "Bike rides",
       "hikes": "Hikes",
       "walks": "Walks",
       "weightTraining": "Weight training",
       "loading": "Adding up the year…",
-      "loadFailed": "Couldn't load this year's numbers."
+      "loadFailed": "Couldn't load the year's numbers."
     }
   },
   "sessionStart": {

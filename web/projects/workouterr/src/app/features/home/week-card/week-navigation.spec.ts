@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { PageDate } from '../page-date';
 import { WeekNavigation } from './week-navigation';
 
 // Days as `localDay` gives them: midnight UTC of the date.
@@ -14,7 +15,7 @@ describe('WeekNavigation', () => {
     // Midday on Sunday 20 December 2026, the same date in every time zone the tests may run in.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 12) });
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), WeekNavigation],
+      providers: [provideHttpClient(), provideHttpClientTesting(), PageDate, WeekNavigation],
     });
     navigation = TestBed.inject(WeekNavigation);
     httpTesting = TestBed.inject(HttpTestingController);
@@ -82,7 +83,7 @@ describe('WeekNavigation', () => {
   // The date changes with the page open: midday on Monday 21 December, seen when the page is shown again.
   function dateChangesToMonday() {
     vi.setSystemTime(new Date(2026, 11, 21, 12));
-    navigation.updateNow();
+    TestBed.inject(PageDate).readAgain();
   }
 
   it('on the current week, follows the date into the new week and reads it', () => {

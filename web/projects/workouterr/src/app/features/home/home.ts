@@ -13,6 +13,7 @@ import { LiveSession } from '../session/services/live-session';
 import { loggedSetCount, setCount } from '../session/services/session-changes';
 import { SessionStarter } from '../session/services/session-starter';
 import { PageLayout } from '../../layout/page-layout/page-layout';
+import { PageDate } from './page-date';
 import { WeekCard } from './week-card/week-card';
 import { WeekNavigation } from './week-card/week-navigation';
 import { YearCard } from './year-card/year-card';
@@ -21,13 +22,14 @@ import { YearCard } from './year-card/year-card';
 // current one when the page opens; the card moves between weeks), then the session in progress, if there is one, to go
 // back to; else the active plan's suggestion (the next routine in its rotation) to start, or a hint to pick a routine
 // or set a plan. Any other routine starts from the routines page. A session that looks forgotten opens its own page,
-// which offers to finish it. The current year's card is last, and loads on its own, so the page never waits for it.
+// which offers to finish it. The year's card is last, and loads on its own, so the page never waits for it.
 // The plan, its routines and the week (by its dates, `WeekNavigation`) come from the API on every visit (the rotation
 // moves with every finished session); a week that can't be loaded shows nothing done, while the page waits for the rest
 // or offers to try again.
 @Component({
+  host: { '(document:visibilitychange)': 'pageDate.readAgain()' },
   imports: [PageLayout, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard, YearCard],
-  providers: [SessionStarter, WeekNavigation],
+  providers: [PageDate, SessionStarter, WeekNavigation],
   selector: 'app-home',
   templateUrl: './home.html',
 })
@@ -38,8 +40,9 @@ export class Home {
   private readonly liveSession = inject(LiveSession);
   protected readonly starter = inject(SessionStarter);
   private readonly activePlans = inject(ActivePlanService);
-  // Injected here, not only in the card, so the first week loads with the rest of the page. Its date is the year card's
-  // too, so both move on together.
+  // The date both cards count from.
+  protected readonly pageDate = inject(PageDate);
+  // Injected here, not only in the card, so the first week loads with the rest of the page.
   protected readonly week = inject(WeekNavigation);
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');

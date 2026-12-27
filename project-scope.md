@@ -260,22 +260,31 @@ the app with a demo account.
       week loads, the card shows its dates at once and its ticks when they arrive. When
       the date changes with the page open, a card on the current week follows it to the new week, and a card on an
       earlier week stays there
-  - Last on the page, under the session in progress, the suggestion or the hint, a "This year" card sums up the current
-    calendar year in four parts, always in this order (decided 2026-12-26; task 99): bike rides and hikes (distance and
-    elevation gain), walks (distance and moving time) and weight training (the number of trainings)
+  - Last on the page, under the session in progress, the suggestion or the hint, a "This year" card sums up a
+    calendar year, the current one when the page opens, in four parts, always in this order (decided 2026-12-26; task
+    99): bike rides and hikes (distance and elevation gain), walks (distance and moving time) and weight training (the
+    number of trainings)
+    - Previous / next buttons beside the title move between years, like the week's (task 110, 2026-12-27; buttons only).
+      The title is "This year" for the current year and the year itself ("2025") for another, from which a "This year"
+      button returns. Next is disabled on the current year; previous has no limit. The start page always opens on the
+      current year. An earlier year has the same four parts by the same rules, with 0 for what it lacks. While a year
+      loads its title is there at once, the parts keep their names and a spinner stands for the numbers; the card keeps
+      its height, also when the year can't be loaded
     - Rides are the six kinds of "All rides" (Progress → Distance charts), hikes and walks the activities of those two
       sports. Weight training counts the finished sessions, also one without a logged set, and the stored Weight Training
       activities; a session in progress doesn't count. A recording of a finished session isn't stored beside it (Strava,
       Archive import; Garmin, Strength training); one stored before its session was finished counts, as in the week and
       the history, until the next import or sync
-    - Each counts by its own local start date, in the year of the device's date. A missing value adds nothing, and the
-      activity's others still count; a walk without a moving time adds no time
+    - Each counts by its own local start date, in the year shown; the current one is that of the device's date. A
+      missing value adds nothing, and the activity's others still count; a walk without a moving time adds no time
     - Added up exactly and rounded once, halves away from zero: distances to 0.1 km (at least 0.1 with any distance),
       elevation to whole metres, time to whole minutes. Thousands are separated as the language does it ("12,450 m",
       "12 450 m"), on this card and in the total of "Bike distances" (Progress) only
     - A number of 0 is written, so the card keeps its four parts on January 1 and for a new account
-    - The page doesn't wait for it. When it can't be loaded, only this card says so, with its own "Try again"
-    - When the date changes with the page open, the card follows it to the new year, like the week
+    - The page doesn't wait for it. When it can't be loaded, only this card says so, with its own "Try again",
+      which asks for the year shown
+    - When the date changes with the page open, a card on the current year follows it to the new one, and a card on an
+      earlier year stays there, like the week
 - Log set by set, using the metrics defined on each exercise
 - **One exercise at a time**: the session screen shows only the current exercise's card. The current exercise is
   the one holding the next set to log (the first exercise, in session order, with a set not logged); when every
@@ -509,7 +518,8 @@ the app with a demo account.
     - Its trend (task 93) counts whole years only, those without a ride too: the current one isn't over and would pull it
       down. It goes from the middle of the first bar to the middle of the last whole year's, and is cut where it would go
       below 0 km
-    - The current year's bar is the distance of bike rides on the start page's "This year" card (task 99)
+    - Every year's bar is the distance of bike rides on the start page's "This year" card for that year (tasks 99 and
+      110)
     - One year with rides is one bar; without a ride with a distance the chart isn't shown
 - Personal records, computed from logged sets:
   - WEIGHT + REPS: heaviest weight lifted, and a rep-max table: best weight for each rep count logged (e.g. best

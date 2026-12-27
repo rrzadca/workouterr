@@ -214,7 +214,9 @@ test("shows the week's average and the measures over time, in English and the li
     await expect(chartBox(page)).toHaveCount(0);
   }
 
-  // Another period closes the box of its own chart alone.
+  // Another period closes the box of its own chart alone. On a screen that holds both charts: a scroll between the two taps
+  // can bring the second chart under the mouse, and the tap then closes the box that hover opened (see `resizeTo`).
+  await resizeTo(page, { width: phone.width, height: 2000 }, card);
   await tapChart(page, 'last', card);
   await tapChart(page, 'last', weightCard);
   await expect(chartBox(page)).toHaveCount(2);

@@ -4306,6 +4306,15 @@
             }
           },
           {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
             "$ref": "#/components/parameters/ClientVersion"
           }
         ],
@@ -4335,7 +4344,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
