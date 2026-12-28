@@ -10,7 +10,7 @@ other pages' notes are in the Pages section below.
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
   `projects/domain`: the domain rules the browser runs itself (pre-select, as the session screen marks each exercise
   while it is logged), plain TypeScript mirroring `api/src/Workouterr.Domain` (same folders, same rule: `preSelectMark`
-  for `PreSelectRules.Mark`); progression and prefill are the API's alone (its start and prefill endpoints). Generic UI components
+  for `PreSelectRules.Mark`, `findBase` for `BaseRules.Find`); progression and prefill are the API's alone (its start and prefill endpoints). Generic UI components
   come from radinf-ui (below), not from a project here.
 - The domain library is imported from source as `@workouterr/domain` (a `tsconfig.json` path to
   `projects/domain/src/index.ts`, like the API client). It is an Angular library project only so `ng test` and `ng lint`

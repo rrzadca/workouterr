@@ -13,8 +13,9 @@ the Features section below.
   feature gets its own folder under `Features/`; namespaces follow the folders.
 - `src/Workouterr.Domain`: pure domain rules, no ASP.NET Core or EF Core references. `Progression/`:
   `ProgressionRules.Apply` (target + mark + strategy → next target). `Sessions/`: `PrefillRules.Find` (exercise,
-  routine entry if any, finished sessions → target and the session exercise it comes from, or null) and
-  `PreSelectRules.Mark` (the routine entry's sets against the target → increase or keep). `Plans/`:
+  routine entry if any, finished sessions → target and the session exercise it comes from, or null),
+  `PreSelectRules.Mark` (the routine entry's sets against the base → increase or keep) and `BaseRules.Find` (the target, or what the
+  logged sets say instead; prefill moves it by the mark). `Plans/`:
   `RotationRules.Find` (a plan's entries, its removed entry IDs and the finished sessions' plan entries → the suggested
   entry and the entry each of its routines counts as). `Charts/`: `ChartRules.Points` (tracked metrics, the finished
   sessions' logged sets of one exercise (`Sessions/SessionSets`) → one point per session, oldest first) and

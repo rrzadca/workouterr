@@ -1019,7 +1019,7 @@
       "KEEP": "Zostaw",
       "INCREASE": "Zwiększ"
     },
-    "markPreSelected": "„Zwiększ” zaznaczone automatycznie: wszystkie serie osiągnęły cel.",
+    "markPreSelected": "„Zwiększ” zaznaczone automatycznie: wynik utrzymany we wszystkich seriach.",
     "noProgression": "Bez progresji: cel przejdzie bez zmian. Przy zakończeniu możesz dodać ćwiczenie do rutyny.",
     "addExercise": "Dodaj ćwiczenie",
     "swapTitle": "Zamień ćwiczenie",

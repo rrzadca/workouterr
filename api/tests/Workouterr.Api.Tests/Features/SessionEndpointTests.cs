@@ -609,6 +609,30 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Start_AfterAnotherWeightInEverySet_FollowsWhatWasLifted()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-start-other-weight@example.com");
+        SessionExerciseRequest Lifted(SessionExerciseRequest squat, decimal weight, int reps) => squat with
+        {
+            TargetWeight = 20m,
+            TargetReps = 10,
+            Sets = squat.Sets
+                .Select(set => set with { Weight = weight, Reps = reps, LoggedAt = StartedAt.AddMinutes(5) }).ToList(),
+        };
+        // Target 10 @ 20 kg, done 8 @ 25 kg in every set, marked to increase (ladder 8 / 10 / 12).
+        var (id, request) = await FinishSessionAsync(gym, daysLater: 0, session => WithTargets(session,
+            squat => Lifted(squat, weight: 25m, reps: 8), plank => plank));
+
+        Assert.Equal((25m, 10), SquatTarget(await GetStartAsync(gym)));
+
+        // Worked out from the history each time: sets corrected in History correct the next target.
+        using var edit = await SaveAsync(gym, WithTargets(request with { Version = 1 },
+            squat => Lifted(squat, weight: 20m, reps: 10), plank => plank), id);
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        Assert.Equal((20m, 12), SquatTarget(await GetStartAsync(gym)));
+    }
+
+    [Fact]
     public async Task StartPrefillAndPreload_AWeightAndTimeEntryMarkedIncrease_ClimbItsTimeLadder()
     {
         var gym = await LoggedInWithRoutineAsync("session-start-time-ladder@example.com");
@@ -880,10 +904,15 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal((SessionExerciseKind.Extra, null, null), (pullUp.Kind, pullUp.Mark, pullUp.Strategy));
 
         // Prefill over the preloaded history finds what the start endpoint finds over all of it.
+        var metrics = preload.Exercises.ToDictionary(exercise => exercise.Id, exercise => exercise.Metrics);
+        var setCounts = gym.Routine.Entries.ToDictionary(entry => entry.Id, entry => entry.Sets);
         var history = preload.History.Select(session => new PastSession(session.StartedAt, session.Exercises
             .Select(exercise => new PastSessionExercise(exercise.Id, exercise.ExerciseId, exercise.Kind,
-                new Target(exercise.TargetWeight, exercise.TargetReps, exercise.TargetTimeSeconds), exercise.Sets.Count,
+                metrics[exercise.ExerciseId],
+                new Target(exercise.TargetWeight, exercise.TargetReps, exercise.TargetTimeSeconds),
+                exercise.Sets.Select(set => new SessionSet(Logged: true, set.Weight, set.Reps, set.TimeSeconds)).ToList(),
                 exercise.RoutineEntryId,
+                exercise.Kind == SessionExerciseKind.Routine ? setCounts[exercise.RoutineEntryId!.Value] : null,
                 exercise.Strategy is { } strategy
                     ? new ProgressionStrategy(strategy.Metrics, strategy.RepLadder, strategy.WeightStep,
                         strategy.TimeStepSeconds, strategy.TimeLadder)
@@ -1082,8 +1111,8 @@ public class SessionEndpointTests(ApiFactory factory)
         Assert.Equal(StartedAt.AddMinutes(-10), relisted.StartedAt);
         Assert.Equal(StartedAt.AddMinutes(75), relisted.FinishedAt);
         Assert.Equal((1, 425m), (relisted.LoggedSets, relisted.WeightLifted));
-        // Decrease at the bottom rung: one weight step off, back to the top rung.
-        Assert.Equal((37.5m, 12), SquatTarget(await GetStartAsync(gym)));
+        // The logged set was done at another weight than the target's, so decrease moves down from 10 at 42.5 kg.
+        Assert.Equal((42.5m, 8), SquatTarget(await GetStartAsync(gym)));
         // Still finished: a history edit never reopens it.
         Assert.Null(await GetInProgressAsync(gym.Client));
     }

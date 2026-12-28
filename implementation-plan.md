@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–112 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–113 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -53,20 +53,7 @@ defaults, All on the measures chart, All on the fitness chart, Top bar and foote
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
-distances charts, Earlier years on the start page, and Weights from Garmin) are in `docs/history/completed-tasks.md`;
+distances charts, Earlier years on the start page, Weights from Garmin, and Progression) are in `docs/history/completed-tasks.md`;
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-### Progression
-
-- [ ] **113. Next target from what was lifted.** The next session's target follows from the sets logged in the last one, not from its
-      target alone: 25 kg × 8 done in every set against a target of 20 kg × 10 leads to 25 kg × 10. Reported by the owner on
-      2026-12-28.
-      Decide in the spec: which set counts, more reps at the same weight, a lighter weight, and sessions already saved.
-      Watch for: pre-select changing in C# and TypeScript together; one odd set not changing the plan.
-      Scope: Routines → Progression rules; Session tracking (Prefill, Mark for next session, Swapped and extra exercises).
-      Design: none, no new UI.
-      Spec: `specs/113-progression-from-logged-sets/`.
-      Done when: the shared domain cases cover the spec's worked example on both sides, and an API test starts a routine after
-      the reported session and gets 25 kg × 10.

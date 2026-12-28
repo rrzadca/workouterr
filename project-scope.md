@@ -202,7 +202,16 @@ the app with a demo account.
 - **Lower limits**: targets are weight ≥ 0 kg, reps ≥ 1, time ≥ 1 s. Decrease and the − buttons clamp weight
   at 0 kg (at the bottom rung of either ladder and 0 kg, decrease does nothing); for REPS only / TIME only,
   decrease does nothing if the result would be below one step. Logged sets may be 0 reps or 0 s (a failed attempt)
-- Progression applies to the exercise's **target** (see Session tracking), never to the logged values.
+- Progression applies to the session's **base**, worked out from its target and logged sets (task 113, 2026-12-28; it was
+  the target alone). Only the routine's sets count (the first ones, as many as the entry has); for a swapped or extra
+  exercise, all its sets:
+  - **Another weight**: the logged sets all have one weight, and it isn't the target's. The base is the first of them
+    (20 kg × 10 planned, 25 kg × 8 done in every set, marked increase: 25 kg × 10 next). A lighter weight lowers the
+    plan the same way
+  - **More done**: every set was logged and beat the target's reps or time, at its weight or without one. The base has
+    the lowest of them (20 kg × 12 done in every set: 20 kg × 12)
+  - **Anything else** (mixed weights, a set short, a first set of 0 reps or 0 s at another weight): the base is the
+    target
 - **Reps not on the ladder** (the target was changed to e.g. 9 with a ladder of 8 / 10 / 12): increase moves to
   the next rung up (9 → 10) and decrease to the next rung down (9 → 8). Reps above the top rung count as the top
   rung, reps below the bottom rung count as the bottom rung. Keep leaves the target unchanged.
@@ -301,7 +310,8 @@ the app with a demo account.
   the exercise card, e.g. "Target: 3 × 10 @ 40 kg" or "Target: 3 × 45 s @ 32 kg". All sets start from the target;
   logged sets are the actual values
 - Prefill:
-  - Later sessions: the target is the **last session of the same routine entry**'s target, already adjusted by
+  - Later sessions: the target is the **last session of the same routine entry**'s base (its target, unless the
+    logged sets say otherwise; see Progression rules), already adjusted by
     the increase / decrease mark set in that session (see Progression rules); all sets are prefilled with it
   - A routine entry without history uses the last time that exercise was done in any session (see Routines)
   - No history at all (the prefill has no target, whether or not there are previous numbers): the user fills in the
@@ -309,14 +319,15 @@ the app with a demo account.
     target (at least 1 rep or 1 s): changing them changes the target and every set not logged. Once a set is logged,
     each set changes on its own; undoing every logged set makes the first set the target's again
   - A mark is applied with its routine entry's progression strategy as the routine holds it now, when the prefill is
-    worked out (from session history each time, so editing a past session's target or mark corrects it)
+    worked out (from session history each time, so editing a past session's sets, target or mark
+    corrects it)
   - When the exercise appears more than once in the session the prefill comes from, the first one done in that
     session's order is used
 - The card shows the target as text only, with no steppers of its own. Changing a single set changes only that set
   (one bad set doesn't change the plan), apart from the first set without history (above)
 - Adjust any set with + / - buttons, using the exercise's step
-- Logged (actual) values feed personal records, progress charts and the "previous numbers"; the target feeds the
-  next session's prefill
+- Logged (actual) values feed personal records, progress charts and the "previous numbers"; the target and
+  the logged sets feed the next session's prefill (see Progression rules)
 - Show the numbers from the previous session for each exercise while logging: all logged sets (e.g.
   `10 · 10 · 9 @ 40 kg`, `45 s · 45 s · 40 s @ 32 kg`; one set alone reads `40 kg × 10`, `32 kg × 45 s`), that
   session's note and how long ago it was ("6 days ago"). The previous session is the same one the prefill comes
@@ -333,8 +344,8 @@ the app with a demo account.
 - Per exercise in a session (set in the **note and mark dialog**, not on the card):
   - Free-text note
   - Mark for next session: **increase**, **decrease** or keep. Defaults to keep; the app pre-selects increase
-    when all the routine's sets were logged and each met or beat the target on every metric (extra sets are
-    ignored). Decrease is never pre-selected
+    when all the routine's sets were logged and each met or beat the base on every metric (extra sets are
+    ignored; the base is the target, unless the sets were done at another weight or beat it: see Progression rules). Decrease is never pre-selected
     - The routine's sets are the exercise's first sets in the session, as many as the routine entry has; sets added
       after them are extra. With a set removed in the session, not all the routine's sets were logged
 - Mid-session changes:
@@ -355,13 +366,13 @@ the app with a demo account.
   dialog opens: the time, the number of sets and each exercise's logged sets, with "Add exercise" and "Finish session"
   (with the same offer to save swapped and extra exercises into the routine as any finish). Escape or a tap outside
   closes it and leaves the session as it is
-- The mark follows pre-select (increase once each of the routine's sets met the target, else keep) until the user
+- The mark follows pre-select (increase once each of the routine's sets met the base, else keep) until the user
   picks one. After a reload, a stored mark that differs from pre-select counts as picked
 - Swapped and extra exercises: prefilled from the last time that exercise was done in any session (else empty).
   - "Last time" is the most recent session where the exercise has at least one logged set
-  - The prefill is that session's target, adjusted by its increase / decrease mark if it had one
+  - The prefill is that session's base (see Progression rules), adjusted by its increase / decrease mark if it had one
   - Swapped and extra exercises have no progression strategy, so they have no increase / decrease mark: their
-    target carries over unchanged
+    base carries over unchanged
 - When finishing the session, the app offers to save them into the routine (those with a logged set). If the user
   agrees, they set number of sets, rest time and progression strategy, and the routine is updated: a swapped
   exercise takes the place of the entry it replaced (that entry is removed), an extra one is added at the end. The

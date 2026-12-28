@@ -1,5 +1,5 @@
 {
-  "description": "Prefill: the target an exercise starts from in a new session, and the past session exercise it comes from (also the 'previous numbers'), over the user's finished sessions (project-scope.md, Session tracking → Prefill; Swapped and extra exercises). A routine entry follows its own last session where it was done, else the exercise's last session; a swapped or extra exercise (no routineEntryId) uses the exercise's last session. Done means at least one logged set. The source's target is adjusted by its mark with its entry's strategy. IDs: exercises end in e1…e6 (bench, squat, incline, pull-up, plank, farmer's walk), routine entries in a1…a8, and a session exercise is 0000-0000-<session>-<position>.",
+  "description": "Prefill: the target an exercise starts from in a new session, and the past session exercise it comes from (also the 'previous numbers'), over the user's finished sessions (project-scope.md, Session tracking → Prefill; Swapped and extra exercises). A routine entry follows its own last session where it was done, else the exercise's last session; a swapped or extra exercise (no routineEntryId) uses the exercise's last session. Done means at least one logged set. The source's base (its target, or what its logged sets say instead: project-scope.md, Progression rules) is adjusted by its mark with its entry's strategy. IDs: exercises end in e1…e6 (bench, squat, incline, pull-up, plank, farmer's walk), routine entries in a1…a8, and a session exercise is 0000-0000-<session>-<position>.",
   "cases": [
     {
       "description": "No history: nothing to prefill",
@@ -34,7 +34,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -72,7 +90,25 @@
                   "reps": 10
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -110,7 +146,25 @@
                   "reps": 12
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 12
+                  }
+                ]
               }
             ]
           }
@@ -148,7 +202,25 @@
                   "reps": 10
                 },
                 "mark": "DECREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -183,7 +255,22 @@
                   "reps": 8
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  }
+                ]
               }
             ]
           }
@@ -218,7 +305,22 @@
                   "timeSeconds": 60
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "timeSeconds": 60
+                  },
+                  {
+                    "logged": true,
+                    "timeSeconds": 60
+                  },
+                  {
+                    "logged": true,
+                    "timeSeconds": 60
+                  }
+                ]
               }
             ]
           }
@@ -255,7 +357,25 @@
                   "reps": 12
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 37.5,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 37.5,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 37.5,
+                    "reps": 12
+                  }
+                ]
               }
             ]
           },
@@ -277,7 +397,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           },
@@ -299,7 +437,25 @@
                   "reps": 8
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 8
+                  }
+                ]
               }
             ]
           }
@@ -337,7 +493,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           },
@@ -359,7 +533,25 @@
                   "reps": 6
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  }
+                ]
               }
             ]
           }
@@ -397,7 +589,25 @@
                   "reps": 5
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 100,
+                    "reps": 5
+                  },
+                  {
+                    "logged": true,
+                    "weight": 100,
+                    "reps": 5
+                  },
+                  {
+                    "logged": true,
+                    "weight": 100,
+                    "reps": 5
+                  }
+                ]
               },
               {
                 "id": "00000000-0000-0000-0001-000000000002",
@@ -414,7 +624,25 @@
                   "reps": 10
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -452,7 +680,25 @@
                   "reps": 10
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           },
@@ -474,7 +720,9 @@
                   "reps": 12
                 },
                 "mark": "KEEP",
-                "loggedSets": 0
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": []
               }
             ]
           }
@@ -512,7 +760,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           },
@@ -528,7 +794,24 @@
                   "weight": 30,
                   "reps": 10
                 },
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -566,7 +849,25 @@
                   "reps": 7
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 7
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 7
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 7
+                  }
+                ]
               }
             ]
           }
@@ -604,7 +905,25 @@
                   "reps": 6
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  },
+                  {
+                    "logged": true,
+                    "weight": 50,
+                    "reps": 6
+                  }
+                ]
               }
             ]
           },
@@ -626,7 +945,9 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 0
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": []
               }
             ]
           }
@@ -663,7 +984,25 @@
                   "reps": 12
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  }
+                ]
               }
             ]
           }
@@ -700,7 +1039,25 @@
                   "reps": 12
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 12
+                  }
+                ]
               }
             ]
           },
@@ -716,7 +1073,24 @@
                   "weight": 32.5,
                   "reps": 10
                 },
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 32.5,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 32.5,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 32.5,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -745,7 +1119,21 @@
                 "target": {
                   "reps": 8
                 },
-                "loggedSets": 3
+                "metrics": "REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  }
+                ]
               }
             ]
           }
@@ -778,7 +1166,22 @@
                   "reps": 8
                 },
                 "mark": "DECREASE",
-                "loggedSets": 3
+                "metrics": "REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "reps": 8
+                  }
+                ]
               }
             ]
           }
@@ -814,7 +1217,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 40,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           }
@@ -838,7 +1259,24 @@
                   "weight": 30,
                   "reps": 10
                 },
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 10
+                  }
+                ]
               }
             ]
           },
@@ -853,7 +1291,8 @@
                   "weight": 32.5,
                   "reps": 10
                 },
-                "loggedSets": 0
+                "metrics": "WEIGHT_REPS",
+                "sets": []
               }
             ]
           }
@@ -883,7 +1322,8 @@
                   "weight": 30,
                   "reps": 10
                 },
-                "loggedSets": 0
+                "metrics": "WEIGHT_REPS",
+                "sets": []
               }
             ]
           }
@@ -914,7 +1354,9 @@
                   "reps": 5
                 },
                 "mark": "KEEP",
-                "loggedSets": 0
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": []
               },
               {
                 "id": "00000000-0000-0000-0001-000000000002",
@@ -931,7 +1373,25 @@
                   "reps": 10
                 },
                 "mark": "KEEP",
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 70,
+                    "reps": 10
+                  }
+                ]
               },
               {
                 "id": "00000000-0000-0000-0001-000000000003",
@@ -941,7 +1401,24 @@
                   "weight": 60,
                   "reps": 12
                 },
-                "loggedSets": 3
+                "metrics": "WEIGHT_REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 60,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 60,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 60,
+                    "reps": 12
+                  }
+                ]
               }
             ]
           }
@@ -980,7 +1457,25 @@
                   "timeSeconds": 30
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 30
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 30
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 30
+                  }
+                ]
               }
             ]
           }
@@ -1019,7 +1514,25 @@
                   "timeSeconds": 60
                 },
                 "mark": "INCREASE",
-                "loggedSets": 3
+                "metrics": "WEIGHT_TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 60
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 60
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 60
+                  }
+                ]
               }
             ]
           }
@@ -1029,6 +1542,1173 @@
         "target": {
           "weight": 26,
           "timeSeconds": 30
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight in every set, below the target's reps: the first set is the base, met by all, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 25,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, fewer reps after the first set: the base is missed, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 7
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 6
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 25,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight at the top rung in every set, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 27.5,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "A lighter weight in every set: the base goes down too, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 15,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 15,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 15,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 15,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Mixed weights: the target stays the base, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "The target's weight and reps in every set: the target is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "More reps at the target's weight in every set: the lowest is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 22.5,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Fewer reps at the target's weight: the target stays the base, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 9
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "More reps at the target's weight in some sets only: the target stays the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, one of the routine's sets not logged: the logged ones give the base, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": false,
+                    "weight": 25,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 25,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "More reps at the target's weight, one of the routine's sets not logged: the target stays the base, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 12
+                  },
+                  {
+                    "logged": false,
+                    "weight": 20,
+                    "reps": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, an extra set at the target's weight is ignored, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 25,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight in an extra set only: the target stays the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 20,
+                    "reps": 10
+                  },
+                  {
+                    "logged": true,
+                    "weight": 30,
+                    "reps": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, the first set failed (0 reps): the target stays the base, marked keep",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 0
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "WEIGHT_TIME: another weight in every set, below the target's time: the first set is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+                "strategy": {
+                  "metrics": "WEIGHT_TIME",
+                  "timeLadder": [30, 45, 60],
+                  "weightStep": 2,
+                  "timeStepSeconds": 5
+                },
+                "target": {
+                  "weight": 24,
+                  "timeSeconds": 45
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 28,
+                    "timeSeconds": 30
+                  },
+                  {
+                    "logged": true,
+                    "weight": 28,
+                    "timeSeconds": 30
+                  },
+                  {
+                    "logged": true,
+                    "weight": 28,
+                    "timeSeconds": 30
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 28,
+          "timeSeconds": 45
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "WEIGHT_TIME: a longer time at the target's weight in every set: the lowest is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e6",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a8",
+                "strategy": {
+                  "metrics": "WEIGHT_TIME",
+                  "timeLadder": [30, 45, 60],
+                  "weightStep": 2,
+                  "timeStepSeconds": 5
+                },
+                "target": {
+                  "weight": 24,
+                  "timeSeconds": 30
+                },
+                "mark": "INCREASE",
+                "metrics": "WEIGHT_TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 60
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 45
+                  },
+                  {
+                    "logged": true,
+                    "weight": 24,
+                    "timeSeconds": 50
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 24,
+          "timeSeconds": 60
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "REPS: more reps in every set: the lowest is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a5",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e4",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a5",
+                "strategy": {
+                  "metrics": "REPS"
+                },
+                "target": {
+                  "reps": 8
+                },
+                "mark": "INCREASE",
+                "metrics": "REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "reps": 12
+                  },
+                  {
+                    "logged": true,
+                    "reps": 11
+                  },
+                  {
+                    "logged": true,
+                    "reps": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "TIME: a longer time in every set: the lowest is the base, marked increase",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e5",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a6",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e5",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a6",
+                "strategy": {
+                  "metrics": "TIME",
+                  "timeStepSeconds": 5
+                },
+                "target": {
+                  "timeSeconds": 60
+                },
+                "mark": "INCREASE",
+                "metrics": "TIME",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "timeSeconds": 75
+                  },
+                  {
+                    "logged": true,
+                    "timeSeconds": 70
+                  },
+                  {
+                    "logged": true,
+                    "timeSeconds": 75
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "timeSeconds": 75
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, marked decrease by hand: the base moves down",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "DECREASE",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 22.5,
+          "reps": 12
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Another weight, marked keep by hand: the base carries over",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "ROUTINE",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "strategy": {
+                  "metrics": "WEIGHT_REPS",
+                  "repLadder": [8, 10, 12],
+                  "weightStep": 2.5
+                },
+                "target": {
+                  "weight": 20,
+                  "reps": 10
+                },
+                "mark": "KEEP",
+                "metrics": "WEIGHT_REPS",
+                "routineSetCount": 3,
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 25,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 25,
+          "reps": 8
+        },
+        "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
+      }
+    },
+    {
+      "description": "Swapped in: its last session as a swap at another weight carries that weight over",
+      "input": {
+        "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+        "history": [
+          {
+            "startedAt": "2026-11-20T17:00:00Z",
+            "exercises": [
+              {
+                "id": "00000000-0000-0000-0001-000000000001",
+                "exerciseId": "00000000-0000-0000-0000-0000000000e1",
+                "kind": "SWAPPED",
+                "routineEntryId": "00000000-0000-0000-0000-0000000000a1",
+                "target": {
+                  "weight": 30,
+                  "reps": 10
+                },
+                "metrics": "WEIGHT_REPS",
+                "sets": [
+                  {
+                    "logged": true,
+                    "weight": 35,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 35,
+                    "reps": 8
+                  },
+                  {
+                    "logged": true,
+                    "weight": 35,
+                    "reps": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "target": {
+          "weight": 35,
+          "reps": 8
         },
         "sessionExerciseId": "00000000-0000-0000-0001-000000000001"
       }

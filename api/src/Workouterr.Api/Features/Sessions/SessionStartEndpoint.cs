@@ -102,8 +102,8 @@ public static class SessionStartEndpoint
     /// <summary>
     /// The user's finished sessions, as much as prefill needs: only their exercises with at least one logged set (the
     /// only ones prefill takes a target from) and of the routine's exercises (a routine entry's own history is of its
-    /// exercise too), in each session's order. A routine exercise carries its entry's progression strategy as the
-    /// routine holds it now, whichever routine that is: the exercise's last time may be in another one.
+    /// exercise too), in each session's order. A routine exercise carries its entry's progression strategy and number
+    /// of sets as the routine holds them now, whichever routine that is: the exercise's last time may be in another one.
     /// </summary>
     internal static async Task<List<PastSession>> LoadHistoryAsync(
         AppDbContext database, Guid userId, Dictionary<Guid, Exercises.Exercise> exercises)
@@ -132,7 +132,9 @@ public static class SessionStartEndpoint
                     exercise.TargetReps,
                     exercise.TargetTimeSeconds,
                     exercise.Mark,
-                    LoggedSets = exercise.Sets.Count(set => set.LoggedAt != null),
+                    Sets = exercise.Sets.OrderBy(set => set.Position)
+                        .Select(set => new SessionSet(set.LoggedAt != null, set.Weight, set.Reps, set.TimeSeconds))
+                        .ToList(),
                 })
             .AsNoTracking()
             .ToListAsync();
@@ -149,12 +151,13 @@ public static class SessionStartEndpoint
                 .Select(row =>
                 {
                     var exercise = exercises[row.ExerciseId];
-                    var strategy = row.Kind == SessionExerciseKind.Routine
-                        ? routineEntries[row.RoutineEntryId!.Value].ProgressionStrategyFor(exercise)
+                    var routineEntry = row.Kind == SessionExerciseKind.Routine
+                        ? routineEntries[row.RoutineEntryId!.Value]
                         : null;
                     var target = new Target(row.TargetWeight, row.TargetReps, row.TargetTimeSeconds);
-                    return new PastSessionExercise(row.Id, row.ExerciseId, row.Kind, target, row.LoggedSets,
-                        row.RoutineEntryId, strategy, row.Mark);
+                    return new PastSessionExercise(row.Id, row.ExerciseId, row.Kind, exercise.Metrics, target,
+                        row.Sets, row.RoutineEntryId, routineEntry?.Sets,
+                        routineEntry?.ProgressionStrategyFor(exercise), row.Mark);
                 })
                 .ToList()))
             .ToList();

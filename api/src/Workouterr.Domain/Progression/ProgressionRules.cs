@@ -5,11 +5,12 @@ namespace Workouterr.Domain.Progression;
 
 /// <summary>
 /// The progression rules (<c>project-scope.md</c>, Routines → Progression rules): how the increase / decrease mark set
-/// in one session moves the target of the next. They apply to the target, never to the logged values.
+/// in one session moves the target of the next. They apply to the session's base, its target unless the logged sets say
+/// otherwise (<see cref="Sessions.BaseRules"/>).
 /// </summary>
 public static class ProgressionRules
 {
-    /// <summary>The next session's target from this session's target and the mark set on it.</summary>
+    /// <summary>The next session's target from this session's base and the mark set on it.</summary>
     /// <exception cref="ArgumentException">The target or the strategy doesn't hold what its metrics need.</exception>
     public static Target Apply(Target target, ProgressionMark mark, ProgressionStrategy strategy)
     {

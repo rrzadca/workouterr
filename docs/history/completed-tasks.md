@@ -1763,3 +1763,16 @@ From the owner's first look at the charts of tasks 71 to 75 (2026-12-23).
       Done when: API tests cover the replacement, an answer without weights, every failure, an unconnected account and another
       user's weights; component tests cover the dialog, the busy button, the result and every failure; and the owner has imported
       the weights on production and seen them on the Measures page.
+
+## Progression
+
+- [x] **113. Next target from what was lifted.** The next session's target follows from the sets logged in the last one, not from its
+      target alone: 25 kg × 8 done in every set against a target of 20 kg × 10 leads to 25 kg × 10. Reported by the owner on
+      2026-12-28.
+      Decide in the spec: which set counts, more reps at the same weight, a lighter weight, and sessions already saved.
+      Watch for: pre-select changing in C# and TypeScript together; one odd set not changing the plan.
+      Scope: Routines → Progression rules; Session tracking (Prefill, Mark for next session, Swapped and extra exercises).
+      Design: none, no new UI.
+      Spec: `specs/113-progression-from-logged-sets/`.
+      Done when: the shared domain cases cover the spec's worked example on both sides, and an API test starts a routine after
+      the reported session and gets 25 kg × 10.

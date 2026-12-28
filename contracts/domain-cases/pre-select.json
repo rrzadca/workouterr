@@ -1,5 +1,5 @@
 {
-  "description": "Pre-select: the mark the app suggests for a routine entry's exercise in a session (project-scope.md, Session tracking → Per exercise in a session). Increase when each of the routine's sets (the first routineSetCount sets) was logged and met or beat the target on every tracked metric; else keep. Sets after them are extra and ignored; an unlogged set's values are ignored. Decrease is never pre-selected. Weights in kg, times in whole seconds.",
+  "description": "Pre-select: the mark the app suggests for a routine entry's exercise in a session (project-scope.md, Session tracking → Per exercise in a session). Increase when each of the routine's sets (the first routineSetCount sets) was logged and met or beat the base on every tracked metric; else keep. The base is the target, unless the logged sets were all done at another weight (the first of them) or all beat the target (the lowest). Sets after them are extra and ignored; an unlogged set's values are ignored. Decrease is never pre-selected. Weights in kg, times in whole seconds.",
   "cases": [
     {
       "description": "Every set logged exactly on target: increase",
@@ -570,6 +570,530 @@
         ]
       },
       "expected": "KEEP"
+    },
+    {
+      "description": "Another weight in every set, below the target's reps: the first set is the base, met by all: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Another weight, fewer reps after the first set: the base is missed: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 7
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 6
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "Another weight at the top rung in every set: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 12
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "A lighter weight in every set: the base goes down too: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 15,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 15,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 15,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Mixed weights: the target stays the base: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "The target's weight and reps in every set: the target is the base: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "More reps at the target's weight in every set: the lowest is the base: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Fewer reps at the target's weight: the target stays the base: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 9
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "More reps at the target's weight in some sets only: the target stays the base: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Another weight, one of the routine's sets not logged: the logged ones give the base: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": false,
+            "weight": 25,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "More reps at the target's weight, one of the routine's sets not logged: the target stays the base: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 12
+          },
+          {
+            "logged": false,
+            "weight": 20,
+            "reps": 12
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "Another weight, an extra set at the target's weight is ignored: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Another weight in an extra set only: the target stays the base: increase",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 20,
+            "reps": 10
+          },
+          {
+            "logged": true,
+            "weight": 30,
+            "reps": 3
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "Another weight, the first set failed (0 reps): the target stays the base: keep",
+      "input": {
+        "metrics": "WEIGHT_REPS",
+        "target": {
+          "weight": 20,
+          "reps": 10
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 0
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          },
+          {
+            "logged": true,
+            "weight": 25,
+            "reps": 8
+          }
+        ]
+      },
+      "expected": "KEEP"
+    },
+    {
+      "description": "WEIGHT_TIME: another weight in every set, below the target's time: the first set is the base: increase",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 24,
+          "timeSeconds": 45
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 28,
+            "timeSeconds": 30
+          },
+          {
+            "logged": true,
+            "weight": 28,
+            "timeSeconds": 30
+          },
+          {
+            "logged": true,
+            "weight": 28,
+            "timeSeconds": 30
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "WEIGHT_TIME: a longer time at the target's weight in every set: the lowest is the base: increase",
+      "input": {
+        "metrics": "WEIGHT_TIME",
+        "target": {
+          "weight": 24,
+          "timeSeconds": 30
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "weight": 24,
+            "timeSeconds": 60
+          },
+          {
+            "logged": true,
+            "weight": 24,
+            "timeSeconds": 45
+          },
+          {
+            "logged": true,
+            "weight": 24,
+            "timeSeconds": 50
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "REPS: more reps in every set: the lowest is the base: increase",
+      "input": {
+        "metrics": "REPS",
+        "target": {
+          "reps": 8
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "reps": 12
+          },
+          {
+            "logged": true,
+            "reps": 11
+          },
+          {
+            "logged": true,
+            "reps": 12
+          }
+        ]
+      },
+      "expected": "INCREASE"
+    },
+    {
+      "description": "TIME: a longer time in every set: the lowest is the base: increase",
+      "input": {
+        "metrics": "TIME",
+        "target": {
+          "timeSeconds": 60
+        },
+        "routineSetCount": 3,
+        "sets": [
+          {
+            "logged": true,
+            "timeSeconds": 75
+          },
+          {
+            "logged": true,
+            "timeSeconds": 70
+          },
+          {
+            "logged": true,
+            "timeSeconds": 75
+          }
+        ]
+      },
+      "expected": "INCREASE"
     }
   ]
 }

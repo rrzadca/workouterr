@@ -51,7 +51,7 @@ export class NoteAndMarkDialog {
   protected readonly exercise = computed(
     () => this.liveSession.session()?.exercises.find((exercise) => exercise.id === this.data.exerciseId) ?? null,
   );
-  // Increase shown as pre-selected: every one of the routine's sets met the target.
+  // Increase shown as pre-selected: every one of the routine's sets met the base.
   protected readonly markPreSelected = computed(
     () => !this.liveSession.chosenMarks().has(this.data.exerciseId) && this.exercise()?.mark === 'INCREASE',
   );
