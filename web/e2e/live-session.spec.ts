@@ -75,6 +75,32 @@ test('a finished session progresses the target of the next one', async ({ page, 
   await expect(card.getByText(/Previously · today/)).toBeVisible();
 });
 
+// Task 114, AC-10
+test('a set added in a session can be saved into the routine', async ({ page, user }) => {
+  await logIn(page, user);
+  const pushUp = await findExercise(page, 'Push-up');
+  await createRoutine(page, { name: 'Push day', entries: [{ exerciseId: pushUp.id, sets: 2, restSeconds: 60 }] });
+  await startRoutine(page, 'Push day');
+  const card = page.getByRole('article', { name: 'Push-up' });
+  await typeInto(card.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '12');
+  await card.getByRole('button', { name: 'Set', exact: true }).first().click();
+  for (const number of [1, 2, 3]) {
+    await card.getByRole('button', { name: `Log set ${number}` }).click();
+  }
+  await page.getByRole('dialog', { name: 'Push-up: note and mark' }).getByRole('button', { name: 'Done' }).click();
+
+  const summary = page.getByRole('dialog', { name: 'All sets done' });
+  const offer = summary.getByRole('checkbox', { name: 'Push-up 3 sets instead of 2' });
+  await expect(offer).not.toBeChecked();
+  await offer.check();
+  await summary.getByRole('button', { name: 'Finish session' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+
+  await startRoutine(page, 'Push day');
+  await expect(card.getByRole('button', { name: 'Log set 3' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Log set 4' })).toBeHidden();
+});
+
 test('the session screen fits a phone', async ({ page, user }) => {
   const phone = { width: 375, height: 667 }; // the narrowest iPhone still supported (SE)
   await page.setViewportSize(phone);

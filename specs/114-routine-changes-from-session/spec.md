@@ -1,6 +1,6 @@
 ---
 task: 114
-status: approved
+status: done
 ---
 
 # 114. Offer every routine change when finishing

@@ -66,18 +66,22 @@
               size="lg"
               [checked]="row.chosen"
               [disabled]="state() !== 'ready'"
-              (checkedChange)="change(index, { chosen: $event })"
+              (checkedChange)="choose(index, $event)"
             >
               <span class="font-semibold">{{ name }}</span>
               <span class="block text-caption text-text-muted">
-                {{
-                  row.replacedName
-                    ? t('session.finish.insteadOf', { name: row.replacedName })
-                    : t('session.finish.extra')
-                }}
+                @if (row.kind === 'sets') {
+                  {{ t(row.textKey, { count: row.sets, routineSets: row.routineSets }) }}
+                } @else {
+                  {{
+                    row.replacedName
+                      ? t('session.finish.insteadOf', { name: row.replacedName })
+                      : t('session.finish.extra')
+                  }}
+                }
               </span>
             </rad-form-input-checkbox>
-            @if (row.chosen) {
+            @if (row.kind === 'exercise' && row.chosen) {
               <div class="flex flex-wrap items-start gap-x-5 gap-y-3 ps-8">
                 <div class="flex flex-col gap-1">
                   <span class="text-caption font-semibold tracking-caps text-text-muted uppercase" aria-hidden="true">

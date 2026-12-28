@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–113 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–114 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -53,30 +53,7 @@ defaults, All on the measures chart, All on the fitness chart, Top bar and foote
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
-distances charts, Earlier years on the start page, Weights from Garmin, and Progression) are in `docs/history/completed-tasks.md`;
-task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+distances charts, Earlier years on the start page, Weights from Garmin, Progression, and Routine changes from a session) are in
+`docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Routine changes from a session
-
-- [ ] **114. Offer every routine change when finishing.** When the user changed what the routine holds during a session, the
-      finish dialog asks whether to apply the changes to the routine, and applies those they choose. It already does this for
-      swapped and extra exercises with a logged set; this task adds a changed number of sets on the routine's own exercises
-      (4 sets done where the routine has 3), and presents all of them as one question. Asked for by the owner on 2026-12-28.
-      Decide in the spec: what counts as a changed number of sets (recommended: sets the user added or removed, never sets
-      merely left unlogged); whether skipping an exercise offers to remove it from the routine (recommended: no, a skip is
-      for one day); whether set changes start ticked, as swaps and extras do; and whether the question stays in the finish
-      dialog (recommended) or follows it.
-      Watch for: the entry keeping its ID, so its history, prefill and progression stay; only the number of sets changing, not
-      rest or ladder; a routine edited since the session started, or an entry gone from it; the routine's limit of 20 sets
-      against a session's 30; the session finishing first, with "Try again" when only the routine fails; and no question when
-      nothing changed.
-      Scope: Session tracking (Mid-session changes, whose "one-off" sets rule this changes; finishing); Routines. Updated by
-      this task.
-      Design: `docs/design/screens/SessionScreen.jsx` (the finish dialog).
-      Spec: `specs/114-routine-changes-from-session/`.
-      Done when: unit tests cover a set added, a set removed, sets left unlogged, an entry gone from the routine and set changes
-      saved together with a swap and an extra; component tests cover the offer, declining it, no offer without changes and a
-      failed routine save; and an end-to-end test adds a set, accepts at the finish and starts the routine again with the new
-      number of sets.

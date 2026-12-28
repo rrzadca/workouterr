@@ -1052,6 +1052,14 @@
       "saveTitle": "Zapisać w rutynie {{routine}}?",
       "insteadOf": "Zamiast: {{name}}",
       "extra": "Ćwiczenie dodatkowe",
+      "setsInsteadOf": {
+        "zero": "{{count}} serii zamiast {{routineSets}}",
+        "one": "{{count}} seria zamiast {{routineSets}}",
+        "two": "{{count}} serii zamiast {{routineSets}}",
+        "few": "{{count}} serie zamiast {{routineSets}}",
+        "many": "{{count}} serii zamiast {{routineSets}}",
+        "other": "{{count}} serii zamiast {{routineSets}}"
+      },
       "back": "Wróć",
       "keepGoing": "Ćwicz dalej",
       "confirm": "Zakończ trening",

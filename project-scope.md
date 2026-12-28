@@ -349,7 +349,8 @@ the app with a demo account.
     - The routine's sets are the exercise's first sets in the session, as many as the routine entry has; sets added
       after them are extra. With a set removed in the session, not all the routine's sets were logged
 - Mid-session changes:
-  - Add or remove a set (one-off; the next session uses the routine's set count). Remove takes the last set not
+  - Add or remove a set (one-off; the next session uses the routine's set count, unless the user saves the change into
+    the routine when finishing). Remove takes the last set not
     logged; an exercise keeps at least one set
   - Skip an exercise (the next session prefills from the last time this routine entry was actually done). A skipped
     exercise has no sets; restoring it brings back the routine's number of sets from the target
@@ -364,7 +365,7 @@ the app with a demo account.
   logging it again opens the dialog again
 - Once logging a set leaves the session with no set to log, and its note and mark dialog is closed, a **summary**
   dialog opens: the time, the number of sets and each exercise's logged sets, with "Add exercise" and "Finish session"
-  (with the same offer to save swapped and extra exercises into the routine as any finish). Escape or a tap outside
+  (with the same offer to save changes into the routine as any finish). Escape or a tap outside
   closes it and leaves the session as it is
 - The mark follows pre-select (increase once each of the routine's sets met the base, else keep) until the user
   picks one. After a reload, a stored mark that differs from pre-select counts as picked
@@ -378,6 +379,12 @@ the app with a demo account.
   exercise takes the place of the entry it replaced (that entry is removed), an extra one is added at the end. The
   session is saved finished first; if only the routine update fails, the session stays finished and the app offers
   to try the routine again
+  - It offers a changed number of sets too, for each of the routine's own exercises with a logged set (task 114, 2026-12-28):
+    "4 sets instead of 3", yes or no, unticked at first, as such a change is often for one day. Agreeing changes only the
+    entry's number of sets, so its history and progression stay
+  - An added set counts once it is logged, and a set only left unlogged never makes the routine shorter. At most the
+    routine's limit is offered. A skipped exercise is never offered for removal
+  - The mark for next session stays as it was during the session, whatever number of sets is saved
 - Finish a session at any time; sets not logged are ignored
 - At most one session in progress per user (enforced by the API). Opening the app returns to it; starting another
   session asks to finish or discard the one in progress. Sessions never finish automatically

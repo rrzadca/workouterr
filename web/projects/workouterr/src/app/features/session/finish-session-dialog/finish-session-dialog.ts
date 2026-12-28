@@ -15,13 +15,20 @@ import {
 import { LanguageService } from '../../../core/i18n/language';
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { formatSeconds, parseSeconds } from '../../../core/utils/format';
+import { pluralKey } from '../../../core/utils/plural';
 import { isEmptyLadder, ladderUnits, newLadderFor, withRungs } from '../../routines/ladder';
 import { LadderEditor } from '../../routines/ladder-editor/ladder-editor';
 import { RoutineApi } from '../../routines/routine-api';
 import { restStepSeconds } from '../../routines/routine-editor-dialog/routine-editor-dialog';
 import { Stepper } from '../../routines/stepper/stepper';
 import { LiveSession, SessionReloadedError } from '../services/live-session';
-import { exercisesToOffer, routineWithSaved, type ExerciseToSave } from '../services/save-to-routine';
+import {
+  isNewToRoutine,
+  routineWithSaved,
+  setChangeOf,
+  type ExerciseToSave,
+  type SetChange,
+} from '../services/save-to-routine';
 import { canAddExercise, hasLoggedSet, loggedSetCount, setCount } from '../services/session-changes';
 import {
   formatClock,
@@ -44,8 +51,16 @@ export type FinishSessionDialogResult = 'finished' | 'addExercise';
 
 // One swapped or extra exercise the dialog offers to save into the routine, as the user sets it.
 interface SaveRow extends ExerciseToSave {
+  readonly kind: 'exercise';
   readonly details: ExerciseResponse | undefined;
   readonly replacedName: string | null;
+  readonly chosen: boolean;
+}
+
+// A routine exercise whose number of sets the dialog offers to change in the routine: yes or no, nothing to set.
+interface SetChangeRow extends SetChange {
+  readonly kind: 'sets';
+  readonly textKey: string;
   readonly chosen: boolean;
 }
 
@@ -55,8 +70,8 @@ export const finishSessionDescriptionId = 'finish-session-description';
 // Finishing the session (docs/design/screens/SessionScreen.jsx, the finish dialog; project scope, Session tracking →
 // finishing, forgotten session). It says how many sets were logged (the others are ignored) and offers to save each
 // swapped or extra exercise that was done into the routine, with its sets, rest time and progression; a swap takes the
-// place of the entry it replaced. For a forgotten session it asks "Finish this session?" with the last logged set's
-// time as the finish time, editable. Once the session's last set is logged it is the summary instead: the time, and what
+// place of the entry it replaced. A changed number of sets is offered too, unticked: it is often for one day
+// (task 114). For a forgotten session it asks "Finish this session?" with the last logged set's time as the finish time, editable. Once the session's last set is logged it is the summary instead: the time, and what
 // was logged for each exercise, with "Add exercise" (the page picks it) beside "Finish session". Finishing saves the session first, then the routine: when only the routine fails,
 // the session stays finished and the dialog offers to try the routine again.
 @Component({
@@ -120,8 +135,9 @@ export class FinishSessionDialog {
       )
     : null;
 
-  protected readonly rows = signal<readonly SaveRow[]>(
-    exercisesToOffer(this.session?.exercises ?? []).map((exercise) => this.rowOf(exercise)),
+  // What finishing can save into the routine, in the session's order.
+  protected readonly rows = signal<readonly (SaveRow | SetChangeRow)[]>(
+    (this.session?.exercises ?? []).flatMap((exercise) => this.rowOf(exercise) ?? []),
   );
   protected readonly finishTime = signal(this.forgottenSince ? toDateTimeLocal(this.forgottenSince) : '');
   protected readonly finishTimeInvalid = computed(() => {
@@ -138,10 +154,18 @@ export class FinishSessionDialog {
   // `finished` once the session is saved finished: only the routine is left to save.
   protected readonly state = signal<'ready' | 'saving' | 'finished'>('ready');
   protected readonly errorKind = signal<RequestErrorKind | 'conflict' | 'invalidRoutine' | null>(null);
-  protected readonly invalidRow = computed(() => this.rows().some((row) => row.chosen && isEmptyLadder(row.ladder)));
+  protected readonly invalidRow = computed(() =>
+    this.rows().some((row) => row.kind === 'exercise' && row.chosen && isEmptyLadder(row.ladder)),
+  );
 
-  protected change(index: number, change: Partial<SaveRow>) {
-    this.rows.update((rows) => rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
+  protected choose(index: number, chosen: boolean) {
+    this.rows.update((rows) => rows.map((row, at) => (at === index ? { ...row, chosen } : row)));
+  }
+
+  protected change(index: number, change: Partial<ExerciseToSave>) {
+    this.rows.update((rows) =>
+      rows.map((row, at) => (at === index && row.kind === 'exercise' ? { ...row, ...change } : row)),
+    );
   }
 
   protected addExercise() {
@@ -189,13 +213,15 @@ export class FinishSessionDialog {
   }
 
   private async saveIntoRoutine() {
-    const saves = this.rows().filter((row) => row.chosen);
-    if (saves.length === 0 || !this.session) {
+    const chosen = this.rows().filter((row) => row.chosen);
+    if (chosen.length === 0 || !this.session) {
       return true;
     }
     try {
       const routine = await this.routineApi.get(this.session.routineId);
-      await this.routineApi.update(routine.id, routineWithSaved(routine, saves));
+      const saves = chosen.filter((row) => row.kind === 'exercise');
+      const setChanges = chosen.filter((row) => row.kind === 'sets');
+      await this.routineApi.update(routine.id, routineWithSaved(routine, saves, setChanges));
       return true;
     } catch (error) {
       // A 400: the routine can't take them (full, or an exercise archived since).
@@ -212,10 +238,20 @@ export class FinishSessionDialog {
       : this.transloco.translate('routines.repProgression');
   }
 
-  private rowOf(exercise: SessionExerciseResponse): SaveRow {
-    const details = this.data.exercises.get(exercise.exerciseId);
+  // The exercise's row; null when it has nothing to save into the routine.
+  private rowOf(exercise: SessionExerciseResponse): SaveRow | SetChangeRow | null {
     const entry = exercise.routineEntryId ? this.liveSession.entries().get(exercise.routineEntryId) : undefined;
+    const setChange = setChangeOf(exercise, entry?.sets);
+    if (setChange) {
+      const textKey = pluralKey('session.finish.setsInsteadOf', setChange.sets, this.languages.language());
+      return { ...setChange, kind: 'sets', textKey, chosen: false };
+    }
+    if (!isNewToRoutine(exercise)) {
+      return null;
+    }
+    const details = this.data.exercises.get(exercise.exerciseId);
     return {
+      kind: 'exercise',
       exercise,
       details,
       replacedName: exercise.kind === 'SWAPPED' ? (entry?.exerciseName ?? null) : null,
