@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 115). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 117). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -57,3 +57,51 @@ distances charts, Earlier years on the start page, Weights from Garmin, Progress
 `docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Garmin watch
+
+A simple watch app for the owner's epix 2 (Connect IQ, Monkey C): start the upcoming session, mark sets done, see the
+rest timer, save the session. Decided with the owner on 2026-12-28: a set is logged at its target values, and missed
+reps are corrected later on the iPad.
+
+- [ ] **115. Watch login and endpoints.** The API lets a watch start the active plan's upcoming session, log a set and
+      finish, with a token of its own instead of the browser's cookie.
+      Before the spec, a throwaway watch app proves on the owner's epix 2 that it can send a request with an
+      `Authorization` header to the production server through the phone, and read the JSON answer. If it can't, stop and
+      rethink both tasks.
+      Decide in the spec: how the watch gets its token (recommended: a short code made in Settings and exchanged once),
+      how long it lasts and where it is revoked; whether the watch has small endpoints of its own (recommended) or uses
+      `PUT /api/sessions/{id}`; what the upcoming session is without an active plan (recommended: a message, no choice of
+      routine); what happens when a session is already in progress (recommended: the watch continues it); how the mark for
+      next session is set, as pre-select runs in the browser today (recommended: the API applies the C# rule); and whether
+      any user can connect a watch or only the owner.
+      Watch for: the token opening the watch endpoints only, stored hashed and never logged; the CSRF guard staying as
+      strict for the cookie; a repeated request never logging a set twice or making a second session; a session the iPad
+      changed meanwhile; and answers small enough for the watch's memory.
+      Scope: Session tracking; Garmin; Non-functional requirements (Online only, one device at a time; API-first).
+      Updated by this task.
+      Design: none for the watch; the token's card in Settings isn't in the mockups and follows the Garmin card.
+      Spec: `specs/115-watch-api/`.
+      Done when: API tests start, log and finish a session with a token, and cover each request sent twice, a wrong and a
+      revoked token, the token refused outside the watch endpoints, another user's session, no active plan and a session
+      already in progress; the next session's target follows from one done on the watch; component tests cover the
+      Settings card; and the contract and the client are up to date.
+
+- [ ] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
+      shows the upcoming routine and starts it; shows the exercise, the set's number and its target; logs the set with
+      START; counts the rest down and vibrates at zero; and saves the session after the last set, or earlier when asked.
+      Depends on task 115.
+      Decide in the spec: whether it also records a Garmin strength activity with heart rate (recommended: yes); how a set
+      logged by mistake is undone, and how an exercise is skipped, if at all; what leaving the app in the middle does
+      (recommended: reopening it continues the session); the languages (English, Polish or both); and how it is tested and
+      built (recommended: unit tests in the Connect IQ simulator, run by hand, outside CI).
+      Watch for: a lost phone connection (sets not sent yet are kept on the watch, sent again in order, and not lost when
+      the app closes), which is an exception to "online only"; the session finishing only once every set has arrived; the
+      timer staying correct after the screen dims; Garmin Connect perhaps having to be open on an iPhone; the developer
+      signing key and the token staying out of the repository; and the recorded activity not showing twice in the week.
+      Scope: Session tracking (Rest timer; finishing); Garmin (Strength training); Non-functional requirements (Online
+      only). Updated by this task, with the repository layout above and a `watch/CLAUDE.md` with its commands.
+      Design: not in the mockups; settled in the spec.
+      Spec: `specs/116-watch-app/`.
+      Done when: unit tests cover the order of the sets, the rest timer and the unsent sets; and the owner has done a whole
+      session on the epix 2, with the phone out of reach for some of its sets, and seen every set in the history once.
