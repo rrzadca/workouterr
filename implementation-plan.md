@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 114). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 115). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79 and 81–113 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79 and 81–114 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -53,7 +53,7 @@ defaults, All on the measures chart, All on the fitness chart, Top bar and foote
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
-distances charts, Earlier years on the start page, Weights from Garmin, and Progression) are in `docs/history/completed-tasks.md`;
-task 80 was removed. When every task of a milestone is ticked, move the milestone there.
+distances charts, Earlier years on the start page, Weights from Garmin, Progression, and Routine changes from a session) are in
+`docs/history/completed-tasks.md`; task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.

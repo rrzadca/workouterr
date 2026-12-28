@@ -181,7 +181,8 @@ export function canAddSet(exercise: SessionExerciseResponse) {
   return exercise.sets.length > 0 && exercise.sets.length < sessionExerciseRequestSetsMax;
 }
 
-// One more set for today only (the next session has the routine's count), starting from the target.
+// One more set, starting from the target. The next session has the routine's count, unless the user saves this one into
+// the routine when finishing (`setChangeOf` in `save-to-routine.ts`).
 export function addSet(session: SessionResponse, exerciseId: string, newId: () => string = () => crypto.randomUUID()) {
   return changeExercise(session, exerciseId, (exercise) =>
     canAddSet(exercise) ? { ...exercise, sets: [...exercise.sets, ...setsOf(targetOf(exercise), 1, newId)] } : exercise,

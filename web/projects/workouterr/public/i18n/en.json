@@ -1052,6 +1052,14 @@
       "saveTitle": "Save into {{routine}}?",
       "insteadOf": "Instead of {{name}}",
       "extra": "Extra exercise",
+      "setsInsteadOf": {
+        "zero": "{{count}} sets instead of {{routineSets}}",
+        "one": "{{count}} set instead of {{routineSets}}",
+        "two": "{{count}} sets instead of {{routineSets}}",
+        "few": "{{count}} sets instead of {{routineSets}}",
+        "many": "{{count}} sets instead of {{routineSets}}",
+        "other": "{{count}} sets instead of {{routineSets}}"
+      },
       "back": "Back",
       "keepGoing": "Keep going",
       "confirm": "Finish session",

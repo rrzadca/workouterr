@@ -35,7 +35,8 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   in `chosenMarks`. Swaps and extras start from `GET /api/sessions/prefill/{exerciseId}`, kept in `prefills` (also
   loaded with the session) for their previous numbers; the picker is the routine editor's `ExercisePickerDialog`.
   `FinishSessionDialog` finishes (`finish()`: the same PUT with a finish time, sent at once) and then saves the chosen
-  swaps and extras into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine); it is also the forgotten
+  swaps, extras and changed numbers of sets into the routine (`save-to-routine.ts`: `GET` and `PUT` the routine;
+  `setChangeOf` compares an exercise with its entry's sets in the start data, and its row starts unticked); it is also the forgotten
   session prompt (`forgottenSince()`, once per page load, on the session page; the start page sends such a session
   there), and the summary (reason `completed`: each exercise's logged sets, "Add exercise" beside "Finish session") the
   page opens after the note and mark that follows the session's last logged set, which starts no rest. `DiscardSessionDialog` asks before discarding. The header shows the elapsed time (`formatClock`); on a phone (the
