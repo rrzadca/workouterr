@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 114). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 115). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -57,3 +57,26 @@ distances charts, Earlier years on the start page, Weights from Garmin, and Prog
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Routine changes from a session
+
+- [ ] **114. Offer every routine change when finishing.** When the user changed what the routine holds during a session, the
+      finish dialog asks whether to apply the changes to the routine, and applies those they choose. It already does this for
+      swapped and extra exercises with a logged set; this task adds a changed number of sets on the routine's own exercises
+      (4 sets done where the routine has 3), and presents all of them as one question. Asked for by the owner on 2026-12-28.
+      Decide in the spec: what counts as a changed number of sets (recommended: sets the user added or removed, never sets
+      merely left unlogged); whether skipping an exercise offers to remove it from the routine (recommended: no, a skip is
+      for one day); whether set changes start ticked, as swaps and extras do; and whether the question stays in the finish
+      dialog (recommended) or follows it.
+      Watch for: the entry keeping its ID, so its history, prefill and progression stay; only the number of sets changing, not
+      rest or ladder; a routine edited since the session started, or an entry gone from it; the routine's limit of 20 sets
+      against a session's 30; the session finishing first, with "Try again" when only the routine fails; and no question when
+      nothing changed.
+      Scope: Session tracking (Mid-session changes, whose "one-off" sets rule this changes; finishing); Routines. Updated by
+      this task.
+      Design: `docs/design/screens/SessionScreen.jsx` (the finish dialog).
+      Spec: `specs/114-routine-changes-from-session/`.
+      Done when: unit tests cover a set added, a set removed, sets left unlogged, an entry gone from the routine and set changes
+      saved together with a swap and an extra; component tests cover the offer, declining it, no offer without changes and a
+      failed routine save; and an end-to-end test adds a set, accepts at the finish and starts the routine again with the new
+      number of sets.
