@@ -30,23 +30,6 @@ public class OpenApiDocumentTests(ApiFactory factory)
         });
     }
 
-    [Fact]
-    public async Task EveryOperation_DeclaresTheClientPlatformHeader_AsOptional()
-    {
-        using var document = await GetDocumentAsync();
-
-        var parameter = document.RootElement.GetProperty("components").GetProperty("parameters")
-            .GetProperty(MiddlewareResponsesTransformer.ClientPlatformParameter);
-        Assert.Equal(ClientVersionCheck.PlatformHeaderName, parameter.GetProperty("name").GetString());
-        Assert.Equal("header", parameter.GetProperty("in").GetString());
-        Assert.False(parameter.TryGetProperty("required", out var required) && required.GetBoolean());
-
-        Assert.All(Operations(document), operation =>
-            Assert.Contains(operation.Operation.GetProperty("parameters").EnumerateArray(), parameter =>
-                parameter.TryGetProperty("$ref", out var reference) && reference.GetString()
-                == $"#/components/parameters/{MiddlewareResponsesTransformer.ClientPlatformParameter}"));
-    }
-
     // Reads that answer 403 for a reason of their own, not the guard's: the archive refuses demo users.
     private static readonly string[] ReadsWithTheirOwn403 = ["GetStravaArchive"];
 

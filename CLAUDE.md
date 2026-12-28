@@ -1,18 +1,17 @@
 # Workouterr
 
-Gym session tracker used live on an iPad browser: ASP.NET Core Minimal API (.NET 10), Angular, PostgreSQL, and a native
-iPhone and iPad app (SwiftUI) being built. The project is also the owner's learning path for ASP.NET Core, Angular, Swift
-and running .NET on a real server.
+Gym session tracker used live on an iPad browser: ASP.NET Core Minimal API (.NET 10), Angular, PostgreSQL. The
+project is also the owner's learning path for ASP.NET Core, Angular and running .NET on a real server.
 
 - `project-scope.md`: every product rule and decision. Read the relevant section before building or changing a
   feature; when a decision changes, update it there.
 - `implementation-plan.md`: the open tasks and the repository layout. Start from the first unticked task.
   `docs/history/completed-tasks.md` holds the finished ones: read a task there only when another refers to it.
 
-`api/` (.NET), `web/` (Angular workspace) and `ios/` (Xcode project) are self-contained siblings; run each side's tooling
-from its own folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
+`api/` (.NET) and `web/` (Angular workspace) are self-contained siblings; run each side's tooling from its own
+folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
 
-**Feature notes**: `api/CLAUDE.md`, `web/CLAUDE.md` and `ios/CLAUDE.md` hold what every feature on that side shares, and the notes of
+**Feature notes**: `api/CLAUDE.md` and `web/CLAUDE.md` hold what every feature on that side shares, and the notes of
 the smaller features. A large feature keeps its notes in a `CLAUDE.md` in its folder, loaded when its files are read.
 Record a decision about a feature where its notes are; one that every feature must follow goes in the side's file.
 Move a feature's notes into its own file once they outgrow about 15 lines.
@@ -60,7 +59,7 @@ each run in its table.
 - Schema changes are EF Core migrations, applied by the migration bundle during deploy.
 
 `.claude/settings.json` (shared): the commands Claude may run without asking, and a hook that formats every file
-Claude writes (Prettier under `web/`, `dotnet format whitespace` for `.cs` under `api/`, `swift-format` under `ios/`); the full `dotnet format`
+Claude writes (Prettier under `web/`, `dotnet format whitespace` for `.cs` under `api/`); the full `dotnet format`
 still runs in `deploy.sh` and CI.
 
 ## Commands
@@ -70,7 +69,6 @@ Run from the side's own folder. Each plan task that adds a command adds it here 
 
 - API: see `api/CLAUDE.md`.
 - Web: see `web/CLAUDE.md`.
-- iOS: see `ios/CLAUDE.md`.
 
 The production stack (`deploy/compose.yaml`: `caddy`, `api`, `postgres`), run from `deploy/`. It needs `.env` beside
 it (from `.env.example`). Locally it serves https://localhost and uses the same project name as the server, so its
@@ -89,8 +87,7 @@ volumes are `workouterr_*`.
   sent; then builds the images for `linux/amd64`, loads them on the server over SSH, runs the migrations, starts the
   stack and checks `/api/health`. `--skip-e2e` skips the end-to-end tests.
 - Merging a pull request into main deploys it: `.github/workflows/ci.yml` (checks on every pull request, then
-  build, push to GHCR and deploy after the merge). One that changes only `ios/` and documents deploys nothing.
-  `deploy.sh` is the manual path.
+  build, push to GHCR and deploy after the merge). `deploy.sh` is the manual path.
 - `docker compose logs api`: the API's JSON log lines, locally. On the server the containers log to journald:
   `ssh workouterr 'journalctl CONTAINER_NAME=workouterr-api-1 --since -1h -o cat'`; the error query is in
   `docs/server-setup.md` (Logs and errors).
