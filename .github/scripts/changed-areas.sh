@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Says what a run of ci.yml has to check: writes server=true|false and ios=true|false to $GITHUB_OUTPUT.
-#   server  the API, Web and end-to-end checks, and the deploy: anything but the iOS app and documents
+#   server  the API, Web and end-to-end checks, and the deploy: anything but the iOS app, documents and Claude Code's
+#           files (.claude and every CLAUDE.md)
 #   ios     the iOS checks: the app, the contract it is tested against, the website's version of the terms, and CI
 #
 # Usage: changed-areas.sh <base commit>, with the commit under test checked out. A pull request's base is the branch it
@@ -31,6 +32,7 @@ while IFS= read -r -d '' file; do
   case "$file" in
     specs/065-garmin-activities/garmin-activity-types.md) server=true ;; # read by the API's GarminSportTypesTests
     ios/* | specs/* | docs/*) ;;
+    .claude/* | */CLAUDE.md) ;; # Claude Code's settings, and the notes in any folder
     */*) server=true ;;
     *.md) ;; # in the root only: the line above took every other folder
     *) server=true ;;
