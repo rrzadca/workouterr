@@ -347,7 +347,8 @@ export function changeMark(session: SessionResponse, exerciseId: string, mark: P
 }
 
 // The pre-selected mark (`preSelectMark`, the domain rule) on every routine entry's exercise whose mark the user
-// hasn't chosen: increase once each of the routine's sets met the target, else keep. `entries` is the routine's start
+// hasn't chosen: increase once each of the routine's sets met the base (the target, unless they were done at another
+// weight or beat it), else keep. `entries` is the routine's start
 // data by entry ID (its number of sets and the exercise's metrics); an exercise whose entry is gone from the routine
 // since keeps its mark.
 export function preSelectMarks(

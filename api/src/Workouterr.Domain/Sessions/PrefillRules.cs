@@ -13,8 +13,8 @@ public static class PrefillRules
     /// The target for an exercise in a new session: a routine entry's (<paramref name="routineEntryId"/> set) comes
     /// from the last session where that entry was done, else, like a swapped or extra exercise's, from the last
     /// session where the exercise was done in any way. Done means at least one logged set, so a skipped exercise or an
-    /// entry swapped out doesn't count. The target found is adjusted by the mark set on it, using its entry's
-    /// strategy. Null when there's no such session: the user enters the target.
+    /// entry swapped out doesn't count. That session's base (<see cref="BaseRules"/>: its target, unless its sets
+    /// were done at another weight or beat it) is adjusted by the mark set on it, using its entry's strategy. Null when there's no such session: the user enters the target.
     /// </summary>
     /// <param name="history">The user's finished sessions, in any order.</param>
     /// <exception cref="ArgumentException">An exercise that was done has no target, or a mark without a strategy.</exception>
@@ -24,7 +24,7 @@ public static class PrefillRules
         var doneExercises = history
             .OrderByDescending(session => session.StartedAt)
             .SelectMany(session => session.Exercises)
-            .Where(exercise => exercise.LoggedSets > 0)
+            .Where(exercise => exercise.Sets.Any(set => set.Logged))
             .ToList();
 
         var source = routineEntryId is { } entryId
@@ -40,13 +40,14 @@ public static class PrefillRules
     {
         var target = source.Target
             ?? throw new ArgumentException($"Session exercise {source.Id} has logged sets but no target.");
+        var sessionBase = BaseRules.Find(source.Metrics, target, source.RoutineSetCount, source.Sets);
         if (source.Mark is not { } mark)
         {
-            return target;
+            return sessionBase;
         }
 
         var strategy = source.Strategy
             ?? throw new ArgumentException($"Session exercise {source.Id} has a mark but no progression strategy.");
-        return ProgressionRules.Apply(target, mark, strategy);
+        return ProgressionRules.Apply(sessionBase, mark, strategy);
     }
 }

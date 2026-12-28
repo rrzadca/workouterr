@@ -416,6 +416,19 @@ describe('marks', () => {
     expect(bench(session).mark).toBe('KEEP');
   });
 
+  it('pre-select increase once each set was done at another weight, even with fewer reps than the target', () => {
+    const { id, sets } = bench(started());
+    const heavier = sets.reduce(
+      (session, set) => changeSet(session, id, set.id, { weight: 50, reps: 8, timeSeconds: null }),
+      logAll(started(), id),
+    );
+    expect(bench(preSelectMarks(heavier, entries, new Set())).mark).toBe('INCREASE');
+
+    // Fewer reps in the last set than in the first.
+    const missed = changeSet(heavier, id, sets[2].id, { weight: 50, reps: 7, timeSeconds: null });
+    expect(bench(preSelectMarks(missed, entries, new Set())).mark).toBe('KEEP');
+  });
+
   it("leave a chosen mark alone, and only a routine entry's exercise has one", () => {
     const logged = logAll(started(), bench(started()).id);
     const chosen = changeMark(logged, bench(logged).id, 'DECREASE');
