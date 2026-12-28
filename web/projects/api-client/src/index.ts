@@ -1628,10 +1628,6 @@ export const GetHealthHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetHealthResponse = HealthResponse;
@@ -1645,10 +1641,6 @@ export const GetSessionStartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetSessionStartResponse = SessionStartResponse;
@@ -1662,10 +1654,6 @@ export const GetExercisePrefillHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetExercisePrefillResponse = ExercisePrefillResponse;
@@ -1678,10 +1666,6 @@ export const GetSessionPreloadHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetSessionPreloadResponse = SessionPreloadResponse;
@@ -1691,10 +1675,6 @@ export const ExportDataHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ExportDataResponse = zod.unknown();
@@ -1709,10 +1689,6 @@ export const ListActivitiesHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListActivitiesResponseItem = ActivitySummaryResponse;
@@ -1727,10 +1703,6 @@ export const GetActivityHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetActivityResponse = ActivityDetailsResponse;
@@ -1740,10 +1712,6 @@ export const ReportClientErrorHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ReportClientErrorBody = ReportClientErrorRequest;
@@ -1755,10 +1723,6 @@ export const LoginHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const LoginBody = LoginRequest;
@@ -1770,10 +1734,6 @@ export const LogoutHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const LogoutResponse = zod.void();
@@ -1783,10 +1743,6 @@ export const GetCurrentUserHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetCurrentUserResponse = CurrentUserResponse;
@@ -1796,10 +1752,6 @@ export const RequestPasswordResetHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const RequestPasswordResetBody = RequestPasswordResetRequest;
@@ -1811,10 +1763,6 @@ export const ResetPasswordHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ResetPasswordBody = ResetPasswordRequest;
@@ -1826,10 +1774,6 @@ export const ConfirmEmailChangeHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ConfirmEmailChangeBody = ConfirmEmailChangeRequest;
@@ -1841,10 +1785,6 @@ export const ChangePasswordHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ChangePasswordBody = ChangePasswordRequest;
@@ -1856,10 +1796,6 @@ export const ChangeEmailHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ChangeEmailBody = ChangeEmailRequest;
@@ -1871,10 +1807,6 @@ export const CancelEmailChangeHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const CancelEmailChangeResponse = SettingsResponse;
@@ -1884,10 +1816,6 @@ export const ResendEmailChangeHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ResendEmailChangeResponse = zod.void();
@@ -1897,10 +1825,6 @@ export const AcceptTermsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const AcceptTermsBody = AcceptTermsRequest;
@@ -1912,10 +1836,6 @@ export const DeleteAccountHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteAccountBody = DeleteAccountRequest;
@@ -1927,10 +1847,6 @@ export const CreateDemoHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const CreateDemoBody = CreateDemoRequest;
@@ -1942,10 +1858,6 @@ export const GetSettingsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetSettingsResponse = SettingsResponse;
@@ -1955,10 +1867,6 @@ export const UpdateSettingsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdateSettingsBody = UpdateSettingsRequest;
@@ -1970,10 +1878,6 @@ export const UpdateBodyDetailsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdateBodyDetailsBody = UpdateBodyDetailsRequest;
@@ -1992,10 +1896,6 @@ export const ListExercisesHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListExercisesResponseItem = ExerciseResponse;
@@ -2006,10 +1906,6 @@ export const CreateExerciseHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const CreateExerciseBody = ExerciseRequest;
@@ -2025,10 +1921,6 @@ export const UpdateExerciseHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdateExerciseBody = ExerciseRequest;
@@ -2044,10 +1936,6 @@ export const ArchiveExerciseHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ArchiveExerciseResponse = ExerciseResponse;
@@ -2061,10 +1949,6 @@ export const RestoreExerciseHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const RestoreExerciseResponse = ExerciseResponse;
@@ -2080,10 +1964,6 @@ export const ListRoutinesHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListRoutinesResponseItem = RoutineResponse;
@@ -2094,10 +1974,6 @@ export const CreateRoutineHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const CreateRoutineBody = RoutineRequest;
@@ -2113,10 +1989,6 @@ export const GetRoutineHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetRoutineResponse = RoutineResponse;
@@ -2130,10 +2002,6 @@ export const UpdateRoutineHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdateRoutineBody = RoutineRequest;
@@ -2149,10 +2017,6 @@ export const ArchiveRoutineHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ArchiveRoutineResponse = RoutineResponse;
@@ -2166,10 +2030,6 @@ export const RestoreRoutineHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const RestoreRoutineResponse = RoutineResponse;
@@ -2185,10 +2045,6 @@ export const ListPlansHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListPlansResponseItem = PlanResponse;
@@ -2199,10 +2055,6 @@ export const CreatePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const CreatePlanBody = PlanRequest;
@@ -2214,10 +2066,6 @@ export const GetActivePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetActivePlanResponse = ActivePlanResponse;
@@ -2227,10 +2075,6 @@ export const SetActivePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const SetActivePlanBody = ActivePlanRequest;
@@ -2246,10 +2090,6 @@ export const GetPlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetPlanResponse = PlanResponse;
@@ -2263,10 +2103,6 @@ export const UpdatePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdatePlanBody = PlanRequest;
@@ -2282,10 +2118,6 @@ export const GetPlanRotationHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetPlanRotationResponse = RotationResponse;
@@ -2299,10 +2131,6 @@ export const ArchivePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ArchivePlanResponse = PlanResponse;
@@ -2316,10 +2144,6 @@ export const RestorePlanHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const RestorePlanResponse = PlanResponse;
@@ -2329,10 +2153,6 @@ export const GetInProgressSessionHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetInProgressSessionResponse = SessionResponse;
@@ -2346,10 +2166,6 @@ export const SaveSessionHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const SaveSessionBody = SessionRequest;
@@ -2369,10 +2185,6 @@ export const DeleteSessionHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteSessionResponse = zod.void();
@@ -2386,10 +2198,6 @@ export const GetSessionHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetSessionResponse = SessionResponse;
@@ -2404,10 +2212,6 @@ export const ListSessionsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListSessionsResponseItem = SessionSummaryResponse;
@@ -2422,10 +2226,6 @@ export const GetExerciseProgressHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetExerciseProgressResponse = ExerciseProgressResponse;
@@ -2435,10 +2235,6 @@ export const ListPersonalRecordsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListPersonalRecordsResponseItem = PersonalRecordResponse;
@@ -2457,10 +2253,6 @@ export const GetVolumeChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetVolumeChartResponse = VolumeChartResponse;
@@ -2478,10 +2270,6 @@ export const GetBikeDistanceChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetBikeDistanceChartResponse = DistanceChartResponse;
@@ -2499,10 +2287,6 @@ export const GetOnFootDistanceChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetOnFootDistanceChartResponse = DistanceChartResponse;
@@ -2516,10 +2300,6 @@ export const GetBikeYearsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetBikeYearsResponse = BikeYearsResponse;
@@ -2537,10 +2317,6 @@ export const GetFitnessChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetFitnessChartResponse = FitnessChartResponse;
@@ -2554,10 +2330,6 @@ export const GetProgressYearsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetProgressYearsResponse = ProgressYearsResponse;
@@ -2574,10 +2346,6 @@ export const GetYearSummaryHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetYearSummaryResponse = YearSummaryResponse;
@@ -2591,10 +2359,6 @@ export const GetBodyOverviewHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetBodyOverviewResponse = BodyOverviewResponse;
@@ -2609,10 +2373,6 @@ export const GetBodyChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetBodyChartResponse = BodyChartResponse;
@@ -2626,10 +2386,6 @@ export const GetBodyWeightOfDateHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetBodyWeightOfDateResponse = BodyWeightOfDateResponse;
@@ -2639,10 +2395,6 @@ export const AddBodyWeightHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const AddBodyWeightBody = AddBodyWeightRequest;
@@ -2662,10 +2414,6 @@ export const DeleteBodyWeightHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteBodyWeightResponse = zod.void();
@@ -2675,10 +2423,6 @@ export const AddBodyMeasuresHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const AddBodyMeasuresBody = AddBodyMeasuresRequest;
@@ -2694,10 +2438,6 @@ export const DeleteBodyMeasuresHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteBodyMeasuresResponse = zod.void();
@@ -2707,10 +2447,6 @@ export const AddFtpResultHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const AddFtpResultBody = AddFtpResultRequest;
@@ -2726,10 +2462,6 @@ export const DeleteFtpResultHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteFtpResultResponse = zod.void();
@@ -2744,10 +2476,6 @@ export const GetFtpChartHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetFtpChartResponse = FtpChartResponse;
@@ -2757,10 +2485,6 @@ export const ListStravaExerciseTypesHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ListStravaExerciseTypesResponseItem = StravaExerciseFamilyResponse;
@@ -2771,10 +2495,6 @@ export const GetStravaStatusHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetStravaStatusResponse = StravaStatusResponse;
@@ -2784,10 +2504,6 @@ export const ConnectStravaHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ConnectStravaBody = ConnectStravaRequest;
@@ -2799,10 +2515,6 @@ export const UpdateStravaConnectionHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const UpdateStravaConnectionBody = UpdateStravaConnectionRequest;
@@ -2814,10 +2526,6 @@ export const DisconnectStravaHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DisconnectStravaResponse = zod.void();
@@ -2827,10 +2535,6 @@ export const AuthorizeStravaHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const AuthorizeStravaResponse = StravaAuthorizationResponse;
@@ -2840,10 +2544,6 @@ export const ImportStravaArchiveHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ImportStravaArchiveBody = ImportStravaArchiveRequest;
@@ -2855,10 +2555,6 @@ export const GetStravaArchiveHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetStravaArchiveResponse = StravaArchiveResponse;
@@ -2868,10 +2564,6 @@ export const DeleteStravaArchiveHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const DeleteStravaArchiveResponse = zod.void();
@@ -2881,10 +2573,6 @@ export const GetGarminStatusHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const GetGarminStatusResponse = GarminStatusResponse;
@@ -2894,10 +2582,6 @@ export const SyncGarminHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const SyncGarminResponse = GarminStatusResponse;
@@ -2907,10 +2591,6 @@ export const ImportGarminWeightsHeader = zod.object({
     .string()
     .optional()
     .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
-  'X-Client-Platform': zod
-    .string()
-    .optional()
-    .describe("The app the version belongs to: `ios` for the iOS app. Without it, the web app's."),
 });
 
 export const ImportGarminWeightsResponse = GarminWeightImportResponse;

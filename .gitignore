@@ -27,8 +27,3 @@ test-results/
 .claude/settings.local.json
 
 .fake
-
-# Xcode
-DerivedData/
-xcuserdata/
-*.xcuserstate

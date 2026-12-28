@@ -7,33 +7,25 @@ using Workouterr.Api.Infrastructure.Compatibility;
 namespace Workouterr.Api.Infrastructure.OpenApi;
 
 /// <summary>
-/// Describes what the middleware adds to every endpoint, which endpoint metadata can't show: the client version and
-/// platform headers (<see cref="ClientVersionCheck"/>) with their 426, and the <see cref="CsrfGuard"/>'s 403 and 415 on state-changing
+/// Describes what the middleware adds to every endpoint, which endpoint metadata can't show: the client version header
+/// (<see cref="ClientVersionCheck"/>) with its 426, and the <see cref="CsrfGuard"/>'s 403 and 415 on state-changing
 /// requests. The app takes the header name from the document, so it never hard-codes it.
 /// </summary>
 public class MiddlewareResponsesTransformer : IOpenApiDocumentTransformer
 {
     public const string ClientVersionParameter = "ClientVersion";
-    public const string ClientPlatformParameter = "ClientPlatform";
 
     private const string ProblemDetailsSchema = nameof(ProblemDetails);
 
     public async Task TransformAsync(
         OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
-        // Named header parameters that every operation refers to, so the generated client has a single schema for each.
+        // One named header parameter that every operation refers to, so the generated client has a single schema for it.
         document.AddComponent<IOpenApiParameter>(ClientVersionParameter, new OpenApiParameter
         {
             Name = ClientVersionCheck.HeaderName,
             In = ParameterLocation.Header,
             Description = "The app's build version. A build older than the API accepts gets 426 Upgrade Required.",
-            Schema = new OpenApiSchema { Type = JsonSchemaType.String },
-        });
-        document.AddComponent<IOpenApiParameter>(ClientPlatformParameter, new OpenApiParameter
-        {
-            Name = ClientVersionCheck.PlatformHeaderName,
-            In = ParameterLocation.Header,
-            Description = "The app the version belongs to: `ios` for the iOS app. Without it, the web app's.",
             Schema = new OpenApiSchema { Type = JsonSchemaType.String },
         });
         // Present already when an endpoint produces a problem itself; added for the document that has none.
@@ -44,7 +36,6 @@ public class MiddlewareResponsesTransformer : IOpenApiDocumentTransformer
         {
             operation.Parameters ??= [];
             operation.Parameters.Add(new OpenApiParameterReference(ClientVersionParameter, document));
-            operation.Parameters.Add(new OpenApiParameterReference(ClientPlatformParameter, document));
 
             // In status code order, after the endpoint's own responses.
             operation.Responses ??= [];

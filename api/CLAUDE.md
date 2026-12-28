@@ -104,7 +104,7 @@ the Features section below.
 - A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
   without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
-  version and platform header parameters and 426 on every operation, the CSRF guard's 403 and 415 on state-changing ones.
+  version header parameter and 426 on every operation, the CSRF guard's 403 and 415 on state-changing ones.
 - CSRF guard (`Features/Auth/CsrfGuard`): a state-changing request needs the app's own Origin and, with a body, JSON.
   An endpoint that takes a file carries `AcceptsMultipartForm` metadata, which lets `multipart/form-data` through
   there only (the Origin is still checked; `UseRouting` runs first, so the guard sees the endpoint), and

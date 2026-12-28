@@ -14,9 +14,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -71,9 +68,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -138,9 +132,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -196,9 +187,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -245,9 +233,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -309,9 +294,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -379,9 +361,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -437,9 +416,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -518,9 +494,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -616,9 +589,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -667,9 +637,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -715,9 +682,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -796,9 +760,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -877,9 +838,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -958,9 +916,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1049,9 +1004,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1145,9 +1097,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -1213,9 +1162,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -1284,9 +1230,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1372,9 +1315,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1463,9 +1403,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1551,9 +1488,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -1597,9 +1531,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1685,9 +1616,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1791,9 +1719,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -1850,9 +1775,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -1957,9 +1879,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -2064,9 +1983,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2161,9 +2077,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2247,9 +2160,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2296,9 +2206,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -2403,9 +2310,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2468,9 +2372,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -2575,9 +2476,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2672,9 +2570,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2768,9 +2663,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2817,9 +2709,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -2915,9 +2804,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -2964,9 +2850,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -3064,9 +2947,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3129,9 +3009,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -3236,9 +3113,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3303,9 +3177,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3390,9 +3261,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3478,9 +3346,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3538,9 +3403,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -3662,9 +3524,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3750,9 +3609,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3824,9 +3680,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3894,9 +3747,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -3952,9 +3802,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4028,9 +3875,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4111,9 +3955,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4194,9 +4035,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4261,9 +4099,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4344,9 +4179,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4411,9 +4243,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4487,9 +4316,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4554,9 +4380,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4629,9 +4452,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4696,9 +4516,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4752,9 +4569,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -4860,9 +4674,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -4941,9 +4752,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -5038,9 +4846,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5109,9 +4914,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -5206,9 +5008,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5294,9 +5093,6 @@
           },
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5352,9 +5148,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5403,9 +5196,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5449,9 +5239,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -5565,9 +5352,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -5651,9 +5435,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5732,9 +5513,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5810,9 +5588,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "requestBody": {
@@ -5906,9 +5681,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -5962,9 +5734,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -6023,9 +5792,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -6071,9 +5837,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -6149,9 +5912,6 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ClientVersion"
-          },
-          {
-            "$ref": "#/components/parameters/ClientPlatform"
           }
         ],
         "responses": {
@@ -10507,14 +10267,6 @@
         "name": "X-Client-Version",
         "in": "header",
         "description": "The app's build version. A build older than the API accepts gets 426 Upgrade Required.",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "ClientPlatform": {
-        "name": "X-Client-Platform",
-        "in": "header",
-        "description": "The app the version belongs to: `ios` for the iOS app. Without it, the web app's.",
         "schema": {
           "type": "string"
         }
