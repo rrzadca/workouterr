@@ -1,7 +1,7 @@
 # Checks every pull request into main; after a merge, checks main again and deploys it. The `changes` job decides which
 # checks a run needs: a change to the iOS app or to documents alone doesn't check or deploy the server.
-# The same checks as deploy/deploy.sh; the one-time setup (secrets, SSH key, package access) is in
-# docs/server-setup.md, section 7.
+# The server's checks are the same as deploy/deploy.sh's; the iOS app's run only here. The one-time setup (secrets, SSH
+# key, package access) is in docs/server-setup.md, section 7.
 name: CI
 
 on:

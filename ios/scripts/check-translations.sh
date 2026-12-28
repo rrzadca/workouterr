@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks what the compiler can't: every text has an English and a Polish version, no view has a text written in the code,
-# and the app asks for the same version of the terms as the website.
+# Checks what the compiler can't: every text has an English and a Polish version, no view has a text written in the
+# code, and the app asks for the same version of the terms as the website.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,7 +21,9 @@ if [[ -n "$missing" ]]; then
 fi
 
 # Text(.loginTitle) comes from the catalog; Text("Log in") would show English to everyone. Text(verbatim:) is allowed.
-literal_pattern='\b(Text|Button|Label|Link|TextField|SecureField|Toggle|Picker|Section|navigationTitle|alert|confirmationDialog|accessibilityLabel|accessibilityHint|accessibilityValue)\("'
+views='Text|Button|Label|Link|TextField|SecureField|Toggle|Picker|Section'
+modifiers='navigationTitle|alert|confirmationDialog|accessibilityLabel|accessibilityHint|accessibilityValue'
+literal_pattern="\b($views|$modifiers)\(\""
 if literals=$(grep -rnE "$literal_pattern" Workouterr --include='*.swift'); then
   echo "Texts written in the code instead of the catalog:" >&2
   echo "$literals" >&2

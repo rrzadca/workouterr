@@ -12,7 +12,8 @@ fi
 
 device="${SIMULATOR:-iPhone 17}"
 device_id=$(xcrun simctl list devices available --json \
-  | jq -r --arg name "$device" '[.devices | to_entries | sort_by(.key)[].value[] | select(.name == $name)] | last | .udid // empty')
+  | jq -r --arg name "$device" '
+    [.devices | to_entries | sort_by(.key)[].value[] | select(.name == $name)] | last | .udid // empty')
 if [[ -z "$device_id" ]]; then
   echo "No simulator named '$device'. xcrun simctl list devices available shows the ones there are." >&2
   exit 1
@@ -27,6 +28,7 @@ xcodebuild test -quiet -project Workouterr.xcodeproj -scheme Workouterr -destina
 if [[ -d "$results/tests.xcresult" ]]; then
   xcrun xcresulttool get test-results summary --path "$results/tests.xcresult" | jq -r '
     (.testFailures[]? | "FAILED \(.targetName)/\(.testIdentifierString): \(.failureText)"),
-    "\(.passedTests) passed, \(.failedTests) failed, on \([.devicesAndConfigurations[]?.device | "\(.deviceName), iOS \(.osVersion)"] | join("; "))"'
+    (([.devicesAndConfigurations[]?.device | "\(.deviceName), iOS \(.osVersion)"] | join("; ")) as $devices
+    | "\(.passedTests) passed, \(.failedTests) failed, on \($devices)")'
 fi
 exit $status

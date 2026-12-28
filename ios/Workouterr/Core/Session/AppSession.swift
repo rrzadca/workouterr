@@ -56,8 +56,12 @@ final class AppSession {
     func login(_ credentials: LoginRequest) async throws(ApiError) {
         let user = try await api.login(credentials)
         // Before the page changes, so it opens in the account's language and theme.
-        if let settings = try? await api.settings() {
-            preferences.use(settings)
+        do throws(ApiError) {
+            preferences.use(try await api.settings())
+        } catch {
+            // The API doesn't know the login it has just made, such as when its cookie wasn't stored. The user stays on
+            // the login page, and it isn't their password that is wrong. After any other failure the login goes on.
+            if error == .unauthorized { throw .server }
         }
         loginState = .loggedIn(user)
     }

@@ -1026,7 +1026,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     migrates and starts them like the deploy script
     - A merge that changes only `ios/` and documents (`specs/`, `docs/`, the root's Markdown files) checks and deploys nothing
       on the server (task 113). What changed is counted from the last commit deployed, so an earlier merge still waiting is
-      deployed all the same
+      deployed all the same; after a deploy that failed, everything is deployed
   - Migrations: an EF Core migration bundle, run once by the deploy script before the new API starts, never at
     startup. It ships inside the API image and runs as a one-off Compose service (`migrations`)
   - ASP.NET Core Data Protection keys (they encrypt the login cookie) live in a named volume, so logins survive a

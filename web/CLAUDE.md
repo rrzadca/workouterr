@@ -204,8 +204,10 @@ other pages' notes are in the Pages section below.
   first visit, so the rest of the app never downloads them), each page a title and sections (heading, paragraphs,
   list items), read whole with `translateObjectSignal`.
   The company's details are `{{placeholders}}` in the texts, filled from `legal-details.ts`, which also holds
-  `legalVersion`: the date the texts took effect, shown on both pages, and the one copy of the current version. A
+  `legalVersion`: the date the texts took effect, shown on both pages, and the web's one copy of the current version. A
   change to either text gets a new date (the day it is deployed), which asks every account to accept again (Consent).
+  The iOS app has a copy, `Terms.currentVersion` (`ios/Workouterr/Core/Session/Terms.swift`): change it too, or CI
+  fails, and make a new build of the app.
   `legal-page.spec` checks the texts mention nothing the service no longer does.
   Every page's footer links both; the consent page links them too, in its first checkbox (new tabs). They scroll the
   window, whose position the router resets and restores on Back (`withInMemoryScrolling` in `app.config.ts`).

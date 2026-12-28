@@ -178,14 +178,16 @@ The first deploy is also when Caddy gets its Let's Encrypt certificate (DNS must
 
 ### Automatic deploy from GitHub Actions
 
-`.github/workflows/ci.yml` runs the same checks as the script on every pull request into main (jobs `API`,
+`.github/workflows/ci.yml` runs the checks a pull request into main needs: the script's (jobs `API`,
 `Web` and `End to end (1/4)` to `(4/4)`, which each run a quarter of the end-to-end tests and keep the Playwright
 report of a failed run as the `playwright-report-<number>` artifact), and the iOS app's (job `iOS`, on a macOS runner). A
 first job, `Changes`, decides which of them a run needs (`.github/scripts/changed-areas.sh`): a change to only `ios/`,
-`specs/`, `docs/` and the root's Markdown files skips the server's checks and the deploy, and `iOS` runs only for `ios/`,
+`specs/`, `docs/` and the root's Markdown files skips the server's checks and the deploy (except the list of Garmin's
+activity types in `specs/065-garmin-activities/`, which an API test reads), and `iOS` runs only for `ios/`,
 `contracts/`, `.github/` and the website's version of the terms. A skipped job counts as passed, so it doesn't block a merge.
 On main the change is counted from the last commit deployed to `production`, not the previous merge, so a merge whose run
-was replaced by a newer one is still deployed; when that commit isn't known, everything runs.
+was replaced by a newer one is still deployed. When that commit isn't known, or the newest deploy failed (it may have
+started its containers before that), everything runs, so a revert of a failed deploy is always deployed.
 
 A merge into main runs the checks again on main, then the `Deploy` job:
 

@@ -40,14 +40,10 @@ private struct BrandPanel: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Image(.logoFull)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: 260)
-                .accessibilityLabel(Text(.appLogo))
+            AppLogo(maxWidth: 260)
             if showsTagline {
                 Text(.authLayoutTagline)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.textOnAccent.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 280)
             }

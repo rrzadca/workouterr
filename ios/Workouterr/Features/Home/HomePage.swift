@@ -7,11 +7,7 @@ struct HomePage: View {
     var body: some View {
         CenteredPage {
             VStack(spacing: 24) {
-                Image(.logoFull)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 160)
-                    .accessibilityLabel(Text(.appLogo))
+                AppLogo()
                 VStack(spacing: 4) {
                     Text(.homeLoggedInAs)
                         .foregroundStyle(.textMuted)

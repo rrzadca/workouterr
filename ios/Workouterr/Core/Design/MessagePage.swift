@@ -9,11 +9,7 @@ struct MessagePage<Actions: View>: View {
     var body: some View {
         CenteredPage {
             VStack(spacing: 24) {
-                Image(.logoFull)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 160)
-                    .accessibilityLabel(Text(.appLogo))
+                AppLogo()
                 VStack(spacing: 8) {
                     Text(title)
                         .font(.title2.bold())

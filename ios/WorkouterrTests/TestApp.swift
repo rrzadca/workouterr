@@ -4,8 +4,7 @@ import Foundation
 
 /// The app without its pages: a session on a stub server, with preferences of its own.
 struct TestApp {
-    static let userJson =
-        #"{"id":"7d9e3a52-6f0b-4c1e-9a55-0c2f4b8f1d11","email":"anna@example.com","acceptedTermsVersion":"\#(Terms.currentVersion)"}"#
+    static let userJson = user(terms: Terms.currentVersion)
     static let credentials = LoginRequest(email: "anna@example.com", password: "correct horse battery")
 
     let server = StubServer()

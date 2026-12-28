@@ -44,6 +44,16 @@ struct AppSessionTests {
         #expect(session.page == .login)
     }
 
+    @Test("AC-5: a 401 to the settings right after a login keeps the login page")
+    func loginNotKept() async {
+        app.server.answer(.currentUser, .json(401, "{}"))
+        await session.start()
+        app.server.answer(.settings, .json(401, "{}"))
+        let error = await #expect(throws: ApiError.self) { try await session.login(TestApp.credentials) }
+        #expect(error == .server)
+        #expect(session.page == .login)
+    }
+
     @Test("AC-6: Log out shows the login page once the API has answered")
     func logout() async throws {
         await session.start()

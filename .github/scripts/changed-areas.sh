@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Says what a run of ci.yml has to check: writes server=true|false and ios=true|false to $GITHUB_OUTPUT.
 #   server  the API, Web and end-to-end checks, and the deploy: anything but the iOS app and documents
-#   ios     the iOS checks: the app, the contract it is tested against, the website's version of the terms, and CI itself
+#   ios     the iOS checks: the app, the contract it is tested against, the website's version of the terms, and CI
 #
 # Usage: changed-areas.sh <base commit>, with the commit under test checked out. A pull request's base is the branch it
-# merges into; on main it is the last commit deployed (last-deployed-commit.sh), never the previous merge: a waiting
+# merges into; on main it is the commit deployed last (last-deployed-commit.sh), never the previous merge: a waiting
 # run is replaced by a newer one, so the previous merge may not have been deployed.
 # When the base is empty or unknown, everything runs.
 set -euo pipefail
@@ -29,6 +29,7 @@ while IFS= read -r -d '' file; do
     ios/* | contracts/* | .github/* | web/projects/workouterr/src/app/features/legal/legal-details.ts) ios=true ;;
   esac
   case "$file" in
+    specs/065-garmin-activities/garmin-activity-types.md) server=true ;; # read by the API's GarminSportTypesTests
     ios/* | specs/* | docs/*) ;;
     */*) server=true ;;
     *.md) ;; # in the root only: the line above took every other folder
