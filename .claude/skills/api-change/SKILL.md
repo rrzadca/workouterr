@@ -19,8 +19,12 @@ generated from it. Every change is **backward compatible**: an open tab or an ol
 - API tests cover the new behaviour, including a request without the new field.
 
 If the change cannot be backward compatible, stop and ask the owner: the way out is the client version header and
-`426 Upgrade Required` (`project-scope.md`, Non-functional requirements → Old clients): raise the version in
-`web/package.json` and `Clients:MinimumVersion` in the API's `appsettings.json` together.
+`426 Upgrade Required` (`project-scope.md`, Non-functional requirements → Old clients). Each app has its own minimum
+in the API's `appsettings.json`; raise it for every app the change breaks:
+
+- web: `Clients:MinimumVersion`, together with the version in `web/package.json`;
+- iOS: `Clients:MinimumIosVersion`, to a build that handles the change and is already on TestFlight, as deploying the
+  API doesn't update the installed app. Write all three parts (`1.0.0`): .NET counts `1.0` as older than `1.0.0`.
 
 Done when: `dotnet test` passes.
 

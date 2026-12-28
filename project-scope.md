@@ -855,6 +855,9 @@ and analysing one's own data. The same key reads the weights, for their import o
   - The client sends its build version in a header. If a breaking change is ever unavoidable, the API answers
     `426 Upgrade Required` and the app shows "new version, reload" (first used by task 72, 2026-12-23: the chest
     replaced the neck in the body measures, so builds before 0.0.1 are turned away)
+  - Each app has a minimum version of its own (task 113). The iOS app names itself in a second, optional header,
+    `X-Client-Platform: ios`, and is checked against `Clients:MinimumIosVersion`; a request without it, or with a
+    platform the API doesn't know, counts as the web app's (`Clients:MinimumVersion`)
   - No service worker: every load gets the newest build (index.html is never cached), and an open tab keeps its
     build until it is reloaded. The service worker the offline support installed is retired by a worker that
     unregisters itself, and the app deletes the IndexedDB data it left on the device
