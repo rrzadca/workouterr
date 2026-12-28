@@ -88,7 +88,7 @@ With throwaway programs on macOS 27, outside the repository:
 - **AC-12** Every text has a Polish translation. _(check in CI)_
 - **AC-13** A pull request that changes `ios/` or `contracts/` builds the app and runs its tests in CI. One that changes neither doesn't,
   and can still be merged. _(manual: two pull requests)_
-- **AC-14** A merge that changes only `ios/` doesn't deploy the server. When it follows a merge that is still waiting to be deployed, that
+- **AC-14** A merge that changes only `ios/` and documents (`specs/`, `docs/`, the root's Markdown files) doesn't deploy the server. When it follows a merge that is still waiting to be deployed, that
   one is deployed all the same. _(manual: the workflow's runs, and a review of its condition)_
 - **AC-15** The app writes no email, password or cookie to the device's log. _(review of the code)_
 - **AC-16** Given an account in Polish with the dark theme on a device in English and light, when the user logs in, then the app is in
@@ -165,7 +165,7 @@ To `project-scope.md`, when built:
 - **Tech stack and hosting**: "Future mobile app: undecided" becomes the app's stack and its decisions; a bullet on its tests.
 - **Auth → CSRF**: how the native app gets through, in place of "will need another way".
 - **Old clients keep working**: the two minimum versions and the platform header.
-- **Hosting**: a merge that changes only `ios/` doesn't deploy.
+- **Hosting**: a merge that changes only `ios/` and documents doesn't deploy.
 - **Out of scope for V1**: the line on native apps goes; the one on Apple login says that it is due only with another company's login.
 
 Also `docs/server-setup.md` if the minimum becomes a setting there, the repository layout in `implementation-plan.md`, a new
