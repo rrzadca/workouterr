@@ -1,6 +1,7 @@
-# Checks every pull request into main; after a merge, checks main again and deploys it.
-# The same checks as deploy/deploy.sh; the one-time setup (secrets, SSH key, package access) is in
-# docs/server-setup.md, section 7.
+# Checks every pull request into main; after a merge, checks main again and deploys it. The `changes` job decides which
+# checks a run needs: a change to the iOS app or to documents alone doesn't check or deploy the server.
+# The server's checks are the same as deploy/deploy.sh's; the iOS app's run only here. The one-time setup (secrets, SSH
+# key, package access) is in docs/server-setup.md, section 7.
 name: CI
 
 on:
@@ -20,8 +21,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read # which commit was deployed last
+    outputs:
+      server: ${{ steps.areas.outputs.server }}
+      ios: ${{ steps.areas.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the last deployed commit can be any number of merges back
+      - id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A pull request is checked out merged into main, so main is its first parent.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=$(git rev-parse HEAD^1)
+          else
+            base=$(.github/scripts/last-deployed-commit.sh)
+          fi
+          .github/scripts/changed-areas.sh "$base"
+
+  # A job skipped by its `if` counts as passed, so a pull request that doesn't need it can still be merged. Hence
+  # `!= 'false'` with `!cancelled()`: should `changes` itself fail, every check runs rather than none.
   api:
     name: API
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.server != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -40,6 +70,8 @@ jobs:
 
   web:
     name: Web
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.server != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -69,6 +101,8 @@ jobs:
   e2e:
     # The slowest check by far, so four runners each take a quarter of the tests, with a database and app of their own.
     name: End to end (${{ matrix.shard }}/4)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.server != 'false' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false # one run shows every failing test
@@ -105,10 +139,26 @@ jobs:
           path: web/playwright-report/
           retention-days: 14
 
+  ios:
+    name: iOS
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v5
+      - run: xcrun swift-format lint --strict --recursive Workouterr WorkouterrTests
+      - run: scripts/check-translations.sh
+      - run: scripts/test.sh
+
+  # Not after `ios`: the app isn't part of the server's images.
   deploy:
     name: Deploy
-    needs: [api, web, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, api, web, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.server != 'false'
     runs-on: ubuntu-latest
     # The environment holds the SSH secrets and only accepts runs from main.
     environment:
