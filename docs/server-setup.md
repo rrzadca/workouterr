@@ -236,15 +236,16 @@ ssh-keygen -F "$address" | grep -v '^#' | gh secret set DEPLOY_SSH_KNOWN_HOSTS -
 
 ```sh
 gh api -X PUT repos/rrzadca/workouterr/branches/main/protection --input - <<'EOF'
-{"required_status_checks": {"strict": false, "contexts": ["API", "Web", "iOS",
-   "End to end (1/4)", "End to end (2/4)", "End to end (3/4)", "End to end (4/4)"]},
+{"required_status_checks": {"strict": false, "checks": [
+   {"context": "API", "app_id": 15368}, {"context": "Web", "app_id": 15368}, {"context": "iOS", "app_id": 15368}]},
  "enforce_admins": true, "required_pull_request_reviews": null, "restrictions": null}
 EOF
 ```
 
-`enforce_admins` applies the rule to the owner too, so nothing reaches main (and the server) without passing the
-checks. To replace the CI key: generate a new one, swap the line in `~/.ssh/authorized_keys` and set
-`DEPLOY_SSH_KEY` again.
+The app ID is GitHub Actions', so no other app can report these checks. The end-to-end tests aren't required: a pull
+request can be merged while they fail, but the `Deploy` job waits for them, so the server stays as it was.
+`enforce_admins` applies the rule to the owner too, so nothing reaches main without passing the required checks.
+To replace the CI key: generate a new one, swap the line in `~/.ssh/authorized_keys` and set `DEPLOY_SSH_KEY` again.
 
 ## 8. First user
 

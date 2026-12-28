@@ -997,8 +997,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - End to end: a few Playwright tests on WebKit with an iPad viewport (live session from start to finish)
   - The deploy script runs lint (`dotnet format --verify-no-changes`, ESLint), build and type check, the OpenAPI
     up-to-date check and all tests (E2E included; skipping them needs an explicit flag)
-    and stops on any failure. CI (GitHub Actions) runs the same checks on every pull request into main, and branch
-    protection requires them before a merge
+    and stops on any failure. CI (GitHub Actions) runs the checks a pull request into main needs, and
+    branch protection requires all but the end-to-end tests before a merge; a deploy waits for those too
   - Native app: Swift Testing unit tests with a stubbed network, on a simulator, in CI too
   - Real iPad: a short manual checklist (`docs/ipad-checklist.md`: screen stays awake, sound at rest end, correct
     timer after locking, touch targets, decimal comma input) before deploys that touch the session screen
