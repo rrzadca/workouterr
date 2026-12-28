@@ -86,8 +86,8 @@ With throwaway programs on macOS 27, outside the repository:
   `contracts/openapi/workouterr.json`)_
 - **AC-11** Every value from 0.00 to 1000.00 kg goes through the client's JSON unchanged. _(iOS unit test)_
 - **AC-12** Every text has a Polish translation. _(check in CI)_
-- **AC-13** A pull request that changes `ios/` or `contracts/` builds the app and runs its tests in CI. One that changes neither doesn't,
-  and can still be merged. _(manual: two pull requests)_
+- **AC-13** A pull request that changes `ios/`, `contracts/`, the web's version of the terms or the CI workflow itself builds the
+  app and runs its tests in CI. One that changes none of them doesn't, and can still be merged. _(manual: two pull requests)_
 - **AC-14** A merge that changes only `ios/` and documents (`specs/`, `docs/`, the root's Markdown files) doesn't deploy the server. When it follows a merge that is still waiting to be deployed, that
   one is deployed all the same. _(manual: the workflow's runs, and a review of its condition)_
 - **AC-15** The app writes no email, password or cookie to the device's log. _(review of the code)_
