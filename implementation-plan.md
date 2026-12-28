@@ -33,11 +33,17 @@ web/                          Angular workspace, self-contained
   projects/domain/            TypeScript domain rules the live session runs (pre-select, decimals)
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)
-contracts/                    what api and web share
-  openapi/workouterr.json     written by api, read by web, committed
+ios/                          the iPhone and iPad app, self-contained
+  CLAUDE.md                   Swift conventions and commands
+  Workouterr.xcodeproj        follows the folders below by itself
+  Workouterr/                 the app: Features/, Core/ (Api, Session, Preferences, Design), Resources/
+  WorkouterrTests/            Swift Testing, on a stubbed network
+  scripts/                    tests, translations check
+contracts/                    what api, web and ios share
+  openapi/workouterr.json     written by api, read by web and by ios's tests, committed
   domain-cases/               JSON test cases run by the C# and TypeScript domain tests
 deploy/                       Dockerfiles, compose.yaml, compose.dev.yaml, compose.e2e.yaml, Caddyfile, deploy.sh
-.github/workflows/ci.yml      checks on pull requests, deploy after a merge into main
+.github/workflows/ci.yml      checks on pull requests, deploy after a merge into main (scripts/: which of them a change needs)
 specs/                        one folder per task: spec.md (what and why), plan.md (how)
 docs/                         design reference (`docs/design/`), server setup, iPad checklist,
                               completed plan tasks (`docs/history/`)

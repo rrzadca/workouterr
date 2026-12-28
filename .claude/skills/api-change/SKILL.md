@@ -45,6 +45,9 @@ Done when: the document's diff is additive only, and `projects/api-client` is re
 Calls parse answers with the generated response schema; forms validate with the generated request schema, so the
 API's limits are the form's.
 
+The iOS app's types are written by hand (`ios/Workouterr/Core/Api/`): change them only when the app uses the new field.
+`ios/scripts/test.sh -only-testing:WorkouterrTests/ContractTests` compares them with the document.
+
 Done when: `npm run lint`, `npm run build` and `npm test -- --watch=false` pass in `web/`.
 
 ## 4. Check the contract is committed whole

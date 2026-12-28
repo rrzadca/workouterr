@@ -6,7 +6,9 @@ I am tired of manually writing notes from my gym training sessions. I would like
 
 ## Solution
 
-A web application to manage and track gym sessions. Later versions will add AI insights and native iPhone/iPad apps.
+A web application to manage and track gym sessions. A native app for iPhone and iPad is being built (milestone 4, decided
+2026-12-28): it records trainings, weights, body measures and FTP results; everything else stays on the web. Later versions
+will add AI insights.
 
 ## Target users
 
@@ -90,12 +92,17 @@ the app with a demo account.
     the CSV, the session's own clock with its offset)
 - Language setting: English or Polish, chosen when the owner creates the account (English by default). Before login
   (the login page) the app shows the last language used on the device, else the browser's
+  - The native app takes the language from the account too, and picks up a change made on the web when it is opened or comes
+    back to the front. Before the first login it is Polish on a device in Polish, else English. What iOS itself writes can
+    stay in the device's language (task 113)
 - Theme: a sun / moon button in the sidebar footer switches between Light and Dark (no theme setting on the
   settings page). A new account follows the system theme until the button is first tapped; from then on the choice
   is saved on the account (same on every device, like the language and the rest-timer sound), with a copy in
   `localStorage` so the theme is known on load and on the login screen. The theme is managed only inside the Angular
   app (no script in `index.html`); until Angular starts, the browser background follows the system theme, so a saved
   theme that differs from the system's shows briefly in the system's colours on load (accepted)
+  - The native app has the account's theme, or the device's while the account has none. Language and theme are changed only on
+    the web (task 113)
 - Weight unit only kg with 2 decimal places.
 
 ### Exercises
@@ -847,8 +854,8 @@ and analysing one's own data. The same key reads the weights, for their import o
     session `404`. The app doesn't resolve them (one device at a time): it shows an error and reloads the session
     from the API
   - Session history, charts and records are online like everything else
-- API-first backend, so future native iOS/iPadOS apps can reuse it
-- Old clients keep working after a deploy (an open tab, later native apps). No API versioning in V1:
+- API-first backend, which the native iOS and iPadOS app reuses
+- Old clients keep working after a deploy (an open tab, a native app's older build). No API versioning in V1:
   - API changes are backward compatible only: add optional fields, never remove or rename. The one exception: an
     operation may be removed together with the app feature that calls it, once every old build that calls it is
     checked to handle the route's 404 (first used by task 60, 2026-12-21)
@@ -961,9 +968,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     - "Matching" compares the Origin's host and port with the request's `Host` header, so no domain is configured;
       the dev proxy and Caddy must pass `Host` through unchanged. The scheme is ignored (the API sees plain HTTP
       behind them)
-    - A state-changing request without an `Origin` is rejected, which also blocks clients that aren't browsers
-      (native apps, curl). Native apps will need another way through (e.g. a token instead of the cookie), decided
-      when one is built
+    - A state-changing request without an `Origin` is rejected, which also blocks clients that aren't browsers (curl)
+    - The native app uses the same login cookie and sets the `Origin` header itself (task 113, 2026-12-28), rather than a
+      token: the guard protects against other sites using a browser's cookie, and an app has no other sites in it
   - Login, password reset and the account changes that take a password are rate limited (failed attempts per email and per
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered
@@ -992,9 +999,17 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     up-to-date check and all tests (E2E included; skipping them needs an explicit flag)
     and stops on any failure. CI (GitHub Actions) runs the same checks on every pull request into main, and branch
     protection requires them before a merge
+  - Native app: Swift Testing unit tests with a stubbed network, on a simulator, in CI too
   - Real iPad: a short manual checklist (`docs/ipad-checklist.md`: screen stays awake, sound at rest end, correct
     timer after locking, touch targets, decimal comma input) before deploys that touch the session screen
-- Future mobile app: undecided (backend stays API-first)
+- Native app (task 113, 2026-12-28): one SwiftUI app for iPhone and iPad in `ios/`, for iOS and iPadOS 27 and later, in Swift
+  6 without third-party packages. Bundle ID `app.workouterr`
+  - Its API client is written by hand: Apple's generator leaves out fields the app needs and makes weights `Double`. Tests
+    compare its types and endpoints with the OpenAPI document. Weights are `Decimal`
+  - An account that hasn't accepted the current terms is sent to the website, so the texts and the checkboxes exist once. The
+    app holds the version of the terms, so new terms need a new build. "Forgot password?" opens the website too
+  - The system's font, which follows the user's text size, instead of Geist
+  - Builds go to TestFlight by hand from Xcode; the App Store is out of scope for now
 - Scheduled jobs: a `BackgroundService` in the API with a `PeriodicTimer`, once a day and once at every start, so
   frequent deploys never postpone them (one API instance, so no locks). Jobs are idempotent (`DELETE ... WHERE expires_at < now()`), so a missed or doubled run does no harm.
   Each job is a plain class with its own test and is also available as a CLI command. Jobs: expired logins in the
@@ -1009,6 +1024,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   - A merge into main deploys automatically: CI runs the checks, builds the images, pushes them to GHCR (private,
     tagged with the commit, last 10 kept), and the server pulls them with the job's short-lived token, then
     migrates and starts them like the deploy script
+    - A merge that changes only `ios/` and documents (`specs/`, `docs/`, the root's Markdown files) checks and deploys nothing
+      on the server (task 113). What changed is counted from the last commit deployed, so an earlier merge still waiting is
+      deployed all the same
   - Migrations: an EF Core migration bundle, run once by the deploy script before the new API starts, never at
     startup. It ships inside the API image and runs as a one-off Compose service (`migrations`)
   - ASP.NET Core Data Protection keys (they encrypt the login cookie) live in a named volume, so logins survive a
@@ -1064,8 +1082,7 @@ Detail`)
 
 - Database backups (see Operations)
 - AI features (routine/plan suggestions, post-session summaries)
-- Google and Apple login (Apple becomes mandatory alongside Google once the iOS app ships)
-- Native iPhone/iPad apps
+- Google and Apple login (Apple asks for its own only beside another company's login, so the native app doesn't need it)
 - Set variations: warm-up sets, drop sets, supersets / circuits, RPE / RIR
 - DISTANCE metric
 - Ad-hoc sessions without a routine

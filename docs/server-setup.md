@@ -180,8 +180,14 @@ The first deploy is also when Caddy gets its Let's Encrypt certificate (DNS must
 
 `.github/workflows/ci.yml` runs the same checks as the script on every pull request into main (jobs `API`,
 `Web` and `End to end (1/4)` to `(4/4)`, which each run a quarter of the end-to-end tests and keep the Playwright
-report of a failed run as the `playwright-report-<number>` artifact). A merge into main runs them again on main, then
-the `Deploy` job:
+report of a failed run as the `playwright-report-<number>` artifact), and the iOS app's (job `iOS`, on a macOS runner). A
+first job, `Changes`, decides which of them a run needs (`.github/scripts/changed-areas.sh`): a change to only `ios/`,
+`specs/`, `docs/` and the root's Markdown files skips the server's checks and the deploy, and `iOS` runs only for `ios/`,
+`contracts/`, `.github/` and the website's version of the terms. A skipped job counts as passed, so it doesn't block a merge.
+On main the change is counted from the last commit deployed to `production`, not the previous merge, so a merge whose run
+was replaced by a newer one is still deployed; when that commit isn't known, everything runs.
+
+A merge into main runs the checks again on main, then the `Deploy` job:
 
 1. Builds both images on the runner (already `linux/amd64`) and pushes them to GHCR as
    `ghcr.io/rrzadca/workouterr-{api,caddy}:<commit SHA>`. The packages are private (made so by hand
@@ -230,7 +236,7 @@ ssh-keygen -F "$address" | grep -v '^#' | gh secret set DEPLOY_SSH_KNOWN_HOSTS -
 
 ```sh
 gh api -X PUT repos/rrzadca/workouterr/branches/main/protection --input - <<'EOF'
-{"required_status_checks": {"strict": false, "contexts": ["API", "Web",
+{"required_status_checks": {"strict": false, "contexts": ["API", "Web", "iOS",
    "End to end (1/4)", "End to end (2/4)", "End to end (3/4)", "End to end (4/4)"]},
  "enforce_admins": true, "required_pull_request_reviews": null, "restrictions": null}
 EOF

@@ -140,6 +140,10 @@ From the owner's answers (2026-12-28), as recommended but for the language and t
   cookie is `Secure`. Release builds always use `https://workouterr.app`. Rejected: production with a demo account, which has no
   password to log in with.
 
+From the build (2026-12-28):
+
+- **The consent page has Log out too**, as on the web: without it, someone in the wrong account couldn't leave it.
+
 From the checks above:
 
 - **A handwritten API client**, not a generated one: the generator loses fields the session needs and makes weights `Double`.
