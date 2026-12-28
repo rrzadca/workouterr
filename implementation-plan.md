@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 113). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 114). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -57,3 +57,16 @@ distances charts, Earlier years on the start page, and Weights from Garmin) are 
 task 80 was removed. When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+### Progression
+
+- [ ] **113. Next target from what was lifted.** The next session's target follows from the sets logged in the last one, not from its
+      target alone: 25 kg × 8 done in every set against a target of 20 kg × 10 leads to 25 kg × 10. Reported by the owner on
+      2026-12-28.
+      Decide in the spec: which set counts, more reps at the same weight, a lighter weight, and sessions already saved.
+      Watch for: pre-select changing in C# and TypeScript together; one odd set not changing the plan.
+      Scope: Routines → Progression rules; Session tracking (Prefill, Mark for next session, Swapped and extra exercises).
+      Design: none, no new UI.
+      Spec: `specs/113-progression-from-logged-sets/`.
+      Done when: the shared domain cases cover the spec's worked example on both sides, and an API test starts a routine after
+      the reported session and gets 25 kg × 10.
