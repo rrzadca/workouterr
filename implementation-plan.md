@@ -64,12 +64,12 @@ A simple watch app for the owner's epix 2 (Connect IQ, Monkey C): start the upco
 rest timer, save the session. Decided with the owner on 2026-12-28: a set is logged at its target values, and missed
 reps are corrected later on the iPad.
 
-- [ ] **115. Watch login and endpoints.** The API lets a watch start the active plan's upcoming session, log a set and
+- [x] **115. Watch login and endpoints.** The API lets a watch start the active plan's upcoming session, log a set and
       finish, with a token of its own instead of the browser's cookie.
       Before the spec, a throwaway watch app proves on the owner's epix 2 that it can send a request with an
       `Authorization` header to the production server through the phone, and read the JSON answer. If it can't, stop and
       rethink both tasks.
-      Decide in the spec: how the watch gets its token (recommended: a short code made in Settings and exchanged once),
+      Decide in the spec: how the watch gets its token (decided: a command on the server),
       how long it lasts and where it is revoked; whether the watch has small endpoints of its own (recommended) or uses
       `PUT /api/sessions/{id}`; what the upcoming session is without an active plan (recommended: a message, no choice of
       routine); what happens when a session is already in progress (recommended: the watch continues it); how the mark for
@@ -80,12 +80,12 @@ reps are corrected later on the iPad.
       changed meanwhile; and answers small enough for the watch's memory.
       Scope: Session tracking; Garmin; Non-functional requirements (Online only, one device at a time; API-first).
       Updated by this task.
-      Design: none for the watch; the token's card in Settings isn't in the mockups and follows the Garmin card.
+      Design: none. The token is set by a command on the server, so Settings has no card for it.
       Spec: `specs/115-watch-api/`.
       Done when: API tests start, log and finish a session with a token, and cover each request sent twice, a wrong and a
       revoked token, the token refused outside the watch endpoints, another user's session, no active plan and a session
-      already in progress; the next session's target follows from one done on the watch; component tests cover the
-      Settings card; and the contract and the client are up to date.
+      already in progress; the next session's target follows from one done on the watch; and the contract and the client
+      are up to date.
 
 - [ ] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
       shows the upcoming routine and starts it; shows the exercise, the set's number and its target; logs the set with

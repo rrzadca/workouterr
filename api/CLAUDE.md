@@ -3,7 +3,7 @@
 ASP.NET Core Minimal API on .NET 10. Run every command from `api/`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `Features/` (`Sessions`,
-`Strava`, `Activities`, `Garmin`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
+`Strava`, `Activities`, `Garmin`, `Watch`, `Account`, `Email`, `Demo`); it loads when you read the folder's files. Read it yourself
 before writing tests for the feature (tests live in `tests/`, outside the folder). The other features' notes are in
 the Features section below.
 
@@ -102,14 +102,15 @@ the Features section below.
 - OpenAPI enums: `NonNullEnumsTransformer` takes `null` out of the enums in the document's components, which the
   generator adds as soon as one property somewhere is nullable; a nullable property says so itself (`oneOf` with
   `null`).
-- A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie,
-  without loading the user); another user's record is 404, never 403.
+- A user's own records are looked up by ID and user ID together (`ClaimsPrincipal.UserId()`, from the login cookie
+  or the watch's token, without loading the user); another user's record is 404, never 403.
 - What middleware adds to every endpoint is described in the document by `MiddlewareResponsesTransformer`: the client
   version header parameter and 426 on every operation, the CSRF guard's 403 and 415 on state-changing ones.
 - CSRF guard (`Features/Auth/CsrfGuard`): a state-changing request needs the app's own Origin and, with a body, JSON.
   An endpoint that takes a file carries `AcceptsMultipartForm` metadata, which lets `multipart/form-data` through
   there only (the Origin is still checked; `UseRouting` runs first, so the guard sees the endpoint), and
-  `.DisableAntiforgery()`. A read that answers 403 for a reason of its own (the archive's demo rule) is named in
+  `.DisableAntiforgery()`. Only the watch's endpoints need no Origin (`IgnoresLoginCookie`, set by `RequireWatchToken`):
+  never put it on an endpoint the cookie opens. A read that answers 403 for a reason of its own (the archive's demo rule) is named in
   `OpenApiDocumentTests.ReadsWithTheirOwn403`.
 - Every route sits under `/api`, so the dev proxy and Caddy forward it to the API.
 - Database names are snake_case (`EFCore.NamingConventions`); tables EF or Identity name explicitly get a snake_case
@@ -261,6 +262,9 @@ the Features section below.
   [--delete-activities]` deletes the key, and the Garmin activities when asked. Exit code 1 with the reason.
   On a Mac, set `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` for it and for the API, or Garmin can't be reached:
   it accepts only TLS 1.3, which .NET on macOS leaves off by default.
+- `dotnet run --project src/Workouterr.Api -- watch token <email> [--time-zone Europe/Warsaw]`: set the token the owner's
+  watch logs in with, in place of the one before; reads it with hidden input, or one line from a pipe (64 hex characters,
+  `openssl rand -hex 32`), and never prints it. `watch revoke <email>` ends it. Exit code 1 with the reason.
 - Command mode (`CommandLineInterface.IsCommand`): any first argument that is a word, not an option, runs the CLI
   instead of the API, so an unknown or removed command exits 1 ("unrecognized command") rather than starting a server.
 - `dotnet user-secrets set Strava:ClientId <id> --project src/Workouterr.Api` (and `Strava:ClientSecret`): the

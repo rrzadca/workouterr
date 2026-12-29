@@ -19,8 +19,10 @@ using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Features.Watch;
 using Workouterr.Api.Infrastructure.Persistence;
 using Workouterr.Api.Tests.Features.Activities;
+using Workouterr.Api.Tests.Features.Watch;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Sessions;
 
@@ -50,6 +52,7 @@ public class AccountDeletionTests(ApiFactory factory)
         await AddUploadAsync(user.Id);
         await StravaArchiveRequests.ImportAsync(laptop, ArchiveSamples.Polish);
         await AddGarminConnectionAsync(user.Id);
+        Assert.Equal(0, (await WatchGym.RunCommandAsync(factory, WatchGym.NewToken(), "token", email)).ExitCode);
         await AddBodyEntriesAsync(laptop);
         // Someone else's data stays.
         var bystander = await factory.CreateUserAsync("delete-account-bystander@example.com");
@@ -258,6 +261,8 @@ public class AccountDeletionTests(ApiFactory factory)
                 import => import.UserId == userId, CancellationToken),
             [Table<GarminConnection>()] = await database.GarminConnections.CountAsync(
                 connection => connection.UserId == userId, CancellationToken),
+            [Table<WatchToken>()] =
+                await database.WatchTokens.CountAsync(token => token.UserId == userId, CancellationToken),
             [Table<BodyWeight>()] =
                 await database.BodyWeights.CountAsync(weight => weight.UserId == userId, CancellationToken),
             [Table<BodyMeasures>()] =

@@ -1598,6 +1598,91 @@ export const VolumeChartResponse = zod.object({
 export type VolumeChartResponse = zod.input<typeof VolumeChartResponse>;
 export type VolumeChartResponseOutput = zod.output<typeof VolumeChartResponse>;
 
+export const WatchDoneSetRequest = zod.object({
+  id: zod.uuid(),
+  loggedAt: zod.iso.datetime({ offset: true }),
+});
+
+export type WatchDoneSetRequest = zod.input<typeof WatchDoneSetRequest>;
+export type WatchDoneSetRequestOutput = zod.output<typeof WatchDoneSetRequest>;
+
+export const watchProgressRequestSetsMax = 1200;
+
+export const WatchProgressRequest = zod.object({
+  sets: zod.array(WatchDoneSetRequest).max(watchProgressRequestSetsMax),
+  finishedAt: zod.iso.datetime({ offset: true }).nullish(),
+});
+
+export type WatchProgressRequest = zod.input<typeof WatchProgressRequest>;
+export type WatchProgressRequestOutput = zod.output<typeof WatchProgressRequest>;
+
+export const WatchSetResponse = zod.object({
+  id: zod.uuid(),
+  weight: zod.number().nullable(),
+  reps: zod.int().nullable(),
+  timeSeconds: zod.int().nullable(),
+  isLogged: zod.boolean(),
+});
+
+export type WatchSetResponse = zod.input<typeof WatchSetResponse>;
+export type WatchSetResponseOutput = zod.output<typeof WatchSetResponse>;
+
+export const WatchSessionExerciseResponse = zod.object({
+  name: zod.string(),
+  restSeconds: zod.int(),
+  hasTarget: zod.boolean(),
+  sets: zod.array(WatchSetResponse),
+});
+
+export type WatchSessionExerciseResponse = zod.input<typeof WatchSessionExerciseResponse>;
+export type WatchSessionExerciseResponseOutput = zod.output<typeof WatchSessionExerciseResponse>;
+
+export const WatchSessionResponse = zod.object({
+  id: zod.uuid(),
+  routineName: zod.string(),
+  startedAt: zod.iso.datetime({ offset: true }),
+  finishedAt: zod.iso.datetime({ offset: true }).nullable(),
+  exercises: zod.array(WatchSessionExerciseResponse),
+});
+
+export type WatchSessionResponse = zod.input<typeof WatchSessionResponse>;
+export type WatchSessionResponseOutput = zod.output<typeof WatchSessionResponse>;
+
+export const WatchStatus = zod.enum(['IN_PROGRESS', 'UPCOMING', 'NO_ACTIVE_PLAN']);
+
+export type WatchStatus = zod.input<typeof WatchStatus>;
+export type WatchStatusOutput = zod.output<typeof WatchStatus>;
+
+export const WatchUpcomingExerciseResponse = zod.object({
+  name: zod.string(),
+  sets: zod.int(),
+  restSeconds: zod.int(),
+  hasTarget: zod.boolean(),
+  targetWeight: zod.number().nullable(),
+  targetReps: zod.int().nullable(),
+  targetTimeSeconds: zod.int().nullable(),
+});
+
+export type WatchUpcomingExerciseResponse = zod.input<typeof WatchUpcomingExerciseResponse>;
+export type WatchUpcomingExerciseResponseOutput = zod.output<typeof WatchUpcomingExerciseResponse>;
+
+export const WatchUpcomingResponse = zod.object({
+  routineName: zod.string(),
+  exercises: zod.array(WatchUpcomingExerciseResponse),
+});
+
+export type WatchUpcomingResponse = zod.input<typeof WatchUpcomingResponse>;
+export type WatchUpcomingResponseOutput = zod.output<typeof WatchUpcomingResponse>;
+
+export const WatchStatusResponse = zod.object({
+  status: WatchStatus,
+  session: zod.union([zod.null(), WatchSessionResponse]).optional(),
+  upcoming: zod.union([zod.null(), WatchUpcomingResponse]).optional(),
+});
+
+export type WatchStatusResponse = zod.input<typeof WatchStatusResponse>;
+export type WatchStatusResponseOutput = zod.output<typeof WatchStatusResponse>;
+
 export const YearClimbResponse = zod.object({
   kilometers: zod.number(),
   elevationGainMeters: zod.int(),
@@ -2594,3 +2679,36 @@ export const ImportGarminWeightsHeader = zod.object({
 });
 
 export const ImportGarminWeightsResponse = GarminWeightImportResponse;
+
+export const GetWatchStatusHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetWatchStatusResponse = WatchStatusResponse;
+
+export const StartWatchSessionHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const StartWatchSessionResponse = WatchSessionResponse;
+
+export const SaveWatchProgressParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const SaveWatchProgressHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const SaveWatchProgressBody = WatchProgressRequest;
+
+export const SaveWatchProgressResponse = WatchSessionResponse;

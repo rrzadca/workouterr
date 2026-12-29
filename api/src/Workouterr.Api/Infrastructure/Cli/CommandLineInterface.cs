@@ -21,6 +21,7 @@ public static class CommandLineInterface
             EmailCommands.Create(services),
             JobCommands.Create(services),
             GarminCommands.Create(services),
+            WatchCommands.Create(services),
         };
         return rootCommand.Parse(args).InvokeAsync();
     }

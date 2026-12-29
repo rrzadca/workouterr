@@ -31,21 +31,26 @@ public static class SessionStartEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
+    /// <summary>The routine's start data (<see cref="FindStartAsync"/>); another user's routine is 404.</summary>
+    private static async Task<Results<Ok<SessionStartResponse>, ProblemHttpResult>> GetSessionStart(
+        Guid routineId, ClaimsPrincipal user, AppDbContext database) =>
+        await FindStartAsync(database, user.UserId(), routineId) is { } start
+            ? TypedResults.Ok(start)
+            : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Routine not found");
+
     /// <summary>
     /// The routine's entries with the target each starts from and the previous numbers, through
     /// <see cref="PrefillRules.Find"/> over the user's finished sessions. Any of the user's routines, archived ones too
-    /// (like a save); another user's is 404.
+    /// (like a save); null when the user has none with this ID. Also what the watch starts from.
     /// </summary>
-    private static async Task<Results<Ok<SessionStartResponse>, ProblemHttpResult>> GetSessionStart(
-        Guid routineId, ClaimsPrincipal user, AppDbContext database)
+    internal static async Task<SessionStartResponse?> FindStartAsync(AppDbContext database, Guid userId, Guid routineId)
     {
-        var userId = user.UserId();
         var routine = await database.Routines.AsNoTracking()
             .Include(routine => routine.Entries)
             .SingleOrDefaultAsync(routine => routine.Id == routineId && routine.UserId == userId);
         if (routine is null)
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Routine not found");
+            return null;
         }
 
         var entries = routine.Entries.Where(entry => !entry.IsRemoved).OrderBy(entry => entry.Position).ToList();
@@ -60,7 +65,7 @@ public static class SessionStartEndpoint
         var previous = await LoadPreviousAsync(database,
             prefills.Values.OfType<Prefill>().Select(prefill => prefill.SessionExerciseId).Distinct().ToList());
 
-        return TypedResults.Ok(new SessionStartResponse(routine.Id, routine.Name, entries.Select(entry =>
+        return new SessionStartResponse(routine.Id, routine.Name, entries.Select(entry =>
         {
             var exercise = exercises[entry.ExerciseId];
             var prefill = prefills[entry.Id];
@@ -68,7 +73,7 @@ public static class SessionStartEndpoint
                 entry.Id, exercise.Id, exercise.Name, exercise.Metrics, entry.Sets, entry.RestSeconds,
                 prefill?.Target.Weight, prefill?.Target.Reps, prefill?.Target.TimeSeconds,
                 prefill is null ? null : ToPreviousNumbers(previous[prefill.SessionExerciseId], entry.Id));
-        }).ToList()));
+        }).ToList());
     }
 
     /// <summary>
