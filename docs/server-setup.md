@@ -517,6 +517,37 @@ To stop: `garmin disconnect <email>` in the same way (`--delete-activities` also
 key in Garmin Connect. Before going back to an API from before task 65, disconnect with `--delete-activities`: that API
 can't export Garmin activities.
 
+## 15. Garmin watch
+
+The owner's watch logs in with a token of its own (`project-scope.md`, Garmin watch). The database keeps only its hash.
+
+1. On the Mac, make the token into a file outside the repository, readable by you only. The watch app is built with it:
+
+   ```zsh
+   (umask 077 && openssl rand -hex 32 > ~/.workouterr-watch-token)
+   ```
+
+2. Give it to the server. It goes in through the pipe (`-T`: no terminal), so it is in no command line, and the command
+   doesn't print it, as the journal keeps what a command prints for 14 days:
+
+   ```zsh
+   ssh workouterr 'cd ~/workouterr && docker compose run --rm -T api watch token <email>' < ~/.workouterr-watch-token
+   ```
+
+   Sessions started on the watch get the time zone `Europe/Warsaw`; `--time-zone <IANA name>` sets another.
+
+3. Check it. `-H @-` reads the header from the pipe, so the token isn't in the process list:
+
+   ```zsh
+   print -r -- "Authorization: Bearer $(<~/.workouterr-watch-token)" | curl -sS -H @- https://workouterr.app/api/watch/session
+   ```
+
+   The answer names the upcoming routine, the session in progress, or `NO_ACTIVE_PLAN`. A 401 means the server doesn't
+   know the token.
+
+The token lasts until it is replaced (the same steps, then build the app again) or revoked. **When the watch is lost**,
+revoke it: `docker compose run --rm api watch revoke <email>`, in the same way over SSH.
+
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which

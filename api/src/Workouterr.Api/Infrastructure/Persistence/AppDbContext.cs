@@ -11,6 +11,7 @@ using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
+using Workouterr.Api.Features.Watch;
 
 namespace Workouterr.Api.Infrastructure.Persistence;
 
@@ -46,6 +47,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StravaArchiveImport> StravaArchiveImports => Set<StravaArchiveImport>();
 
     public DbSet<GarminConnection> GarminConnections => Set<GarminConnection>();
+
+    public DbSet<WatchToken> WatchTokens => Set<WatchToken>();
 
     public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
 
@@ -326,6 +329,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .WithOne()
                 .HasForeignKey<GarminConnection>(connection => connection.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<WatchToken>(tokenEntity =>
+        {
+            // One per user: the user's ID is the key, and deleting the user deletes it.
+            tokenEntity.HasKey(token => token.UserId);
+            tokenEntity.HasOne<User>()
+                .WithOne()
+                .HasForeignKey<WatchToken>(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            tokenEntity.Property(token => token.TimeZone).HasMaxLength(Session.TimeZoneMaxLength);
+            // Every request of a watch finds its row by the hash.
+            tokenEntity.HasIndex(token => token.TokenHash).IsUnique();
         });
 
         builder.Entity<StravaArchiveImport>(importEntity =>

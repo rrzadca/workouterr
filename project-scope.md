@@ -369,6 +369,7 @@ the app with a demo account.
   closes it and leaves the session as it is
 - The mark follows pre-select (increase once each of the routine's sets met the base, else keep) until the user
   picks one. After a reload, a stored mark that differs from pre-select counts as picked
+  - For sets logged on the watch the API pre-selects it, by the same rule, reload included (task 115)
 - Swapped and extra exercises: prefilled from the last time that exercise was done in any session (else empty).
   - "Last time" is the most recent session where the exercise has at least one logged set
   - The prefill is that session's base (see Progression rules), adjusted by its increase / decrease mark if it had one
@@ -827,6 +828,31 @@ and analysing one's own data. The same key reads the weights, for their import o
   - The FTP results stay, with their W/kg from the new weight
   - All or nothing, and with no usable weight in Garmin nothing changes
 
+### Garmin watch
+
+The owner trains with only the watch (an epix 2) on the wrist: start the upcoming session, mark sets done, save the session
+(decided 2026-12-28; the API is task 115, the watch app task 116). The watch reaches the API through the phone, so its
+connection comes and goes.
+
+- **Token**: the watch logs in with a token of its own, sent with every request. It opens the watch endpoints and nothing
+  else, and the browser's login doesn't open them. The owner makes it on the Mac and sets it on the server with the CLI
+  (`watch token <email>`; `watch revoke <email>` ends it); the app has nothing for other users' watches. Only its hash is
+  stored. It lasts until it is replaced or revoked, also through a password change
+- **What is up**: the session in progress, wherever it was started; else the active plan's upcoming routine; else that no
+  plan is active. No other routine can be chosen
+- **Start** makes the session the browser would, with the same targets. With one in progress it continues that one, so a
+  repeated start never makes a second session. The time zone is the token's (`Europe/Warsaw` unless set otherwise), as
+  the watch knows only its offset from UTC: a session done abroad is dated in the token's zone
+- **Sets** are logged at the values the server holds: the target, or what the iPad changed them to. The watch sends only
+  which sets were done and when, one or several that waited for the connection. Missed reps, and a set logged by mistake,
+  are corrected on the iPad: a logged set can't be taken back from the watch
+  - A repeated request changes nothing, and a set removed on the iPad is ignored
+  - An exercise never done before has no target, so its sets are logged only on the iPad
+  - Sets that arrive after the iPad finished the session are still logged; a Strava upload already sent keeps the old
+    number of sets
+- **Finish** comes with the last sets, or later: the sets are logged first, then the session is finished, all or nothing.
+  Finishing twice keeps the first time. A session discarded on the iPad is never brought back
+
 ## Non-functional requirements
 
 - Used **live in the gym on an iPad browser**: tablet-first layout, large touch targets
@@ -860,10 +886,13 @@ and analysing one's own data. The same key reads the weights, for their import o
     again, sends the whole session. No retry timer, no sync status, nothing kept in browser storage. Finishing needs
     a save that gets through
   - Sessions start from the API's start data and prefills (rotation, progression and prefill worked out in C#);
-    pre-select runs in the browser as sets are logged
+    pre-select runs in the browser as sets are logged, and in the API for sets logged on the watch
   - The API keeps its version check: a save based on an old version gets `409 Conflict`, a save to a discarded
     session `404`. The app doesn't resolve them (one device at a time): it shows an error and reloads the session
     from the API
+  - The exception is the watch (task 115): the API merges its sets into the stored session one by one, so a session can be
+    started on the watch and corrected on the iPad. An iPad with the same session open learns of the watch's sets on its
+    next save (the `409`) or a reload
   - Session history, charts and records are online like everything else
 - API-first backend, so future native iOS/iPadOS apps can reuse it
 - Old clients keep working after a deploy (an open tab, later native apps). No API versioning in V1:
@@ -977,8 +1006,11 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
       the dev proxy and Caddy must pass `Host` through unchanged. The scheme is ignored (the API sees plain HTTP
       behind them)
     - A state-changing request without an `Origin` is rejected, which also blocks clients that aren't browsers
-      (native apps, curl). Native apps will need another way through (e.g. a token instead of the cookie), decided
-      when one is built
+      (native apps, curl). Native apps will need another way through, decided when one is built, as the watch has
+      (task 115): its endpoints need no `Origin`, because they ignore the cookie
+  - The Garmin watch logs in with a token in the `Authorization` header, a second ASP.NET Core authentication scheme for
+    the watch endpoints only (see Garmin watch). 32 random bytes, stored as a SHA-256 hash: they can't be guessed, so it has
+    neither a slow hash nor a rate limit
   - Login, password reset and the account changes that take a password are rate limited (failed attempts per email and per
     IP, stored in PostgreSQL so restarts don't reset them; ASP.NET Core's built-in rate limiter keeps counts in
     memory, so it isn't used for this). Responses never reveal whether an email is registered

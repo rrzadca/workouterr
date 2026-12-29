@@ -9,6 +9,8 @@ namespace Workouterr.Api.Features.Auth;
 /// our own Origin leaves such a request nothing to get through with; SameSite=Strict on the cookie is the second line.
 /// An endpoint that takes a file (<see cref="AcceptsMultipartForm"/>) also accepts <c>multipart/form-data</c>: a form
 /// another site could submit, but stamped with that site's Origin, which the guard checks first.
+/// An endpoint that takes no login cookie (<see cref="IgnoresLoginCookie"/>) needs no Origin: there is no login for
+/// another site to use, as no browser adds a token by itself.
 /// </summary>
 public class CsrfGuard(RequestDelegate next)
 {
@@ -25,7 +27,7 @@ public class CsrfGuard(RequestDelegate next)
         }
 
         // Browsers send Origin on every POST, PUT, PATCH and DELETE, so a request without one didn't come from our app.
-        if (!IsSameOrigin(request))
+        if (!IsSameOrigin(request) && !IgnoresCookie(context))
         {
             await TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: CrossOriginTitle)
                 .ExecuteAsync(context);
@@ -44,6 +46,9 @@ public class CsrfGuard(RequestDelegate next)
 
         await next(context);
     }
+
+    private static bool IgnoresCookie(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<IgnoresLoginCookie>() is not null;
 
     private static bool IsAcceptedMultipartForm(HttpContext context) =>
         context.Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true
@@ -72,6 +77,10 @@ public class CsrfGuard(RequestDelegate next)
 /// <summary>Endpoint metadata: the endpoint takes a <c>multipart/form-data</c> body (a file), which the CSRF guard
 /// otherwise turns away.</summary>
 public sealed class AcceptsMultipartForm;
+
+/// <summary>Endpoint metadata: the login cookie doesn't open the endpoint, only a token sent in a header does, so the
+/// CSRF guard doesn't ask for an Origin. Never on an endpoint the cookie opens.</summary>
+public sealed class IgnoresLoginCookie;
 
 public static class CsrfGuardExtensions
 {

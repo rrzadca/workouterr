@@ -12,7 +12,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   too, as an old client may store a session later), with that plan's name copied into `PlanName`; a later save may leave it
   out but not change it.
 - Session endpoints (`SessionEndpoints`): `PUT /api/sessions/{id}` (`SaveSession`) sends the whole session, rows in
-  order, with the `version` it is based on (0 for a new one); the API copies the names in when a row is created and
+  order, with the `version` it is based on (0 for a new one). `SessionSaver` does the saving, for the watch too
+  (`Features/Watch/`), and answers a `SessionSaveResult` that each caller turns into its own response. The API copies the names in when a row is created and
   deletes stored rows the request leaves out. A save that changes nothing (`ChangeTracker.HasChanges()` after applying
   it) answers with the stored session whatever its version, so a retry is never a conflict. A changing save on an old
   version, or one leaving a second session in progress, is 409 `SessionConflictProblem` (`reason`, and the stored
@@ -29,7 +30,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   the session is already gone). Changing an exercise's tracked metrics once it is in a session is a 400 on `Metrics`;
   `ExerciseResponse.isUsed` (optional, so older clients aren't broken) says which exercises that is.
   An exercise with a logged set must have a target (the next prefill starts from it and the logged sets: `BaseRules`).
-- Session start (`SessionStartEndpoint`): `GET /api/sessions/start/{routineId}` (`GetSessionStart`) answers the
+- Session start (`SessionStartEndpoint`): `GET /api/sessions/start/{routineId}` (`GetSessionStart`) (`FindStartAsync`, shared with the watch) answers the
   routine's entries (removed ones left out) with the target from `PrefillRules.Find` and the previous numbers of the
   session exercise it came from (logged sets, note, start time and time zone, routine name, and `isFromThisEntry`:
   false when the target came from the exercise's last time elsewhere). Worked out on every call from the finished
