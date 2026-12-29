@@ -33,6 +33,11 @@ web/                          Angular workspace, self-contained
   projects/domain/            TypeScript domain rules the live session runs (pre-select, decimals)
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)
+watch/                        Garmin watch app (Connect IQ), self-contained, built by hand
+  CLAUDE.md                   watch conventions and commands
+  source/, test/              the app and its unit tests
+  resources/, resources-pol/  English and Polish texts, icon
+  scripts/                    build.sh, test.sh
 contracts/                    what api and web share
   openapi/workouterr.json     written by api, read by web, committed
   domain-cases/               JSON test cases run by the C# and TypeScript domain tests

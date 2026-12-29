@@ -1,0 +1,4 @@
+# The app for the simulator. build/simulator/config holds the address and the token, written by scripts/build.sh.
+project.manifest = manifest.xml
+project.typecheck = 3
+base.sourcePath = source;build/simulator/config
