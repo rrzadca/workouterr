@@ -92,7 +92,7 @@ reps are corrected later on the iPad.
       already in progress; the next session's target follows from one done on the watch; and the contract and the client
       are up to date.
 
-- [ ] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
+- [x] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
       shows the upcoming routine and starts it; shows the exercise, the set's number and its target; logs the set with
       START; counts the rest down and vibrates at zero; and saves the session after the last set, or earlier when asked.
       Depends on task 115.

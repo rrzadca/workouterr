@@ -1,6 +1,6 @@
 ---
 task: 116
-status: approved
+status: done
 ---
 
 # 116. Watch app
