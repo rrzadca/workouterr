@@ -8,7 +8,7 @@ project is also the owner's learning path for ASP.NET Core, Angular and running 
 - `implementation-plan.md`: the open tasks and the repository layout. Start from the first unticked task.
   `docs/history/completed-tasks.md` holds the finished ones: read a task there only when another refers to it.
 
-`api/` (.NET) and `web/` (Angular workspace) are self-contained siblings; run each side's tooling from its own
+`api/` (.NET), `web/` (Angular workspace) and `watch/` (Garmin watch app) are self-contained siblings; run each side's tooling from its own
 folder. `contracts/` holds the only files they share: the OpenAPI document and the domain test cases.
 
 **Feature notes**: `api/CLAUDE.md` and `web/CLAUDE.md` hold what every feature on that side shares, and the notes of
@@ -69,6 +69,7 @@ Run from the side's own folder. Each plan task that adds a command adds it here 
 
 - API: see `api/CLAUDE.md`.
 - Web: see `web/CLAUDE.md`.
+- Watch: see `watch/CLAUDE.md`.
 
 The production stack (`deploy/compose.yaml`: `caddy`, `api`, `postgres`), run from `deploy/`. It needs `.env` beside
 it (from `.env.example`). Locally it serves https://localhost and uses the same project name as the server, so its

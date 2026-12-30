@@ -545,7 +545,26 @@ The owner's watch logs in with a token of its own (`project-scope.md`, Garmin wa
    The answer names the upcoming routine, the session in progress, or `NO_ACTIVE_PLAN`. A 401 means the server doesn't
    know the token.
 
-The token lasts until it is replaced (the same steps, then build the app again) or revoked. **When the watch is lost**,
+4. Make the key that signs the app, once. Keep it, so later builds are signed with the same one:
+
+   ```zsh
+   (umask 077 && openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out ~/.workouterr-watch-key.der)
+   ```
+
+5. Build the app, from `watch/` (it needs Java and Garmin's Connect IQ SDK):
+
+   ```zsh
+   scripts/build.sh watch
+   ```
+
+6. Copy it: connect the watch over USB, stop Garmin Express's background service, which otherwise keeps the watch to itself
+   (`pkill -f 'Garmin Express Service'`), and with OpenMTP copy `watch/build/watch/workouterr.prg` into the watch's
+   `GARMIN/APPS` folder. Unplug it: Workouterr is among the watch's apps. An update goes the same way, over the old
+   file, with no unsent sets on the watch.
+
+The built file holds the token: whoever has it can log sets in the owner's name. Don't share it.
+
+The token lasts until it is replaced (steps 1, 2, 5 and 6) or revoked. **When the watch is lost**,
 revoke it: `docker compose run --rm api watch revoke <email>`, in the same way over SSH.
 
 ## Rebuilding

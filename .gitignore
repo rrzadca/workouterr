@@ -27,3 +27,8 @@ test-results/
 .claude/settings.local.json
 
 .fake
+
+# The watch app: its builds hold the token
+watch/build/
+watch/gen/
+watch/bin/

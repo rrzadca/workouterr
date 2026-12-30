@@ -338,6 +338,7 @@ the app with a demo account.
     Logging another set while the timer runs restarts it from that set; the session's last set to log starts
     no rest. Timer state stays on the device (not synced)
   - At zero: a dialog over the session naming the next set, and a sound (can be turned off in settings)
+  - The Garmin watch has a rest timer of its own, not shared with the iPad (task 116)
   - The screen is kept awake (Screen Wake Lock) while a session is in progress
   - Known limit: a regular browser tab on iPad gets no notifications, so if the screen is locked by hand there
     is no alert when the rest ends
@@ -813,7 +814,8 @@ and analysing one's own data. The same key reads the weights, for their import o
 - **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
   first stays, and neither source deletes the other's
 - **Strength training** recorded on the watch that overlaps a finished session, or starts within 60 seconds of its start, is
-  left out: the session is in the week. The archive import has the same rule (task 101)
+  left out: the session is in the week. The archive import has the same rule (task 101). So is the watch app's own recording
+  (task 116); one synced before its session was finished shows until the next sync
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, a key that
   must be replaced, and the import of the weights
 - **Import of the weights** (task 112, 2026-12-27; task 111's command, never run, is gone): "Import weights" on the Garmin card
@@ -847,11 +849,33 @@ connection comes and goes.
   which sets were done and when, one or several that waited for the connection. Missed reps, and a set logged by mistake,
   are corrected on the iPad: a logged set can't be taken back from the watch
   - A repeated request changes nothing, and a set removed on the iPad is ignored
-  - An exercise never done before has no target, so its sets are logged only on the iPad
+  - An exercise never done before has no target, so its sets are logged only on the iPad. The watch app shows it in
+    its turn, and never asks to finish before it; finishing without it goes through the menu. Its first set logged on the
+    iPad gives it a target, and the watch can log the others
   - Sets that arrive after the iPad finished the session are still logged; a Strava upload already sent keeps the old
     number of sets
 - **Finish** comes with the last sets, or later: the sets are logged first, then the session is finished, all or nothing.
   Finishing twice keeps the first time. A session discarded on the iPad is never brought back
+
+The app (task 116, 2026-12-29), for the epix 2 only, copied over USB, with no store listing:
+
+- **Opening** shows what is up; START starts or continues it. That needs a connection, the rest of the training doesn't: the
+  watch stores the whole session, and opens on it again at the same place
+- **Doing a session**: the exercise, the set's number and its values. START logs the set and the rest counts down, with the next
+  set on screen; the watch vibrates at zero. START during a rest logs the next set. UP and DOWN show another exercise, which is
+  how one is skipped: after an exercise's last set comes the first, in session order, with a set to log
+  - Only the buttons work: a sleeve must not log a set. Touch works in the menu
+  - For 10 seconds BACK takes the latest set back; it is sent only after them, or once another set is logged or the finish
+    confirmed. Otherwise BACK opens a menu: Continue, Finish, Leave
+- **Unsent sets** are kept in order, with their times, also when the app closes, and sent with the next ones and every 30
+  seconds while it is open. A mark shows how many there are
+- **Finishing** is asked after the last set, or from the menu. The time is the moment of confirming; it goes in one request
+  with every unsent set, and no other session can be started until it got through
+- **Recording**: a Garmin strength activity with heart rate runs during the session, and is saved at the finish or when the app
+  is left; coming back makes a second one. Garmin's documentation shows no way to write exercises and sets into it. With Garmin
+  Connect linked to Strava, Strava has the training twice, and Garmin's copy is deleted by hand
+- **Languages**: Polish when the watch is in Polish, else English
+- At most 400 sets in a session (the watch's storage); a larger one is done on the iPad
 
 ## Non-functional requirements
 
@@ -891,7 +915,8 @@ connection comes and goes.
     session `404`. The app doesn't resolve them (one device at a time): it shows an error and reloads the session
     from the API
   - The exception is the watch (task 115): the API merges its sets into the stored session one by one, so a session can be
-    started on the watch and corrected on the iPad. An iPad with the same session open learns of the watch's sets on its
+    started on the watch and corrected on the iPad. The watch app (task 116) keeps the sets it couldn't send and sends them
+    later. An iPad with the same session open learns of the watch's sets on its
     next save (the `409`) or a reload
   - Session history, charts and records are online like everything else
 - API-first backend, so future native iOS/iPadOS apps can reuse it

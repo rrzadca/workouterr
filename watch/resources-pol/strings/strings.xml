@@ -1,0 +1,28 @@
+<strings>
+    <string id="AppName">Workouterr</string>
+    <string id="DecimalMark">,</string>
+    <string id="Reps">$1$ powt.</string>
+    <string id="Loading">Ładowanie…</string>
+    <string id="Exercises">Ćwiczenia: $1$</string>
+    <string id="StartHint">START, aby zacząć</string>
+    <string id="ContinueHint">START, aby kontynuować</string>
+    <string id="RetryHint">START, aby ponowić</string>
+    <string id="NextHint">START, aby przejść dalej</string>
+    <string id="NoActivePlan">Brak aktywnego planu</string>
+    <string id="NoConnection">Otwórz Garmin Connect na telefonie</string>
+    <string id="TokenRefused">Token odrzucony</string>
+    <string id="SomethingWrong">Coś poszło nie tak</string>
+    <string id="TooLarge">Za dużo serii. Użyj iPada</string>
+    <string id="LogOnIpad">Zapisz na iPadzie</string>
+    <string id="OtherExerciseHint">DOWN: następne BACK: menu</string>
+    <string id="Done">Zrobione</string>
+    <string id="FinishQuestion">Zakończyć trening?</string>
+    <string id="FinishHint">START, aby zakończyć</string>
+    <string id="Waiting">Czekam na telefon</string>
+    <string id="Saved">Zapisano</string>
+    <string id="FinishedElsewhere">Zakończony na iPadzie</string>
+    <string id="Discarded">Odrzucony na iPadzie</string>
+    <string id="MenuContinue">Kontynuuj</string>
+    <string id="MenuFinish">Zakończ</string>
+    <string id="MenuLeave">Wyjdź</string>
+</strings>

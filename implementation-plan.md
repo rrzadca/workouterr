@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 117). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 119). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -33,6 +33,11 @@ web/                          Angular workspace, self-contained
   projects/domain/            TypeScript domain rules the live session runs (pre-select, decimals)
   projects/api-client/        generated TypeScript types and zod schemas (orval), never edited by hand
   e2e/                        Playwright (WebKit, iPad viewport)
+watch/                        Garmin watch app (Connect IQ), self-contained, built by hand
+  CLAUDE.md                   watch conventions and commands
+  source/, test/              the app and its unit tests
+  resources/, resources-pol/  English and Polish texts, icon
+  scripts/                    build.sh, test.sh
 contracts/                    what api and web share
   openapi/workouterr.json     written by api, read by web, committed
   domain-cases/               JSON test cases run by the C# and TypeScript domain tests
@@ -87,7 +92,7 @@ reps are corrected later on the iPad.
       already in progress; the next session's target follows from one done on the watch; and the contract and the client
       are up to date.
 
-- [ ] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
+- [x] **116. Watch app.** A Connect IQ app in a new `watch/` folder, copied to the watch over USB (no store listing). It
       shows the upcoming routine and starts it; shows the exercise, the set's number and its target; logs the set with
       START; counts the rest down and vibrates at zero; and saves the session after the last set, or earlier when asked.
       Depends on task 115.
@@ -105,3 +110,29 @@ reps are corrected later on the iPad.
       Spec: `specs/116-watch-app/`.
       Done when: unit tests cover the order of the sets, the rest timer and the unsent sets; and the owner has done a whole
       session on the epix 2, with the phone out of reach for some of its sets, and seen every set in the history once.
+
+- [ ] **117. One session on the watch and the iPad.** A session started on either device goes on with on the other, with no
+      reload: each shows the sets logged, the values changed, the finish and the discard made on the other one. Asked for by
+      the owner on 2026-12-30, after a session on the watch: the iPad, open since before, still offered to start a new one.
+      Both already share the session on the server, but the iPad asks for it once per page load (`LiveSession.load`), and
+      the watch only when it sends something, is opened, or shows an exercise without a target.
+      Decided with the owner: the rest timer is shared too. A set logged on either device starts the rest on both, worked out
+      from the time it was logged.
+      Depends on task 116.
+      Decide in the spec: how the iPad learns of changes (recommended: asking every few seconds while the page is visible, and at
+      once when it is shown again; no open connection to the server) and how often the watch asks (recommended: every 15–30
+      seconds during a session, weighed against its battery); what the iPad says when a session appears, ends or is discarded
+      elsewhere, and what happens to an open dialog; whether skip, +15 s and −15 s stay on the device they were pressed on
+      (recommended: yes, as the server doesn't know of them); and whether both devices signal the end of a rest (recommended:
+      yes, the iPad's sound has its setting).
+      Watch for: a change on the iPad not saved yet never being overwritten by an answer, nor an older answer replacing a newer
+      session; the set or card being edited not moving under the finger; marks and notes chosen on the iPad staying; clocks that
+      differ between the devices; a rest already over not signalling late; and requests stopping while the page is hidden or
+      nobody is logged in.
+      Scope: Session tracking (Rest timer; Forgotten session); Garmin watch; Non-functional requirements (Online only, one device
+      at a time, which this task replaces for the watch and the iPad).
+      Design: `docs/design/screens/StartScreen.jsx`, `docs/design/screens/SessionScreen.jsx`; nothing new is drawn there.
+      Spec: `specs/117-shared-session/`.
+      Done when: tests on both sides cover a session started, logged in, finished and discarded on the other device, an unsaved
+      change kept, and the shared rest; the iPad checklist has a run; and the owner has done a session switching between the
+      epix 2 and the iPad, with no reload and every set in the history once.
