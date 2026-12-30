@@ -51,7 +51,8 @@ What the platform allows, which shapes the behaviour below:
 - The session's last set starts no rest.
 - UP and DOWN show another exercise, with a rest running too. START then logs that exercise's next set. After an exercise's
   last set the app shows the first exercise, in session order, that still has a set to log.
-- An exercise without a target says "Log on the iPad", and START does nothing there.
+- An exercise without a target is shown in its turn too, and says "Log on the iPad": START moves on to the next one. Once its
+  first set is logged on the iPad it has a target, and within 30 seconds the watch can log the others.
 - An exercise is skipped by moving on to another. The app comes back to it after the others, and sets never logged are ignored at
   the finish.
 - For 10 seconds after a set is logged, BACK takes it back: the set is to be done again and its rest ends. Only the latest
@@ -101,7 +102,8 @@ Order of sets:
 
 - **AC-1** Given a session, then the next set is the shown exercise's first set not logged; given its last set logged, then the
   first exercise in session order with a set to log follows, and with none left the app asks to finish. _(watch unit test)_
-- **AC-2** Given an exercise without a target, then START logs nothing there and it is passed over when choosing what follows.
+- **AC-2** Given an exercise without a target, then it is shown in its turn, before the app asks to finish; START logs nothing
+  there and moves on; and once the iPad gave it a target, its other sets can be logged.
   _(watch unit test)_
 - **AC-3** Given weight + reps, reps, time, or weight + time, then the set's text shows those values, with whole and fractional
   weights (40 kg, 1.25 kg) written exactly. _(watch unit test)_
@@ -208,6 +210,9 @@ From the owner's answers (2026-12-29), all as recommended:
 - Q5: English and Polish, following the watch's language. Rejected: one language, little less work.
 - Q6: tested in the simulator and built by hand on the Mac. Rejected: CI, which needs the SDK and a simulator with a display. The
   API's own watch tests catch a change that would break the app.
+
+From the owner's first session on the watch (2026-12-29): the app goes through every exercise of the routine. Replaces
+passing over one without a target, which asked to finish with an exercise not done.
 
 ## Open questions
 

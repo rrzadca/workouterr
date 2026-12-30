@@ -146,8 +146,16 @@ class Gym {
 
 // Sessions as the API answers them.
 module Answers {
-    // Squat: s1, s2 (rest 90). Curl: no target. Plank: p1, p2 (rest 0). `logged` holds the IDs of the sets done.
+    // Squat: s1, s2 (rest 90). Plank: p1, p2 (rest 0). `logged` holds the IDs of the sets done.
     function session(logged as Array<String>) as Json {
+        return sessionOf([
+            exercise("Squat", 90, true, [weightReps("s1", logged), weightReps("s2", logged)] as Array<Json>),
+            exercise("Plank", 0, true, [time("p1", logged), time("p2", logged)] as Array<Json>)
+        ] as Array<Json>);
+    }
+
+    // With Curl between the two: never done before, so without a target.
+    function sessionWithCurl(logged as Array<String>) as Json {
         return sessionOf([
             exercise("Squat", 90, true, [weightReps("s1", logged), weightReps("s2", logged)] as Array<Json>),
             exercise("Curl", 60, false, [{ "id" => "c1", "weight" => null, "reps" => null, "timeSeconds" => null,

@@ -35,7 +35,7 @@ function textOf(weight as Float?, reps as Number?, timeSeconds as Number?, decim
 }
 
 (:test) function sessionIsStoredWhole(logger as Logger) as Boolean {
-    var session = WorkoutSession.fromJson(Answers.session(["s1"]));
+    var session = WorkoutSession.fromJson(Answers.sessionWithCurl(["s1"]));
     var stored = WorkoutSession.fromStored(session.toStored());
     Expect.same(stored.id, "session-1");
     Expect.same(stored.routineName, "Full body");

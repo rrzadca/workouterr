@@ -849,7 +849,8 @@ connection comes and goes.
   which sets were done and when, one or several that waited for the connection. Missed reps, and a set logged by mistake,
   are corrected on the iPad: a logged set can't be taken back from the watch
   - A repeated request changes nothing, and a set removed on the iPad is ignored
-  - An exercise never done before has no target, so its sets are logged only on the iPad
+  - An exercise never done before has no target, so its sets are logged only on the iPad. The watch app shows it in
+    its turn, and START moves on; its first set logged on the iPad gives it a target, and the watch can log the others
   - Sets that arrive after the iPad finished the session are still logged; a Strava upload already sent keeps the old
     number of sets
 - **Finish** comes with the last sets, or later: the sets are logged first, then the session is finished, all or nothing.

@@ -94,6 +94,9 @@ class TrainingView extends WatchUi.View {
             drawText(dc, 0.71, Graphics.FONT_SMALL, TEXT, values, 0.82);
             drawText(dc, 0.82, Graphics.FONT_TINY, TEXT_MUTED, number, 0.6);
         }
+        if (!exercise.hasTarget) {
+            drawText(dc, rest == null ? 0.70 : 0.83, Graphics.FONT_TINY, ACCENT, textOf(Rez.Strings.NextHint), 0.7);
+        }
     }
 
     private function drawWhatIsUp(dc as Dc, hint as ResourceId) as Void {

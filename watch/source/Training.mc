@@ -55,6 +55,9 @@ class Training {
     private var _session as WorkoutSession?;
     private var _shownIndex as Number = 0;
     private var _isAskingToFinish as Boolean = false;
+    // The exercises without a target that START moved past, by their first set. Not stored: opened again, the app shows them
+    // once more.
+    private var _passed as Array<String> = [] as Array<String>;
     private var _isRecording as Boolean = false;
 
     private var _unsent as Array<DoneSet> = [] as Array<DoneSet>;
@@ -316,7 +319,16 @@ class Training {
 
     private function logNextSet() as Void {
         var exercise = shownExercise();
-        if (exercise == null || !exercise.hasTarget) {
+        if (exercise == null) {
+            return;
+        }
+        if (!exercise.hasTarget) {
+            // Nothing to log here, only on the iPad: on to the next one.
+            if (exercise.sets.size() > 0) {
+                _passed.add(exercise.sets[0].id);
+            }
+            goOn();
+            writeProgress();
             return;
         }
         var set = nextSetOf(exercise);
@@ -353,7 +365,7 @@ class Training {
         writeProgress();
     }
 
-    // Shows the first exercise, in the session's order, with a set to log; with none left, asks to finish. A session where
+    // Shows the first exercise to do, in the session's order; with none left, asks to finish. A session where
     // nothing can be logged on the watch and nothing is done has nothing to finish.
     private function goOn() as Void {
         var toDo = firstExerciseToDo();
@@ -369,12 +381,39 @@ class Training {
         var session = _session;
         if (session != null) {
             for (var i = 0; i < session.exercises.size(); i++) {
-                if (nextSetOf(session.exercises[i]) != null) {
+                if (isToDo(session.exercises[i])) {
                     return i;
                 }
             }
         }
         return null;
+    }
+
+    // It has a set to log, here or, without a target, on the iPad: that one is shown in its turn too, until START moves on.
+    private function isToDo(exercise as WorkoutExercise) as Boolean {
+        if (exercise.hasTarget) {
+            return nextSetOf(exercise) != null;
+        }
+        if (exercise.sets.size() == 0 || _passed.indexOf(exercise.sets[0].id) >= 0) {
+            return false;
+        }
+        for (var i = 0; i < exercise.sets.size(); i++) {
+            if (!isDone(exercise.sets[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isShownToDo() as Boolean {
+        var exercise = shownExercise();
+        return exercise != null && isToDo(exercise);
+    }
+
+    // The iPad gives the shown exercise its target with the first set logged there, so the watch keeps asking.
+    private function isWaitingForIpad() as Boolean {
+        var exercise = shownExercise();
+        return screen() == SCREEN_EXERCISE && exercise != null && !exercise.hasTarget;
     }
 
     private function nextSetOf(exercise as WorkoutExercise) as WorkoutSet? {
@@ -456,7 +495,8 @@ class Training {
             return;
         }
         var sets = setsToSend();
-        if (sets.size() == 0 && _finishedAt == null && !_needsRefresh && !session.isFinished) {
+        if (sets.size() == 0 && _finishedAt == null && !_needsRefresh && !session.isFinished
+                && !isWaitingForIpad()) {
             return;
         }
         _sentSets = sets;
@@ -498,7 +538,7 @@ class Training {
     private function applyAnswer(session as WorkoutSession) as Void {
         // Where the owner is, before the iPad's changes move things around.
         var shown = shownExercise();
-        var hadSetToLog = nextSet() != null;
+        var wasToDo = isShownToDo();
         var wasAllDone = firstExerciseToDo() == null;
 
         var unsent = [] as Array<DoneSet>;
@@ -526,7 +566,7 @@ class Training {
                 if (wasAllDone) {
                     goOn();
                 }
-            } else if (hadSetToLog && nextSet() == null) {
+            } else if (wasToDo && !isShownToDo()) {
                 // Its last set was logged on the iPad.
                 goOn();
             }
@@ -599,7 +639,7 @@ class Training {
         _finishedAt = stored[2] as Number?;
         var shownSetId = stored[3] as String?;
         _shownIndex = shownSetId == null ? 0 : indexOfExerciseWith(session, shownSetId);
-        if (nextSet() == null) {
+        if (!isShownToDo()) {
             goOn();
         }
     }
@@ -611,5 +651,6 @@ class Training {
         _heldSetId = null;
         _shownIndex = 0;
         _isAskingToFinish = false;
+        _passed = [] as Array<String>;
     }
 }

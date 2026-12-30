@@ -17,7 +17,7 @@ function draw(gym as Gym) as Void {
         gym.api.answer(codes[i], null);
         draw(gym);
     }
-    var session = Gym.inSession(Answers.session([]));
+    var session = Gym.inSession(Answers.sessionWithCurl([]));
     draw(session);
     session.training.showExercise(1);
     draw(session);

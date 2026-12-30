@@ -557,8 +557,9 @@ The owner's watch logs in with a token of its own (`project-scope.md`, Garmin wa
    scripts/build.sh watch
    ```
 
-6. Copy it: connect the watch over USB, quit Garmin Express, and with OpenMTP copy `watch/build/watch/workouterr.prg` into the
-   watch's `GARMIN/APPS` folder. Unplug it: Workouterr is among the watch's apps. An update goes the same way, over the old
+6. Copy it: connect the watch over USB, stop Garmin Express's background service, which otherwise keeps the watch to itself
+   (`pkill -f 'Garmin Express Service'`), and with OpenMTP copy `watch/build/watch/workouterr.prg` into the watch's
+   `GARMIN/APPS` folder. Unplug it: Workouterr is among the watch's apps. An update goes the same way, over the old
    file, with no unsent sets on the watch.
 
 The built file holds the token: whoever has it can log sets in the owner's name. Don't share it.
