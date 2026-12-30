@@ -33,7 +33,8 @@ class WatchStore {
     }
 }
 
-// A Garmin strength activity with heart rate, named after the app.
+// A Garmin strength activity with heart rate, named after the app. The API leaves the activity out of its import by this name
+// and sport (RecordedGymTrainings.cs): change them there first.
 class ActivityRecorder {
     private var _session as ActivityRecording.Session?;
 

@@ -777,7 +777,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     or a Weight Training activity that overlaps one of the user's finished sessions, or starts within 60 seconds of
     its start (an own upload whose row a disconnect deleted, or a watch recording of the same training; task 101).
     Touching the session is enough. The sessions count as they are at the import, and a recording already stored goes
-    with the next one. Left out too is an activity already stored from Garmin (task 65; see Garmin)
+    with the next one. Left out too are the watch app's own recording (task 119; see Garmin) and an activity already
+    stored from Garmin (task 65; see Garmin)
   - A second import treats the file as the whole truth: it adds and updates by Strava ID and deletes the imported
     activities missing from it that start no later than its newest activity, so an older archive never deletes newer
     ones. Activities of other sources are never touched. No confirmation: the section shows the counts (new,
@@ -814,8 +815,9 @@ and analysing one's own data. The same key reads the weights, for their import o
 - **The same activity in the Strava archive and in Garmin** (starts within 60 seconds) is stored once: the copy stored
   first stays, and neither source deletes the other's
 - **Strength training** recorded on the watch that overlaps a finished session, or starts within 60 seconds of its start, is
-  left out: the session is in the week. The archive import has the same rule (task 101). So is the watch app's own recording
-  (task 116); one synced before its session was finished shows until the next sync
+  left out: the session is in the week. The archive import has the same rule (task 101). The watch app's own recording, a
+  strength training named `Workouterr`, is always left out, with or without a session (task 119). Another one synced before
+  its session was finished shows until the next sync
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, a key that
   must be replaced, and the import of the weights
 - **Import of the weights** (task 112, 2026-12-27; task 111's command, never run, is gone): "Import weights" on the Garmin card
@@ -872,8 +874,9 @@ The app (task 116, 2026-12-29), for the epix 2 only, copied over USB, with no st
 - **Finishing** is asked after the last set, or from the menu. The time is the moment of confirming; it goes in one request
   with every unsent set, and no other session can be started until it got through
 - **Recording**: a Garmin strength activity with heart rate runs during the session, and is saved at the finish or when the app
-  is left; coming back makes a second one. Garmin's documentation shows no way to write exercises and sets into it. With Garmin
-  Connect linked to Strava, Strava has the training twice, and Garmin's copy is deleted by hand
+  is left; coming back makes a second one. It stays in Garmin Connect and is never imported (task 119).
+  Garmin's documentation shows no way to write exercises and sets into it. With Garmin Connect linked to Strava, Strava has
+  the training twice, and Garmin's copy is deleted by hand
 - **Languages**: Polish when the watch is in Polish, else English
 - At most 400 sets in a session (the watch's storage); a larger one is done on the iPad
 

@@ -184,6 +184,19 @@ public class StravaArchiveImportTests(ApiFactory factory)
         Assert.Equal(["9201"], await StoredIdsAsync(user.Id));
     }
 
+    // Task 119, AC-6: the watch app's recording that Garmin Connect sent to Strava, without a session.
+    [Fact]
+    public async Task Import_LeavesOutTheWatchAppsRecording()
+    {
+        var (user, client) = await LogInNewUserAsync("archive-watch-app@example.com");
+
+        await ImportAsync(client, NamedPolishRows(
+            ("9401", "Trening siłowy", "1 gru 2026, 18:10:00", "Workouterr"),
+            ("9402", "Trening siłowy", "1 gru 2026, 20:10:00", "Wieczorny trening")));
+
+        Assert.Equal(["9402"], await StoredIdsAsync(user.Id));
+    }
+
     // Task 101, AC-6 and AC-7: each import goes by the sessions as they are then.
     [Fact]
     public async Task Reimport_FollowsTheSession_WhenItIsFinishedAndDeleted()
@@ -652,6 +665,17 @@ public class StravaArchiveImportTests(ApiFactory factory)
             var changed = ArchiveSamples.Set(header, first, "Identyfikator aktywności", row.Id);
             changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", row.Sport);
             return ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
+        }));
+
+    // The same with each row's name.
+    private static string NamedPolishRows(params (string Id, string Sport, string Date, string Name)[] rows) =>
+        ArchiveSamples.WithRows(ArchiveSamples.Polish, first => rows.Select(row =>
+        {
+            var header = ArchiveSamples.PolishHeader;
+            var changed = ArchiveSamples.Set(header, first, "Identyfikator aktywności", row.Id);
+            changed = ArchiveSamples.Set(header, changed, "Rodzaj aktywności", row.Sport);
+            changed = ArchiveSamples.Set(header, changed, "Data aktywności", row.Date);
+            return ArchiveSamples.Set(header, changed, "Nazwa aktywności", row.Name);
         }));
 
     // The same with each row's elapsed and moving time, both this many seconds.

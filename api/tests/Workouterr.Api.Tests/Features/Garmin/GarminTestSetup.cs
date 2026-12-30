@@ -109,7 +109,8 @@ public sealed class GarminTestSetup : IAsyncDisposable
         LocalStartedAt = start.DateTime,
     });
 
-    public async Task StoreFinishedSessionAsync(DateTimeOffset start, DateTimeOffset finish)
+    /// <param name="finish">Null for a session in progress.</param>
+    public async Task StoreSessionAsync(DateTimeOffset start, DateTimeOffset? finish)
     {
         var routine = new Routine { Id = Guid.NewGuid(), UserId = User.Id, Name = "Push" };
         await StoreAsync(routine);
@@ -118,14 +119,16 @@ public sealed class GarminTestSetup : IAsyncDisposable
             Id = Guid.NewGuid(),
             UserId = User.Id,
             StartedAt = start.ToUniversalTime(),
-            FinishedAt = finish.ToUniversalTime(),
+            FinishedAt = finish?.ToUniversalTime(),
             TimeZone = "Europe/Warsaw",
             RoutineId = routine.Id,
             RoutineName = routine.Name,
         });
     }
 
-    private Task StoreAsync(object entity) => WithDatabaseAsync(database =>
+    public Task StoreFinishedSessionAsync(DateTimeOffset start, DateTimeOffset finish) => StoreSessionAsync(start, finish);
+
+    public Task StoreAsync(object entity) => WithDatabaseAsync(database =>
     {
         database.Add(entity);
         return database.SaveChangesAsync(CancellationToken);

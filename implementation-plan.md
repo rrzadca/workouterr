@@ -111,6 +111,20 @@ reps are corrected later on the iPad.
       Done when: unit tests cover the order of the sets, the rest timer and the unsent sets; and the owner has done a whole
       session on the epix 2, with the phone out of reach for some of its sets, and seen every set in the history once.
 
+- [x] **119. The watch app's own recordings are never imported.** The strength activity the watch app saves to Garmin Connect
+      stays there, and is never stored in Workouterr, where the session already is. Asked for by the owner on 2026-12-30.
+      Done before task 117. Number 118 is skipped: an old branch has it.
+      Today one shows until its session is finished and synced, and for good when the session is discarded or deleted.
+      Decided with the owner: a strength training named `Workouterr` is left out whatever the sessions are, by the rule Garmin's
+      sync shares with the Strava archive import.
+      Depends on task 116.
+      Watch for: other strength trainings keeping today's rule; and recordings already stored going with the next sync.
+      Scope: Garmin (Strength training); Garmin watch (Recording); Strava (Archive import). Updated by this task.
+      Design: none.
+      Spec: `specs/119-watch-recordings-left-out/`.
+      Done when: tests cover a recording with no session, with one in progress, and one already stored; and after the deploy
+      production has no Garmin activity named `Workouterr`.
+
 - [ ] **117. One session on the watch and the iPad.** A session started on either device goes on with on the other, with no
       reload: each shows the sets logged, the values changed, the finish and the discard made on the other one. Asked for by
       the owner on 2026-12-30, after a session on the watch: the iPad, open since before, still offered to start a new one.
