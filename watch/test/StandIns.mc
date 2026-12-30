@@ -179,6 +179,11 @@ module Answers {
         return { "name" => name, "restSeconds" => rest, "hasTarget" => hasTarget, "sets" => sets } as Json;
     }
 
+    // A set of an exercise never done before.
+    function empty(id as String) as Json {
+        return { "id" => id, "weight" => null, "reps" => null, "timeSeconds" => null, "isLogged" => false } as Json;
+    }
+
     function weightReps(id as String, logged as Array<String>) as Json {
         return { "id" => id, "weight" => 40, "reps" => 10, "timeSeconds" => null, "isLogged" => logged.indexOf(id) >= 0 }
             as Json;

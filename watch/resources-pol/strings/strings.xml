@@ -14,6 +14,7 @@
     <string id="SomethingWrong">Coś poszło nie tak</string>
     <string id="TooLarge">Za dużo serii. Użyj iPada</string>
     <string id="LogOnIpad">Zapisz na iPadzie</string>
+    <string id="OtherExerciseHint">DOWN: następne BACK: menu</string>
     <string id="Done">Zrobione</string>
     <string id="FinishQuestion">Zakończyć trening?</string>
     <string id="FinishHint">START, aby zakończyć</string>

@@ -95,7 +95,7 @@ class TrainingView extends WatchUi.View {
             drawText(dc, 0.82, Graphics.FONT_TINY, TEXT_MUTED, number, 0.6);
         }
         if (!exercise.hasTarget) {
-            drawText(dc, rest == null ? 0.70 : 0.83, Graphics.FONT_TINY, ACCENT, textOf(Rez.Strings.NextHint), 0.7);
+            drawText(dc, rest == null ? 0.70 : 0.83, Graphics.FONT_TINY, ACCENT, textOf(Rez.Strings.OtherExerciseHint), 0.7);
         }
     }
 

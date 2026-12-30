@@ -55,9 +55,6 @@ class Training {
     private var _session as WorkoutSession?;
     private var _shownIndex as Number = 0;
     private var _isAskingToFinish as Boolean = false;
-    // The exercises without a target that START moved past, by their first set. Not stored: opened again, the app shows them
-    // once more.
-    private var _passed as Array<String> = [] as Array<String>;
     private var _isRecording as Boolean = false;
 
     private var _unsent as Array<DoneSet> = [] as Array<DoneSet>;
@@ -319,16 +316,9 @@ class Training {
 
     private function logNextSet() as Void {
         var exercise = shownExercise();
-        if (exercise == null) {
-            return;
-        }
-        if (!exercise.hasTarget) {
-            // Nothing to log here, only on the iPad: on to the next one.
-            if (exercise.sets.size() > 0) {
-                _passed.add(exercise.sets[0].id);
-            }
-            goOn();
-            writeProgress();
+        // Without a target it is logged only on the iPad. START doesn't move past it: it comes up right after another exercise's
+        // last set, where one press too many would skip it unseen. UP, DOWN and the menu are the ways on.
+        if (exercise == null || !exercise.hasTarget) {
             return;
         }
         var set = nextSetOf(exercise);
@@ -389,13 +379,10 @@ class Training {
         return null;
     }
 
-    // It has a set to log, here or, without a target, on the iPad: that one is shown in its turn too, until START moves on.
+    // It has a set to log, here or, without a target, on the iPad: that one is shown in its turn too.
     private function isToDo(exercise as WorkoutExercise) as Boolean {
         if (exercise.hasTarget) {
             return nextSetOf(exercise) != null;
-        }
-        if (exercise.sets.size() == 0 || _passed.indexOf(exercise.sets[0].id) >= 0) {
-            return false;
         }
         for (var i = 0; i < exercise.sets.size(); i++) {
             if (!isDone(exercise.sets[i])) {
@@ -651,6 +638,5 @@ class Training {
         _heldSetId = null;
         _shownIndex = 0;
         _isAskingToFinish = false;
-        _passed = [] as Array<String>;
     }
 }

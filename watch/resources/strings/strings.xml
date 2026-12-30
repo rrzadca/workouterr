@@ -14,6 +14,7 @@
     <string id="SomethingWrong">Something went wrong</string>
     <string id="TooLarge">Too many sets. Use the iPad</string>
     <string id="LogOnIpad">Log on the iPad</string>
+    <string id="OtherExerciseHint">DOWN: next exercise BACK: menu</string>
     <string id="Done">Done</string>
     <string id="FinishQuestion">Finish the session?</string>
     <string id="FinishHint">START to finish</string>

@@ -14,9 +14,13 @@ import Toybox.Test;
     gym.training.pressStart();
     Expect.same(gym.training.screen(), SCREEN_EXERCISE);
     Expect.same(gym.shownName(), "Curl");
-    gym.training.pressStart();
+    gym.training.showExercise(1);
     Expect.same(gym.nextSetId(), "p1");
-    Expect.same(gym.training.unsentCount(), 1);
+    gym.training.pressStart();
+    gym.training.pressStart();
+    // Back to it once the others are done.
+    Expect.same(gym.shownName(), "Curl");
+    Expect.same(gym.training.screen(), SCREEN_EXERCISE);
     return true;
 }
 
@@ -27,8 +31,6 @@ import Toybox.Test;
     Expect.same(gym.shownName(), "Curl");
     Expect.same(gym.training.screen(), SCREEN_EXERCISE);
     Expect.same(gym.training.restSecondsLeft(), 90);
-    gym.training.pressStart();
-    Expect.same(gym.training.screen(), SCREEN_FINISH);
     return true;
 }
 
@@ -106,5 +108,32 @@ import Toybox.Test;
     gym.training.pressStart();
     Expect.same(gym.nextSetId(), "p1");
     Expect.same(gym.training.unsentCount(), 0);
+    return true;
+}
+
+// The owner's "Test B": three sets, then an exercise never done before. A START too many must not skip it.
+(:test) function startNeverSkipsAnExerciseWithoutTarget(logger as Logger) as Boolean {
+    var none = [] as Array<String>;
+    var curls = [Answers.weightReps("a1", none), Answers.weightReps("a2", none), Answers.weightReps("a3", none)]
+        as Array<Json>;
+    var raises = [Answers.empty("b1"), Answers.empty("b2"), Answers.empty("b3")] as Array<Json>;
+    var gym = Gym.inSession(Answers.sessionOf([Answers.exercise("Biceps curl", 60, true, curls),
+        Answers.exercise("Calf raise", 60, false, raises)] as Array<Json>));
+    for (var i = 0; i < 3; i++) {
+        gym.training.pressStart();
+        gym.wait(5);
+    }
+    Expect.same(gym.shownName(), "Calf raise");
+    Expect.same(gym.training.screen(), SCREEN_EXERCISE);
+    gym.training.pressStart();
+    gym.training.pressStart();
+    Expect.same(gym.training.screen(), SCREEN_EXERCISE);
+    Expect.same(gym.shownName(), "Calf raise");
+    Expect.same(gym.training.unsentCount(), 3);
+    // Finishing without it is a choice, in the menu.
+    gym.wait(10);
+    Expect.same(gym.training.pressBack(), BACK_MENU);
+    gym.training.askToFinish();
+    Expect.same(gym.training.screen(), SCREEN_FINISH);
     return true;
 }
