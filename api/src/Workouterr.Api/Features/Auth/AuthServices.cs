@@ -36,8 +36,8 @@ public static class AuthServices
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager();
 
-        // The Identity application cookie is the browser's only way in (no external or two-factor logins, so not
-        // AddIdentityCookies). A watch has its own (AddWatch), for its own endpoints.
+        // The Identity application cookie is the only way in (no external or two-factor logins, so not
+        // AddIdentityCookies).
         services.AddAuthentication(IdentityConstants.ApplicationScheme)
             .AddCookie(IdentityConstants.ApplicationScheme, options =>
             {

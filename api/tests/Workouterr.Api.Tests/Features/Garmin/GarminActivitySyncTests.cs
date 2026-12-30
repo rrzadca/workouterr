@@ -247,51 +247,6 @@ public class GarminActivitySyncTests(ApiFactory factory)
         Assert.Empty(await setup.StoredAsync());
     }
 
-    // Task 119, AC-1 and AC-2: the watch app's recording is synced before its session is finished, or without one.
-    [Theory]
-    [InlineData("garmin-watch-app-no-session@example.com", false)]
-    [InlineData("garmin-watch-app-in-progress@example.com", true)]
-    public async Task Sync_NeverStoresTheWatchAppsRecording(string email, bool sessionInProgress)
-    {
-        await using var setup = await CreateAsync(factory, email);
-        if (sessionInProgress)
-        {
-            await setup.StoreSessionAsync(Start.AddHours(1), finish: null);
-        }
-        setup.Garmin.Add(1, "strength_training", Start.AddHours(1).AddMinutes(5), "Workouterr");
-        setup.Garmin.Add(2, "strength_training", Start.AddHours(1).AddMinutes(10), "Evening strength");
-
-        await setup.SyncAsync();
-
-        Assert.Equal(["2"], await setup.StoredIdsAsync());
-    }
-
-    // Task 119, AC-3: stored by a sync from before the rule.
-    [Fact]
-    public async Task Sync_RemovesAStoredWatchAppRecording()
-    {
-        await using var setup = await CreateAsync(factory, "garmin-watch-app-stored@example.com");
-        var start = Start.AddHours(1);
-        await setup.StoreAsync(new Activity
-        {
-            Id = Guid.NewGuid(),
-            UserId = setup.User.Id,
-            Source = ActivitySource.Garmin,
-            SourceId = "1",
-            Name = "Workouterr",
-            Sport = "strength_training",
-            SportType = "WeightTraining",
-            StartedAt = start,
-            TimeZone = "+00:00",
-            LocalStartedAt = start.DateTime,
-        });
-        setup.Garmin.Add(1, "strength_training", start, "Workouterr");
-
-        await setup.SyncAsync();
-
-        Assert.Empty(await setup.StoredAsync());
-    }
-
     // Task 100, AC-7
     [Fact]
     public async Task Sync_FollowsAWalksSteps_UntilItIsNoLongerOnFoot()

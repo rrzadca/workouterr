@@ -11,9 +11,7 @@ using Workouterr.Api.Features.Exercises;
 using Workouterr.Api.Features.Routines;
 using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Strava;
-using Workouterr.Api.Features.Watch;
 using Workouterr.Api.Infrastructure.Persistence;
-using Workouterr.Api.Tests.Features.Watch;
 using Workouterr.Domain.Exercises;
 using Workouterr.Domain.Sessions;
 
@@ -98,54 +96,6 @@ public class StravaUploadTests(ApiFactory factory)
         await RunDueAsync(application);
 
         Assert.Equal(StravaUploadStatus.Uploaded, (await FindUploadAsync(application, gym.SessionId)).Status);
-    }
-
-    // Task 115, AC-16
-    [Fact]
-    public async Task SessionFinishedOnTheWatch_IsUploaded_Once()
-    {
-        var time = NewClock();
-        await using var application = WithTime(time);
-        var gym = await GymAsync(application, "upload-watch@example.com", "Watch day", athleteId: 2115);
-        using var watch = await ConnectWatchAsync(application, "upload-watch@example.com");
-        await SaveAsync(gym, gym.Session(version: 0, finished: false));
-
-        for (var sent = 0; sent < 2; sent++)
-        {
-            using var finish = await FinishOnWatchAsync(watch, gym, []);
-            Assert.Equal(HttpStatusCode.OK, finish.StatusCode);
-            Assert.Equal(1, await CountUploadsAsync(application, gym.UserId));
-        }
-
-        await RunDueAsync(application);
-        time.Advance(StravaUploader.PollInterval);
-        await RunDueAsync(application);
-        Assert.Equal(StravaUploadStatus.Uploaded, (await FindUploadAsync(application, gym.SessionId)).Status);
-    }
-
-    // Task 115, AC-23
-    [Fact]
-    public async Task SetsFromTheWatch_AfterTheIpadFinished_DontUploadAgain()
-    {
-        var time = NewClock();
-        await using var application = WithTime(time);
-        var gym = await GymAsync(application, "upload-watch-late@example.com", "Late watch day", athleteId: 2116);
-        using var watch = await ConnectWatchAsync(application, "upload-watch-late@example.com");
-        var finished = gym.Session(version: 0, finished: true);
-        var lastSet = finished.Exercises[0].Sets[1];
-        finished.Exercises[0].Sets[1] = lastSet with { LoggedAt = null };
-        await SaveAsync(gym, finished);
-        await RunDueAsync(application);
-        time.Advance(StravaUploader.PollInterval);
-        await RunDueAsync(application);
-
-        using var late = await FinishOnWatchAsync(watch, gym, [new(lastSet.Id, StartedAt.AddMinutes(8))]);
-
-        var answer = await ReadAsync<WatchSessionResponse>(late);
-        Assert.All(answer.Exercises[0].Sets, set => Assert.True(set.IsLogged));
-        Assert.Equal(1, await CountUploadsAsync(application, gym.UserId));
-        await RunDueAsync(application);
-        Assert.Equal(1, factory.Strava.UploadTries(gym.SessionId));
     }
 
     [Fact]
@@ -455,18 +405,6 @@ public class StravaUploadTests(ApiFactory factory)
             "/api/strava/connection", new ConnectStravaRequest(code, state, "read,activity:write"), CancellationToken);
         Assert.Equal(HttpStatusCode.OK, connect.StatusCode);
     }
-
-    private static async Task<HttpClient> ConnectWatchAsync(WebApplicationFactory<Program> application, string email)
-    {
-        var token = WatchGym.NewToken();
-        Assert.Equal(0, (await WatchGym.RunCommandAsync(application, token, "token", email)).ExitCode);
-        return WatchGym.CreateWatch(application, token);
-    }
-
-    private static Task<HttpResponseMessage> FinishOnWatchAsync(
-        HttpClient watch, Gym gym, List<WatchDoneSetRequest> sets) =>
-        watch.PostAsJsonAsync($"/api/watch/sessions/{gym.SessionId}/progress",
-            new WatchProgressRequest(sets, StartedAt.AddHours(1)), CancellationToken);
 
     private static async Task SaveAsync(Gym gym, SessionRequest request)
     {
