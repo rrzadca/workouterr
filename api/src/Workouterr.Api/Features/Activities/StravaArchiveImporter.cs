@@ -9,8 +9,8 @@ namespace Workouterr.Api.Features.Activities;
 /// rows are added or updated by Strava ID, and stored imported activities missing from it are removed when they start
 /// no later than its newest row, so an older archive never removes newer activities. Activities of other sources are
 /// never touched. A second copy of a session is left out: an ID one of the user's uploads recorded, or a gym training
-/// recorded beside a finished session (<see cref="RecordedGymTrainings"/>; also an own upload whose row a disconnect
-/// deleted). So is an activity already stored from Garmin (<see cref="ActivityWrites.SameActivityWindow"/>).
+/// recorded by the watch app or beside a finished session (<see cref="RecordedGymTrainings"/>; also an own upload whose
+/// row a disconnect deleted). So is an activity already stored from Garmin (<see cref="ActivityWrites.SameActivityWindow"/>).
 /// </summary>
 public partial class StravaArchiveImporter(
     AppDbContext database, StravaSportTypes sportTypes, TimeProvider timeProvider, ILogger<StravaArchiveImporter> logger)
@@ -111,7 +111,7 @@ public partial class StravaArchiveImporter(
         StravaArchiveRow row, HashSet<string> uploadedIds, List<SessionTimes> sessions) =>
         uploadedIds.Contains(row.SourceId)
         || RecordedGymTrainings.Contains(
-            row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions);
+            row.Name, row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions);
 
     private static void Apply(Activity activity, StravaArchiveRow row)
     {

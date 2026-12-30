@@ -20,7 +20,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   on a sport of `OnFootSports`, else null. `OnFootSports.ChartLines` is also the Progress page's list for its chart of
   walks and runs. Rows stored before get theirs from the next import or sync, which update what differs.
 - Gym trainings recorded beside a session (task 101): `RecordedGymTrainings.Contains` is the one rule for both sources, a
-  `WeightTraining` activity that overlaps a finished session or starts within 60 s of its start. It is applied when
+  `WeightTraining` activity that overlaps a finished session or starts within 60 s of its start, or that is named
+  `Workouterr`, as the watch app names its recordings, with or without a session (task 119). It is applied when
   storing, to the sessions as they are then: a stored one goes with the next import or sync. Each writer loads the
   sessions itself, the import every one, Garmin's sync those its rows can reach.
 - The Progress page's distance charts read the stored activities too (`Features/Progress/DistanceChartEndpoints`), by

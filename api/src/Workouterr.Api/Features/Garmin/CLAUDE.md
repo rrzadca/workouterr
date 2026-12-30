@@ -29,6 +29,7 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
   2026-12-27 (`specs/111-garmin-weight-import/spec.md`): grams, no ID, no source, and one request holds the whole history.
 - `ActivityWrites.IsSameActivity` (60 s) is the rule for one activity in two sources; the import applies it too.
   `RecordedGymTrainings` (`Features/Activities/`, task 101) is the rule for strength training beside a session, also shared.
+  It also leaves out the watch app's own recordings, by their name (task 119).
 - `GarminSyncWorker` looks for due connections every minute (`NextSyncAt`); it isn't a `ScheduledJob`, which is a daily
   cleanup.
 - `garmin-sport-types.json` (embedded): every type of Garmin's list with its parent and, where one fits, the app's sport

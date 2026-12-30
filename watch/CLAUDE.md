@@ -28,6 +28,8 @@ Run from `watch/`. They need Java and the Connect IQ SDK with the epix 2 profile
 - **One request at a time**, and only the sets it held are removed when it succeeds. Progress without sets asks for the
   session as it is now.
 - **Buttons only**: `TrainingButtons` is an `InputDelegate`, as a `BehaviorDelegate` turns a tap into START.
+- **The recording's name and sport** (`ActivityRecorder`) are how the API knows not to import it (`RecordedGymTrainings`, task
+  119): change them there first.
 - **Texts** in `resources/` (English) and `resources-pol/`, the same IDs in both. A text on two lines needs more than twice the
   font's height, or `fitTextToArea` cuts it to one.
 - **Secrets**: the token is compiled in, so everything built is in `build/`, which git ignores.
