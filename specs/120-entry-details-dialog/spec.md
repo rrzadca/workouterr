@@ -1,6 +1,6 @@
 ---
 task: 120
-status: approved
+status: done
 ---
 
 # 120. Session and activity details in a dialog

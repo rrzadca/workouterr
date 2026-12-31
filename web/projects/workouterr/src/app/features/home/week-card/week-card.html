@@ -1,4 +1,5 @@
 <section
+  #card
   *transloco="let t"
   class="@container rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
   aria-labelledby="home-week"
@@ -6,7 +7,13 @@
 >
   <div class="flex items-center gap-2">
     <!-- Announced when the week changes; it also names the card's region. -->
-    <h2 id="home-week" aria-live="polite" class="min-w-0 flex-1 truncate text-title-3 font-semibold text-text-strong">
+    <h2
+      #heading
+      id="home-week"
+      tabindex="-1"
+      aria-live="polite"
+      class="min-w-0 flex-1 truncate text-title-3 font-semibold text-text-strong focus:outline-none"
+    >
       {{ title() ?? t('home.week.title') }}
     </h2>
     @if (!navigation.isCurrent()) {
@@ -59,17 +66,20 @@
           }
         </span>
         @for (entry of day.entries; track entry.id) {
-          <a
-            routerLink="/history"
-            [queryParams]="{ entry: entry.id }"
-            class="hidden min-h-control-sm w-full rounded-md py-1 text-center text-caption text-text-muted [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none @lg:block"
+          <button
+            type="button"
+            [attr.data-entry]="entry.id"
+            class="hidden min-h-control-sm w-full cursor-pointer rounded-md py-1 text-center text-caption text-text-muted [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none @lg:block"
+            (click)="entryTapped.emit(entry)"
           >
             <rad-icon class="mx-auto [--rad-icon-size:18px]" [name]="entry.icon" [label]="entry.iconLabel" />
-            <p class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{ entry.title }}</p>
+            <span data-part="text" class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{
+              entry.title
+            }}</span>
             @if (entry.detail) {
-              <p class="wrap-break-word">{{ entry.detail }}</p>
+              <span data-part="text" class="block wrap-break-word">{{ entry.detail }}</span>
             }
-          </a>
+          </button>
         }
       </li>
     }
@@ -80,23 +90,26 @@
         @for (entry of day.entries; track entry.id) {
           <li class="flex gap-3">
             <span class="w-10 shrink-0 py-1.5 text-label text-text-muted">{{ day.weekday }}</span>
-            <a
-              routerLink="/history"
-              [queryParams]="{ entry: entry.id }"
-              class="min-h-control-sm min-w-0 flex-1 rounded-md py-1.5 [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+            <button
+              type="button"
+              [attr.data-entry]="entry.id"
+              class="flex min-h-control-sm min-w-0 flex-1 cursor-pointer flex-col rounded-md py-1.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+              (click)="entryTapped.emit(entry)"
             >
-              <div class="flex gap-1.5">
+              <span class="flex gap-1.5">
                 <rad-icon
                   class="mt-0.5 shrink-0 text-text-muted [--rad-icon-size:16px]"
                   [name]="entry.icon"
                   [label]="entry.iconLabel"
                 />
-                <p class="min-w-0 text-label font-semibold wrap-break-word text-text-strong">{{ entry.title }}</p>
-              </div>
+                <span data-part="text" class="min-w-0 text-label font-semibold wrap-break-word text-text-strong">{{
+                  entry.title
+                }}</span>
+              </span>
               @if (entry.detail) {
-                <p class="text-caption text-text-muted">{{ entry.detail }}</p>
+                <span data-part="text" class="text-caption text-text-muted">{{ entry.detail }}</span>
               }
-            </a>
+            </button>
           </li>
         }
       }

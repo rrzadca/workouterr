@@ -8,37 +8,28 @@ import {
   signal,
   viewChild,
   type ElementRef,
-  type Resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RadDialog } from '@rrzadca/radinf-ui/dialog';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { RadToast } from '@rrzadca/radinf-ui/toast';
 import {
   GetSessionResponse,
   ListActivitiesResponse,
-  ListExercisesResponse,
   ListSessionsResponse,
-  type ExerciseResponse,
   type SessionResponse,
 } from '@workouterr/api-client';
+import { loadState } from '../../core/api/load-state';
 import { LanguageService } from '../../core/i18n/language';
 import { PageLayout } from '../../layout/page-layout/page-layout';
 import { activityView } from '../activities/activity-format';
 import { ActivePlanService } from '../plans/active-plan';
 import { ActivityCard } from './activity-card/activity-card';
-import {
-  DeleteSessionDialog,
-  deleteSessionDescriptionId,
-  type DeleteSessionDialogData,
-  type DeleteSessionResult,
-} from './delete-session-dialog/delete-session-dialog';
+import { loadExerciseLists } from './exercise-lists';
 import {
   byMonth,
   entryFilters,
@@ -47,24 +38,9 @@ import {
   type EntryFilter,
   type HistoryEntry,
 } from './history-entries';
-import { exerciseView, markBadges, sessionDate, sessionStats, type ExerciseViewFormat } from './history-format';
-import {
-  SessionEditorDialog,
-  sessionEditorDescriptionId,
-  type SessionEditorDialogData,
-  type SessionEditorResult,
-} from './session-editor-dialog/session-editor-dialog';
-
-type LoadState = 'loading' | 'loaded' | 'failed';
-
-// One failed request fails them all. A request keeps its error while it is sent again, so what the page shows for a
-// failure stays until the answer.
-function loadState(...requests: Resource<unknown>[]): LoadState {
-  if (requests.some((request) => request.error())) {
-    return 'failed';
-  }
-  return requests.every((request) => request.hasValue()) ? 'loaded' : 'loading';
-}
+import { sessionStats, sessionSubtitle, type ExerciseViewFormat } from './history-format';
+import { SessionChangesDialogs, type SessionChange } from './session-changes-dialogs';
+import { SessionDetails } from './session-details/session-details';
 
 // What was done, by month (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx):
 // the finished sessions and the stored activities in one list, beside the chosen one. A session's card has its
@@ -72,8 +48,7 @@ function loadState(...requests: Resource<unknown>[]): LoadState {
 // session's PUT and DELETE with the shown version, and every change reloads the active plan (its rotation). An
 // activity's (`ActivityCard`) is read only. The page loads every exercise, archived ones too, for each one's metrics
 // and steps: the sessions count as loaded only with them. When only the sessions or only the activities load, the page
-// lists those, with a notice. The address names the entry shown (`?entry=<id>`), so the week card can open one and a
-// reload keeps it. Online only.
+// lists those, with a notice. The address names the entry shown (`?entry=<id>`), so a reload keeps it. Online only.
 @Component({
   imports: [
     ActivityCard,
@@ -84,21 +59,21 @@ function loadState(...requests: Resource<unknown>[]): LoadState {
     RadFormInputRadioGroup,
     RadIcon,
     RadSpinner,
+    SessionDetails,
     TranslocoDirective,
   ],
+  providers: [SessionChangesDialogs],
   selector: 'app-history',
   templateUrl: './history.html',
 })
 export class History {
-  private readonly dialog = inject(RadDialog);
-  private readonly toast = inject(RadToast);
+  private readonly sessionChanges = inject(SessionChangesDialogs);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly activePlans = inject(ActivePlanService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly markBadges = markBadges;
   protected readonly filters = entryFilters;
 
   // The entry the page was opened with, until the list has scrolled to it or another is shown instead.
@@ -112,23 +87,10 @@ export class History {
 
   private readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
   private readonly activities = httpResource(() => '/api/activities', { parse: ListActivitiesResponse.parse });
-  private readonly activeExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: false } }), {
-    parse: ListExercisesResponse.parse,
-  });
-  private readonly archivedExercises = httpResource(() => ({ url: '/api/exercises', params: { archived: true } }), {
-    parse: ListExercisesResponse.parse,
-  });
-  private readonly exercises = computed(() => {
-    if (!this.activeExercises.hasValue() || !this.archivedExercises.hasValue()) {
-      return null;
-    }
-    return new Map<string, ExerciseResponse>(
-      [...this.activeExercises.value(), ...this.archivedExercises.value()].map((exercise) => [exercise.id, exercise]),
-    );
-  });
+  private readonly exercises = loadExerciseLists();
 
   private readonly sessionsState = computed(() =>
-    loadState(this.sessions, this.activeExercises, this.archivedExercises),
+    loadState(this.sessions, this.exercises.active, this.exercises.archived),
   );
   private readonly activitiesState = computed(() => loadState(this.activities));
   // Each list once loaded, else empty.
@@ -195,23 +157,15 @@ export class History {
   );
   // The chosen session as the card shows it, once it has loaded (and not the one chosen before).
   protected readonly detailView = computed(() => {
-    const exercises = this.exercises();
+    const exercises = this.exercises.byId();
     if (!exercises || !this.detail.hasValue() || this.detail.value().id !== this.selectedSessionId()) {
       return null;
     }
     const session = this.detail.value();
-    const language = this.languages.language();
-    const format = this.formatIn(language);
     return {
       session,
-      subtitle: this.transloco.translate('history.startedAt', {
-        date: sessionDate(session, language, { dateStyle: 'full' }),
-        time: sessionDate(session, language, { timeStyle: 'short' }),
-        timeZone: session.timeZone,
-      }),
-      exercises: session.exercises.map((exercise) =>
-        exerciseView(exercise, exercises.get(exercise.exerciseId), format),
-      ),
+      exercises,
+      subtitle: sessionSubtitle(session, this.formatIn(this.languages.language())),
     };
   });
 
@@ -241,7 +195,7 @@ export class History {
 
   protected retry() {
     this.keepShown();
-    for (const resource of [this.sessions, this.activeExercises, this.archivedExercises, this.activities]) {
+    for (const resource of [this.sessions, this.exercises.active, this.exercises.archived, this.activities]) {
       if (resource.error()) {
         resource.reload();
       }
@@ -249,46 +203,23 @@ export class History {
   }
 
   protected openEditor(session: SessionResponse) {
-    const exercises = this.exercises();
+    const exercises = this.exercises.byId();
     if (!exercises) {
       return;
     }
-    this.dialog
-      .open<SessionEditorResult, SessionEditorDialogData>(SessionEditorDialog, {
-        data: { session, exercises },
-        size: 'lg',
-        ariaDescribedby: sessionEditorDescriptionId,
-      })
-      .closed.subscribe((result) => {
-        if (result?.kind === 'saved') {
-          this.toast.show(this.transloco.translate('history.editor.saved'), { variant: 'success' });
-          this.onChanged(result.session);
-        } else if (result?.kind === 'other') {
-          this.onChanged(result.session);
-        } else if (result?.kind === 'deletedElsewhere') {
-          this.toast.show(this.transloco.translate('history.deletedElsewhere'), { variant: 'warning' });
-          this.onDeleted(session.id);
-        }
-      });
+    this.sessionChanges.edit(session, exercises, (change) => this.onSessionChange(session.id, change));
   }
 
   protected openDelete(session: SessionResponse) {
-    this.dialog
-      .open<DeleteSessionResult, DeleteSessionDialogData>(DeleteSessionDialog, {
-        data: { session, date: sessionDate(session, this.languages.language(), { dateStyle: 'medium' }) },
-        role: 'alertdialog',
-        size: 'sm',
-        ariaDescribedby: deleteSessionDescriptionId,
-      })
-      .closed.subscribe((result) => {
-        if (result?.kind === 'deleted') {
-          this.toast.show(this.transloco.translate('history.deleteDialog.deleted'), { variant: 'neutral' });
-          this.onDeleted(session.id);
-        } else if (result?.kind === 'other') {
-          this.toast.show(this.transloco.translate('history.deleteDialog.errors.conflict'), { variant: 'warning' });
-          this.onChanged(result.session);
-        }
-      });
+    this.sessionChanges.delete(session, (change) => this.onSessionChange(session.id, change));
+  }
+
+  private onSessionChange(sessionId: string, change: SessionChange) {
+    if (change.kind === 'changed') {
+      this.onChanged(change.session);
+    } else {
+      this.onDeleted(sessionId);
+    }
   }
 
   // The session as the API now holds it: shown at once, the list (its counts) loaded again.

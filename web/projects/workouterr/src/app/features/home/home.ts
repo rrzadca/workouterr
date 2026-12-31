@@ -1,12 +1,18 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
+import {
+  EntryDetailsDialog,
+  type EntryDetailsDialogData,
+  type EntryToShow,
+} from '../history/entry-details-dialog/entry-details-dialog';
 import { ActivePlanService } from '../plans/active-plan';
 import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-chips';
 import { LiveSession } from '../session/services/live-session';
@@ -26,6 +32,8 @@ import { YearCard } from './year-card/year-card';
 // The plan, its routines and the week (by its dates, `WeekNavigation`) come from the API on every visit (the rotation
 // moves with every finished session); a week that can't be loaded shows nothing done, while the page waits for the rest
 // or offers to try again.
+// Tapping an entry of the week opens its details in a dialog. A session changed there changes the week, the year and the
+// rotation, which are all asked for again under the dialog, with what is on the page staying until the answers.
 @Component({
   host: { '(document:visibilitychange)': 'pageDate.readAgain()' },
   imports: [PageLayout, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard, YearCard],
@@ -35,6 +43,7 @@ import { YearCard } from './year-card/year-card';
 })
 export class Home {
   private readonly router = inject(Router);
+  private readonly dialog = inject(RadDialog);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
@@ -44,6 +53,10 @@ export class Home {
   protected readonly pageDate = inject(PageDate);
   // Injected here, not only in the card, so the first week loads with the rest of the page.
   protected readonly week = inject(WeekNavigation);
+
+  private readonly weekCard = viewChild(WeekCard);
+  private readonly yearCard = viewChild(YearCard);
+  private openDetails: Pick<RadDialogRef, 'close'> | null = null;
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The active routines, for the suggestion's name, description and exercise count.
@@ -96,7 +109,7 @@ export class Home {
   );
   // The page waits for the first week too, so its ticks and entries don't appear after the rest; it shows none when
   // they fail. Later weeks load inside the card.
-  protected readonly loaded = computed(
+  private readonly allLoaded = computed(
     () =>
       this.sessionLoad() === 'loaded' &&
       !this.activePlans.activePlan.isLoading() &&
@@ -104,11 +117,51 @@ export class Home {
       this.routines.hasValue() &&
       this.week.firstLoadDone(),
   );
+  // Once true, it stays so while the plan is asked for again after a change: hidden for a moment, the cards would lose the
+  // year shown and the focus.
+  protected readonly loaded = linkedSignal<boolean, boolean>({
+    source: this.allLoaded,
+    computation: (allLoaded, previous) => previous?.value === true || allLoaded,
+  }).asReadonly();
 
   constructor() {
     // The rotation moves with every finished session, so the page asks again each time it opens.
     this.activePlans.reload();
     void this.loadSession();
+    // The dialogs close by themselves only on Back, not when the login ends.
+    inject(DestroyRef).onDestroy(() => this.openDetails?.close());
+  }
+
+  protected openEntry({ kind, id, title }: EntryToShow) {
+    let isGone = false;
+    let isWeekStale = false;
+    const dialogRef = this.dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
+      data: {
+        entry: { kind, id, title },
+        onChange: (change) => {
+          isGone = change !== 'changed';
+          if (change === 'notFound') {
+            isWeekStale = true;
+          } else {
+            this.reloadAfterChange();
+          }
+        },
+      },
+    });
+    this.openDetails = dialogRef;
+    dialogRef.closed.subscribe(() => {
+      this.openDetails = null;
+      if (isWeekStale) {
+        this.week.reload();
+      }
+      // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to return.
+      // No card: the plan couldn't be loaded after a change, and the page shows only its message.
+      if (isGone) {
+        this.weekCard()?.focusTitle();
+      } else {
+        this.weekCard()?.focusEntry(id);
+      }
+    });
   }
 
   protected retry() {
@@ -138,6 +191,12 @@ export class Home {
 
   protected openPlans() {
     void this.router.navigate(['/plans']);
+  }
+
+  private reloadAfterChange() {
+    this.week.reload();
+    this.yearCard()?.reload();
+    this.activePlans.reload();
   }
 
   private async loadSession() {

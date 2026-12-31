@@ -7,11 +7,13 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { type HttpRequest } from '@angular/common/http';
+import { Location } from '@angular/common';
 import type {
   ActivePlanResponse,
   ActivitySummaryResponse,
   RoutineResponse,
   SessionRequest,
+  SessionResponse,
   SessionStartResponse,
   SessionSummaryResponse,
   YearSummaryResponse,
@@ -20,6 +22,7 @@ import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
+import { legs, markedLegs, oldPlank, rideDetails, squat, summaryOf } from '../history/past-session.testing';
 import { startSession } from '../session/services/session-changes';
 import { Home } from './home';
 
@@ -348,7 +351,10 @@ describe('Home', () => {
     const [today, ...others] = markedDays(element);
     expect(others).toEqual([]);
     expect(today.getAttribute('aria-current')).toBe('date');
-    expect([...today.querySelectorAll('p')].map((line) => line.textContent)).toEqual(['Push day', '1 h 12 min']);
+    expect([...today.querySelectorAll('[data-part="text"]')].map((line) => line.textContent)).toEqual([
+      'Push day',
+      '1 h 12 min',
+    ]);
   });
 
   it("shows the week without sessions when they can't be loaded, and the rest of the page", async () => {
@@ -531,7 +537,7 @@ describe('Home', () => {
     movingTimeSeconds: 2245,
   };
   const texts = (container: Element | undefined) =>
-    [...(container?.querySelectorAll('p') ?? [])].map((line) => line.textContent.trim());
+    [...(container?.querySelectorAll('[data-part="text"]') ?? [])].map((line) => line.textContent.trim());
   // An entry's icon: its name for screen readers, and its drawing.
   const icon = (entry: Element) => {
     const drawn = entry.querySelector('rad-icon');
@@ -545,7 +551,7 @@ describe('Home', () => {
   const dayColumn = (element: HTMLElement, date: string) =>
     [...element.querySelectorAll('app-week-card ul:first-of-type > li')].find((day) => day.textContent.includes(date));
   const dayEntries = (element: HTMLElement, date: string) => [
-    ...(dayColumn(element, date)?.querySelectorAll(':scope > a') ?? []),
+    ...(dayColumn(element, date)?.querySelectorAll(':scope > button') ?? []),
   ];
   const entryRows = (element: HTMLElement) => [...element.querySelectorAll('app-week-card ul:nth-of-type(2) > li')];
 
@@ -575,22 +581,19 @@ describe('Home', () => {
     ]);
   });
 
-  it('links every entry to its card in the history, under the day and in the list', async () => {
-    const session = finishedOn(new Date(2026, 11, 16, 12));
-    const { element } = await render(null, { sessions: [session], activities: [ride] });
+  // Task 120, AC-1
+  it('has a button for every entry, under the day and in the list, and no link to the history', async () => {
+    const { element } = await render(null, { sessions: [finishedOn(new Date(2026, 11, 16, 12))], activities: [ride] });
 
     // What a screen reader reads: the icon's name, then the texts.
-    const links = (container: Element | undefined) =>
-      [...(container?.querySelectorAll('a') ?? [])].map((link) => ({
-        address: link.getAttribute('href'),
-        name: [icon(link).label, ...texts(link)].join(' '),
-      }));
-    const expected = [
-      { address: `/history?entry=${ride.id}`, name: 'Ride Morning loop 34.7 km' },
-      { address: `/history?entry=${session.id}`, name: 'Gym session Push day 1 h 0 min' },
-    ];
-    expect(links(dayColumn(element, 'December 16'))).toEqual(expected);
-    expect(entryRows(element).flatMap((row) => links(row))).toEqual(expected);
+    const names = (container: Element | undefined) =>
+      [...(container?.querySelectorAll('button') ?? [])].map((button) =>
+        [icon(button).label, ...texts(button)].join(' '),
+      );
+    const expected = ['Ride Morning loop 34.7 km', 'Gym session Push day 1 h 0 min'];
+    expect(names(dayColumn(element, 'December 16'))).toEqual(expected);
+    expect(entryRows(element).flatMap((row) => names(row))).toEqual(expected);
+    expect(element.querySelector('app-week-card a')).toBeNull();
   });
 
   it("shows an activity's moving time when it has no distance, and only its name when it has neither", async () => {
@@ -897,5 +900,300 @@ describe('Home', () => {
     await moveWeek(page, previousWeek, weekOf('2026-12-07', '2026-12-13'));
     expect(yearTitle(element)).toBe('2025');
     expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
+  });
+
+  // An entry's details in a dialog (task 120)
+  describe("with an entry's details open", () => {
+    const loop: ActivitySummaryResponse = { ...ride, id: rideDetails.id };
+    const pullPush: ActivePlanResponse = {
+      ...pushPull,
+      rotation: { ...pushPull.rotation, nextEntryId: pushPull.plan.entries[0].id },
+    };
+    const dialogs = () => document.querySelectorAll('rad-dialog-container');
+    const details = () => document.querySelector('app-entry-details-dialog');
+    const pressIn = (container: Element | null, text: string) =>
+      [...container!.querySelectorAll('button')].find((button) => button.textContent?.trim() === text)!.click();
+    const names = (element: HTMLElement) => entryRows(element).map((row) => texts(row)[0]);
+    const suggested = (element: HTMLElement) =>
+      element.querySelector('section[aria-label="Next in plan · Push / Pull"] h2')?.textContent?.trim();
+
+    afterEach(() => vi.restoreAllMocks());
+
+    // The page with a session and a ride on Wednesday, a plan suggesting Pull day, and a year of 143 trainings.
+    const renderWeek = () =>
+      render(null, {
+        routines: [pushDay, pullDay],
+        activePlan: pushPull,
+        sessions: [summaryOf(legs)],
+        activities: [loop],
+        year: someYear,
+      });
+
+    // Taps the entry under its day, as on an iPad, and answers what its dialog asks for.
+    async function openEntry({ fixture, element }: Rendered, name: 'Legs' | 'Morning loop', session = legs) {
+      [...element.querySelectorAll<HTMLElement>('app-week-card ul:first-of-type button')]
+        .find((button) => button.textContent?.includes(name))!
+        .click();
+      if (name === 'Legs') {
+        (await nextRequest(`/api/sessions/${legs.id}`)).flush(session);
+        (await nextRequest('/api/exercises?archived=false')).flush([squat]);
+        (await nextRequest('/api/exercises?archived=true')).flush([oldPlank]);
+      } else {
+        (await nextRequest(`/api/activities/${rideDetails.id}`)).flush(rideDetails);
+      }
+      await settle();
+      await fixture.whenStable();
+    }
+
+    // Saves the squat's mark as "Decrease"; the API answers with this session.
+    async function saveEdit(saved: SessionResponse = markedLegs('DECREASE', 4)) {
+      pressIn(details(), 'Edit');
+      await settle();
+      const editor = document.querySelector('app-session-editor-dialog')!;
+      [...editor.querySelectorAll('rad-form-input-radio')]
+        .find((radio) => radio.textContent?.includes('Decrease'))!
+        .querySelector('input')!
+        .click();
+      await settle();
+      pressIn(editor, 'Save');
+      (await nextRequest(isSave)).flush(saved);
+      await settle();
+    }
+
+    async function confirmDelete() {
+      pressIn(details(), 'Delete');
+      await settle();
+      pressIn(document.querySelector('app-delete-session-dialog'), 'Delete');
+      (await nextRequest((request) => request.method === 'DELETE')).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await settle();
+    }
+
+    // What the page asks for after a change, still open; asking for any of it twice would fail `verify`.
+    async function reloads(week = thisWeek, year?: number) {
+      return {
+        sessions: await nextRequest(`/api/sessions${week}`),
+        activities: await nextRequest(`/api/activities${week}`),
+        year: await yearRequest('2026-12-17', year),
+        plan: await nextRequest('/api/plans/active'),
+      };
+    }
+
+    async function done({ fixture }: Rendered) {
+      await settle();
+      await fixture.whenStable();
+    }
+
+    // AC-6
+    it('follows an edit under the dialog, without anything leaving the page meanwhile', async () => {
+      const page = await renderWeek();
+      const { element } = page;
+      await openEntry(page, 'Legs');
+      await saveEdit();
+      expect(details()?.textContent).toContain('Decrease');
+
+      const requests = await reloads();
+      const expectAllThere = () => {
+        expect(names(element)).toEqual(['Morning loop', 'Legs']);
+        expect(dayMark(element, 'December 16')).toMatchObject(sessionMark);
+        expect(yearCard(element).textContent).toContain('143');
+        expect(yearCard(element).querySelector('rad-spinner')).toBeNull();
+        expect(suggested(element)).toBe('Pull day');
+      };
+      expectAllThere();
+      requests.sessions.flush([{ ...summaryOf(legs), finishedAt: '2026-12-16T12:30:00Z' }]);
+      await settle();
+      expectAllThere();
+      requests.activities.flush([loop]);
+      requests.year.flush({ ...someYear, weightTrainings: 144 });
+      requests.plan.flush(pullPush);
+      await done(page);
+
+      expect(entryRows(element).map((row) => texts(row))).toEqual([
+        ['Morning loop', '34.7 km'],
+        ['Legs', '1 h 30 min'],
+      ]);
+      expect(yearCard(element).textContent).toContain('144');
+      expect(suggested(element)).toBe('Push day');
+      expect(details()).not.toBeNull();
+    });
+
+    // AC-7
+    it('stays on an earlier week and an earlier year after an edit, and asks for those', async () => {
+      const page = await renderWeek();
+      const { element } = page;
+      const lastWeek = weekOf('2026-12-07', '2026-12-13');
+      const lastLegs = { ...legs, startedAt: '2026-12-09T11:00:00Z', finishedAt: '2026-12-09T12:12:00Z' };
+      await moveWeek(page, previousWeek, lastWeek, { sessions: [summaryOf(lastLegs)] });
+      await moveYear(page, previousYear, '2026-12-17', 2025);
+
+      await openEntry(page, 'Legs', lastLegs);
+      await saveEdit({ ...lastLegs, version: 4 });
+      const requests = await reloads(lastWeek, 2025);
+      requests.sessions.flush([summaryOf(lastLegs)]);
+      requests.activities.flush([]);
+      requests.year.flush(someYear);
+      requests.plan.flush(pushPull);
+      await done(page);
+
+      expect(weekTitle(element)).toBe(englishRange('Dec 7', '13'));
+      expect(yearTitle(element)).toBe('2025');
+      expect(names(element)).toEqual(['Legs']);
+    });
+
+    // AC-8
+    it('drops a session moved to another week, whose details stay open', async () => {
+      const page = await renderWeek();
+      await openEntry(page, 'Legs');
+      const moved = { ...legs, version: 4, startedAt: '2026-12-09T11:00:00Z', finishedAt: '2026-12-09T12:12:00Z' };
+      await saveEdit(moved);
+      const requests = await reloads();
+      requests.sessions.flush([]);
+      requests.activities.flush([loop]);
+      requests.year.flush(someYear);
+      requests.plan.flush(pushPull);
+      await done(page);
+
+      expect(names(page.element)).toEqual(['Morning loop']);
+      expect(details()?.textContent).toContain('Wednesday, December 9, 2026');
+    });
+
+    // AC-9, and AC-14 for a deleted entry
+    it('drops a deleted session with its tick and its share of the year, and suggests anew', async () => {
+      const page = await renderWeek();
+      const { element } = page;
+      await openEntry(page, 'Legs');
+      await confirmDelete();
+      expect(dialogs()).toHaveLength(0);
+      expect(document.activeElement?.id).toBe('home-week');
+
+      const requests = await reloads();
+      requests.sessions.flush([]);
+      requests.activities.flush([loop]);
+      requests.year.flush({ ...someYear, weightTrainings: 142 });
+      requests.plan.flush(pullPush);
+      await done(page);
+
+      expect(names(element)).toEqual(['Morning loop']);
+      expect(dayMark(element, 'December 16')).toMatchObject(activityMark);
+      expect(yearCard(element).textContent).toContain('142');
+      expect(suggested(element)).toBe('Push day');
+      expect(document.activeElement?.id).toBe('home-week');
+    });
+
+    // AC-11
+    it.each(['sessions', 'year', 'plan'] as const)(
+      "says what it says today when the %s can't be loaded after a change, under the open dialog",
+      async (failed) => {
+        const page = await renderWeek();
+        const { element } = page;
+        await openEntry(page, 'Legs');
+        await saveEdit();
+        const requests = await reloads();
+        const answers = {
+          sessions: [summaryOf(legs)],
+          activities: [loop],
+          year: someYear,
+          plan: pushPull,
+        };
+        for (const name of ['sessions', 'activities', 'year', 'plan'] as const) {
+          if (name === failed) {
+            requests[name].error(networkError);
+          } else {
+            requests[name].flush(answers[name]);
+          }
+        }
+        await done(page);
+
+        const alerts = [...element.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent?.trim());
+        expect(alerts).toEqual(
+          { sessions: [], year: [english.home.year.loadFailed], plan: [english.home.loadFailed] }[failed],
+        );
+        if (failed === 'sessions') {
+          expect(names(element)).toEqual(['Morning loop']);
+        }
+        expect(details()?.textContent).toContain('Decrease');
+      },
+    );
+
+    // AC-5
+    it('asks for the week again once the details of an entry that is gone are closed', async () => {
+      const page = await renderWeek();
+      const { fixture, element } = page;
+      element.querySelector<HTMLElement>('app-week-card ul:first-of-type button')!.click();
+      (await nextRequest(`/api/activities/${rideDetails.id}`)).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+      await fixture.whenStable();
+      expect(details()?.textContent).toContain(english.history.notFound);
+
+      pressIn(details(), 'Close');
+      await answerWeek(thisWeek, { sessions: [summaryOf(legs)] });
+      await done(page);
+      expect(names(element)).toEqual(['Legs']);
+      expect(document.activeElement?.id).toBe('home-week');
+    });
+
+    // AC-12
+    it.each([
+      ['Close', () => pressIn(details(), 'Close')],
+      ['Escape', () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }))],
+      ['a tap outside', () => document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click()],
+    ])('closes on %s, with the address as it was throughout', async (_, close) => {
+      const page = await renderWeek();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+      const address = TestBed.inject(Location).path();
+      await openEntry(page, 'Morning loop');
+      expect(details()).not.toBeNull();
+      expect(TestBed.inject(Location).path()).toBe(address);
+
+      close();
+      await done(page);
+      expect(dialogs()).toHaveLength(0);
+      expect(TestBed.inject(Location).path()).toBe(address);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    // AC-13
+    it('leaves no dialog behind when the page goes, not even an editor asking about its changes', async () => {
+      const page = await renderWeek();
+      await openEntry(page, 'Legs');
+      pressIn(details(), 'Edit');
+      await settle();
+      const editor = document.querySelector('app-session-editor-dialog')!;
+      [...editor.querySelectorAll<HTMLInputElement>('rad-form-input-radio input')].at(0)!.click();
+      await settle();
+      pressIn(editor, 'Cancel');
+      await settle();
+      expect(dialogs()).toHaveLength(3);
+
+      page.fixture.destroy();
+      await settle();
+      expect(dialogs()).toHaveLength(0);
+    });
+
+    // AC-14: jsdom has no layout, so here every entry counts as shown.
+    it('returns the focus to the tapped entry, and to the title when a late answer takes that entry away', async () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+      const page = await renderWeek();
+      await openEntry(page, 'Legs');
+      pressIn(details(), 'Close');
+      await done(page);
+      expect(document.activeElement?.textContent).toContain('Legs');
+
+      await openEntry(page, 'Legs');
+      await saveEdit();
+      const requests = await reloads();
+      pressIn(details(), 'Close');
+      await settle();
+      expect(document.activeElement?.textContent).toContain('Legs');
+      requests.sessions.flush([]);
+      requests.activities.flush([loop]);
+      requests.year.flush(someYear);
+      requests.plan.flush(pushPull);
+      await done(page);
+      expect(document.activeElement?.id).toBe('home-week');
+    });
   });
 });

@@ -33,7 +33,7 @@ export function closeAskingAboutChanges(hasChanges: () => boolean) {
   const dialog = inject(RadDialog);
   const dialogRef = inject(RadDialogRef);
   const destroyRef = inject(DestroyRef);
-  let asking = false;
+  let question: RadDialogRef<boolean> | null = null;
 
   const requestClose = () => {
     if (!hasChanges()) {
@@ -41,18 +41,20 @@ export function closeAskingAboutChanges(hasChanges: () => boolean) {
       return;
     }
     // A second Escape while the question is open belongs to the question, not the form.
-    if (asking) {
+    if (question) {
       return;
     }
-    asking = true;
-    dialog
-      .open<boolean>(DiscardChangesDialog, { role: 'alertdialog', size: 'sm', ariaDescribedby: descriptionId })
-      .closed.subscribe((discard) => {
-        asking = false;
-        if (discard) {
-          dialogRef.close();
-        }
-      });
+    question = dialog.open<boolean>(DiscardChangesDialog, {
+      role: 'alertdialog',
+      size: 'sm',
+      ariaDescribedby: descriptionId,
+    });
+    question.closed.subscribe((discard) => {
+      question = null;
+      if (discard) {
+        dialogRef.close();
+      }
+    });
   };
 
   // The dialog no longer closes itself on Escape or a backdrop click; both ask here instead.
@@ -67,6 +69,8 @@ export function closeAskingAboutChanges(hasChanges: () => boolean) {
   destroyRef.onDestroy(() => {
     backdropClicks.unsubscribe();
     escapes.unsubscribe();
+    // A form closed by its page takes its question along.
+    question?.close();
   });
   return requestClose;
 }

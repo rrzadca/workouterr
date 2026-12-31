@@ -445,6 +445,8 @@
     "target": "Cel:",
     "loggedSets": "Zapisane serie",
     "note": "„{{note}}”",
+    "close": "Zamknij",
+    "detailLoading": "Wczytywanie treningu…",
     "detailLoadFailed": "Nie udało się wczytać treningu.",
     "recalculated": "Edycja lub usunięcie treningu poprawia cele następnego treningu i rotację planu.",
     "editor": {

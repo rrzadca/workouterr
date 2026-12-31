@@ -1,0 +1,26 @@
+<div class="flex min-w-0 flex-col gap-4" *transloco="let t">
+  @let shown = view();
+  <div>
+    <p class="text-label text-text-muted">{{ shown.startedAt }}</p>
+    <p class="mt-2 flex items-center gap-1.5 font-medium text-text-strong">
+      <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:18px]" [name]="shown.sport.icon" />
+      {{ shown.sport.name }}
+    </p>
+  </div>
+
+  @if (shown.values.length > 0) {
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-hairline pt-4">
+      @for (value of shown.values; track value.label) {
+        <div class="min-w-0">
+          <dt class="text-label text-text-muted">{{ value.label }}</dt>
+          <dd class="font-mono font-semibold text-text-strong">{{ value.text }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <p class="flex items-start gap-1.5 text-caption text-text-muted">
+    <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+    {{ t('activities.source.' + shown.source) }}
+  </p>
+</div>

@@ -445,6 +445,8 @@
     "target": "Target:",
     "loggedSets": "Logged sets",
     "note": "“{{note}}”",
+    "close": "Close",
+    "detailLoading": "Loading the session…",
     "detailLoadFailed": "Couldn't load the session.",
     "recalculated": "Editing or deleting a session corrects the next session's targets and the plan's rotation.",
     "editor": {

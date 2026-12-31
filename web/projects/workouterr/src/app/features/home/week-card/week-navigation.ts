@@ -29,13 +29,17 @@ export class WeekNavigation {
   });
   // Until both have answered or failed: the card shows them together, so its entries don't jump.
   readonly loading = computed(() => this.weekSessions.isLoading() || this.weekActivities.isLoading());
-  // The shown week's sessions and activities: none while the week loads, and none of the one that can't be loaded (the
-  // card still shows the other).
+  // A week not shown yet, unlike the shown one asked for again.
+  private readonly isNewWeekLoading = computed(
+    () => this.weekSessions.status() === 'loading' || this.weekActivities.status() === 'loading',
+  );
+  // The shown week's sessions and activities: none while a new week loads, and none of the one that can't be loaded (the
+  // card still shows the other). They stay while the same week is asked for again.
   readonly sessions = computed(() =>
-    !this.loading() && this.weekSessions.hasValue() ? this.weekSessions.value() : [],
+    !this.isNewWeekLoading() && this.weekSessions.hasValue() ? this.weekSessions.value() : [],
   );
   readonly activities = computed(() =>
-    !this.loading() && this.weekActivities.hasValue() ? this.weekActivities.value() : [],
+    !this.isNewWeekLoading() && this.weekActivities.hasValue() ? this.weekActivities.value() : [],
   );
   // Whether the first week has loaded: once true, it stays so while later weeks load, as the page waits only for the
   // first. `linkedSignal` recomputes on each loading change, and keeps true once it was.
@@ -62,6 +66,12 @@ export class WeekNavigation {
   thisWeek() {
     this.pageDate.readAgain();
     this.chosenMonday.set(null);
+  }
+
+  // Asks for the shown week again: what was done in it changed.
+  reload() {
+    this.weekSessions.reload();
+    this.weekActivities.reload();
   }
 
   // Asks again for what failed to load of the shown week.

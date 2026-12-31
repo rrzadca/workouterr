@@ -1,3 +1,4 @@
+import { ListActivitiesResponse, ListSessionsResponse } from '@workouterr/api-client';
 import {
   createRoutine,
   expect,
@@ -8,6 +9,9 @@ import {
   saveFinishedSession,
   test,
 } from './fixtures';
+
+// An entry's name or detail in the week card.
+const entryText = '[data-part="text"]';
 
 // On this machine's clock: the same weekday, last week.
 function middayAWeekAgo() {
@@ -74,13 +78,13 @@ test('shows a session and an imported activity in last week, on an iPad and on a
     .filter({ hasText: inEnglish({ weekday: 'long', day: 'numeric', month: 'long' }) });
   await expect(day.getByRole('img', { name: 'Ride', exact: true })).toBeVisible();
   await expect(day.getByRole('img', { name: 'Gym session', exact: true })).toBeVisible();
-  // The paragraphs are the entries' texts: nothing else is written.
-  await expect(day.getByRole('paragraph')).toHaveText(['Morning loop', '34.7 km', 'Push day', '1 h 0 min']);
+  // The entries' texts: nothing else is written.
+  await expect(day.locator(entryText)).toHaveText(['Morning loop', '34.7 km', 'Push day', '1 h 0 min']);
 
   await page.setViewportSize({ width: 375, height: 667 });
 
-  await expect(day.getByRole('paragraph')).toHaveCount(0);
-  const rows = lastWeek.getByRole('listitem').filter({ has: page.getByRole('paragraph') });
+  await expect(day.locator(entryText).filter({ visible: true })).toHaveCount(0);
+  const rows = lastWeek.getByRole('listitem').filter({ has: page.locator(entryText).filter({ visible: true }) });
   await expect(rows).toHaveCount(2);
   const weekday = inEnglish({ weekday: 'short' });
   for (const [index, entry] of [
@@ -90,7 +94,7 @@ test('shows a session and an imported activity in last week, on an iPad and on a
     const row = rows.nth(index);
     await expect(row).toContainText(weekday);
     await expect(row.getByRole('img', { name: entry.icon, exact: true })).toBeVisible();
-    await expect(row.getByRole('paragraph')).toHaveText(entry.texts);
+    await expect(row.locator(entryText)).toHaveText(entry.texts);
   }
 });
 
@@ -164,8 +168,12 @@ test('marks the days with a session and those with only an activity, in both the
   }
 });
 
-// Plan task 68's "done when": tapping a past week's session or activity opens it in History, on an iPad and on a phone.
-test('opens a session and an activity of last week in History, on an iPad and on a phone', async ({ page, user }) => {
+// Plan task 68: History opened at an entry (a reload of its address) shows it, its list scrolled to it, on an iPad and on a
+// phone.
+test('opens History at a session and at an activity of last week, on an iPad and on a phone', async ({
+  page,
+  user,
+}) => {
   await logIn(page, user);
   const weekAgo = middayAWeekAgo();
   const benchPress = await findExercise(page, 'Bench press');
@@ -178,6 +186,8 @@ test('opens a session and an activity of last week in History, on an iPad and on
   await saveFinishedSession(page, pushDay.id, weekAgo);
   // An hour before the session.
   await importActivityArchive(page, [{ name: 'Morning loop', startedAt: new Date(weekAgo.getTime() - 3_600_000) }]);
+  const [session] = ListSessionsResponse.parse(await (await page.request.get('/api/sessions')).json());
+  const [activity] = ListActivitiesResponse.parse(await (await page.request.get('/api/activities')).json());
   // Enough later sessions that the list has to scroll to reach last week's two, all since yesterday.
   const pullDay = await routineOf('Pull day');
   for (let hoursAgo = 2; hoursAgo <= 21; hoursAgo++) {
@@ -200,46 +210,178 @@ test('opens a session and an activity of last week in History, on an iPad and on
     }
 
     for (const entry of [
-      { link: 'Gym session Push day 1 h 0 min', title: 'Push day', detail: 'Editing or deleting a session corrects' },
-      { link: 'Ride Morning loop 34.7 km', title: 'Morning loop', detail: 'Imported from the Strava archive' },
+      { id: session.id, title: 'Push day', detail: 'Editing or deleting a session corrects' },
+      { id: activity.id, title: 'Morning loop', detail: 'Imported from the Strava archive' },
     ]) {
-      await page.goto('/');
-      await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
-      const link = page.getByRole('region', { name: /^\w{3} \d+/ }).getByRole('link', { name: entry.link });
-      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await link.click();
+      await page.goto(`/history?entry=${entry.id}`);
 
       const row = list.getByRole('button', { name: entry.title });
       const card = page.getByRole('region', { name: entry.title });
-      const expectShown = async () => {
-        await expect(card.getByRole('heading', { name: entry.title })).toBeInViewport({ ratio: 1 });
-        // Written whole, not cut off by the buttons beside it.
-        expect(
-          await card
-            .getByRole('heading', { name: entry.title })
-            .evaluate((title) => title.scrollWidth <= title.clientWidth),
-        ).toBe(true);
-        await expect(row).toHaveAttribute('aria-current', 'true');
-        // Not 1: the browser rounds the scroll to whole pixels, which can hide a fraction of the last row.
-        await expect(row).toBeInViewport({ ratio: 0.95 });
-        await expect(card.getByText(entry.detail)).toBeVisible();
-        // Only the list has moved, not the page around it.
-        await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeInViewport({ ratio: 1 });
-      };
-      await expectShown();
+      await expect(card.getByRole('heading', { name: entry.title })).toBeInViewport({ ratio: 1 });
+      // Written whole, not cut off by the buttons beside it.
+      expect(
+        await card
+          .getByRole('heading', { name: entry.title })
+          .evaluate((title) => title.scrollWidth <= title.clientWidth),
+      ).toBe(true);
+      await expect(row).toHaveAttribute('aria-current', 'true');
+      // Not 1: the browser rounds the scroll to whole pixels, which can hide a fraction of the last row.
+      await expect(row).toBeInViewport({ ratio: 0.95 });
+      await expect(card.getByText(entry.detail)).toBeVisible();
+      // Only the list has moved, not the page around it.
+      await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeInViewport({ ratio: 1 });
       if (viewport.isPhone) {
         // As wide as the screen but for its margins, below the list.
         const [listBox, cardBox] = [(await list.boundingBox())!, (await card.boundingBox())!];
         expect(cardBox.width).toBeGreaterThan(300);
         expect(cardBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
       }
-
-      await page.reload();
-      await expectShown();
-
-      await page.goBack();
-      await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
-      await expect(page.getByRole('region', { name: 'This week' })).toBeVisible();
     }
+  }
+});
+
+// Plan task 120's "done when" (AC-14, AC-16): the week card opens a session and an activity over the start page, which
+// stays on the week shown, also after the session is edited and deleted there; Back leaves the page and the dialog.
+test('opens, edits and deletes entries of last week over the start page', async ({ page, user }) => {
+  await logIn(page, user);
+  const weekAgo = middayAWeekAgo();
+  const benchPress = await findExercise(page, 'Bench press');
+  const routine = await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  await saveFinishedSession(page, routine.id, weekAgo, [
+    { exerciseId: benchPress.id, sets: [{ weight: 40, reps: 8 }] },
+  ]);
+  // An hour before the session.
+  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: new Date(weekAgo.getTime() - 3_600_000) }]);
+
+  await openFromSidebar(page, 'Home');
+  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+  const lastWeek = page.getByRole('region', { name: /^\w{3} \d+/ });
+  const session = lastWeek.getByRole('button', { name: /^Gym session Push day/ });
+  const activity = lastWeek.getByRole('button', { name: /^Ride Morning loop/ });
+  const { width, height } = page.viewportSize()!;
+  const ipad = { width, height };
+  const phone = { width: 375, height: 667 };
+
+  for (const viewport of [ipad, phone]) {
+    await page.setViewportSize(viewport);
+    for (const { entry, title, detail } of [
+      { entry: session, title: 'Push day', detail: '40 kg × 8' },
+      { entry: activity, title: 'Morning loop', detail: 'Imported from the Strava archive' },
+    ]) {
+      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await entry.click();
+      const dialog = page.getByRole('dialog', { name: title });
+      await expect(dialog.getByText(detail, { exact: true })).toBeVisible();
+      await expect(dialog.getByRole('heading', { name: title })).toBeFocused();
+      await expect(page).toHaveURL('/');
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(lastWeek).toBeVisible();
+      await expect(entry).toBeFocused();
+    }
+  }
+  await page.setViewportSize(ipad);
+
+  await session.click();
+  const details = page.getByRole('dialog', { name: 'Push day' });
+  await details.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit session' });
+  await editor.getByRole('button', { name: 'More: Set 1 of Bench press, weight' }).click();
+  const finish = editor.getByLabel('Finish');
+  await finish.fill((await finish.inputValue()).replace('T13:00', 'T13:30'));
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(editor).toBeHidden();
+  await expect(details.getByText('42.5 kg × 8', { exact: true })).toBeVisible();
+  await details.getByRole('button', { name: 'Close' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(lastWeek).toBeVisible();
+  await expect(session).toHaveAccessibleName('Gym session Push day 1 h 30 min');
+
+  // Back, to the page the start page was opened from.
+  await session.click();
+  await expect(details).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await openFromSidebar(page, 'Home');
+  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+  await session.click();
+  await details.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('rad-dialog-container')).toHaveCount(0);
+  await expect(session).toHaveCount(0);
+  await expect(activity).toBeVisible();
+  await expect(lastWeek.getByRole('heading')).toBeFocused();
+});
+
+// Task 120, AC-15
+test('keeps the title and the buttons of a long session on screen while its exercises scroll', async ({
+  page,
+  user,
+}) => {
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  const routine = await createRoutine(page, {
+    name: 'Everything day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  const exercise = { exerciseId: benchPress.id, sets: Array.from({ length: 6 }, () => ({ weight: 42.5, reps: 8 })) };
+  await saveFinishedSession(
+    page,
+    routine.id,
+    middayAWeekAgo(),
+    Array.from({ length: 14 }, () => exercise),
+  );
+
+  const { width, height } = page.viewportSize()!;
+  for (const viewport of [
+    { width, height },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+    await page
+      .getByRole('region', { name: /^\w{3} \d+/ })
+      .getByRole('button', { name: /^Gym session/ })
+      .click();
+
+    const dialog = page.getByRole('dialog', { name: 'Everything day' });
+    const exercises = dialog.locator('section > ul > li');
+    await expect(exercises).toHaveCount(14);
+    const expectFrame = async () => {
+      await expect(dialog.getByRole('heading', { name: 'Everything day' })).toBeInViewport({ ratio: 1 });
+      for (const name of ['Delete', 'Edit', 'Close']) {
+        const button = dialog.getByRole('button', { name });
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())!.height).toBeCloseTo(44, 0);
+      }
+    };
+    await expectFrame();
+    // Not 1: the browser's rounding to whole pixels can hide a fraction of a row.
+    await expect(exercises.first()).toBeInViewport({ ratio: 0.95 });
+    await expect(exercises.last()).not.toBeInViewport();
+
+    const scrolled = await dialog.evaluate((box) => {
+      const details = box.querySelector('[data-part="details"]')!;
+      const openedAt = details.scrollTop;
+      for (const element of [box, details]) {
+        element.scrollTop = element.scrollHeight;
+      }
+      return {
+        openedAt,
+        boxScrolledBy: box.scrollTop,
+        detailsScrolledBy: details.scrollTop,
+        hiddenWidth: Math.max(...[box, details].map((element) => element.scrollWidth - element.clientWidth)),
+      };
+    });
+    expect(scrolled).toMatchObject({ openedAt: 0, boxScrolledBy: 0, hiddenWidth: 0 });
+    expect(scrolled.detailsScrolledBy).toBeGreaterThan(100);
+    await expect(exercises.last()).toBeInViewport({ ratio: 0.95 });
+    await expectFrame();
   }
 });

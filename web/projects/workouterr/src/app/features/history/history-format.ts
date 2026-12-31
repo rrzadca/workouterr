@@ -26,6 +26,20 @@ export function sessionDate(
   );
 }
 
+// The line under a session's title: its start on its own clock, and its plan
+// (`Saturday, November 28, 2026 · 6:00 PM (Europe/Warsaw) · PPL`).
+export function sessionSubtitle(
+  session: Pick<SessionSummaryResponse, 'startedAt' | 'timeZone' | 'planName'>,
+  { language, translate }: ExerciseViewFormat,
+) {
+  const startedAt = translate('history.startedAt', {
+    date: sessionDate(session, language, { dateStyle: 'full' }),
+    time: sessionDate(session, language, { timeStyle: 'short' }),
+    timeZone: session.timeZone,
+  });
+  return `${startedAt} · ${session.planName ?? translate('history.outsidePlan', {})}`;
+}
+
 // The list row's line under the date: duration, logged sets and, with any weight, the weight lifted
 // (`1 h 12 min · 18 sets · 4 520 kg`).
 export function sessionStats(session: SessionSummaryResponse, format: ExerciseViewFormat) {

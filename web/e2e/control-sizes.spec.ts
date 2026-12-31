@@ -339,6 +339,16 @@ for (const look of looks) {
     await expectHeading(page, t('history.deleteDialog.title'));
     await expectLowControls(page, 'dialog-delete-session');
 
+    // The week card's session is yesterday's: on a Monday, in the week before.
+    await page.goto('/');
+    if (new Date().getDay() === 1) {
+      await button('home.week.previous').click();
+    }
+    await page.locator('app-week-card').getByRole('button', { name: account.routine.name }).click();
+    await expect(button('history.close')).toBeVisible();
+    await expect(button('history.edit')).toBeVisible();
+    await expectLowControls(page, 'dialog-entry-details');
+
     await page.goto('/measures');
     for (const [key, name] of [
       ['measures.ftp.add', 'dialog-add-ftp'],

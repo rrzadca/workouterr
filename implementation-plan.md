@@ -64,7 +64,7 @@ New tasks go below, under the milestone they build.
 Asked for by the owner on 2026-12-31: the History page looks like the start page's week card but shows as many weeks as
 fit, with more on scrolling, and on both a session or an activity opens in a dialog.
 
-- [ ] **120. Session and activity details in a dialog.** Tapping a session or an activity in the start page's week card opens
+- [x] **120. Session and activity details in a dialog.** Tapping a session or an activity in the start page's week card opens
       its details in a dialog over the start page, instead of going to History. Built first, so that task 121 uses the same
       dialog.
       The dialog shows what the History page's cards show today: a session with its logged sets, notes and marks, and Edit
