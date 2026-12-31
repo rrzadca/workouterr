@@ -48,6 +48,8 @@ export class YearCard {
     },
     { parse: GetYearSummaryResponse.parse },
   );
+  // The spinner: for numbers not there yet, not for those shown while they are asked for again.
+  protected readonly isWaiting = computed(() => this.summary.isLoading() && !this.summary.hasValue());
   // A resource keeps its error while it asks again, so loading comes first.
   protected readonly failed = computed(() => !this.summary.isLoading() && this.summary.error() !== undefined);
   // Every part is always there, with 0 for nothing; a number's text is null until it arrives. A value's label is a key
@@ -85,6 +87,11 @@ export class YearCard {
       },
     ] as const;
   });
+
+  // Asks for the shown year again: what was done in it changed.
+  reload() {
+    this.summary.reload();
+  }
 
   // Each move reads the date again first, as the week's do: the page may have been open since another year.
   protected previous() {

@@ -229,9 +229,15 @@ other pages' notes are in the Pages section below.
   its own) holds what the week and the history share: `activity-format.ts` writes an activity's values (its
   `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds the icon of each of Strava's
   sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw name).
-  Each entry is a link to its card in the history (`/history?entry=<id>`). `e2e/week.spec.ts` moves back to a week with
+  Each entry is a button; `Home` opens its details (`EntryDetailsDialog`, see History's notes) and, after a change, asks for
+  the week, the year and the plan again. Nothing may leave the page meanwhile, or the year card loses its year and the
+  focus its entry: `loaded` stays true once it was, and the week and the year hide their values only for another week or
+  year (`status()` `'loading'`, not `'reloading'`). `WeekCard.focusEntry` gives the focus back to the entry's button on
+  screen (it is in the page twice), else to the title, also when a late answer takes the entry away. `Home` closes the
+  dialog when it is destroyed: radinf-ui's closes by itself only on Back. `e2e/week.spec.ts` moves back to a week with
   a session saved through the API (`saveFinishedSession`) and returns, and shows a session beside the activity of an
-  archive imported in Settings, on the iPad and resized to a phone, where tapping each opens it in History.
+  archive imported in Settings, on the iPad and resized to a phone, where tapping each opens its details; it
+  also edits and deletes a session there.
   `YearCard` (`year-card/`, task 99), last on the page, asks `GET /api/progress/year-summary` itself, once the page has
   loaded, and loads, fails and tries again alone. It moves between years as the week does (task 110): `chosenYear` is null
   while it follows today, and then only `today` is sent; another year goes with it as `year`. Another year is another

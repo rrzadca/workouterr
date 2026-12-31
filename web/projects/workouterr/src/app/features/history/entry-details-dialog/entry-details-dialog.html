@@ -1,0 +1,42 @@
+<ng-container *transloco="let t">
+  @let session = loadedSession();
+  @let activity = loadedActivity();
+  <!-- The first focus is here, not on a button: a screen reader starts with the name. -->
+  <h2 radDialogTitle cdkFocusInitial tabindex="-1" class="shrink-0 wrap-break-word focus:outline-none">
+    {{ title() }}
+  </h2>
+  <!-- Only this scrolls. -->
+  <div data-part="details" class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    @if (isGone()) {
+      <p role="alert" class="text-text-muted">{{ t('history.notFound') }}</p>
+    } @else if (failed()) {
+      <p role="alert" class="text-text-muted">
+        {{ t(isSession ? 'history.detailLoadFailed' : 'activities.loadFailed') }}
+      </p>
+    } @else if (session) {
+      <section app-session-details [session]="session.session" [exercises]="session.exercises">
+        <p class="text-label wrap-break-word text-text-muted">{{ session.subtitle }}</p>
+      </section>
+    } @else if (activity) {
+      @if (activity.commute) {
+        <rad-badge class="mb-2" size="sm">{{ t('activities.commute') }}</rad-badge>
+      }
+      <app-activity-details [activity]="activity" />
+    } @else {
+      <div class="flex justify-center p-gutter-section">
+        <rad-spinner [label]="t(isSession ? 'history.detailLoading' : 'activities.loading')" />
+      </div>
+    }
+  </div>
+  <rad-dialog-footer class="shrink-0">
+    @if (failed() && !isGone()) {
+      <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
+    } @else if (session) {
+      <rad-button variant="ghost" size="sm" icon="trash-2" (click)="delete(session)">
+        {{ t('history.delete') }}
+      </rad-button>
+      <rad-button size="sm" icon="pencil" (click)="edit(session)">{{ t('history.edit') }}</rad-button>
+    }
+    <rad-button size="sm" (click)="close()">{{ t('history.close') }}</rad-button>
+  </rad-dialog-footer>
+</ng-container>

@@ -252,7 +252,13 @@ the app with a demo account.
     duration (decided 2026-12-17; without the logged sets since task 67): under the day, or on a phone in a list under
     the week. The session's icon is the dumbbell, as for weight training (task 69), and is named "Gym session" for
     screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
-    activity, opens it in History (task 68)
+    activity, opens its details in a dialog over the start page (task 120; History before that, task 68)
+    - The dialog shows what History's card shows. A session has Edit and Delete, which open over it; an activity is read
+      only. The title and the buttons stay in place while the details scroll (task 120)
+    - After an edit or a delete the week, the "This year" card and the plan's suggestion follow, on the week and the year
+      shown, with nothing leaving the page meanwhile (task 120)
+    - An entry that no longer exists says so in the dialog, and leaves the week once it is closed. The dialog has no
+      address: a reload closes it, and Back leaves the start page (task 120)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
       only since 2026-12-21): see Strava → Activities in the week. A day with a session has a tick on the
       accent colour, one with only activities a tick on a soft background, one with both the session's; a screen
@@ -407,8 +413,7 @@ the app with a demo account.
     latest first (task 66; see Strava → Activities in the history). A filter shows all, sessions or activities, for a
     user who has activities. If one of the two fails to load, the other shows with a notice. A session's row has the
     dumbbell, as in the week (task 69)
-  - The address names the entry shown (`/history?entry=<id>`; task 68), so the week card can open one and a reload keeps
-    it; without one the page opens on the latest. The list scrolls to the entry it was opened with. One that no longer
+  - The address names the entry shown (`/history?entry=<id>`; task 68), so a reload keeps it; without one the page opens on the latest. The list scrolls to the entry it was opened with. One that no longer
     exists shows a message in the card's place. On an upright phone the list stands above the card
 
 ### Progress
@@ -737,7 +742,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon); runs have a sport
     shoe, walks footprints (task 69)
   - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
-    sessions (task 64), and counts on its stored local start date. Tapping one opens its card in the history (task 68)
+    sessions (task 64), and counts on its stored local start date. Tapping one opens its details, read only, in a
+    dialog (task 120)
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
   - A demo account has example activities from its template, marked as imported from the Strava archive, though it can't
     import one (task 70, replacing the decision of tasks 64 and 66 that a demo has none)

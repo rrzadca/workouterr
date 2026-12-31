@@ -54,7 +54,7 @@
         </div>
       }
     </dl>
-    @if (summary.isLoading()) {
+    @if (isWaiting()) {
       <div class="col-start-1 row-start-1 flex justify-center self-end">
         <rad-spinner [label]="t('home.year.loading')" />
       </div>
