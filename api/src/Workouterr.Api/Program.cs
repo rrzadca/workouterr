@@ -17,7 +17,6 @@ using Workouterr.Api.Features.Sessions;
 using Workouterr.Api.Features.Settings;
 using Workouterr.Api.Features.Strava;
 using Workouterr.Api.Features.Users;
-using Workouterr.Api.Features.Watch;
 using Workouterr.Api.Infrastructure.Cli;
 using Workouterr.Api.Infrastructure.Compatibility;
 using Workouterr.Api.Infrastructure.Diagnostics;
@@ -73,11 +72,9 @@ builder.Services.AddAccount();
 builder.Services.AddDemo();
 builder.Services.AddScoped<UserCreationService>();
 builder.Services.AddSingleton<StarterExercises>();
-builder.Services.AddScoped<SessionSaver>();
 builder.Services.AddStrava();
 builder.Services.AddActivities();
 builder.Services.AddGarmin();
-builder.Services.AddWatch();
 builder.Services.AddEmail();
 builder.Services.AddScheduledJobs();
 
@@ -130,7 +127,6 @@ application.MapStravaEndpoints();
 application.MapActivityEndpoints();
 application.MapStravaArchiveEndpoints();
 application.MapGarminEndpoints();
-application.MapWatchEndpoints();
 application.MapClientErrorEndpoints();
 
 application.Run();

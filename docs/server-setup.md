@@ -517,56 +517,6 @@ To stop: `garmin disconnect <email>` in the same way (`--delete-activities` also
 key in Garmin Connect. Before going back to an API from before task 65, disconnect with `--delete-activities`: that API
 can't export Garmin activities.
 
-## 15. Garmin watch
-
-The owner's watch logs in with a token of its own (`project-scope.md`, Garmin watch). The database keeps only its hash.
-
-1. On the Mac, make the token into a file outside the repository, readable by you only. The watch app is built with it:
-
-   ```zsh
-   (umask 077 && openssl rand -hex 32 > ~/.workouterr-watch-token)
-   ```
-
-2. Give it to the server. It goes in through the pipe (`-T`: no terminal), so it is in no command line, and the command
-   doesn't print it, as the journal keeps what a command prints for 14 days:
-
-   ```zsh
-   ssh workouterr 'cd ~/workouterr && docker compose run --rm -T api watch token <email>' < ~/.workouterr-watch-token
-   ```
-
-   Sessions started on the watch get the time zone `Europe/Warsaw`; `--time-zone <IANA name>` sets another.
-
-3. Check it. `-H @-` reads the header from the pipe, so the token isn't in the process list:
-
-   ```zsh
-   print -r -- "Authorization: Bearer $(<~/.workouterr-watch-token)" | curl -sS -H @- https://workouterr.app/api/watch/session
-   ```
-
-   The answer names the upcoming routine, the session in progress, or `NO_ACTIVE_PLAN`. A 401 means the server doesn't
-   know the token.
-
-4. Make the key that signs the app, once. Keep it, so later builds are signed with the same one:
-
-   ```zsh
-   (umask 077 && openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out ~/.workouterr-watch-key.der)
-   ```
-
-5. Build the app, from `watch/` (it needs Java and Garmin's Connect IQ SDK):
-
-   ```zsh
-   scripts/build.sh watch
-   ```
-
-6. Copy it: connect the watch over USB, stop Garmin Express's background service, which otherwise keeps the watch to itself
-   (`pkill -f 'Garmin Express Service'`), and with OpenMTP copy `watch/build/watch/workouterr.prg` into the watch's
-   `GARMIN/APPS` folder. Unplug it: Workouterr is among the watch's apps. An update goes the same way, over the old
-   file, with no unsent sets on the watch.
-
-The built file holds the token: whoever has it can log sets in the owner's name. Don't share it.
-
-The token lasts until it is replaced (steps 1, 2, 5 and 6) or revoked. **When the watch is lost**,
-revoke it: `docker compose run --rm api watch revoke <email>`, in the same way over SSH.
-
 ## Rebuilding
 
 The server holds no state that the repo or the password manager can't restore, apart from the database itself, which

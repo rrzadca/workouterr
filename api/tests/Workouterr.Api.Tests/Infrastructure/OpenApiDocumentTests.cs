@@ -221,26 +221,6 @@ public class OpenApiDocumentTests(ApiFactory factory)
         Assert.Equal(["step", "lines"], chart.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
-    // Task 115, AC-19: the three things a watch can do, and nothing else.
-    [Fact]
-    public async Task TheWatch_HasItsOwnEndpoints()
-    {
-        using var document = await GetDocumentAsync();
-
-        var operations = document.RootElement.GetProperty("paths").EnumerateObject()
-            .Where(path => path.Name.StartsWith("/api/watch", StringComparison.Ordinal))
-            .SelectMany(path => path.Value.EnumerateObject()
-                .Select(operation => $"{operation.Name} {path.Name} "
-                    + operation.Value.GetProperty("operationId").GetString()));
-        Assert.Equal(
-            [
-                "get /api/watch/session GetWatchStatus",
-                "post /api/watch/session StartWatchSession",
-                "post /api/watch/sessions/{id}/progress SaveWatchProgress",
-            ],
-            operations.Order());
-    }
-
     [Fact]
     public async Task RestoringARoutine_CanAnswerWithItsArchivedExercises()
     {

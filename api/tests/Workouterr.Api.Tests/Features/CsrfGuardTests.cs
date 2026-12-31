@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using Workouterr.Api.Features.Auth;
-using Workouterr.Api.Tests.Features.Watch;
 
 namespace Workouterr.Api.Tests.Features;
 
@@ -149,40 +148,5 @@ public class CsrfGuardTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
         Assert.Equal(CsrfGuard.CrossOriginTitle, problem?.Title);
-    }
-
-    // Task 115, AC-3: no browser adds the watch's token by itself, and the watch endpoints ignore the cookie, so they
-    // need no Origin. A 401 shows the request got past the guard.
-    [Fact]
-    public async Task AWatchEndpoint_NeedsNoOrigin_ButStillJson()
-    {
-        using var watch = WatchGym.CreateWatch(factory, token: null);
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["finishedAt"] = "now" });
-
-        using var start = await watch.PostAsync("/api/watch/session", null, TestContext.Current.CancellationToken);
-        using var startAsAForm = await watch.PostAsync("/api/watch/session", form, TestContext.Current.CancellationToken);
-        using var progressAsAForm = await watch.PostAsync(
-            $"/api/watch/sessions/{Guid.NewGuid()}/progress", form, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, start.StatusCode);
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, startAsAForm.StatusCode);
-        // Routing finds no endpoint here for a form, so the guard sees none that needs no Origin.
-        Assert.Equal(HttpStatusCode.Forbidden, progressAsAForm.StatusCode);
-    }
-
-    // Task 115, AC-3
-    [Fact]
-    public async Task AnyOtherEndpoint_StillNeedsAnOrigin_WithAWatchTokenToo()
-    {
-        using var gym = await WatchGym.CreateAsync(factory, "csrf-watch@example.com");
-
-        using var start = await gym.Watch.PostAsync("/api/watch/session", null, TestContext.Current.CancellationToken);
-        using var logout = await gym.Watch.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
-        using var save = await gym.Watch.PutAsJsonAsync(
-            $"/api/sessions/{Guid.NewGuid()}", new { }, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, start.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, logout.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, save.StatusCode);
     }
 }

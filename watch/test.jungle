@@ -1,4 +1,0 @@
-# The app with its unit tests and their stand-ins. build/test/config is written by scripts/test.sh.
-project.manifest = manifest.xml
-project.typecheck = 3
-base.sourcePath = source;test;build/test/config

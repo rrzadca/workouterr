@@ -145,9 +145,9 @@ public partial class GarminActivitySync(
 
         int added = 0, updated = 0, removed = 0;
         var kept = new HashSet<string>(StringComparer.Ordinal);
-        // Strength training recorded by the watch app, or on the watch while a session ran: the session is what counts.
+        // Strength training recorded on the watch while a session ran: the session is already in the week.
         foreach (var row in rows.Where(row => !RecordedGymTrainings.Contains(
-                     row.Name, row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions)))
+                     row.SportType, row.StartedAt, row.ElapsedTimeSeconds, row.MovingTimeSeconds, sessions)))
         {
             if (stored.TryGetValue(row.SourceId, out var activity))
             {
@@ -177,7 +177,7 @@ public partial class GarminActivitySync(
             }
         }
 
-        // Deleted in Garmin Connect, or found to be a recording of a gym session.
+        // Deleted in Garmin Connect, or found to be a gym session once that was finished.
         foreach (var activity in stored.Values.Where(activity => !kept.Contains(activity.SourceId)))
         {
             database.Activities.Remove(activity);
