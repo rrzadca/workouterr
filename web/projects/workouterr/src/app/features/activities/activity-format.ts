@@ -1,10 +1,9 @@
-import type { ActivityDetailsResponse, ActivitySummaryResponse } from '@workouterr/api-client';
+import type { ActivityDetailsResponse } from '@workouterr/api-client';
 import { formatDecimal, formatGroupedDecimal } from '../../core/utils/format';
 import { formatDurationSeconds, type ExerciseViewFormat } from '../history/history-format';
-import { sportOf } from './sports';
 
-// How the week card and the history write a stored activity (project scope, Strava → Activities in the week, Activities
-// in the history).
+// How a week's row and the details dialog write a stored activity (project scope, Strava → Activities in the week,
+// Activities in the history).
 
 // `34.7 km`: at most one decimal, and at least 0.1, so a short walk never reads "0 km". Null without a distance; the
 // archive writes 0 for a sport that has none (weight training).
@@ -33,24 +32,6 @@ export function formatGroupedKilometers(
 // "0 min".
 export function formatMovingTime(seconds: number | null, format: ExerciseViewFormat) {
   return seconds === null || Math.round(seconds / 60) === 0 ? null : formatDurationSeconds(seconds, format);
-}
-
-// A row of the history: the activity's name as written on Strava or Garmin beside its sport's icon, then its sport,
-// distance and moving time, without what it lacks. The week card writes less (`entryView` in `week-card.ts`).
-export function activityView(
-  activity: Pick<ActivitySummaryResponse, 'name' | 'sport' | 'sportType' | 'distanceMeters' | 'movingTimeSeconds'>,
-  format: ExerciseViewFormat,
-) {
-  const sport = sportOf(activity, format.translate);
-  return {
-    icon: sport.icon,
-    title: activity.name,
-    details: [
-      sport.name,
-      formatDistance(activity.distanceMeters, format),
-      formatMovingTime(activity.movingTimeSeconds, format),
-    ].filter((detail) => detail !== null),
-  };
 }
 
 // A whole number with its unit, if it has one (`235 m`, `8438` steps). Null without a value, or with one that would read 0.

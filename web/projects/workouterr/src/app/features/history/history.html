@@ -13,137 +13,90 @@
       <rad-spinner [label]="t('history.loading')" />
     </div>
   } @else {
-    @if (missing(); as kind) {
-      <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-gutter-screen pt-gutter-screen">
-        <p role="alert" class="text-text-muted">{{ t('history.notice.' + kind) }}</p>
-        <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
-      </div>
-    }
-    @if (hasFilter()) {
-      <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
-      <rad-form-input-radio-group
-        class="shrink-0 px-gutter-screen pt-gutter-screen"
-        size="lg"
-        orientation="horizontal"
-        [ariaLabel]="t('history.filter.label')"
-        [value]="filter()"
-        (valueChange)="showOnly($event)"
-      >
-        @for (option of filters; track option) {
-          <rad-form-input-radio [value]="option">{{ t('history.filter.' + option) }}</rad-form-input-radio>
+    <!-- As wide as the start page's cards. -->
+    <div class="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 p-gutter-screen">
+      @if (missing(); as kind) {
+        <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <p role="alert" class="text-text-muted">{{ t('history.notice.' + kind) }}</p>
+          <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
+        </div>
+      }
+      @if (hasFilter()) {
+        <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
+        <rad-form-input-radio-group
+          class="shrink-0"
+          size="lg"
+          orientation="horizontal"
+          [ariaLabel]="t('history.filter.label')"
+          [value]="filter()"
+          (valueChange)="showOnly($event)"
+        >
+          @for (option of filters; track option) {
+            <rad-form-input-radio [value]="option">{{ t('history.filter.' + option) }}</rad-form-input-radio>
+          }
+        </rad-form-input-radio-group>
+      }
+      @if (months().length > 0) {
+        @if (isGone()) {
+          <p role="alert" class="shrink-0 text-text-muted">{{ t('history.notFound') }}</p>
         }
-      </rad-form-input-radio-group>
-    }
-    @if (months().length > 0) {
-      @let chosen = selected();
-      <!-- The list and the card scroll on their own, so a long history never pushes the card out of sight. An
-           upright phone has no room for both side by side: the list stands above the card, at most 40% of the height. -->
-      <div
-        class="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-gutter-screen landscape:grid-cols-[300px_minmax(0,1fr)] max-sm:portrait:grid-cols-1 max-sm:portrait:grid-rows-[fit-content(40%)_minmax(0,1fr)]"
-      >
-        <nav
+        <!-- The card, and all that scrolls. It takes the focus itself, for the arrows, Page Down and End. The space it keeps
+             free at its top (`scroll-pt`) is as high as the weekdays and a month's name, which stay there. -->
+        <div
           #list
-          class="max-h-full min-h-0 self-start overflow-y-auto rounded-xl border border-border-hairline bg-surface-card shadow-card"
+          role="region"
+          tabindex="0"
+          class="min-h-0 scroll-pt-16 overflow-y-auto overscroll-y-contain rounded-xl border border-border-hairline bg-surface-card shadow-card [overflow-anchor:none] focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="t('history.list')"
         >
-          @for (month of months(); track month.label) {
-            <h2
-              class="border-b border-border-hairline bg-surface-sunken px-3.5 pt-2.5 pb-1.5 text-caption font-semibold tracking-caps text-text-faint uppercase"
-            >
-              {{ month.label }}
-            </h2>
-            <ul>
-              @for (row of month.rows; track row.id) {
-                @let isSelected = row.id === chosen?.record.id;
-                <li>
-                  <button
-                    type="button"
-                    class="flex min-h-control-lg w-full cursor-pointer items-center gap-3 border-b border-border-hairline px-3.5 py-2.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none focus-visible:ring-inset"
-                    [class.bg-surface-selected]="isSelected"
-                    [attr.aria-current]="isSelected ? 'true' : null"
-                    (click)="pick(row.id)"
-                  >
-                    <span class="w-9 shrink-0 text-center">
-                      <span class="block font-mono text-title-3 leading-none font-semibold text-text-strong">
-                        {{ row.tile.day }}
-                      </span>
-                      <span class="mt-1 block text-caption leading-none font-medium text-text-muted">
-                        {{ row.tile.weekday }}
-                      </span>
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="flex items-center gap-1.5">
-                        <rad-icon class="shrink-0 text-text-muted [--rad-icon-size:16px]" [name]="row.icon" />
-                        <span class="truncate font-semibold text-text-strong">{{ row.title }}</span>
-                        @if (row.outsidePlan) {
-                          <rad-badge size="sm">{{ t('history.outsidePlan') }}</rad-badge>
-                        }
-                      </span>
-                      @if (row.kind === 'activity') {
-                        <!-- An activity's values wrap whole: a narrow list would cut off the last, the moving time. -->
-                        <span class="mt-1 flex flex-wrap gap-x-[1ch] font-mono text-label text-text-muted">
-                          @for (detail of row.details; track $index; let last = $last) {
-                            <span>{{ last ? detail : detail + ' ·' }}</span>
-                          }
-                        </span>
-                      } @else {
-                        <span class="mt-1 block truncate font-mono text-label text-text-muted">{{
-                          row.details[0]
-                        }}</span>
-                      }
-                    </span>
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-        </nav>
-
-        <div class="min-h-0 overflow-y-auto">
-          @if (isGone()) {
-            <p role="alert" class="text-text-muted">{{ t('history.notFound') }}</p>
-          } @else if (chosen?.kind === 'activity') {
-            <app-activity-card [activityId]="chosen.record.id" />
-          } @else if (detailView(); as view) {
-            <section
-              app-session-details
-              class="rounded-xl border border-border-hairline bg-surface-card p-5 shadow-card"
-              aria-labelledby="history-session-title"
-              [session]="view.session"
-              [exercises]="view.exercises"
-            >
-              <div class="flex flex-wrap items-start gap-3">
-                <!-- With less than this beside it, the buttons go below. -->
-                <div class="min-w-0 flex-1 basis-60">
-                  <h2 id="history-session-title" class="truncate text-title-3 font-semibold text-text-strong">
-                    {{ view.session.routineName }}
-                  </h2>
-                  <p class="text-label text-text-muted">
-                    {{ view.subtitle }}
-                  </p>
-                </div>
-                <rad-button size="sm" icon="pencil" (click)="openEditor(view.session)">{{
-                  t('history.edit')
-                }}</rad-button>
-                <rad-button variant="ghost" size="sm" icon="trash-2" (click)="openDelete(view.session)">
-                  {{ t('history.delete') }}
-                </rad-button>
+          <!-- In the same box and columns as the days under it. A screen reader hears each day's whole date instead. -->
+          <div
+            data-part="weekdays"
+            aria-hidden="true"
+            class="sticky top-0 z-10 h-8 border-b border-border-hairline bg-surface-card px-5"
+          >
+            <div class="@container h-full">
+              <div class="grid h-full grid-cols-7 items-center text-center text-caption text-text-muted @lg:gap-x-2">
+                @for (weekday of weekdays(); track $index) {
+                  <span>{{ weekday }}</span>
+                }
               </div>
+            </div>
+          </div>
+          @for (month of months(); track month.key) {
+            <section [attr.aria-labelledby]="'history-month-' + month.key">
+              <h2
+                class="sticky top-8 z-10 flex h-8 items-center border-b border-border-hairline bg-surface-sunken px-5 text-caption font-semibold tracking-caps text-text-muted uppercase"
+                [id]="'history-month-' + month.key"
+              >
+                {{ month.name }}
+              </h2>
+              @for (week of month.weeks; track week.monday) {
+                <div class="border-b border-border-hairline px-5 pt-3 pb-4" [attr.data-week]="week.monday">
+                  <h3
+                    tabindex="-1"
+                    class="mb-2 text-caption font-semibold text-text-muted focus:outline-none focus-visible:text-text-strong"
+                  >
+                    {{ week.title ?? t('home.week.title') }}
+                  </h3>
+                  <app-week-row
+                    [monday]="week.monday"
+                    [done]="week.done"
+                    [today]="pageDate.today()"
+                    [showsWeekdays]="false"
+                    (entryTapped)="tapEntry($event, week.monday)"
+                  />
+                </div>
+              }
             </section>
-          } @else if (detail.error()) {
-            <div class="flex flex-col items-start gap-3">
-              <p role="alert" class="text-text-muted">{{ t('history.detailLoadFailed') }}</p>
-              <rad-button size="sm" icon="refresh-cw" (click)="detail.reload()">{{ t('history.tryAgain') }}</rad-button>
-            </div>
-          } @else {
-            <div class="flex justify-center p-gutter-section">
-              <rad-spinner [label]="t('history.loading')" />
-            </div>
+          }
+          @if (hasMoreWeeks()) {
+            <div #end class="h-px"></div>
           }
         </div>
-      </div>
-    } @else {
-      <p class="p-12 text-center text-text-muted">{{ t('history.empty') }}</p>
-    }
+      } @else {
+        <p class="p-12 text-center text-text-muted">{{ t('history.empty') }}</p>
+      }
+    </div>
   }
 </app-page-layout>

@@ -12,7 +12,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   - `GET /api/activities` (`ListActivities`): the activities, earliest first, filtered wholly in SQL. `from` and `to`
     are optional: the start page's week sends both (the stored local start falls on the dates, both included), the
     history neither, so it gets every one (`ActivitySummaryResponse`).
-  - `GET /api/activities/{id}` (`GetActivity`): one with everything the history's card shows
+  - `GET /api/activities/{id}` (`GetActivity`): one with everything the details dialog shows
     (`ActivityDetailsResponse`), its local start as a date and a time of its own.
   - Neither answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
     for `date-time` refuses, so every answer with an activity would fail to parse.

@@ -1,112 +1,111 @@
+import { Location } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   afterRenderEffect,
   Component,
   computed,
+  DestroyRef,
+  effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
+  viewChildren,
   type ElementRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { RadBadge } from '@rrzadca/radinf-ui/badge';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadFormInputRadio, RadFormInputRadioGroup } from '@rrzadca/radinf-ui/form-inputs/form-input-radio';
-import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import {
-  GetSessionResponse,
-  ListActivitiesResponse,
-  ListSessionsResponse,
-  type SessionResponse,
-} from '@workouterr/api-client';
+import { ListActivitiesResponse, ListSessionsResponse } from '@workouterr/api-client';
 import { loadState } from '../../core/api/load-state';
 import { LanguageService } from '../../core/i18n/language';
+import { PageDate } from '../../core/utils/page-date';
+import { dayFormat, dayMs, mondayOf, weekTitle } from '../../core/utils/week';
 import { PageLayout } from '../../layout/page-layout/page-layout';
-import { activityView } from '../activities/activity-format';
 import { ActivePlanService } from '../plans/active-plan';
-import { ActivityCard } from './activity-card/activity-card';
-import { loadExerciseLists } from './exercise-lists';
+import { entryButtonIn, WeekRow } from '../week/week-row/week-row';
 import {
-  byMonth,
-  entryFilters,
-  filterEntries,
-  historyEntries,
-  type EntryFilter,
-  type HistoryEntry,
-} from './history-entries';
-import { sessionStats, sessionSubtitle, type ExerciseViewFormat } from './history-format';
-import { SessionChangesDialogs, type SessionChange } from './session-changes-dialogs';
-import { SessionDetails } from './session-details/session-details';
+  EntryDetailsDialog,
+  type EntryDetailsChange,
+  type EntryDetailsDialogData,
+  type EntryToShow,
+} from './entry-details-dialog/entry-details-dialog';
+import { entryFilters, filterEntries, historyEntries, type EntryFilter } from './history-entries';
+import { drawnWeekCount, historyWeeks, weeksByMonth } from './history-weeks';
 
-// What was done, by month (project scope, Session tracking → Session history; docs/design/screens/HistoryScreen.jsx):
-// the finished sessions and the stored activities in one list, beside the chosen one. A session's card has its
-// exercises, targets, logged sets, marks and notes; "Edit" and "Delete" open dialogs that save through the live
-// session's PUT and DELETE with the shown version, and every change reloads the active plan (its rotation). An
-// activity's (`ActivityCard`) is read only. The page loads every exercise, archived ones too, for each one's metrics
-// and steps: the sessions count as loaded only with them. When only the sessions or only the activities load, the page
-// lists those, with a notice. The address names the entry shown (`?entry=<id>`), so a reload keeps it. Online only.
+// How many weeks are drawn at first, and at least added each time the end comes near.
+const weeksAtOnce = 8;
+
+// An entry with the week it stands in.
+interface PlacedEntry {
+  readonly id: string;
+  readonly monday: number;
+}
+
+// What was done, as weeks (project scope, Session tracking → Session history): a card with a row per week (`WeekRow`, as
+// on the start page), the current one on top, by month, back to the first entry. Both lists, the finished sessions and
+// the stored activities, load whole; scrolling only draws more weeks, and those drawn stay. When only one of the two
+// loads, the page shows it, with a notice. Tapping an entry opens its details in a dialog, which the address names
+// (`?entry=<id>`), so a reload opens it again. A session changed there is asked for again under the dialog, with the
+// weeks staying where they are. Online only.
 @Component({
-  imports: [
-    ActivityCard,
-    PageLayout,
-    RadBadge,
-    RadButton,
-    RadFormInputRadio,
-    RadFormInputRadioGroup,
-    RadIcon,
-    RadSpinner,
-    SessionDetails,
-    TranslocoDirective,
-  ],
-  providers: [SessionChangesDialogs],
+  host: { '(document:visibilitychange)': 'pageDate.readAgain()' },
+  imports: [PageLayout, RadButton, RadFormInputRadio, RadFormInputRadioGroup, RadSpinner, TranslocoDirective, WeekRow],
+  providers: [PageDate],
   selector: 'app-history',
   templateUrl: './history.html',
 })
 export class History {
-  private readonly sessionChanges = inject(SessionChangesDialogs);
-  private readonly languages = inject(LanguageService);
-  private readonly transloco = inject(TranslocoService);
   private readonly activePlans = inject(ActivePlanService);
-  private readonly router = inject(Router);
+  private readonly dialog = inject(RadDialog);
+  private readonly languages = inject(LanguageService);
+  private readonly location = inject(Location);
+  protected readonly pageDate = inject(PageDate);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly filters = entryFilters;
 
-  // The entry the page was opened with, until the list has scrolled to it or another is shown instead.
-  private entryToReveal = this.route.snapshot.queryParamMap.get('entry');
+  // The week at the top of the screen before the weeks change, to put back there after.
+  private placeToKeep: { readonly monday: number; readonly offset: number } | null = null;
+  // The entry the focus went back to while the lists are asked for again, whose answer may take it away.
+  private focusedEntry: PlacedEntry | null = null;
 
+  // What scrolls, and the line under its last week while there are more.
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+
+  private readonly weekRows = viewChildren(WeekRow);
+
   private readonly addressParams = toSignal(this.route.queryParamMap, { requireSync: true });
-  // The entry the address names, then the one picked in the list, which the address follows. Null: the latest.
-  private readonly pickedId = linkedSignal(() => this.addressParams().get('entry'));
+  // The entry the address names. Set with every change of the address, as the router only follows later.
+  private readonly askedId = linkedSignal(() => this.addressParams().get('entry'));
+  private readonly openDialog = signal<Pick<RadDialogRef, 'close'> | null>(null);
+  // The entry to scroll to once its week is drawn: only the one the page was opened with.
+  private readonly entryToReveal = signal<PlacedEntry | null>(null);
   private readonly chosenFilter = signal<EntryFilter>('all');
 
   private readonly sessions = httpResource(() => '/api/sessions', { parse: ListSessionsResponse.parse });
   private readonly activities = httpResource(() => '/api/activities', { parse: ListActivitiesResponse.parse });
-  private readonly exercises = loadExerciseLists();
-
-  private readonly sessionsState = computed(() =>
-    loadState(this.sessions, this.exercises.active, this.exercises.archived),
-  );
+  private readonly sessionsState = computed(() => loadState(this.sessions));
   private readonly activitiesState = computed(() => loadState(this.activities));
-  // Each list once loaded, else empty.
-  private readonly sessionList = computed(() =>
-    this.sessionsState() === 'loaded' && this.sessions.hasValue() ? this.sessions.value() : [],
-  );
+  // Each list once loaded, else empty; it stays while it is asked for again.
+  private readonly sessionList = computed(() => (this.sessions.hasValue() ? this.sessions.value() : []));
   private readonly activityList = computed(() => (this.activities.hasValue() ? this.activities.value() : []));
-  // Until both have answered or failed, so the list never jumps.
+  // Until both have answered or failed, so the weeks never jump.
   protected readonly loading = computed(
     () => this.sessionsState() === 'loading' || this.activitiesState() === 'loading',
   );
-  // With no activities to list instead, failed sessions are the page's error.
+  // With no activities to show instead, failed sessions are the page's error.
   protected readonly failed = computed(
     () => !this.loading() && this.sessionsState() === 'failed' && this.activityList().length === 0,
   );
-  // The kind missing from the list, which the notice names.
+  // The kind missing from the weeks, which the notice names.
   protected readonly missing = computed(() => {
     if (this.sessionsState() === 'failed') {
       return 'sessions';
@@ -114,174 +113,279 @@ export class History {
     return this.activitiesState() === 'failed' ? 'activities' : null;
   });
 
-  // Only a user with activities has something to filter, and only a whole list.
+  // Only a user with activities has something to filter, and only a whole history.
   protected readonly hasFilter = computed(() => this.missing() === null && this.activityList().length > 0);
   protected readonly filter = computed(() => (this.hasFilter() ? this.chosenFilter() : 'all'));
-  private readonly allEntries = computed(() => historyEntries(this.sessionList(), this.activityList()));
-  private readonly entries = computed(() => filterEntries(this.allEntries(), this.filter()));
-  // The picked entry is in neither list, whatever the filter: it no longer exists, or its kind failed to load.
-  private readonly isUnlisted = computed(() => {
-    const id = this.pickedId();
-    return id !== null && !this.allEntries().some((entry) => entry.record.id === id);
-  });
-  protected readonly isGone = computed(() => this.isUnlisted() && this.missing() === null);
-  // The picked entry, else (none picked, filtered out, or its kind failed to load) the first listed. None when the
-  // picked one no longer exists: another wouldn't be what was asked for.
-  protected readonly selected = computed(() => {
-    if (this.isGone()) {
-      return null;
+  private readonly allEntries = computed(() =>
+    this.loading() ? [] : historyEntries(this.sessionList(), this.activityList()),
+  );
+  private readonly weeks = computed(() =>
+    historyWeeks(filterEntries(this.allEntries(), this.filter()), this.pageDate.today()),
+  );
+  // The week the drawn ones go down to at least; null until more are wanted than at first.
+  private readonly drawnDownTo = signal<number | null>(null);
+  private readonly drawnWeeks = computed(() => {
+    const weeks = this.weeks();
+    if (weeks.length === 0) {
+      return weeks;
     }
-    const entries = this.entries();
-    return entries.find((entry) => entry.record.id === this.pickedId()) ?? entries.at(0) ?? null;
+    const atFirst = weeks[0].monday - (weeksAtOnce - 1) * 7 * dayMs;
+    return weeks.slice(0, drawnWeekCount(weeks, Math.min(atFirst, this.drawnDownTo() ?? atFirst)));
   });
+  protected readonly hasMoreWeeks = computed(() => this.drawnWeeks().length < this.weeks().length);
   protected readonly months = computed(() => {
-    const format = this.formatIn(this.languages.language());
-    return byMonth(this.entries(), format.language).map((month) => ({
-      label: month.label,
-      rows: month.rows.map(({ entry, tile }) => ({ id: entry.record.id, tile, ...rowView(entry, format) })),
+    const language = this.languages.language();
+    const today = this.pageDate.today();
+    return weeksByMonth(this.drawnWeeks(), today, language).map((month) => ({
+      ...month,
+      // The week's range; null on the current week, which the template calls "This week".
+      weeks: month.weeks.map((week) => ({ ...week, title: weekTitle(week.monday, today, language) })),
     }));
   });
+  // Any week's days have the same names, in the same order.
+  protected readonly weekdays = computed(() => {
+    const format = dayFormat(this.languages.language(), { weekday: 'short' });
+    const monday = mondayOf(this.pageDate.today());
+    return Array.from({ length: 7 }, (_, index) => format.format(monday + index * dayMs));
+  });
 
-  // Only the ID: the list is loaded again after every change, which mustn't ask for the session again. Null while an
-  // activity is shown, whose card loads it itself.
-  private readonly selectedSessionId = computed(() => {
-    const selected = this.selected();
-    return selected?.kind === 'session' ? selected.record.id : null;
+  private readonly askedEntry = computed(() => {
+    const id = this.askedId();
+    return id === null ? null : (this.allEntries().find(({ record }) => record.id === id) ?? null);
   });
-  protected readonly detail = httpResource(
-    () => {
-      const id = this.selectedSessionId();
-      return id ? `/api/sessions/${id}` : undefined;
-    },
-    { parse: GetSessionResponse.parse },
+  // The entry the address names is in neither list: it no longer exists. (With one list failed, it may be in that one.)
+  protected readonly isGone = computed(
+    () => this.askedId() !== null && !this.openDialog() && !this.askedEntry() && this.missing() === null,
   );
-  // The chosen session as the card shows it, once it has loaded (and not the one chosen before).
-  protected readonly detailView = computed(() => {
-    const exercises = this.exercises.byId();
-    if (!exercises || !this.detail.hasValue() || this.detail.value().id !== this.selectedSessionId()) {
-      return null;
-    }
-    const session = this.detail.value();
-    return {
-      session,
-      exercises,
-      subtitle: sessionSubtitle(session, this.formatIn(this.languages.language())),
-    };
-  });
 
   constructor() {
-    // Runs after a render that changed the list or the shown entry, so the row is in the page by then.
-    afterRenderEffect(() => {
-      const list = this.list();
-      const shownId = this.selected()?.record.id;
-      if (list && shownId && shownId === this.entryToReveal) {
-        this.entryToReveal = null;
-        list.nativeElement.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'center' });
+    // More weeks once the end of those drawn is within a screen of view: after scrolling, but also after turning the
+    // iPad. A new observer reports at once, so weeks are added until the end is out of reach.
+    afterRenderEffect((onCleanup) => {
+      this.drawnWeeks();
+      const list = this.list()?.nativeElement;
+      const end = this.end()?.nativeElement;
+      if (!list || !end) {
+        return;
       }
+      const observer = new IntersectionObserver(
+        (changes) => {
+          if (changes.some((change) => change.isIntersecting)) {
+            this.drawMore();
+          }
+        },
+        { root: list, rootMargin: '0px 0px 100% 0px' },
+      );
+      observer.observe(end);
+      onCleanup(() => observer.disconnect());
+    });
+
+    // Safari doesn't hold the scroll when something above changes (a filter, a session that moved, a new week), so the page
+    // does. A component's effect runs before its template is updated, so this one still finds the weeks as they were.
+    effect(() => {
+      this.weeks();
+      untracked(() => this.notePlace());
+    });
+    afterRenderEffect(() => {
+      this.weeks();
+      untracked(() => this.returnToPlace());
+    });
+
+    // The entry the address names opens once it has loaded. One that was tapped is open already.
+    afterRenderEffect(() => {
+      const entry = this.askedEntry();
+      untracked(() => {
+        if (entry && !this.openDialog()) {
+          const { kind, record } = entry;
+          const placed = { id: record.id, monday: mondayOf(entry.day) };
+          this.openDetails(
+            { kind, id: record.id, title: kind === 'session' ? record.routineName : record.name },
+            placed,
+          );
+          this.drawDownTo(placed.monday);
+          this.entryToReveal.set(placed);
+        }
+      });
+    });
+    afterRenderEffect(() => {
+      const entry = this.entryToReveal();
+      // The weeks in the page, not those about to be: it may have to wait for the render that draws its week.
+      this.weekRows();
+      const button = entry && this.entryButton(entry);
+      if (button) {
+        button.scrollIntoView({ block: 'center' });
+        this.entryToReveal.set(null);
+      }
+    });
+
+    // An entry that left its week took the focus with it: the browser then leaves it on <body>.
+    afterRenderEffect(() => {
+      this.weeks();
+      const isLoading = this.sessions.isLoading() || this.activities.isLoading();
+      if (this.focusedEntry && document.activeElement === document.body) {
+        this.focus(this.focusedEntry);
+      }
+      if (!isLoading) {
+        this.focusedEntry = null;
+      }
+    });
+
+    // The dialogs close by themselves only on Back, not when the login ends.
+    inject(DestroyRef).onDestroy(() => {
+      const dialog = this.openDialog();
+      this.openDialog.set(null);
+      dialog?.close();
     });
   }
 
-  protected pick(id: string) {
-    this.show(id);
-  }
-
   protected showOnly(filter: EntryFilter | null) {
-    if (!filter) {
-      return;
+    if (filter) {
+      this.chosenFilter.set(filter);
     }
-    this.keepShown();
-    this.chosenFilter.set(filter);
   }
 
   protected retry() {
-    this.keepShown();
-    for (const resource of [this.sessions, this.exercises.active, this.exercises.archived, this.activities]) {
-      if (resource.error()) {
-        resource.reload();
+    for (const list of [this.sessions, this.activities]) {
+      if (list.error()) {
+        list.reload();
       }
     }
   }
 
-  protected openEditor(session: SessionResponse) {
-    const exercises = this.exercises.byId();
-    if (!exercises) {
-      return;
+  protected tapEntry(entry: EntryToShow, monday: number) {
+    this.openDetails(entry, { id: entry.id, monday });
+    this.nameInAddress(entry.id);
+  }
+
+  private openDetails({ kind, id, title }: EntryToShow, placed: PlacedEntry) {
+    let isListStale = false;
+    const dialogRef = this.dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
+      data: {
+        entry: { kind, id, title },
+        onChange: (change) => {
+          if (change === 'notFound') {
+            isListStale = true;
+          } else {
+            this.reloadAfterChange(id, change);
+          }
+        },
+      },
+    });
+    this.openDialog.set(dialogRef);
+    dialogRef.closed.subscribe(() => {
+      // Closed because the page went.
+      if (this.openDialog() !== dialogRef) {
+        return;
+      }
+      this.openDialog.set(null);
+      // Back closes the dialog before the router follows: naming the address again would cancel that step.
+      if (this.location.path() !== this.router.url) {
+        this.askedId.set(null);
+        return;
+      }
+      this.nameInAddress(null);
+      if (isListStale) {
+        this.sessions.reload();
+        this.activities.reload();
+      }
+      // Set here, not left to the dialog: Safari doesn't focus a tapped button, so the dialog can't know where to return.
+      this.focus(placed);
+      this.focusedEntry = this.sessions.isLoading() || this.activities.isLoading() ? placed : null;
+    });
+  }
+
+  // The sessions follow the change, and so does the plan's rotation, which is worked out from them (its failing doesn't
+  // matter here: the start page asks for the plan again).
+  private reloadAfterChange(id: string, change: Exclude<EntryDetailsChange, 'notFound'>) {
+    if (change === 'deleted' && this.sessions.hasValue()) {
+      this.sessions.set(this.sessions.value().filter((session) => session.id !== id));
     }
-    this.sessionChanges.edit(session, exercises, (change) => this.onSessionChange(session.id, change));
-  }
-
-  protected openDelete(session: SessionResponse) {
-    this.sessionChanges.delete(session, (change) => this.onSessionChange(session.id, change));
-  }
-
-  private onSessionChange(sessionId: string, change: SessionChange) {
-    if (change.kind === 'changed') {
-      this.onChanged(change.session);
-    } else {
-      this.onDeleted(sessionId);
-    }
-  }
-
-  // The session as the API now holds it: shown at once, the list (its counts) loaded again.
-  private onChanged(session: SessionResponse) {
-    this.pickedId.set(session.id);
-    this.detail.set(session);
     this.sessions.reload();
-    this.afterHistoryChanged();
-  }
-
-  // The next entry in the list is shown, else the one before.
-  private onDeleted(sessionId: string) {
-    const entries = this.entries();
-    const index = entries.findIndex((entry) => entry.record.id === sessionId);
-    const rest = entries.filter((entry) => entry.record.id !== sessionId);
-    this.show(rest.at(Math.min(Math.max(index, 0), rest.length - 1))?.record.id ?? null);
-    this.sessions.set(this.sessionList().filter((session) => session.id !== sessionId));
-    this.afterHistoryChanged();
-  }
-
-  // Shows the entry at once and names it in the address, in place of the one before, so Back still leaves the page in
-  // one step. Null: the latest, with no entry in the address.
-  private show(id: string | null) {
-    this.entryToReveal = null;
-    this.pickedId.set(id);
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { entry: id }, replaceUrl: true });
-  }
-
-  // The entry on screen counts as picked from now on, so the card doesn't jump to another when the list changes around
-  // it: a filter, or the part that failed arriving. One asked for that isn't listed stays asked for: Try again may
-  // still bring it.
-  private keepShown() {
-    if (!this.isUnlisted()) {
-      this.pickedId.set(this.selected()?.record.id ?? null);
-    }
-  }
-
-  // The rotation is worked out from the history: the sidebar's plan follows it. Its failing doesn't matter here: the
-  // start page asks for the plan again.
-  private afterHistoryChanged() {
     this.activePlans.reload();
   }
 
-  private formatIn(language: string): ExerciseViewFormat {
-    return {
-      language,
-      translate: (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params),
-    };
+  // In place of the address before, so Back still leaves the page in one step.
+  private nameInAddress(id: string | null) {
+    this.askedId.set(id);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { entry: id }, replaceUrl: true });
+  }
+
+  private drawMore() {
+    const last = this.drawnWeeks().at(-1);
+    if (last) {
+      this.drawDownTo(last.monday - weeksAtOnce * 7 * dayMs);
+    }
+  }
+
+  // Weeks once drawn stay drawn.
+  private drawDownTo(monday: number) {
+    this.drawnDownTo.update((drawnDownTo) => Math.min(monday, drawnDownTo ?? monday));
+  }
+
+  // The focus on the entry, else (it left the week it was tapped in) on that week's heading, else (the week is gone too) on
+  // the list. Without scrolling: each is where it was tapped.
+  private focus({ id, monday }: PlacedEntry) {
+    const target =
+      this.entryButton({ id, monday }) ??
+      this.weekElement(monday)?.querySelector<HTMLElement>('h3') ??
+      this.list()?.nativeElement;
+    target?.focus({ preventScroll: true });
+  }
+
+  private entryButton({ id, monday }: PlacedEntry) {
+    const week = this.weekElement(monday);
+    return week && entryButtonIn(week, id);
+  }
+
+  private weekElement(monday: number) {
+    return this.list()?.nativeElement.querySelector<HTMLElement>(`[data-week="${monday}"]`) ?? null;
+  }
+
+  private notePlace() {
+    const list = this.list()?.nativeElement;
+    if (!list) {
+      return;
+    }
+    const top = topUnderHeadings(list);
+    for (const week of list.querySelectorAll<HTMLElement>('[data-week]')) {
+      const box = week.getBoundingClientRect();
+      if (box.bottom > top + 1) {
+        const monday = Number(week.dataset['week']);
+        this.placeToKeep = { monday, offset: box.top - top };
+        // Another filter reaches as far down.
+        this.drawDownTo(monday);
+        return;
+      }
+    }
+  }
+
+  private returnToPlace() {
+    const place = this.placeToKeep;
+    const list = this.list()?.nativeElement;
+    this.placeToKeep = null;
+    if (!place || !list) {
+      return;
+    }
+    const week = this.weekElement(place.monday);
+    if (!week) {
+      // The weeks now end before it, or start after it.
+      const last = this.weeks().at(-1);
+      list.scrollTop = last && place.monday < last.monday ? list.scrollHeight : 0;
+      return;
+    }
+    const box = week.getBoundingClientRect();
+    // A week now lower than what was scrolled past of it is shown from its top.
+    const offset = box.height + place.offset > 1 ? place.offset : 0;
+    const movedBy = box.top - topUnderHeadings(list) - offset;
+    // Not touched without need: it would stop a scroll that is still going.
+    if (Math.abs(movedBy) >= 1) {
+      list.scrollTop += movedBy;
+    }
   }
 }
 
-// What a list row shows of an entry beside its date: its icon (an activity's sport, a session's dumbbell) and texts.
-function rowView({ kind, record }: HistoryEntry, format: ExerciseViewFormat) {
-  if (kind === 'activity') {
-    const { icon, title, details } = activityView(record, format);
-    return { kind, icon, title, details, outsidePlan: false };
-  }
-  return {
-    kind,
-    icon: 'dumbbell' as const,
-    title: record.routineName,
-    details: [sessionStats(record, format)],
-    outsidePlan: !record.planName,
-  };
+// Where the weeks come out from under the weekdays and the month's name, which stay at the top: as far down as the list
+// keeps free for them when it scrolls something into view (its `scroll-padding-top`).
+function topUnderHeadings(list: HTMLElement) {
+  return list.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(list).scrollPaddingTop) || 0);
 }

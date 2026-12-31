@@ -19,6 +19,9 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 
 ## Differences from the mockups
 
+- **History as weeks** (task 121). The mockup's list of sessions beside the chosen one (`HistoryScreen.jsx`) is a card with a
+  row per week, drawn as the start page's week card, and the details are in a dialog. From that screen only the session's
+  details still apply.
 - **Touch sizes.** The mockups are Mac density (28 px controls, 13 px body text). The app uses controls at least
   44 px tall: every button, input of one line and select is exactly 44 px, except on the login page. Body text is
   15–16 px and set values are larger.
@@ -46,7 +49,7 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   own otherwise.
 - **Not in the mockups** (designed from the existing components when built): the start page's week card and
   "This year" card (its header with previous / next is the week card's, task 110), the dialog with
-  a session's or an activity's details over the start page (task 120: the history card's content, with the title and the
+  a session's or an activity's details over the start page and History (task 120: the mockup's history card's content, with the title and the
   buttons in place while it scrolls),
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
   footer (task 89), the

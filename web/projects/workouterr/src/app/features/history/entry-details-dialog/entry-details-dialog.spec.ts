@@ -67,9 +67,9 @@ describe('EntryDetailsDialog', () => {
   const deleteRequest = () =>
     httpTesting.expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${legs.id}`);
 
-  async function openSession() {
+  async function openSession(session = legs) {
     const screen = await open('session');
-    sessionRequest().flush(legs);
+    sessionRequest().flush(session);
     exercisesRequest(false).flush([squat]);
     exercisesRequest(true).flush([oldPlank]);
     await screen.settle();
@@ -252,6 +252,37 @@ describe('EntryDetailsDialog', () => {
     expect(screen.exercises()[0]).toContain('Squat Decrease');
     expect(document.body.textContent).toContain(english.history.editor.saved);
     expect(screen.onChange.mock.calls).toEqual([['changed']]);
+  });
+
+  // AC-32 (task 121)
+  it.each([
+    ['en', 'Weight lifted: 4520.5 kg'],
+    ['pl', 'Podniesiony ciężar: 4520,5 kg'],
+  ] as const)('writes the weight lifted in %s', async (language, line) => {
+    TestBed.inject(TranslocoService).setActiveLang(language);
+    await TestBed.inject(LanguageService).use(language);
+    const { text } = await openSession({ ...legs, weightLifted: 4520.5 });
+
+    expect(text()).toContain(line);
+  });
+
+  // AC-32 (task 121)
+  it.each([0, null, undefined])('has no line for a weight lifted of %s', async (weightLifted) => {
+    const { text } = await openSession({ ...legs, weightLifted });
+
+    expect(text()).toContain('PPL');
+    expect(text()).not.toContain('Weight lifted');
+  });
+
+  // AC-32 (task 121)
+  it('shows the weight lifted of the saved session after an edit', async () => {
+    const screen = await openSession({ ...legs, weightLifted: 400 });
+    expect(screen.text()).toContain('Weight lifted: 400 kg');
+    await saveDecrease(screen);
+    saveRequest().flush({ ...markedLegs('DECREASE', 4), weightLifted: 425 });
+    await screen.settle();
+
+    expect(screen.text()).toContain('Weight lifted: 425 kg');
   });
 
   // AC-10

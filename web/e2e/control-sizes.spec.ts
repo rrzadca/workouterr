@@ -117,8 +117,11 @@ for (const look of looks) {
     await openPage('/', t('home.startSuggested'));
     await expectLowControls(page, 'home-suggestion');
     await openPage('/history', account.routine.name);
-    await expect(button('history.edit')).toBeVisible();
     await expectLowControls(page, 'history');
+    // Task 121, AC-29: an entry is as high as its texts, at least 44 px.
+    for (const entry of await page.locator('app-week-row button').filter({ visible: true }).all()) {
+      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     await openPage('/progress', t('progress.distances.bikeTitle'));
     await expect(page.getByRole('combobox').first()).toBeVisible();
     await expectLowControls(page, 'progress');
@@ -330,11 +333,15 @@ for (const look of looks) {
     await expectHeading(page, t('plans.archiveActive.title'));
     await expectLowControls(page, 'dialog-archive-active-plan');
 
-    await page.goto('/history');
+    const openInHistory = async () => {
+      await page.goto('/history');
+      await page.locator('app-history').getByRole('button', { name: account.routine.name }).click();
+    };
+    await openInHistory();
     await button('history.edit').click();
     await expectHeading(page, t('history.editor.title'));
     await expectLowControls(page, 'dialog-edit-session');
-    await page.goto('/history');
+    await openInHistory();
     await button('history.delete').click();
     await expectHeading(page, t('history.deleteDialog.title'));
     await expectLowControls(page, 'dialog-delete-session');
@@ -592,7 +599,6 @@ async function fillAccount(page: Page) {
     { name: 'Ride', startedAt: new Date(Date.now() - 2 * day) },
     { name: 'Old ride', startedAt: new Date(Date.now() - 400 * day) }, // the charts offer the years there are
   ]);
-  // Newer than the rides, so History opens on it.
   await saveFinishedSession(page, routine.id, new Date(Date.now() - day), [
     { exerciseId: benchPress.id, sets: [{ weight: 40, reps: 8 }] },
   ]);

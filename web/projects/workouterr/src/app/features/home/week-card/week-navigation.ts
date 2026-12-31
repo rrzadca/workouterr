@@ -1,9 +1,9 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { ListActivitiesResponse, ListSessionsResponse } from '@workouterr/api-client';
+import { PageDate } from '../../../core/utils/page-date';
 import { dayMs, mondayOf } from '../../../core/utils/week';
-import { PageDate } from '../page-date';
-import { weekRange } from './week';
+import { weekRange } from '../../week/week';
 
 // The week the start page's card shows, and its finished sessions and stored activities from the API (project scope,
 // Session tracking → the week card). Provided by `Home`, which waits for the first week; the card shows it and moves it.

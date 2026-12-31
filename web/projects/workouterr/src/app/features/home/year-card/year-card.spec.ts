@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { YearSummaryResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
-import { PageDate } from '../page-date';
+import { PageDate } from '../../../core/utils/page-date';
 import { YearCard } from './year-card';
 
 // Task 99, and moving between years since task 110

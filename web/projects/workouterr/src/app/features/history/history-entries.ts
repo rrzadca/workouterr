@@ -14,8 +14,8 @@ export type HistoryEntry = { readonly day: number } & (
 export const entryFilters = ['all', 'sessions', 'activities'] as const;
 export type EntryFilter = (typeof entryFilters)[number];
 
-// Latest first: by local date, then by start. The date comes first because the month is read from it: by the moment
-// alone, entries from two time zones around the turn of a month could alternate months, and a heading would show twice.
+// Latest first: by local date, then by start. The date comes first because an entry's week is read from it: by the moment
+// alone, the first or the last of the list could be in another week than the history starts or ends with.
 export function historyEntries(
   sessions: readonly SessionSummaryResponse[],
   activities: readonly ActivitySummaryResponse[],
@@ -43,35 +43,4 @@ export function filterEntries(entries: readonly HistoryEntry[], filter: EntryFil
     case 'activities':
       return entries.filter((entry) => entry.kind === 'activity');
   }
-}
-
-export interface HistoryMonth {
-  readonly label: string;
-  readonly rows: readonly HistoryRow[];
-}
-
-export interface HistoryRow {
-  readonly entry: HistoryEntry;
-  // The list's date tile: the day of the month and the short weekday ("28", "Sat").
-  readonly tile: { readonly day: string; readonly weekday: string };
-}
-
-// The entries under the month each was done in ("November 2026"), keeping the list's order. Three formats serve the
-// whole list: making one is slow, and an archive holds over a thousand entries.
-export function byMonth(entries: readonly HistoryEntry[], language: string): HistoryMonth[] {
-  const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const dayFormat = new Intl.DateTimeFormat(language, { day: 'numeric', timeZone: 'UTC' });
-  const weekdayFormat = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' });
-  const months: { label: string; rows: HistoryRow[] }[] = [];
-  for (const entry of entries) {
-    const label = monthFormat.format(entry.day);
-    const row = { entry, tile: { day: dayFormat.format(entry.day), weekday: weekdayFormat.format(entry.day) } };
-    const last = months.at(-1);
-    if (last?.label === label) {
-      last.rows.push(row);
-    } else {
-      months.push({ label, rows: [row] });
-    }
-  }
-  return months;
 }

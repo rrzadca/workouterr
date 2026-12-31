@@ -602,6 +602,7 @@ export const SessionResponse = zod.object({
   planName: zod.string().nullable(),
   exercises: zod.array(SessionExerciseResponse),
   planEntryId: zod.uuid().nullable(),
+  weightLifted: zod.number().nullish(),
 });
 
 export type SessionResponse = zod.input<typeof SessionResponse>;

@@ -9459,6 +9459,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "weightLifted": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

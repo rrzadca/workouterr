@@ -420,19 +420,11 @@
       "sessions": "Couldn't load your sessions. Only activities are listed.",
       "activities": "Couldn't load your activities. Only sessions are listed."
     },
-    "setCount": {
-      "zero": "{{count}} sets",
-      "one": "{{count}} set",
-      "two": "{{count}} sets",
-      "few": "{{count}} sets",
-      "many": "{{count}} sets",
-      "other": "{{count}} sets"
-    },
     "duration": {
       "hoursMinutes": "{{hours}} h {{minutes}} min",
       "minutes": "{{minutes}} min"
     },
-    "weightLifted": "{{value}} kg",
+    "weightLifted": "Weight lifted: {{value}} kg",
     "outsidePlan": "Outside a plan",
     "startedAt": "{{date}} · {{time}} ({{timeZone}})",
     "edit": "Edit",
@@ -1087,8 +1079,6 @@
   "activities": {
     "loading": "Loading the activity…",
     "loadFailed": "Couldn't load the activity.",
-    "notStored": "This activity is no longer stored.",
-    "tryAgain": "Try again",
     "commute": "Commute",
     "source": {
       "STRAVA_ARCHIVE": "Imported from the Strava archive",

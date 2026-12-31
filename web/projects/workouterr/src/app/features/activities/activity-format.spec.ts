@@ -1,12 +1,6 @@
 import { GetActivityResponse, ListActivitiesResponse, type ActivityDetailsResponse } from '@workouterr/api-client';
 import { valueFormatFor } from '../session/services/session-format.testing';
-import {
-  activityValues,
-  activityView,
-  formatDistance,
-  formatGroupedKilometers,
-  formatMovingTime,
-} from './activity-format';
+import { activityValues, formatDistance, formatGroupedKilometers, formatMovingTime } from './activity-format';
 
 const english = valueFormatFor('REPS');
 const polish = valueFormatFor('REPS', { language: 'pl' });
@@ -52,30 +46,6 @@ describe('formatMovingTime', () => {
     expect(formatMovingTime(null, english)).toBeNull();
     expect(formatMovingTime(0, english)).toBeNull();
     expect(formatMovingTime(20, english)).toBeNull();
-  });
-});
-
-describe('activityView', () => {
-  const ride = {
-    name: 'Morning loop',
-    sport: 'Jazda',
-    sportType: 'Ride',
-    distanceMeters: 34709,
-    movingTimeSeconds: 5548,
-  };
-
-  it("has the sport's icon, the name as written on Strava, and the sport, distance and moving time", () => {
-    expect(activityView(ride, english)).toEqual({
-      icon: 'bike',
-      title: 'Morning loop',
-      details: ['Ride', '34.7 km', '1 h 32 min'],
-    });
-  });
-
-  it('leaves out what the activity lacks', () => {
-    const training = { ...ride, sportType: 'WeightTraining', distanceMeters: 0, movingTimeSeconds: null };
-
-    expect(activityView(training, english)).toMatchObject({ icon: 'dumbbell', details: ['Weight Training'] });
   });
 });
 

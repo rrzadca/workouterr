@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { PageDate } from '../page-date';
+import { PageDate } from '../../../core/utils/page-date';
 import { WeekNavigation } from './week-navigation';
 
 // Days as `localDay` gives them: midnight UTC of the date.

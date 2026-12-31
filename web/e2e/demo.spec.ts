@@ -61,23 +61,29 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 
   await openFromSidebar(page, 'History');
-  // Yesterday's session is the latest entry, so the page opens on it.
-  const edit = page.getByRole('button', { name: 'Edit', exact: true });
-  await expect(edit).toBeVisible();
-  const list = page.getByRole('navigation', { name: 'Sessions and activities' });
-  await expect(list.getByRole('button', { name: 'Evening run' })).toBeVisible();
+  const weeks = page.getByRole('region', { name: 'Sessions and activities' });
+  await expect(weeks.getByRole('button', { name: /^Gym session/ }).first()).toBeVisible();
+  await expect(weeks.getByRole('button', { name: /Evening run/ }).first()).toBeVisible();
   await page.getByRole('radio', { name: 'Activities' }).check();
-  await expect(list.getByRole('button')).toHaveCount(63);
-  // Task 78, AC-29: from the months before the sessions too.
-  await expect(list.getByRole('button', { name: 'Forest ride' }).last()).toBeVisible();
+  await expect(weeks.getByRole('button', { name: /^Gym session/ })).toHaveCount(0);
 
-  await list.getByRole('button', { name: 'Ride by the river' }).click();
-  const ride = page.getByRole('region', { name: 'Ride by the river' });
+  await weeks
+    .getByRole('button', { name: /Ride by the river/ })
+    .first()
+    .click();
+  const ride = page.getByRole('dialog', { name: 'Ride by the river' });
   for (const text of ['Ride', '35.8 km', '165 m', '134 bpm', '158 bpm', '830 kcal']) {
     await expect(ride.getByText(text, { exact: true })).toBeVisible();
   }
-  await expect(edit).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
+  await expect(ride.getByRole('button')).toHaveText(['Close']);
+  await ride.getByRole('button', { name: 'Close' }).click();
+
+  // Task 78, AC-29: from the months before the sessions too. Scrolled to the end, all of them.
+  await expect(async () => {
+    await weeks.evaluate((list) => (list.scrollTop = list.scrollHeight));
+    await expect(weeks.getByRole('button')).toHaveCount(63, { timeout: 100 });
+  }).toPass();
+  await expect(weeks.getByRole('button', { name: /Forest ride/ }).last()).toBeVisible();
 });
 
 // Plan task 75's "done when": the template's rides are on one distance chart and its walks and runs on the other, with

@@ -420,19 +420,11 @@
       "sessions": "Nie udało się wczytać treningów. Lista pokazuje tylko aktywności.",
       "activities": "Nie udało się wczytać aktywności. Lista pokazuje tylko treningi."
     },
-    "setCount": {
-      "zero": "{{count}} serii",
-      "one": "{{count}} seria",
-      "two": "{{count}} serii",
-      "few": "{{count}} serie",
-      "many": "{{count}} serii",
-      "other": "{{count}} serii"
-    },
     "duration": {
       "hoursMinutes": "{{hours}} godz. {{minutes}} min",
       "minutes": "{{minutes}} min"
     },
-    "weightLifted": "{{value}} kg",
+    "weightLifted": "Podniesiony ciężar: {{value}} kg",
     "outsidePlan": "Poza planem",
     "startedAt": "{{date}} · {{time}} ({{timeZone}})",
     "edit": "Edytuj",
@@ -1087,8 +1079,6 @@
   "activities": {
     "loading": "Wczytywanie aktywności…",
     "loadFailed": "Nie udało się wczytać aktywności.",
-    "notStored": "Ta aktywność nie jest już zapisana.",
-    "tryAgain": "Spróbuj ponownie",
     "commute": "Dojazd",
     "source": {
       "STRAVA_ARCHIVE": "Zaimportowano z archiwum Stravy",

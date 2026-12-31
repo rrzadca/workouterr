@@ -1,6 +1,6 @@
 ---
 task: 121
-status: approved
+status: done
 ---
 
 # 121. History as weeks

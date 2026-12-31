@@ -15,7 +15,12 @@
       </p>
     } @else if (session) {
       <section app-session-details [session]="session.session" [exercises]="session.exercises">
-        <p class="text-label wrap-break-word text-text-muted">{{ session.subtitle }}</p>
+        <div class="text-label wrap-break-word text-text-muted">
+          <p>{{ session.subtitle }}</p>
+          @if (session.weightLifted; as weightLifted) {
+            <p>{{ weightLifted }}</p>
+          }
+        </div>
       </section>
     } @else if (activity) {
       @if (activity.commute) {

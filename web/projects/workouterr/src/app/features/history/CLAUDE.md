@@ -2,38 +2,34 @@
 
 Loaded when you work on this folder. The conventions every feature shares are in `web/CLAUDE.md`.
 
-- `History` (`/history`): the finished sessions (`GET /api/sessions`) and the stored activities (`GET /api/activities`
-  without dates, so all of them) in one list by month, beside the chosen entry's card. Online only.
-- The list (`history-entries.ts`, pure): `HistoryEntry` is a session or an activity with its `day` (midnight UTC of its
-  local date). Sorted by `day` first and only then by start, latest first: by the moment alone, two time zones around
-  the turn of a month would show a month's heading twice. `byMonth` makes its three `Intl.DateTimeFormat`s once for the
-  whole list: an archive holds over a thousand entries, and making one per row is slow.
-- Every row has an icon, a session's the `dumbbell` (as in the week card), hidden from screen readers as the row's text
-  tells the kinds apart; the row's `kind` decides how its values are laid out (an activity's wrap).
-- Loading: sessions and activities each are loading, loaded or failed (`loadState`), and the page waits until neither is
-  loading. Sessions count as loaded only with both exercise lists (archived ones too, for metrics and steps). One failed:
-  the other is listed with a notice and no filter; Try again asks only for what failed. Failed sessions with no
-  activities to list are the page's error.
-- The filter (All / Sessions / Activities, the radio group stand-in) shows only for a user with activities, and opens on
-  All every time. `keepShown` pins the entry on screen before a filter, a retry or an edit changes the list around it, so
-  the card never jumps unless its entry is filtered out.
-- The address names the entry (`?entry=<id>`; none: the latest). `pickedId` is a `linkedSignal` on it: `show` (a pick, a
-  delete) sets it at once, then navigates with `replaceUrl`, so the card never waits for the router and Back leaves in
-  one step. An ID in neither list (`isUnlisted`) is gone when both lists loaded (`isGone`: a message, nothing selected);
-  when one failed the latest shows instead, and `keepShown` leaves the ID alone so Try again can still bring the entry.
-- The list scrolls once, to the entry the page was opened with (`entryToReveal`, in an `afterRenderEffect`), never after
-  a pick. jsdom has no `scrollIntoView`: the spec stubs it, and `e2e/week.spec.ts` checks the real one.
-- Layout: the list beside the card; on an upright phone (`max-sm:portrait:`) above it, at most 40% of the height.
-  The page is in `PageLayout` with `[scrolls]="false"`: the list and the card scroll, not the box around them.
-- A session's card is in the page: `GET /api/sessions/{id}`, keyed on the ID alone, as the list loads again after every
-  change, and not asked while an activity is shown. Its exercises are `SessionDetails`
-  (`session-details/`, an attribute on the card's own `<section>`; it loads nothing), shared with the details dialog.
-  `history-format.ts` holds what it and the session rows write (dates
-  in the session's own time zone, durations, stats, mark badges, each exercise's logged sets against its target).
-- An activity's card (`activity-card/`) loads `GET /api/activities/{id}` itself and is read only; a 404 (removed by a
-  sync or a new import meanwhile) says it is no longer stored. What is under its name is `ActivityDetails`
-  (`activity-details/`, loads nothing), shared with the details dialog. Its values come from `features/activities/`, which leaves
-  out what is missing or would read 0.
+- `History` (`/history`, task 121): the finished sessions (`GET /api/sessions`) and the stored activities (`GET
+/api/activities` without dates, so all of them) as weeks by month, each a `WeekRow` (`features/week/`, shared with the
+  start page's card: a change to it changes both). Online only.
+- The weeks are pure: `historyEntries` (`history-entries.ts`; latest first, by local date, then by start) and `historyWeeks`,
+  `weeksByMonth` and `drawnWeekCount` (`history-weeks.ts`). Each week holds only its own entries, so drawing one never
+  searches the whole history. Formats come from `dayFormat` (`core/utils/week.ts`), which makes each once.
+- Drawing: both lists are whole, and scrolling only draws more (`drawnDownTo`, a Monday). An `IntersectionObserver` watches
+  the line under the last week, a screen ahead; a new one is made after every addition, as an observer reports only a change,
+  and a new one reports at once. The drawn weeks always end with one that has an entry, so Tab has somewhere to go. Weeks once
+  drawn stay: no virtual scroll. 1,500 entries over ten years, all drawn, took 1.5 s and scrolled at full speed (2026-12-31, WebKit on a
+  Mac), so the rows have no `content-visibility`.
+- Place: Safari doesn't hold the scroll when something above changes, so the page notes the week at the top and its offset (an
+  `effect`, which runs before the template is updated) and puts it back (an `afterRenderEffect`) whenever `weeks` changes.
+  `overflow-anchor: none` keeps other browsers from doing it twice. The height of the sticky weekdays and month name is the
+  list's `scroll-padding-top`, which that code reads: change all three together.
+- Loading: each list is loading, loaded or failed (`loadState`), and the page waits until neither is loading. One failed: the
+  other shows with a notice and no filter; Try again asks only for what failed. Failed sessions with no activities are the
+  page's error. The page doesn't ask for the exercises: the dialog does.
+- The address names the entry whose dialog is open (`askedId`, set at once, then `navigate` with `replaceUrl`). An entry that
+  wasn't tapped is opened from it once the lists have it, and scrolled to. On Back the dialog closes before the router
+  follows, so the page must not navigate then (`location.path()` already differs from `router.url`).
+- After a change the sessions and the active plan are asked for again under the dialog; a deleted session leaves at once. The
+  focus returns to the entry, else to the heading of the week it was tapped in, else to the list, also when the answer comes
+  after the dialog closed (`focusedEntry`).
+- `SessionDetails` (`session-details/`, an attribute on the dialog's own `<section>`) and `ActivityDetails`
+  (`activity-details/`) load nothing; the dialog shows them. `history-format.ts` holds what the session's part writes (dates in the
+  session's own time zone, durations, the weight lifted, mark badges, each exercise's logged sets against its target). An
+  activity's values come from `features/activities/`, which leaves out what is missing or would read 0.
 - `SessionEditorDialog` edits the logged sets, targets, marks, notes and the start and finish times, which
   `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps its
   exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other version or
@@ -41,13 +37,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
   change the page calls `ActivePlanService.reload()` (the rotation).
 - `SessionChangesDialogs` opens both with their messages and tells the caller `changed` (with the session) or `deleted`.
   Provide it in the component that shows the session: the dialog it opened closes with that component.
-- `EntryDetailsDialog` (`entry-details-dialog/`, task 120): a session or an activity over another page (the start page's
-  week). It takes the ID, the kind and the name (the title while it loads), loads the rest itself (`loadExerciseLists`,
-  shared with the page) and reports `changed`, `deleted` or `notFound` through `onChange` while it is open. Its host is at
+- `EntryDetailsDialog` (`entry-details-dialog/`, task 120): a session or an activity over the page it was tapped on (this one or the
+  start page). It takes the ID, the kind and the name (the title while it loads), loads the rest itself (`loadExerciseLists`) and reports `changed`, `deleted` or `notFound` through `onChange` while it is open. Its host is at
   most as high as radinf-ui's dialog box allows, so the box never scrolls: only `[data-part="details"]` does, between the
   title (which takes the first focus, `cdkFocusInitial`) and the footer. The other dialogs scroll whole.
-- Specs click Try again and the filter on the element itself: a harness waits for the page to be stable, so for the
-  request that click sends.
+- `history.spec.ts` has a stand-in observer, as jsdom has no layout: heights, scrolling, the kept place and Tab are
+  `e2e/history.spec.ts`'s. Specs tap an entry and Try again on the element itself: a harness waits for the page to be stable, so
+  for the request that tap sends.
 - `e2e/history.spec.ts`: a mark edited here changes the next session's target; a weight and time set logged in a session
   is edited here (with its target, so the next session's target shows the edit was saved); an imported activity shows its
   details with no Edit or Delete, and a session beside it still opens its editor.

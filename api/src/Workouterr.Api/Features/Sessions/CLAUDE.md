@@ -58,6 +58,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   Never `AT TIME ZONE` in SQL: PostgreSQL's tzdata can lack a zone .NET accepted, and one such row would fail the
   whole list with a 500. Paging would come as more optional
   parameters, so a client that sends none keeps the whole answer. `GET /api/sessions/{id}`
-  (`GetSession`) answers one session with its rows, 404 for another user's. Edits and deletions are the live session's
+  (`GetSession`) answers one session with its rows, 404 for another user's. Every `SessionResponse` has the same weight lifted
+  (`WeightLifted`, summed in memory; task 121), also in a 409 and in the export; it is optional in the document. Edits and deletions are the live session's
   `PUT` and `DELETE` on the version the client shows: a finished session keeps its rows and stays finished, so only
   values, targets, marks, notes and the start and finish times change.
