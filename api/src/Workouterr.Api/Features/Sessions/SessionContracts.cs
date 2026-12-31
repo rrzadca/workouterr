@@ -117,7 +117,10 @@ public record SessionResponse(
     string RoutineName,
     string? PlanName,
     List<SessionExerciseResponse> Exercises,
-    Guid? PlanEntryId)
+    Guid? PlanEntryId,
+    // Σ weight × reps of the logged sets, in kg: always sent, 0 without any. Optional in the document, as it was added
+    // later (task 121).
+    decimal? WeightLifted = null)
 {
     /// <summary>The session with its exercises and sets in order.</summary>
     public static SessionResponse From(Session session) => new(
@@ -131,7 +134,11 @@ public record SessionResponse(
                     .Select(set => new ExerciseSetResponse(set.Id, set.Weight, set.Reps, set.TimeSeconds, set.LoggedAt))
                     .ToList()))
             .ToList(),
-        session.PlanEntryId);
+        session.PlanEntryId,
+        // What the history list sums in SQL (SessionHistoryEndpoint).
+        session.Exercises.SelectMany(exercise => exercise.Sets)
+            .Where(set => set.LoggedAt is not null)
+            .Sum(set => set.Weight * set.Reps ?? 0));
 }
 
 public record SessionExerciseResponse(

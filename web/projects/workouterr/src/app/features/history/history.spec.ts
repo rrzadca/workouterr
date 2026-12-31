@@ -1,1007 +1,671 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Location } from '@angular/common';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
-import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
-import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
-import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import type {
-  ActivityDetailsResponse,
-  ActivitySummaryResponse,
-  ExerciseResponse,
-  SessionRequest,
-  SessionResponse,
-  SessionSummaryResponse,
-} from '@workouterr/api-client';
+import { TranslocoService } from '@jsverse/transloco';
+import type { ActivitySummaryResponse, SessionResponse, SessionSummaryResponse } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import polish from '../../../../public/i18n/pl.json';
 import { LanguageService } from '../../core/i18n/language';
-import { appIcons } from '../../core/icons';
+import { configurePageTests, screenOf } from '../../core/testing/page.testing';
+import { dayMs, isoDate } from '../../core/utils/week';
 import { ActivePlanService } from '../plans/active-plan';
 import { History } from './history';
+import { legs, markedLegs, oldPlank, rideDetails, squat, summaryOf } from './past-session.testing';
 
-const squat: ExerciseResponse = {
-  id: '0c1d2e3f-0000-4000-8000-000000000001',
-  name: 'Squat',
-  description: null,
-  metrics: 'WEIGHT_REPS',
-  weightStep: 2.5,
-  timeStepSeconds: null,
-  perSide: false,
-  muscleGroups: ['LEGS'],
-  isArchived: false,
-};
-const plank: ExerciseResponse = {
-  ...squat,
-  id: '0c1d2e3f-0000-4000-8000-000000000002',
-  name: 'Plank',
-  metrics: 'TIME',
-  weightStep: null,
-  timeStepSeconds: 5,
-  muscleGroups: ['CORE'],
-};
-const oldPullUp: ExerciseResponse = {
-  ...squat,
-  id: '0c1d2e3f-0000-4000-8000-000000000003',
-  name: 'Pull-up',
-  metrics: 'REPS',
-  weightStep: null,
-  muscleGroups: ['BACK'],
-  isArchived: true,
-};
+// jsdom has no layout, so it has no such observer either: this one says what the test tells it to. The real heights and
+// scrolling are `e2e/history.spec.ts`'s.
+class FakeIntersectionObserver {
+  static live: FakeIntersectionObserver[] = [];
 
-// Saturday 28 November 2026, 18:00 to 19:12 in Warsaw: squat (two sets logged of three, marked to increase), plank
-// skipped, and an extra pull-up.
-const legs: SessionResponse = {
-  id: '5e5e5e5e-0000-4000-8000-000000000001',
-  version: 3,
-  startedAt: '2026-11-28T17:00:00Z',
-  timeZone: 'Europe/Warsaw',
-  finishedAt: '2026-11-28T18:12:00Z',
-  routineId: '6e6e6e6e-0000-4000-8000-000000000001',
-  routineName: 'Legs',
-  planName: 'PPL',
-  planEntryId: '7e7e7e7e-0000-4000-8000-000000000001',
-  exercises: [
-    {
-      id: '1c1d2e3f-0000-4000-8000-000000000001',
-      exerciseId: squat.id,
-      exerciseName: 'Squat',
-      kind: 'ROUTINE',
-      routineEntryId: '2c1d2e3f-0000-4000-8000-000000000001',
-      targetWeight: 40,
-      targetReps: 10,
-      targetTimeSeconds: null,
-      mark: 'INCREASE',
-      note: 'Deep.',
-      sets: [
-        {
-          id: '3c1d2e3f-0000-4000-8000-000000000001',
-          weight: 40,
-          reps: 10,
-          timeSeconds: null,
-          loggedAt: '2026-11-28T17:10:00Z',
-        },
-        {
-          id: '3c1d2e3f-0000-4000-8000-000000000002',
-          weight: 40,
-          reps: 8,
-          timeSeconds: null,
-          loggedAt: '2026-11-28T17:14:00Z',
-        },
-        { id: '3c1d2e3f-0000-4000-8000-000000000003', weight: 40, reps: 10, timeSeconds: null, loggedAt: null },
-      ],
-    },
-    {
-      id: '1c1d2e3f-0000-4000-8000-000000000002',
-      exerciseId: plank.id,
-      exerciseName: 'Plank',
-      kind: 'ROUTINE',
-      routineEntryId: '2c1d2e3f-0000-4000-8000-000000000002',
-      targetWeight: null,
-      targetReps: null,
-      targetTimeSeconds: 45,
-      mark: 'KEEP',
-      note: null,
-      sets: [],
-    },
-    {
-      id: '1c1d2e3f-0000-4000-8000-000000000003',
-      exerciseId: oldPullUp.id,
-      exerciseName: 'Pull-up',
-      kind: 'EXTRA',
-      routineEntryId: null,
-      targetWeight: null,
-      targetReps: 8,
-      targetTimeSeconds: null,
-      mark: null,
-      note: null,
-      sets: [
-        {
-          id: '3c1d2e3f-0000-4000-8000-000000000004',
-          weight: null,
-          reps: 9,
-          timeSeconds: null,
-          loggedAt: '2026-11-28T18:00:00Z',
-        },
-      ],
-    },
-  ],
-};
+  constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
 
-function summaryOf(session: SessionResponse, loggedSets: number, weightLifted: number): SessionSummaryResponse {
-  return {
-    id: session.id,
-    version: session.version,
-    startedAt: session.startedAt,
-    timeZone: session.timeZone,
-    finishedAt: session.finishedAt!,
-    routineName: session.routineName,
-    planName: session.planName,
-    loggedSets,
-    weightLifted,
-  };
+  observe() {
+    FakeIntersectionObserver.live.push(this);
+  }
+
+  disconnect() {
+    FakeIntersectionObserver.live = FakeIntersectionObserver.live.filter((observer) => observer !== this);
+  }
+
+  comesNear() {
+    this.report([{ isIntersecting: true }]);
+  }
 }
 
-// Thursday 12 November, 45 minutes, outside a plan.
-const push: SessionResponse = {
-  ...legs,
-  id: '5e5e5e5e-0000-4000-8000-000000000002',
-  version: 1,
-  startedAt: '2026-11-12T17:00:00Z',
-  finishedAt: '2026-11-12T17:45:00Z',
-  routineName: 'Push',
-  planName: null,
-  planEntryId: null,
-  exercises: [],
-};
+const legsSummary = summaryOf(legs);
 
-function activityOf(id: string, name: string, startedAt: string, localDate: string): ActivitySummaryResponse {
+// An activity on this date, whose name is its date unless given.
+function activityOn(localDate: string, name = localDate): ActivitySummaryResponse {
   return {
-    id,
+    id: `9e9e9e9e-0000-4000-8000-0000${localDate.replaceAll('-', '')}`,
     name,
-    sport: 'Jazda',
+    sport: 'Ride',
     sportType: 'Ride',
-    startedAt,
+    startedAt: `${localDate}T10:00:00Z`,
     localDate,
     distanceMeters: 34709,
     movingTimeSeconds: 5548,
   };
 }
 
-// Earliest first, as the API lists them. Between the two sessions; then a yoga class with nothing measured, later than
-// both.
-const ride = activityOf('9e9e9e9e-0000-4000-8000-000000000001', 'Loop', '2026-11-20T09:00:00Z', '2026-11-20');
-const yoga: ActivitySummaryResponse = {
-  ...activityOf('9e9e9e9e-0000-4000-8000-000000000002', 'Stretching', '2026-12-05T09:00:00Z', '2026-12-05'),
-  sport: 'Yoga',
-  sportType: 'Yoga',
-  distanceMeters: 0,
-  movingTimeSeconds: null,
-};
+const ride: ActivitySummaryResponse = { ...activityOn('2026-12-16', 'Morning loop'), id: rideDetails.id };
 
-function detailsOf(activity: ActivitySummaryResponse): ActivityDetailsResponse {
+// A session like `legs` on another day, at noon in Warsaw.
+function sessionOn(date: string, name: string, lastDigit: number): SessionResponse {
   return {
-    id: activity.id,
-    name: activity.name,
-    sport: activity.sport,
-    sportType: activity.sportType,
-    source: 'STRAVA_ARCHIVE',
-    localDate: activity.localDate,
-    localStartTime: '10:00:00',
-    distanceMeters: activity.distanceMeters,
-    movingTimeSeconds: activity.movingTimeSeconds,
-    elapsedTimeSeconds: null,
-    elevationGainMeters: null,
-    averageHeartRate: null,
-    maxHeartRate: null,
-    calories: null,
-    commute: false,
+    ...legs,
+    id: `5e5e5e5e-0000-4000-8000-00000000000${lastDigit}`,
+    routineName: name,
+    startedAt: `${date}T11:00:00Z`,
+    finishedAt: `${date}T12:00:00Z`,
   };
 }
 
-const sessionRows = ['28 Sat Legs 1 h 12 min · 3 sets · 720 kg', '12 Thu Push Outside a plan 45 min · 0 sets'];
-const rideRow = '20 Fri Loop Ride · 34.7 km · 1 h 32 min';
-const yogaRow = '5 Sat Stretching Yoga';
+// The Tuesdays of the last weeks, this one's first.
+const lastTuesdays = (count: number) =>
+  Array.from({ length: count }, (_, index) => isoDate(Date.UTC(2026, 11, 15) - index * 7 * dayMs));
 
-// An element's texts, each trimmed and joined by one space (its spans sit side by side without one).
-function words(element: Element) {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  const texts: string[] = [];
-  while (walker.nextNode()) {
-    const text = walker.currentNode.textContent?.trim();
-    if (text) {
-      texts.push(text);
-    }
-  }
-  return texts.join(' ').replace(/\s+/g, ' ');
-}
+const serverError = { status: 500, statusText: 'Server Error' };
+const notFound = { status: 404, statusText: 'Not Found' };
+const wordsOf = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 // The page the history is opened from.
 @Component({ template: '' })
 class PageBefore {}
 
+// Today is Thursday 17 December 2026.
 describe('History', () => {
   let httpTesting: HttpTestingController;
   let reloadActivePlan: ReturnType<typeof vi.fn>;
   let scrollIntoView: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T09:00:00Z') });
+    configurePageTests();
     reloadActivePlan = vi.fn();
-    // jsdom has none; a call's `this` is the element scrolled to.
-    scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView'];
     TestBed.configureTestingModule({
-      imports: [
-        TranslocoTestingModule.forRoot({
-          langs: { en: english, pl: polish },
-          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en' },
-          preloadLangs: true,
-        }),
-      ],
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
         provideRouter([
           { path: '', component: PageBefore },
           { path: 'history', component: History },
         ]),
-        provideRadIcons(appIcons),
         { provide: ActivePlanService, useValue: { reload: reloadActivePlan } },
       ],
     });
     httpTesting = TestBed.inject(HttpTestingController);
+    FakeIntersectionObserver.live = [];
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    // Nothing has a place in jsdom: here every button is on screen, so the first of an entry's two counts.
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+    // jsdom has none; a call's `this` is the element scrolled to.
+    scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView'];
   });
 
   afterEach(() => {
     httpTesting.verify();
-    // The device's copy of the language.
     localStorage.clear();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
-  function expectExercises(archived: boolean) {
-    return httpTesting.expectOne(
-      (request) => request.url === '/api/exercises' && request.params.get('archived') === String(archived),
-    );
+  type Answer<T> = T[] | 'fails';
+  interface Lists {
+    sessions?: Answer<SessionSummaryResponse>;
+    activities?: Answer<ActivitySummaryResponse>;
   }
 
-  interface Answers {
-    sessions?: SessionSummaryResponse[] | 'fails';
-    activities?: ActivitySummaryResponse[] | 'fails';
-    exercises?: 'fails';
-    // The entry the address names, reached from another page; without it, the page as the sidebar opens it.
-    entry?: string;
-  }
-
-  const serverError = { status: 500, statusText: 'Server Error' };
-
-  // The page once its four requests have been answered; by default both sessions, and no activities.
-  async function open({
-    sessions = [summaryOf(legs, 3, 720), summaryOf(push, 0, 0)],
-    activities = [],
-    exercises,
-    entry,
-  }: Answers = {}) {
-    const fixture = entry === undefined ? TestBed.createComponent(History) : await fixtureAt(entry);
-    fixture.detectChanges();
-    const answer = (url: string, body: object[] | 'fails') => {
-      const request = httpTesting.expectOne(url);
-      if (body === 'fails') {
-        request.flush(null, serverError);
-      } else {
-        request.flush(body);
-      }
-    };
-    answer('/api/sessions', sessions);
-    answer('/api/activities', activities);
-    if (exercises === 'fails') {
-      expectExercises(false).flush(null, serverError);
+  function answer(url: string, body: Answer<object>) {
+    const request = httpTesting.expectOne(url);
+    if (body === 'fails') {
+      request.flush(null, serverError);
     } else {
-      expectExercises(false).flush([plank, squat]);
+      request.flush(body);
     }
-    expectExercises(true).flush([oldPullUp]);
-    return pageOf(fixture);
   }
+  const answerSessions = (sessions: Answer<SessionSummaryResponse>) => answer('/api/sessions', sessions);
+  const answerActivities = (activities: Answer<ActivitySummaryResponse>) => answer('/api/activities', activities);
 
-  async function fixtureAt(entry: string): Promise<ComponentFixture<unknown>> {
+  // The page as the sidebar opens it, or at the entry its address names, before any answer.
+  async function start(entry?: string) {
     const harness = await RouterTestingHarness.create('/');
-    await harness.navigateByUrl(`/history?entry=${entry}`);
-    return harness.fixture;
+    await harness.navigateByUrl(entry === undefined ? '/history' : `/history?entry=${entry}`);
+    const element = harness.routeNativeElement!;
+    const screen = screenOf(harness.fixture);
+    const { settle, untilAsked } = screen;
+    const all = (selector: string) => [...element.querySelectorAll<HTMLElement>(selector)];
+    // An entry's button under its day (it has another in the phone's list).
+    const entryButton = (name: string) =>
+      all('app-week-row ul:first-of-type button').find((button) => wordsOf(button).includes(name));
+    const dialog = () => document.querySelector('app-entry-details-dialog');
+    // The element itself: a harness would wait for the request the tap sends.
+    const press = async (container: ParentNode, text: string) => {
+      [...container.querySelectorAll('button')].find((button) => wordsOf(button) === text)!.click();
+      await untilAsked();
+    };
+    return {
+      ...screen,
+      harness,
+      element,
+      dialog,
+      entryButton,
+      press,
+      months: () => all('h2').map(wordsOf),
+      // English puts thin spaces round the dash.
+      weeks: () => all('h3').map(wordsOf),
+      entries: () => all('app-week-row ul:first-of-type button').map((button) => wordsOf(button)),
+      messages: () => all('[role="alert"]').map(wordsOf),
+      hasFilter: () => element.querySelector('rad-form-input-radio-group') !== null,
+      address: () => TestBed.inject(Location).path(),
+      async scrollToEnd() {
+        FakeIntersectionObserver.live.at(-1)?.comesNear();
+        await settle();
+      },
+      async filterBy(label: string) {
+        const radio = all('rad-form-input-radio').find((option) => wordsOf(option) === label);
+        radio!.querySelector('input')!.click();
+        await untilAsked();
+      },
+      async tap(name: string) {
+        entryButton(name)!.click();
+        await untilAsked();
+      },
+      async closeDialog() {
+        await press(dialog()!, 'Close');
+      },
+    };
   }
 
-  // The page with both sessions listed and the latest (legs) shown.
-  async function render() {
-    const page = await open();
-    await page.tick();
-    httpTesting.expectOne(`/api/sessions/${legs.id}`).flush(legs);
-    await page.settle();
+  async function open({ sessions = [], activities = [] }: Lists = {}, entry?: string) {
+    const page = await start(entry);
+    answerSessions(sessions);
+    answerActivities(activities);
+    // An entry in the address asks for its details.
+    await page.untilAsked();
+    await page.untilAsked();
     return page;
   }
+  type Page = Awaited<ReturnType<typeof open>>;
 
-  function pageOf(fixture: ComponentFixture<unknown>) {
-    const element = fixture.nativeElement as HTMLElement;
-    const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+  function answerDetails(session = legs) {
+    httpTesting.expectOne(`/api/sessions/${session.id}`).flush(session);
+    httpTesting.expectOne('/api/exercises?archived=false').flush([squat]);
+    httpTesting.expectOne('/api/exercises?archived=true').flush([oldPlank]);
+  }
+  const answerRide = () => httpTesting.expectOne(`/api/activities/${ride.id}`).flush(rideDetails);
 
-    // Lets a request the page makes go out, without waiting for its answer (`whenStable` would wait for it).
-    async function tick() {
-      await new Promise((resolve) => setTimeout(resolve));
-      fixture.detectChanges();
-    }
-
-    async function settle() {
-      await new Promise((resolve) => setTimeout(resolve));
-      fixture.detectChanges();
-      await fixture.whenStable();
-    }
-
-    // Each list row: the day, the routine, "Outside a plan" and the numbers, their texts joined by spaces.
-    function rows() {
-      return [...element.querySelectorAll('nav li button')].map((row) => words(row));
-    }
-
-    // Each exercise of the shown session, as one line of text.
-    function exercises() {
-      return [...element.querySelectorAll('section > ul > li')].map((item) =>
-        item.textContent?.replace(/\s+/g, ' ').trim(),
-      );
-    }
-
-    async function clickButton(text: string) {
-      await (await documentLoader.getHarness(RadButtonHarness.with({ text }))).click();
-      await tick();
-    }
-
-    async function pick(name: string) {
-      const row = [...element.querySelectorAll<HTMLButtonElement>('nav li button')].find((button) =>
-        words(button).includes(name),
-      );
-      row!.click();
-      await tick();
-    }
-
-    // These two click the element itself: a harness would wait for the request the click sends.
-    async function filterBy(label: string) {
-      const radio = [...element.querySelectorAll('rad-form-input-radio')].find((option) => words(option) === label);
-      radio!.querySelector('input')!.click();
-      await tick();
-    }
-    async function tryAgain() {
-      const button = [...element.querySelectorAll('button')].find((candidate) => words(candidate) === 'Try again');
-      button!.click();
-      await tick();
-    }
-
-    // Answers the shown entry's own request, which must be the only one of its kind.
-    async function answerSession(session: SessionResponse) {
-      httpTesting.expectOne(`/api/sessions/${session.id}`).flush(session);
-      await settle();
-    }
-    async function answerActivity(activity: ActivitySummaryResponse) {
-      httpTesting.expectOne(`/api/activities/${activity.id}`).flush(detailsOf(activity));
-      await settle();
-    }
-
-    return {
-      fixture,
-      element,
-      documentLoader,
-      tick,
-      settle,
-      rows,
-      exercises,
-      clickButton,
-      pick,
-      filterBy,
-      tryAgain,
-      answerSession,
-      answerActivity,
-      months: () => [...element.querySelectorAll('nav h2')].map((month) => month.textContent?.trim()),
-      cardTitle: () => element.querySelector('section h2')?.textContent?.trim() ?? null,
-      alerts: () => [...element.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent?.trim()),
-      markedRows: () => [...element.querySelectorAll('nav li button[aria-current="true"]')].map((row) => words(row)),
-      scrolledTo: () => scrollIntoView.mock.contexts.map((row) => words(row as Element)),
-      hasFilter: () => element.querySelector('rad-form-input-radio-group') !== null,
-    };
+  async function openSession(page: Page, session = legs) {
+    await page.tap(session.routineName);
+    answerDetails(session);
+    await page.settle();
   }
 
-  it("lists the finished sessions by month and shows the latest one's exercises", async () => {
-    const { element, rows, exercises } = await render();
+  // Saves the open session from its editor; the API answers with `saved`.
+  async function edit(page: Page, saved: SessionResponse) {
+    await page.press(page.dialog()!, 'Edit');
+    const editor = document.querySelector('app-session-editor-dialog')!;
+    [...editor.querySelectorAll('rad-form-input-radio')]
+      .find((radio) => wordsOf(radio).includes('Decrease'))!
+      .querySelector('input')!
+      .click();
+    await page.untilAsked();
+    await page.press(editor, 'Save');
+    httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${saved.id}` }).flush(saved);
+    await page.untilAsked();
+  }
 
-    expect(element.querySelectorAll('nav h2')[0].textContent?.trim()).toBe('November 2026');
-    expect(rows()).toEqual(['28 Sat Legs 1 h 12 min · 3 sets · 720 kg', '12 Thu Push Outside a plan 45 min · 0 sets']);
-    expect(element.querySelector('#history-session-title')?.textContent?.trim()).toBe('Legs');
-    expect(element.textContent).toContain('Saturday, November 28, 2026 · 6:00 PM (Europe/Warsaw) · PPL');
-    expect(exercises()).toEqual([
-      'Squat Increase Target: 3 × 10 @ 40 kg 40 kg × 10 40 kg × 8 “Deep.”',
-      'Plank Skipped',
-      'Pull-up Extra Target: 1 × 8 9 reps',
-    ]);
+  async function deleteOpen(page: Page, id: string) {
+    await page.press(page.dialog()!, 'Delete');
+    await page.press(document.querySelector('app-delete-session-dialog')!, 'Delete');
+    httpTesting
+      .expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${id}`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await page.untilAsked();
+  }
+
+  describe('the weeks', () => {
+    it('has the current week on top and what was done under its day, by month', async () => {
+      const { months, weeks, entries } = await open({
+        sessions: [legsSummary],
+        activities: [ride, activityOn('2026-11-25', 'Forest ride')],
+      });
+
+      expect(months()).toEqual(['December', 'November']);
+      expect(weeks()).toEqual(['This week', 'Dec 7 – 13', 'Nov 30 – Dec 6', 'Nov 23 – 29']);
+      expect(entries()).toEqual(['Morning loop34.7 km', 'Legs1 h 12 min', 'Forest ride34.7 km']);
+    });
+
+    it("writes the weekdays' names once, over all the weeks", async () => {
+      const { element } = await open({ activities: [activityOn('2026-11-25')] });
+
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      expect(wordsOf(element.querySelector('[data-part="weekdays"]')).replace(/\s/g, '')).toBe(days.join(''));
+      expect(element.querySelectorAll('app-week-row .sr-only + .text-caption')).toHaveLength(0);
+    });
+
+    // AC-5
+    it('dates a week whose days are all ticked, in its heading', async () => {
+      const days = ['07', '08', '09', '10', '11', '12', '13'].map((day) => activityOn(`2026-12-${day}`));
+      const { element, weeks } = await open({ activities: days });
+
+      expect(weeks()).toEqual(['This week', 'Dec 7 – 13']);
+      const row = element.querySelectorAll('app-week-row')[1];
+      expect([...row.querySelectorAll('.rounded-pill')].map(wordsOf)).toEqual(Array(7).fill(''));
+    });
   });
 
-  it('shows another session when it is picked', async () => {
-    const { element, tick, settle } = await render();
+  // AC-7
+  describe('scrolling', () => {
+    it('draws more weeks each time the end comes near, down to the first entry', async () => {
+      const { weeks, entries, scrollToEnd } = await open({
+        activities: lastTuesdays(20).map((date) => activityOn(date)),
+      });
+      expect(weeks()).toHaveLength(8);
 
-    [...element.querySelectorAll<HTMLButtonElement>('nav li button')][1].click();
-    await tick();
-    httpTesting.expectOne(`/api/sessions/${push.id}`).flush(push);
-    await settle();
+      await scrollToEnd();
+      expect(weeks()).toHaveLength(16);
+      await scrollToEnd();
+      expect(weeks()).toHaveLength(20);
+      expect(entries().at(-1)).toContain(lastTuesdays(20).at(-1));
 
-    expect(element.querySelector('#history-session-title')?.textContent?.trim()).toBe('Push');
+      // The end of the history: nothing is waited for any more.
+      expect(FakeIntersectionObserver.live).toEqual([]);
+    });
+
+    it('always goes on to the next week with an entry, however long the gap', async () => {
+      const [now, , , , , , , , , , , , , , , , , , , , late, later] = lastTuesdays(22);
+      const { weeks, entries } = await open({ activities: [now, late, later].map((date) => activityOn(date)) });
+
+      expect(weeks()).toHaveLength(21);
+      expect(entries()).toHaveLength(2);
+    });
   });
 
-  it('saves an edit with the shown version, then shows it and refreshes the prefill and the rotation', async () => {
-    const { documentLoader, clickButton, tick, settle, exercises } = await render();
+  describe('an entry', () => {
+    // AC-13
+    it('opens over the weeks and is named in the address until it closes, without a step in Back', async () => {
+      const page = await open({ sessions: [legsSummary], activities: [ride] });
+      expect(page.dialog()).toBeNull();
+      expect(page.address()).toBe('/history');
 
-    await clickButton('Edit');
-    const editor = await documentLoader.getHarness(RadDialogHarness);
-    // Only what was done: the skipped plank isn't there.
-    expect(await editor.getTitleText()).toBe('Edit session');
-    const markGroups = await editor.getAllHarnesses(RadFormInputRadioGroupHarness);
-    expect(markGroups).toHaveLength(1);
-    await markGroups[0].checkRadio({ label: 'Decrease' });
-    await (await editor.getHarness(RadButtonHarness.with({ ariaLabel: 'More: Set 2 of Squat, weight' }))).click();
-    await clickButton('Save');
+      await page.tap('Legs');
+      answerDetails();
+      await page.settle();
+      expect(wordsOf(page.dialog()!.querySelector('h2'))).toBe('Legs');
+      expect(page.address()).toBe(`/history?entry=${legs.id}`);
 
-    const save = httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` });
-    const request = save.request.body as SessionRequest;
-    expect(request.version).toBe(3);
-    expect(request.startedAt).toBe(legs.startedAt);
-    expect(request.exercises[0].mark).toBe('DECREASE');
-    expect(request.exercises[0].sets.map((set) => set.weight)).toEqual([40, 42.5, 40]);
-    // The plank and the set not logged go back as they were.
-    expect(request.exercises[1].sets).toEqual([]);
-    expect(request.exercises[0].sets[2].loggedAt).toBeNull();
-    const saved: SessionResponse = {
-      ...legs,
-      version: 4,
-      exercises: [{ ...legs.exercises[0], mark: 'DECREASE' }, legs.exercises[1], legs.exercises[2]],
-    };
-    save.flush(saved);
-    await tick();
-    httpTesting.expectOne('/api/sessions').flush([summaryOf(saved, 3, 740), summaryOf(push, 0, 0)]);
-    await settle();
+      await page.closeDialog();
+      await page.settle();
+      expect(page.dialog()).toBeNull();
+      expect(page.address()).toBe('/history');
 
-    expect(exercises()[0]).toContain('Squat Decrease');
-    expect(reloadActivePlan).toHaveBeenCalled();
+      await page.tap('Morning loop');
+      answerRide();
+      await page.settle();
+      expect(wordsOf(page.dialog()!.querySelector('h2'))).toBe('Morning loop');
+      expect(page.address()).toBe(`/history?entry=${ride.id}`);
+      await page.closeDialog();
+      await page.settle();
+
+      TestBed.inject(Location).back();
+      await page.settle();
+      expect(page.address()).toBe('');
+    });
+
+    // AC-14
+    it.each(['session', 'activity'] as const)('years old, a %s, opens from its address', async (kind) => {
+      const oldLegs = sessionOn('2023-03-15', 'Old legs', 7);
+      const oldRide = { ...ride, localDate: '2023-03-15', startedAt: '2023-03-15T10:00:00Z' };
+      const page = await open(
+        {
+          sessions: [legsSummary, summaryOf(oldLegs)],
+          activities: [...lastTuesdays(30).map((date) => activityOn(date)), oldRide],
+        },
+        kind === 'session' ? oldLegs.id : oldRide.id,
+      );
+      if (kind === 'session') {
+        answerDetails(oldLegs);
+      } else {
+        answerRide();
+      }
+      await page.settle();
+
+      const name = kind === 'session' ? 'Old legs' : 'Morning loop';
+      expect(wordsOf(page.dialog()!.querySelector('h2'))).toBe(name);
+      expect(page.weeks().at(-1)).toContain('2023');
+      // Once: to the entry's button.
+      expect(scrollIntoView.mock.contexts).toEqual([page.entryButton(name)]);
+      expect(page.address()).toContain('?entry=');
+
+      await page.closeDialog();
+      await page.settle();
+      expect(page.address()).toBe('/history');
+      expect(document.activeElement).toBe(page.entryButton(name));
+    });
+
+    // AC-15
+    it.each([
+      ['en', english.history.notFound],
+      ['pl', polish.history.notFound],
+    ] as const)('that no longer exists has a message above the weeks (%s)', async (language, message) => {
+      TestBed.inject(TranslocoService).setActiveLang(language);
+      await TestBed.inject(LanguageService).use(language);
+      const page = await open({ sessions: [legsSummary] }, sessionOn('2026-12-01', 'Gone', 9).id);
+
+      expect(page.messages()).toEqual([message]);
+      expect(page.dialog()).toBeNull();
+      expect(page.weeks()).toHaveLength(1);
+
+      // The weeks work as usual, and the message goes with the address.
+      await page.tap('Legs');
+      answerDetails();
+      await page.settle();
+      expect(page.messages()).toEqual([]);
+    });
+
+    // AC-16
+    it('whose kind failed to load opens once Try again brings it', async () => {
+      const page = await open({ sessions: 'fails', activities: [ride] }, legs.id);
+      expect(page.messages()).toEqual([english.history.notice.sessions]);
+      expect(page.dialog()).toBeNull();
+
+      await page.press(page.element, 'Try again');
+      answerSessions([legsSummary]);
+      await page.untilAsked();
+      await page.untilAsked();
+      answerDetails();
+      await page.settle();
+
+      expect(wordsOf(page.dialog()!.querySelector('h2'))).toBe('Legs');
+    });
+
+    // AC-16
+    it('whose kind failed to load stays closed when another was opened meanwhile', async () => {
+      const page = await open({ sessions: 'fails', activities: [ride] }, legs.id);
+      await page.tap('Morning loop');
+      answerRide();
+      await page.settle();
+      await page.closeDialog();
+
+      await page.press(page.element, 'Try again');
+      answerSessions([legsSummary]);
+      await page.settle();
+
+      expect(page.dialog()).toBeNull();
+      expect(page.messages()).toEqual([]);
+    });
+
+    // AC-18
+    it.each(['Back', 'the login ending'])('leaves no dialog behind after %s', async (way) => {
+      const page = await open({ sessions: [legsSummary] });
+      await openSession(page);
+      await page.press(page.dialog()!, 'Edit');
+      expect(document.querySelectorAll('rad-dialog-container')).toHaveLength(2);
+
+      if (way === 'Back') {
+        TestBed.inject(Location).back();
+        await page.settle();
+      } else {
+        await page.harness.navigateByUrl('/');
+      }
+      await page.settle();
+
+      expect(document.querySelector('rad-dialog-container')).toBeNull();
+      expect(page.address()).toBe('');
+    });
   });
 
-  it("moves the start and the finish on the session's own clock", async () => {
-    const { documentLoader, clickButton, tick, settle } = await render();
+  describe('after a change', () => {
+    // AC-19
+    it('asks once for the sessions and the plan, with the weeks staying meanwhile', async () => {
+      const page = await open({ sessions: [legsSummary], activities: lastTuesdays(3).map((date) => activityOn(date)) });
+      await openSession(page);
+      await edit(page, markedLegs('DECREASE', 4));
 
-    await clickButton('Edit');
-    const editor = await documentLoader.getHarness(RadDialogHarness);
-    const [start, finish] = document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
-    expect([start.value, finish.value]).toEqual(['2026-11-28T18:00', '2026-11-28T19:12']);
-    finish.value = '2026-11-28T19:30';
-    finish.dispatchEvent(new Event('input'));
-    await settle();
-    await (await editor.getHarness(RadButtonHarness.with({ text: 'Save' }))).click();
-    await tick();
+      expect(reloadActivePlan).toHaveBeenCalledTimes(1);
+      expect(page.weeks()).toHaveLength(3);
+      expect(page.entryButton('Legs1 h 12 min')).toBeDefined();
+      expect(wordsOf(page.dialog())).toContain('Squat Decrease');
+      answerSessions([{ ...legsSummary, version: 4, finishedAt: '2026-12-16T12:30:00Z' }]);
+      await page.settle();
 
-    const request = httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` }).request
-      .body as SessionRequest;
-    // 19:30 in Warsaw in November is 18:30 UTC; the start, untouched, keeps its exact moment.
-    expect(request.finishedAt).toBe('2026-11-28T18:30:00.000Z');
-    expect(request.startedAt).toBe(legs.startedAt);
-  });
+      expect(page.entryButton('Legs1 h 30 min')).toBeDefined();
+      expect(page.address()).toBe(`/history?entry=${legs.id}`);
+      await page.closeDialog();
+      await page.settle();
+      expect(document.activeElement).toBe(page.entryButton('Legs'));
+      expect(reloadActivePlan).toHaveBeenCalledTimes(1);
+    });
 
-  it('refuses a finish before the start', async () => {
-    const { documentLoader, clickButton, settle } = await render();
+    const heading = (page: Page, title: string) =>
+      [...page.element.querySelectorAll('h3')].find((week) => wordsOf(week) === title);
 
-    await clickButton('Edit');
-    const editor = await documentLoader.getHarness(RadDialogHarness);
-    const finish = document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')[1];
-    finish.value = '2026-11-28T17:30';
-    finish.dispatchEvent(new Event('input'));
-    await settle();
+    // AC-20
+    it.each(['before', 'after'])(
+      "follows a session moved to another week, with the focus on its old week's heading (answered %s closing)",
+      async (answered) => {
+        const page = await open({
+          sessions: [legsSummary],
+          activities: lastTuesdays(3).map((date) => activityOn(date)),
+        });
+        await openSession(page);
+        const moved = { ...markedLegs('DECREASE', 4), startedAt: '2026-12-09T11:00:00Z' };
+        await edit(page, moved);
+        const answerMoved = async () => {
+          answerSessions([summaryOf(moved)]);
+          await page.settle();
+        };
 
-    expect(await (await editor.getHarness(RadButtonHarness.with({ text: 'Save' }))).isDisabled()).toBe(true);
-    expect(document.body.textContent).toContain("The finish can't be before the start");
-  });
+        if (answered === 'before') {
+          await answerMoved();
+          await page.closeDialog();
+        } else {
+          await page.closeDialog();
+          expect(document.activeElement).toBe(page.entryButton('Legs'));
+          await answerMoved();
+        }
+        await page.settle();
 
-  it('after a 409, saves over the other version when asked', async () => {
-    const { documentLoader, clickButton, tick, settle } = await render();
-    await clickButton('Edit');
-    const editor = await documentLoader.getHarness(RadDialogHarness);
-    await (await editor.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label: 'Keep' });
-    await clickButton('Save');
-
-    const otherVersion = { ...legs, version: 5 };
-    httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` }).flush(
-      {
-        status: 409,
-        title: 'The session was saved since this version.',
-        reason: 'STALE_VERSION',
-        session: otherVersion,
+        const rows = [...page.element.querySelectorAll('app-week-row')].map((row) => wordsOf(row).includes('Legs'));
+        expect(rows).toEqual([false, true, false]);
+        expect(document.activeElement).toBe(heading(page, 'This week'));
       },
-      { status: 409, statusText: 'Conflict' },
     );
-    await settle();
-    expect(document.body.textContent).toContain('The session was changed on another device since you opened it.');
 
-    await clickButton('Save mine over it');
-    const again = httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` });
-    expect((again.request.body as SessionRequest).version).toBe(5);
-    expect((again.request.body as SessionRequest).exercises[0].mark).toBe('KEEP');
-    again.flush({ ...otherVersion, version: 6 });
-    await tick();
-    httpTesting.expectOne('/api/sessions').flush([summaryOf(legs, 3, 720), summaryOf(push, 0, 0)]);
-    await settle();
-  });
+    // AC-20
+    it("drops a deleted session, with the focus on its week's heading", async () => {
+      const page = await open({ sessions: [legsSummary], activities: lastTuesdays(2).map((date) => activityOn(date)) });
+      await openSession(page);
+      await deleteOpen(page, legs.id);
 
-  it('deletes the session with the shown version and shows the next one', async () => {
-    const { documentLoader, clickButton, tick, settle, rows, element } = await render();
-
-    await clickButton('Delete');
-    const dialog = await documentLoader.getHarness(RadDialogHarness);
-    expect(await dialog.getTitleText()).toBe('Delete the session?');
-    expect(document.body.textContent).toContain('Legs, Nov 28, 2026.');
-    await (await dialog.getHarness(RadButtonHarness.with({ text: 'Delete' }))).click();
-    await tick();
-    const deletion = httpTesting.expectOne(
-      (request) => request.method === 'DELETE' && request.url === `/api/sessions/${legs.id}`,
-    );
-    expect(deletion.request.params.get('version')).toBe('3');
-    deletion.flush(null, { status: 204, statusText: 'No Content' });
-    await tick();
-    httpTesting.expectOne(`/api/sessions/${push.id}`).flush(push);
-    await settle();
-
-    expect(rows()).toEqual(['12 Thu Push Outside a plan 45 min · 0 sets']);
-    expect(element.querySelector('#history-session-title')?.textContent?.trim()).toBe('Push');
-    expect(reloadActivePlan).toHaveBeenCalled();
-  });
-
-  // Each listed row's icons: the drawing, and the text right after it.
-  const rowIcons = (element: HTMLElement) =>
-    [...element.querySelectorAll('nav li rad-icon')].map((icon) => ({
-      paths: [...icon.querySelectorAll('path')].map((path) => path.getAttribute('d')),
-      beside: icon.nextElementSibling?.textContent.trim(),
-    }));
-
-  it("shows the dumbbell before each session's routine, also for a user without activities", async () => {
-    const { element, rows } = await render();
-
-    expect(rowIcons(element)).toEqual([
-      { paths: appIcons.dumbbell.paths, beside: 'Legs' },
-      { paths: appIcons.dumbbell.paths, beside: 'Push' },
-    ]);
-    expect(rows()).toEqual(sessionRows);
-  });
-
-  describe('with stored activities', () => {
-    it('lists them among the sessions, by month, and opens on the latest entry', async () => {
-      const page = await open({ activities: [ride, yoga] });
-      await page.tick();
-      await page.answerActivity(yoga);
-
-      expect(page.months()).toEqual(['December 2026', 'November 2026']);
-      expect(page.rows()).toEqual([yogaRow, sessionRows[0], rideRow, sessionRows[1]]);
-      expect(rowIcons(page.element)).toEqual([
-        { paths: appIcons.activity.paths, beside: 'Stretching' },
-        { paths: appIcons.dumbbell.paths, beside: 'Legs' },
-        { paths: appIcons.bike.paths, beside: 'Loop' },
-        { paths: appIcons.dumbbell.paths, beside: 'Push' },
-      ]);
-      expect(page.cardTitle()).toBe('Stretching');
-      // Read only.
-      expect(page.element.textContent).not.toContain('Edit');
-      expect(page.element.textContent).not.toContain('Delete');
-    });
-
-    it('shows the next entry after a session is deleted, also when it is an activity', async () => {
-      const page = await open({ activities: [ride] });
-      await page.tick();
-      await page.answerSession(legs);
-
-      await page.clickButton('Delete');
-      const dialog = await page.documentLoader.getHarness(RadDialogHarness);
-      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Delete' }))).click();
-      await page.tick();
-      httpTesting
-        .expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${legs.id}`)
-        .flush(null, { status: 204, statusText: 'No Content' });
-      await page.tick();
-      await page.answerActivity(ride);
-
-      expect(page.rows()).toEqual([rideRow, sessionRows[1]]);
-      expect(page.cardTitle()).toBe('Loop');
-    });
-
-    it("keeps an edited session's card when it is no longer the latest entry", async () => {
-      const page = await open({ activities: [ride] });
-      await page.tick();
-      await page.answerSession(legs);
-
-      await page.clickButton('Edit');
-      const [start, finish] = document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
-      start.value = '2026-11-15T18:00';
-      start.dispatchEvent(new Event('input'));
-      finish.value = '2026-11-15T19:12';
-      finish.dispatchEvent(new Event('input'));
+      expect(page.dialog()).toBeNull();
+      expect(page.entryButton('Legs')).toBeUndefined();
+      expect(document.activeElement).toBe(heading(page, 'This week'));
+      expect(reloadActivePlan).toHaveBeenCalledTimes(1);
+      answerSessions([]);
       await page.settle();
-      await page.clickButton('Save');
-      const moved = { ...legs, version: 4, startedAt: '2026-11-15T17:00:00Z', finishedAt: '2026-11-15T18:12:00Z' };
-      httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` }).flush(moved);
-      await page.tick();
-      httpTesting.expectOne('/api/sessions').flush([summaryOf(moved, 3, 720), summaryOf(push, 0, 0)]);
+      expect(page.address()).toBe('/history');
+      expect(page.messages()).toEqual([]);
+      expect(document.activeElement).toBe(heading(page, 'This week'));
+    });
+
+    // AC-21
+    it('ends with the week of the entry that is now first, and with the empty message after the last', async () => {
+      const first = sessionOn('2026-11-25', 'Pull', 4);
+      const page = await open({ sessions: [legsSummary, summaryOf(first)] });
+      expect(page.weeks()).toHaveLength(4);
+      await openSession(page, first);
+      await deleteOpen(page, first.id);
+      answerSessions([legsSummary]);
       await page.settle();
 
-      expect(page.rows()[0]).toBe(rideRow);
-      expect(page.cardTitle()).toBe('Legs');
+      expect(page.weeks()).toEqual(['This week']);
+      expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe(english.history.list);
+
+      await openSession(page);
+      await deleteOpen(page, legs.id);
+      answerSessions([]);
+      await page.settle();
+      expect(page.weeks()).toEqual([]);
+      expect(wordsOf(page.element)).toContain(english.history.empty);
     });
 
-    it('filters the list to one kind and back, replacing an entry that is filtered out', async () => {
-      const page = await open({ activities: [ride, yoga] });
-      await page.tick();
-      await page.answerActivity(yoga);
+    // AC-22
+    it("shows the notice and the activities when the sessions can't be loaded again, under the open dialog", async () => {
+      const page = await open({ sessions: [legsSummary], activities: [ride] });
+      await openSession(page);
+      await edit(page, markedLegs('DECREASE', 4));
+      answerSessions('fails');
+      await page.settle();
+
+      expect(page.messages()).toEqual([english.history.notice.sessions]);
+      expect(page.entries()).toEqual(['Morning loop34.7 km']);
+      expect(wordsOf(page.dialog())).toContain('Squat Decrease');
+    });
+
+    // AC-23
+    it('asks for both lists again once the dialog of an entry that is gone closes', async () => {
+      const page = await open({ sessions: [legsSummary], activities: [ride] });
+      await page.tap('Morning loop');
+      httpTesting.expectOne(`/api/activities/${ride.id}`).flush(null, notFound);
+      await page.settle();
+      expect(wordsOf(page.dialog())).toContain(english.history.notFound);
+
+      await page.closeDialog();
+      answerSessions([legsSummary]);
+      answerActivities([]);
+      await page.settle();
+
+      expect(page.entries()).toEqual(['Legs1 h 12 min']);
+      expect(page.messages()).toEqual([]);
+      expect(document.activeElement).toBe(heading(page, 'This week'));
+    });
+  });
+
+  describe('the filter', () => {
+    // AC-24
+    it("shows one kind's entries and ticks, down to its first entry, and all again", async () => {
+      const page = await open({
+        sessions: [legsSummary, summaryOf(sessionOn('2026-12-08', 'Pull', 4))],
+        activities: [ride, activityOn('2026-11-25', 'Forest ride')],
+      });
+      const spoken = () => wordsOf(page.element.querySelectorAll('app-week-row li')[2].querySelector('.sr-only'));
+      expect(page.weeks()).toHaveLength(4);
+      expect(spoken()).toContain('session finished');
 
       await page.filterBy('Sessions');
-      await page.answerSession(legs);
-      expect(page.months()).toEqual(['November 2026']);
-      expect(page.rows()).toEqual(sessionRows);
-      expect(page.cardTitle()).toBe('Legs');
-
-      // Back to all: the card on screen stays, though the yoga is the latest again.
-      await page.filterBy('All');
-      expect(page.rows()).toHaveLength(4);
-      expect(page.cardTitle()).toBe('Legs');
+      expect(page.weeks()).toHaveLength(2);
+      expect(page.entries()).toEqual(['Legs1 h 12 min', 'Pull1 h 0 min']);
 
       await page.filterBy('Activities');
-      await page.answerActivity(yoga);
-      expect(page.rows()).toEqual([yogaRow, rideRow]);
+      expect(page.weeks()).toHaveLength(4);
+      expect(page.entries()).toEqual(['Morning loop34.7 km', 'Forest ride34.7 km']);
+      expect(spoken()).toContain('activity recorded');
+
+      await page.filterBy('All');
+      expect(page.entries()).toHaveLength(4);
     });
 
-    it('has no filter without activities', async () => {
-      const page = await render();
-
-      expect(page.hasFilter()).toBe(false);
-      expect(page.rows()).toEqual(sessionRows);
-    });
-
-    it('says there are no sessions when there is nothing at all, without a filter', async () => {
-      const page = await open({ sessions: [] });
-      await page.tick();
-
-      expect(page.element.textContent).toContain('No finished sessions yet.');
-      expect(page.hasFilter()).toBe(false);
-    });
-
-    it('lists activities for a user without sessions, whose Sessions filter is empty', async () => {
+    // AC-25
+    it('is there only with activities, and says when there is nothing to show', async () => {
       const page = await open({ sessions: [], activities: [ride] });
-      await page.tick();
-      await page.answerActivity(ride);
-      expect(page.rows()).toEqual([rideRow]);
+      expect(page.hasFilter()).toBe(true);
 
       await page.filterBy('Sessions');
-      expect(page.rows()).toEqual([]);
-      expect(page.element.textContent).toContain('No finished sessions yet.');
+
+      expect(page.weeks()).toEqual([]);
+      expect(wordsOf(page.element)).toContain(english.history.empty);
       expect(page.hasFilter()).toBe(true);
     });
 
-    it('shows only the entry picked last, whatever answers late', async () => {
-      const page = await open({ activities: [ride, yoga] });
-      await page.tick();
-      await page.answerActivity(yoga);
+    // AC-25
+    it("isn't there without activities, nor in an empty history", async () => {
+      const page = await open({ sessions: [legsSummary] });
+      expect(page.hasFilter()).toBe(false);
+      expect(page.weeks()).toHaveLength(1);
+    });
 
-      await page.pick('Legs');
-      expect(page.cardTitle()).toBeNull();
-      const lateSession = httpTesting.expectOne(`/api/sessions/${legs.id}`);
-      await page.pick('Loop');
-      expect(lateSession.cancelled).toBe(true);
-      expect(page.cardTitle()).toBeNull();
-      const lateActivity = httpTesting.expectOne(`/api/activities/${ride.id}`);
-      await page.pick('Stretching');
-      expect(lateActivity.cancelled).toBe(true);
-      const lateYoga = httpTesting.expectOne(`/api/activities/${yoga.id}`);
-      expect(page.cardTitle()).toBeNull();
-      await page.pick('Push');
-      expect(lateYoga.cancelled).toBe(true);
-      await page.answerSession(push);
+    // AC-25
+    it('says so when there is nothing at all, also for an address with an entry', async () => {
+      const page = await open({}, legs.id);
 
-      expect(page.cardTitle()).toBe('Push');
-      expect(page.element.querySelectorAll('section')).toHaveLength(1);
+      expect(page.hasFilter()).toBe(false);
+      expect(page.weeks()).toEqual([]);
+      expect(wordsOf(page.element)).toContain(english.history.empty);
+      expect(page.messages()).toEqual([]);
     });
   });
 
-  describe('when something fails to load', () => {
-    it('lists the sessions when only the activities fail, and asks again only for those', async () => {
-      const page = await open({ activities: 'fails' });
-      await page.tick();
-      await page.answerSession(legs);
-      expect(page.alerts()).toEqual(["Couldn't load your activities. Only sessions are listed."]);
-      expect(page.hasFilter()).toBe(false);
-      expect(page.rows()).toEqual(sessionRows);
-
-      await page.tryAgain();
-      // The notice and the list stay while it loads.
-      expect(page.alerts()).toHaveLength(1);
-      expect(page.rows()).toEqual(sessionRows);
-      httpTesting.expectOne('/api/activities').flush([yoga]);
-      await page.settle();
-
-      expect(page.alerts()).toEqual([]);
-      expect(page.hasFilter()).toBe(true);
-      expect(page.rows()).toEqual([yogaRow, ...sessionRows]);
-      // The card on screen stays, though a later entry has arrived.
-      expect(page.cardTitle()).toBe('Legs');
-    });
-
-    it('lists the activities when only the sessions fail, and asks again only for those', async () => {
-      const page = await open({ sessions: 'fails', activities: [ride] });
-      await page.tick();
-      await page.answerActivity(ride);
-      expect(page.alerts()).toEqual(["Couldn't load your sessions. Only activities are listed."]);
-      expect(page.hasFilter()).toBe(false);
-      expect(page.rows()).toEqual([rideRow]);
-
-      await page.tryAgain();
-      httpTesting.expectOne('/api/sessions').flush([summaryOf(legs, 3, 720)]);
-      await page.settle();
-
-      expect(page.alerts()).toEqual([]);
-      expect(page.rows()).toEqual([sessionRows[0], rideRow]);
-      expect(page.cardTitle()).toBe('Loop');
-    });
-
-    it('counts failed exercises as failed sessions, and asks again only for the exercises', async () => {
-      const page = await open({ activities: [ride], exercises: 'fails' });
-      await page.tick();
-      await page.answerActivity(ride);
-      expect(page.alerts()).toEqual(["Couldn't load your sessions. Only activities are listed."]);
-      expect(page.rows()).toEqual([rideRow]);
-
-      await page.tryAgain();
-      expectExercises(false).flush([plank, squat]);
-      await page.settle();
-
-      expect(page.rows()).toEqual([sessionRows[0], rideRow, sessionRows[1]]);
-    });
-
-    it("shows the page's error when both fail, and asks again for both", async () => {
-      const page = await open({ sessions: 'fails', activities: 'fails' });
-      await page.tick();
-      expect(page.alerts()).toEqual(["Couldn't load your history."]);
-      expect(page.element.querySelector('nav')).toBeNull();
-
-      await page.tryAgain();
-      httpTesting.expectOne('/api/sessions').flush([summaryOf(legs, 3, 720)]);
-      httpTesting.expectOne('/api/activities').flush([]);
-      await page.tick();
-      await page.answerSession(legs);
-
-      expect(page.alerts()).toEqual([]);
-      expect(page.cardTitle()).toBe('Legs');
-    });
-
-    it("shows the page's error when the sessions fail and there are no activities", async () => {
-      const page = await open({ sessions: 'fails' });
-      await page.tick();
-
-      expect(page.alerts()).toEqual(["Couldn't load your history."]);
-    });
-
-    it('keeps loading while the activities do, even when the sessions have failed', async () => {
-      const fixture = TestBed.createComponent(History);
-      fixture.detectChanges();
-      httpTesting.expectOne('/api/sessions').flush(null, serverError);
-      expectExercises(false).flush([squat]);
-      expectExercises(true).flush([]);
-      const page = pageOf(fixture);
-      await page.tick();
+  describe('loading', () => {
+    it('waits for both lists before it shows anything', async () => {
+      const page = await start();
+      answerSessions('fails');
+      await page.untilAsked();
       expect(page.element.querySelector('rad-spinner')).not.toBeNull();
-      expect(page.alerts()).toEqual([]);
+      expect(page.messages()).toEqual([]);
 
-      httpTesting.expectOne('/api/activities').flush([ride]);
-      await page.tick();
-      await page.answerActivity(ride);
-      expect(page.rows()).toEqual([rideRow]);
+      answerActivities([ride]);
+      await page.settle();
+      expect(page.element.querySelector('rad-spinner')).toBeNull();
+      expect(page.entries()).toHaveLength(1);
     });
 
-    it('waits for both before listing anything', async () => {
-      const fixture = TestBed.createComponent(History);
-      fixture.detectChanges();
-      const activities = httpTesting.expectOne('/api/activities');
-      httpTesting.expectOne('/api/sessions').flush([summaryOf(legs, 3, 720)]);
-      expectExercises(false).flush([squat]);
-      expectExercises(true).flush([]);
-      const page = pageOf(fixture);
-      await page.tick();
-      expect(page.element.querySelector('rad-spinner')).not.toBeNull();
-      expect(page.element.querySelector('nav')).toBeNull();
-
-      activities.flush([]);
-      await page.tick();
-      await page.answerSession(legs);
-      expect(page.rows()).toEqual([sessionRows[0]]);
-    });
-  });
-
-  describe('opened at an entry', () => {
-    const address = () => TestBed.inject(Location).path();
-    const notFound = 'This entry is no longer in your history.';
-    const unknownId = '5e5e5e5e-0000-4000-8000-00000000dead';
-
-    async function confirmDelete(page: Awaited<ReturnType<typeof open>>, session: SessionResponse) {
-      await page.clickButton('Delete');
-      const dialog = await page.documentLoader.getHarness(RadDialogHarness);
-      await (await dialog.getHarness(RadButtonHarness.with({ text: 'Delete' }))).click();
-      await page.tick();
-      httpTesting
-        .expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${session.id}`)
-        .flush(null, { status: 204, statusText: 'No Content' });
-      await page.tick();
-    }
-
-    it("shows a session that isn't the latest, its row marked and scrolled to", async () => {
-      const page = await open({ entry: push.id, activities: [ride, yoga] });
-      await page.tick();
-      await page.answerSession(push);
-
-      expect(page.cardTitle()).toBe('Push');
-      expect(page.markedRows()).toEqual([sessionRows[1]]);
-      expect(page.scrolledTo()).toEqual([sessionRows[1]]);
-    });
-
-    it("shows an activity that isn't the latest, its row marked and scrolled to", async () => {
-      const page = await open({ entry: ride.id, activities: [ride, yoga] });
-      await page.tick();
-      await page.answerActivity(ride);
-
-      expect(page.cardTitle()).toBe('Loop');
-      expect(page.markedRows()).toEqual([rideRow]);
-      expect(page.scrolledTo()).toEqual([rideRow]);
-    });
-
-    it('without an entry in the address, opens on the latest and scrolls nowhere', async () => {
-      const page = await render();
-
-      expect(page.cardTitle()).toBe('Legs');
-      expect(page.markedRows()).toEqual([sessionRows[0]]);
-      expect(page.scrolledTo()).toEqual([]);
-    });
-
+    // AC-26 (and AC-27: the exercises are never asked for, or `verify` would fail)
     it.each([
-      { what: 'an ID nothing has', entry: unknownId },
-      { what: "something that isn't an ID", entry: 'legs' },
-      { what: 'an empty value', entry: '' },
-    ])('says the entry is no longer there for $what, until another is picked', async ({ entry }) => {
-      const page = await open({ entry, activities: [ride] });
+      { failed: 'sessions', shown: 'Morning loop34.7 km' },
+      { failed: 'activities', shown: 'Legs1 h 12 min' },
+    ] as const)(
+      'shows the other list when the $failed fail, and asks again only for those',
+      async ({ failed, shown }) => {
+        const lists = { sessions: [legsSummary], activities: [ride] };
+        const page = await open({ ...lists, [failed]: 'fails' });
+        expect(page.messages()).toEqual([english.history.notice[failed]]);
+        expect(page.entries()).toEqual([shown]);
+        expect(page.hasFilter()).toBe(false);
+
+        await page.press(page.element, 'Try again');
+        answer(`/api/${failed}`, lists[failed]);
+        await page.settle();
+
+        expect(page.messages()).toEqual([]);
+        expect(page.entries()).toHaveLength(2);
+        expect(page.hasFilter()).toBe(true);
+      },
+    );
+
+    // AC-26
+    it("shows the page's error when both fail, or the sessions with no activities", async () => {
+      const page = await open({ sessions: 'fails', activities: 'fails' });
+      expect(page.messages()).toEqual([english.history.loadFailed]);
+
+      await page.press(page.element, 'Try again');
+      answerSessions('fails');
+      answerActivities([]);
       await page.settle();
+      expect(page.messages()).toEqual([english.history.loadFailed]);
 
-      // No details are asked for: `verify` after each test fails on a request left unanswered.
-      expect(page.alerts()).toEqual([notFound]);
-      expect(page.cardTitle()).toBeNull();
-      expect(page.markedRows()).toEqual([]);
-      expect(page.rows()).toHaveLength(3);
-      expect(page.scrolledTo()).toEqual([]);
-
-      // The filter changes the list, not what was asked for.
-      await page.filterBy('Sessions');
-      expect(page.alerts()).toEqual([notFound]);
-
-      await page.pick('Push');
-      await page.answerSession(push);
-      expect(page.alerts()).toEqual([]);
-      expect(page.cardTitle()).toBe('Push');
-    });
-
-    it('says so in Polish', async () => {
-      await TestBed.inject(LanguageService).use('pl');
-      const page = await open({ entry: unknownId });
+      await page.press(page.element, 'Try again');
+      answerSessions([legsSummary]);
       await page.settle();
-
-      expect(page.alerts()).toEqual(['Tego wpisu nie ma już w Twojej historii.']);
+      expect(page.messages()).toEqual([]);
+      expect(page.weeks()).toEqual(['This week']);
     });
+  });
 
-    it('shows only the empty message when there is nothing in the history', async () => {
-      const page = await open({ entry: unknownId, sessions: [] });
-      await page.settle();
+  // AC-28
+  it('has the new week on top, with today outlined, when it is shown again on a later date', async () => {
+    const page = await open({ sessions: [legsSummary] });
+    const today = () => wordsOf(page.element.querySelector('[aria-current="date"] .sr-only'));
+    expect(today()).toBe('Thursday, December 17');
 
-      expect(page.alerts()).toEqual([]);
-      expect(page.element.textContent).toContain('No finished sessions yet.');
-    });
+    vi.setSystemTime(new Date(2026, 11, 21, 8));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await page.settle();
 
-    it("shows the latest of what loaded while the entry's kind failed, then the entry after Try again", async () => {
-      const page = await open({ entry: ride.id, activities: 'fails' });
-      await page.tick();
-      await page.answerSession(legs);
-      expect(page.alerts()).toEqual(["Couldn't load your activities. Only sessions are listed."]);
-      expect(page.cardTitle()).toBe('Legs');
-      expect(page.scrolledTo()).toEqual([]);
-
-      await page.tryAgain();
-      httpTesting.expectOne('/api/activities').flush([ride, yoga]);
-      await page.tick();
-      await page.answerActivity(ride);
-
-      expect(page.alerts()).toEqual([]);
-      expect(page.cardTitle()).toBe('Loop');
-      expect(page.scrolledTo()).toEqual([rideRow]);
-    });
-
-    it('keeps the entry picked meanwhile after Try again', async () => {
-      const page = await open({ entry: ride.id, activities: 'fails' });
-      await page.tick();
-      await page.answerSession(legs);
-      await page.pick('Push');
-      await page.answerSession(push);
-
-      await page.tryAgain();
-      httpTesting.expectOne('/api/activities').flush([ride, yoga]);
-      await page.settle();
-
-      expect(page.cardTitle()).toBe('Push');
-      expect(page.scrolledTo()).toEqual([]);
-    });
-
-    it("keeps a session edited while the entry's kind failed", async () => {
-      const page = await open({ entry: ride.id, activities: 'fails' });
-      await page.tick();
-      await page.answerSession(legs);
-
-      await page.clickButton('Edit');
-      const editor = await page.documentLoader.getHarness(RadDialogHarness);
-      await (await editor.getHarness(RadFormInputRadioGroupHarness)).checkRadio({ label: 'Keep' });
-      await page.clickButton('Save');
-      const saved = { ...legs, version: 4 };
-      httpTesting.expectOne({ method: 'PUT', url: `/api/sessions/${legs.id}` }).flush(saved);
-      await page.tick();
-      // Another session is the latest by now.
-      const later = { ...summaryOf(push, 0, 0), startedAt: '2026-12-01T17:00:00Z', finishedAt: '2026-12-01T18:00:00Z' };
-      httpTesting.expectOne('/api/sessions').flush([later, summaryOf(saved, 3, 720)]);
-      await page.settle();
-
-      expect(page.cardTitle()).toBe('Legs');
-    });
-
-    it('names the picked entry in the address, without a step in Back and without scrolling', async () => {
-      const page = await open({ entry: push.id, activities: [ride] });
-      await page.tick();
-      await page.answerSession(push);
-      scrollIntoView.mockClear();
-
-      await page.pick('Loop');
-      await page.answerActivity(ride);
-      expect(address()).toBe(`/history?entry=${ride.id}`);
-      await page.pick('Legs');
-      await page.answerSession(legs);
-      expect(address()).toBe(`/history?entry=${legs.id}`);
-      expect(page.scrolledTo()).toEqual([]);
-
-      TestBed.inject(Location).back();
-      await page.settle();
-      // Angular writes the start page's address without its slash.
-      expect(address()).toBe('');
-    });
-
-    it('names the next entry in the address after the shown session is deleted, and none after the last', async () => {
-      const page = await open({ entry: legs.id });
-      await page.tick();
-      await page.answerSession(legs);
-
-      await confirmDelete(page, legs);
-      await page.answerSession(push);
-      expect(page.cardTitle()).toBe('Push');
-      expect(address()).toBe(`/history?entry=${push.id}`);
-
-      await confirmDelete(page, push);
-      await page.settle();
-      expect(page.element.textContent).toContain('No finished sessions yet.');
-      expect(address()).toBe('/history');
-
-      TestBed.inject(Location).back();
-      await page.settle();
-      // Angular writes the start page's address without its slash.
-      expect(address()).toBe('');
-    });
+    expect(page.weeks()).toEqual(['This week', 'Dec 14 – 20']);
+    expect(today()).toBe('Monday, December 21');
   });
 });

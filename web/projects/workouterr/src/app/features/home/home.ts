@@ -7,6 +7,7 @@ import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
+import { PageDate } from '../../core/utils/page-date';
 import { pluralKey } from '../../core/utils/plural';
 import {
   EntryDetailsDialog,
@@ -19,7 +20,6 @@ import { LiveSession } from '../session/services/live-session';
 import { loggedSetCount, setCount } from '../session/services/session-changes';
 import { SessionStarter } from '../session/services/session-starter';
 import { PageLayout } from '../../layout/page-layout/page-layout';
-import { PageDate } from './page-date';
 import { WeekCard } from './week-card/week-card';
 import { WeekNavigation } from './week-card/week-navigation';
 import { YearCard } from './year-card/year-card';

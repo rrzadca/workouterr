@@ -10,7 +10,7 @@ import { formatGroupedDecimal } from '../../../core/utils/format';
 import { isoDate } from '../../../core/utils/week';
 import { formatGroupedKilometers } from '../../activities/activity-format';
 import { formatDurationSeconds, type ExerciseViewFormat } from '../../history/history-format';
-import { PageDate } from '../page-date';
+import { PageDate } from '../../../core/utils/page-date';
 
 // The start page's last card: a calendar year in four parts (project scope, Session tracking), the current one when the
 // page opens, from `GET /api/progress/year-summary`. It loads, fails and tries again on its own, so the page never waits

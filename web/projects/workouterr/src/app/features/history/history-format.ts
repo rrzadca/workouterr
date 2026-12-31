@@ -3,16 +3,15 @@ import type {
   ProgressionMark,
   SessionExerciseKind,
   SessionExerciseResponse,
+  SessionResponse,
   SessionSummaryResponse,
   TrackedMetrics,
 } from '@workouterr/api-client';
 import { formatDecimal } from '../../core/utils/format';
-import { pluralKey } from '../../core/utils/plural';
 import { formatSet, formatTarget } from '../session/services/session-format';
 import { targetOf, type SetValues } from '../session/services/session-changes';
 
-// How the history page shows past sessions (docs/design/screens/HistoryScreen.jsx; the list they share with the stored
-// activities is `history-entries.ts`'s). Every date is the session's own:
+// How the details dialog shows a past session (docs/design/screens/HistoryScreen.jsx, its card). Every date is the session's own:
 // on the clock of the time zone it was done in, wherever the device is now.
 
 // The session's start as the language writes it in the style, on its own clock ("Saturday, 28 November 2026").
@@ -40,16 +39,14 @@ export function sessionSubtitle(
   return `${startedAt} · ${session.planName ?? translate('history.outsidePlan', {})}`;
 }
 
-// The list row's line under the date: duration, logged sets and, with any weight, the weight lifted
-// (`1 h 12 min · 18 sets · 4 520 kg`).
-export function sessionStats(session: SessionSummaryResponse, format: ExerciseViewFormat) {
-  const parts = [formatDuration(session, format), formatLoggedSets(session, format)];
-  if (session.weightLifted > 0) {
-    parts.push(
-      format.translate('history.weightLifted', { value: formatDecimal(session.weightLifted, format.language) }),
-    );
-  }
-  return parts.join(' · ');
+// "Weight lifted: 4520 kg"; null without any, or from an API older than task 121, which doesn't send it.
+export function formatWeightLifted(
+  { weightLifted }: Pick<SessionResponse, 'weightLifted'>,
+  format: ExerciseViewFormat,
+) {
+  return weightLifted
+    ? format.translate('history.weightLifted', { value: formatDecimal(weightLifted, format.language) })
+    : null;
 }
 
 // `1 h 12 min`, or `45 min` below an hour.
@@ -67,14 +64,6 @@ export function formatDurationSeconds(seconds: number, format: ExerciseViewForma
 
 function writeDuration(duration: ReturnType<typeof hoursAndMinutes>, format: ExerciseViewFormat) {
   return format.translate(duration.hours > 0 ? 'history.duration.hoursMinutes' : 'history.duration.minutes', duration);
-}
-
-// "18 sets", in the language's plural form.
-export function formatLoggedSets(
-  { loggedSets }: Pick<SessionSummaryResponse, 'loggedSets'>,
-  format: ExerciseViewFormat,
-) {
-  return format.translate(pluralKey('history.setCount', loggedSets, format.language), { count: loggedSets });
 }
 
 // Finish − start in whole minutes, as hours and minutes (`1 h 12 min`); the caller words it.

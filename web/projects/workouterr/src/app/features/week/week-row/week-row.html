@@ -1,0 +1,91 @@
+<ng-container *transloco="let t">
+  <ul class="grid grid-cols-7 @lg:gap-x-2">
+    @for (day of days(); track day.day) {
+      <li class="flex min-w-0 flex-col items-center gap-1.5" [attr.aria-current]="day.isToday ? 'date' : null">
+        <span class="sr-only">
+          @switch (day.mark) {
+            @case ('session') {
+              {{ t('home.week.sessionFinished', { date: day.fullDate }) }}
+            }
+            @case ('activity') {
+              {{ t('home.week.activityRecorded', { date: day.fullDate }) }}
+            }
+            @default {
+              {{ day.fullDate }}
+            }
+          }
+        </span>
+        @if (showsWeekdays()) {
+          <span
+            aria-hidden="true"
+            class="text-caption"
+            [class]="day.isToday ? 'font-semibold text-text-strong' : 'text-text-muted'"
+          >
+            {{ day.weekday }}
+          </span>
+        }
+        <span
+          aria-hidden="true"
+          class="flex size-9 items-center justify-center rounded-pill font-mono text-label @lg:size-11"
+          [class]="markColours[day.mark ?? 'none']"
+          [class.outline-2]="day.isToday"
+          [class.outline-offset-2]="day.isToday"
+          [class.outline-accent]="day.isToday"
+        >
+          @if (day.mark) {
+            <rad-icon name="check" class="[--rad-icon-size:20px]" />
+          } @else {
+            {{ day.dayOfMonth }}
+          }
+        </span>
+        @for (entry of day.entries; track entry.id) {
+          <button
+            type="button"
+            [attr.data-entry]="entry.id"
+            class="hidden min-h-control-sm w-full cursor-pointer rounded-md py-1 text-center text-caption text-text-muted [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none @lg:block"
+            (click)="entryTapped.emit(entry)"
+          >
+            <rad-icon class="mx-auto [--rad-icon-size:18px]" [name]="entry.icon" [label]="entry.iconLabel" />
+            <span data-part="text" class="line-clamp-3 font-semibold wrap-break-word text-text-strong">{{
+              entry.title
+            }}</span>
+            @if (entry.detail) {
+              <span data-part="text" class="block wrap-break-word">{{ entry.detail }}</span>
+            }
+          </button>
+        }
+      </li>
+    }
+  </ul>
+  @if (daysWithEntries().length > 0) {
+    <ul class="mt-4 flex flex-col gap-1 border-t border-border-hairline pt-2 @lg:hidden">
+      @for (day of daysWithEntries(); track day.day) {
+        @for (entry of day.entries; track entry.id) {
+          <li class="flex gap-3">
+            <span class="w-10 shrink-0 py-1.5 text-label text-text-muted">{{ day.weekday }}</span>
+            <button
+              type="button"
+              [attr.data-entry]="entry.id"
+              class="flex min-h-control-sm min-w-0 flex-1 cursor-pointer flex-col rounded-md py-1.5 text-left [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+              (click)="entryTapped.emit(entry)"
+            >
+              <span class="flex gap-1.5">
+                <rad-icon
+                  class="mt-0.5 shrink-0 text-text-muted [--rad-icon-size:16px]"
+                  [name]="entry.icon"
+                  [label]="entry.iconLabel"
+                />
+                <span data-part="text" class="min-w-0 text-label font-semibold wrap-break-word text-text-strong">{{
+                  entry.title
+                }}</span>
+              </span>
+              @if (entry.detail) {
+                <span data-part="text" class="text-caption text-text-muted">{{ entry.detail }}</span>
+              }
+            </button>
+          </li>
+        }
+      }
+    </ul>
+  }
+</ng-container>

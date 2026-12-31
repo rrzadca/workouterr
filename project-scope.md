@@ -253,12 +253,14 @@ the app with a demo account.
     the week. The session's icon is the dumbbell, as for weight training (task 69), and is named "Gym session" for
     screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
     activity, opens its details in a dialog over the start page (task 120; History before that, task 68)
-    - The dialog shows what History's card shows. A session has Edit and Delete, which open over it; an activity is read
-      only. The title and the buttons stay in place while the details scroll (task 120)
+    - The dialog is the same on the start page and in History. A session's has its start on its own clock, its plan, the
+      weight lifted (Σ weight × reps of the logged sets, left out without any; task 121), and each exercise with its target,
+      logged sets, mark and note; it has Edit and Delete, which open over it. An activity's is read only (Strava →
+      Activities in the history). The title and the buttons stay in place while the details scroll (task 120)
     - After an edit or a delete the week, the "This year" card and the plan's suggestion follow, on the week and the year
       shown, with nothing leaving the page meanwhile (task 120)
-    - An entry that no longer exists says so in the dialog, and leaves the week once it is closed. The dialog has no
-      address: a reload closes it, and Back leaves the start page (task 120)
+    - An entry that no longer exists says so in the dialog, and leaves the week once it is closed. Here the dialog
+      has no address: a reload closes it, and Back leaves the start page (task 120)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
       only since 2026-12-21): see Strava → Activities in the week. A day with a session has a tick on the
       accent colour, one with only activities a tick on a soft background, one with both the session's; a screen
@@ -409,12 +411,18 @@ the app with a demo account.
   - Not editable: adding or removing sets or exercises (delete the session and log it again)
   - Saved with the same `PUT /api/sessions/:id` and version number as live sessions (a `409` shows an error); a
     finished session stays finished
-  - The stored activities (Strava archive, Garmin) are listed among the sessions, by month on their local start date,
-    latest first (task 66; see Strava → Activities in the history). A filter shows all, sessions or activities, for a
-    user who has activities. If one of the two fails to load, the other shows with a notice. A session's row has the
-    dumbbell, as in the week (task 69)
-  - The address names the entry shown (`/history?entry=<id>`; task 68), so a reload keeps it; without one the page opens on the latest. The list scrolls to the entry it was opened with. One that no longer
-    exists shows a message in the card's place. On an upright phone the list stands above the card
+  - The page is a card with a row per week, Monday to Sunday, like the start page's week card, the sessions and the stored
+    activities (Strava archive, Garmin) together (task 121, 2026-12-31). The current week is on top, and the weeks run back
+    without gaps to the one of the first entry; scrolling down adds earlier ones, without buttons. A week with nothing in it
+    is a low row, so a break is seen as one
+  - The weeks are grouped by month, with the year in the name when it isn't the current one. A week across two months is
+    whole, under the month with most of its days. The weekdays' names and the month's stay on screen while the weeks
+    scroll. Each week has its dates over its days ("Nov 30 – Dec 6", "This week"), as ticks hide the days' numbers
+  - A filter shows all, sessions or activities, for a user who has activities; the ticks and the last week follow it, and
+    the week on screen stays. If one of the two kinds fails to load, the other shows with a notice
+  - Tapping an entry opens its details in the start page's dialog. The address names the entry while it is open
+    (`/history?entry=<id>`; tasks 68 and 121), so a reload opens it again, with its week behind it, however old. One that no
+    longer exists shows a message above the weeks. Closing the dialog, also after an edit, leaves the weeks where they were
 
 ### Progress
 
@@ -749,10 +757,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     import one (task 70, replacing the decision of tasks 64 and 66 that a demo has none)
   - The stored rides, hikes, walks and Weight Training activities also count on the start page's "This year" card
     (Session tracking, task 99)
-- **Activities in the history** (decided 2026-12-22; task 66): the History page lists every stored activity with its
-  icon, name, sport, distance and moving time. Picking one shows its card, read only: start date and
-  local time, sport, distance, moving and elapsed time, the steps of an activity on foot (task 100; not in the list's
-  rows), elevation gain, average and max heart rate, calories, a commute badge, and the source. A value that is missing
+- **Activities in the history** (decided 2026-12-22; task 66): the History page shows every stored activity in its week,
+  by its local start date, with its icon, name and distance, or its moving time without one (task 121). Tapping one opens
+  its details in a dialog, read only: start date and
+  local time, sport, distance, moving and elapsed time, the steps of an activity on foot (task 100), elevation gain, average and max heart rate, calories, a commute badge, and the source. A value that is missing
   or 0 is left out
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)

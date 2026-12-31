@@ -5,6 +5,20 @@
 // They are written in UTC for that reason.
 export const dayMs = 86_400_000;
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+// The language's format of that style for days as they are here, made once: making one is slow, and the history writes
+// thousands of dates.
+export function dayFormat(language: string, style: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify([language, style]);
+  let format = dateFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(language, { ...style, timeZone: 'UTC' });
+    dateFormats.set(key, format);
+  }
+  return format;
+}
+
 // The Monday of the day's week: weeks run Monday to Sunday in every language.
 export function mondayOf(day: number) {
   const daysSinceMonday = (new Date(day).getUTCDay() + 6) % 7;
@@ -21,11 +35,10 @@ export function weekTitle(monday: number, today: number, language: string) {
   const sunday = monday + 6 * dayMs;
   const year = new Date(today).getUTCFullYear();
   const inThisYear = new Date(monday).getUTCFullYear() === year && new Date(sunday).getUTCFullYear() === year;
-  return new Intl.DateTimeFormat(language, {
+  return dayFormat(language, {
     day: 'numeric',
     month: 'short',
     ...(inThisYear ? {} : { year: 'numeric' }),
-    timeZone: 'UTC',
   }).formatRange(monday, sunday);
 }
 

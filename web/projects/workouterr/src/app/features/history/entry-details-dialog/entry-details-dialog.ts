@@ -11,7 +11,7 @@ import { isStatus } from '../../../core/api/request-error';
 import { LanguageService } from '../../../core/i18n/language';
 import { ActivityDetails } from '../activity-details/activity-details';
 import { loadExerciseLists } from '../exercise-lists';
-import { sessionSubtitle } from '../history-format';
+import { formatWeightLifted, sessionSubtitle } from '../history-format';
 import { SessionChangesDialogs, type SessionChange } from '../session-changes-dialogs';
 import { SessionDetails } from '../session-details/session-details';
 
@@ -88,11 +88,16 @@ export class EntryDetailsDialog {
       return null;
     }
     const session = this.session.value();
-    const subtitle = sessionSubtitle(session, {
+    const format = {
       language: this.languages.language(),
       translate: (key: string, params: Record<string, unknown>) => this.transloco.translate(key, params),
-    });
-    return { session, exercises, subtitle };
+    };
+    return {
+      session,
+      exercises,
+      subtitle: sessionSubtitle(session, format),
+      weightLifted: formatWeightLifted(session, format),
+    };
   });
   protected readonly loadedActivity = computed(() => (this.activity.hasValue() ? this.activity.value() : null));
   protected readonly title = computed(

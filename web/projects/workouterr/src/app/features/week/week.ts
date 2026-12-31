@@ -1,6 +1,6 @@
 import type { ActivitySummaryResponse, SessionSummaryResponse } from '@workouterr/api-client';
-import { localDay } from '../../../core/utils/format';
-import { dayMs, isoDate } from '../../../core/utils/week';
+import { localDay } from '../../core/utils/format';
+import { dayFormat, dayMs, isoDate } from '../../core/utils/week';
 
 // What the week shows of a finished session (`GET /api/sessions` answers more).
 export type WeekSession = Pick<SessionSummaryResponse, 'id' | 'startedAt' | 'timeZone' | 'finishedAt' | 'routineName'>;
@@ -23,15 +23,17 @@ function markOf(entries: readonly WeekEntry[]): DayMark {
   return entries.length > 0 ? 'activity' : null;
 }
 
+// What was done, in any order.
+export interface WeekDone {
+  readonly sessions: readonly WeekSession[];
+  readonly activities: readonly WeekActivity[];
+}
+
 // The week starting on `monday`, each day with what was done on it, sessions and activities together, earliest first. A
 // session counts on the local date where it started (project scope, Session tracking), an activity on its stored local
-// date; `today` is this device's.
-export function weekDays(
-  monday: number,
-  { sessions, activities }: { readonly sessions: readonly WeekSession[]; readonly activities: readonly WeekActivity[] },
-  today: number,
-  language: string,
-) {
+// date; `today` is this device's. It looks at every entry for each day: a caller with many weeks (History) gives each only
+// its own.
+export function weekDays(monday: number, { sessions, activities }: WeekDone, today: number, language: string) {
   const byStart = [
     ...sessions.map((record) => ({
       day: localDay(new Date(record.startedAt), record.timeZone),
@@ -43,8 +45,7 @@ export function weekDays(
       entry: { kind: 'activity', record } as WeekEntry,
     })),
   ].sort((first, second) => Date.parse(first.entry.record.startedAt) - Date.parse(second.entry.record.startedAt));
-  const write = (day: number, style: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(language, { ...style, timeZone: 'UTC' }).format(day);
+  const write = (day: number, style: Intl.DateTimeFormatOptions) => dayFormat(language, style).format(day);
   return Array.from({ length: 7 }, (_, index) => {
     const day = monday + index * dayMs;
     const entries = byStart.filter((done) => done.day === day).map((done) => done.entry);

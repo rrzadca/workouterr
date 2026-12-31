@@ -6,8 +6,8 @@ import { LanguageService } from '../../../core/i18n/language';
 import { activityValues } from '../../activities/activity-format';
 import { sportOf } from '../../activities/sports';
 
-// A stored activity's start, sport, values and source, read only. It loads nothing. The history's card and the details
-// dialog show it under a title of their own.
+// A stored activity's start, sport, values and source, read only. It loads nothing. The details dialog
+// shows it under its title.
 @Component({
   host: { class: 'block' },
   imports: [RadIcon, TranslocoDirective],

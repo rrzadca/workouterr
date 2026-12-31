@@ -67,7 +67,7 @@ other pages' notes are in the Pages section below.
   `<ng-container pageBar>` (the sidebar's button is already there), the content beside it, in the layout's scrolling box.
   A new page does nothing else. The box is the page's own, so every page opens at its top, and a size container: what
   sticks in it takes its height from `100cqh`, never `100dvh`. `[wrapsOnPhone]` is for a bar too wide for a phone,
-  `[scrolls]="false"` for a page whose parts scroll on their own (History). `e2e/page-frame.spec.ts` checks every page: add
+  `[scrolls]="false"` for a page with a part that scrolls on its own (History's card). `e2e/page-frame.spec.ts` checks every page: add
   a new one to its list. In e2e, `hiddenWidth` and `scrollAllTo` (`e2e/frame.ts`) find what scrolls by themselves; `main`
   measures nothing.
 - Footer (`src/app/layout/page-footer/`, task 89): `PageFooter`, once on every page, placed by the page's frame: the shell
@@ -151,7 +151,8 @@ other pages' notes are in the Pages section below.
 - Shared helpers, before writing a new one: `core/utils/format.ts` (decimals, with or without a thousands separator, durations, `parseWeight`,
   `formatDaysAgo`), `sent-as.ts` (a number field typed as text, checked with the request's zod schema),
   `search.ts` (`matchesSearch`, case and accents ignored), `plural.ts` (a count's translation key),
-  `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles and the months', `isoDate`);
+  `zoned-time.ts` (a time on the session's own clock), `week.ts` (Monday-to-Sunday weeks, their titles and the months', `isoDate`, `dayFormat`: a date's `Intl` format, made once),
+  `page-date.ts` (today, for a page that stays open);
   `core/api/request-error.ts` (`unreachable` / `serverError` messages, `isFieldRejected` for a 400's fields,
   `conflictProblem` for a 409's list).
 - Stand-ins wait on radinf-ui: segmented control (#40), toggle chips (#41), selectable table rows (#42), date and
@@ -212,22 +213,22 @@ other pages' notes are in the Pages section below.
 - Start page (`src/app/features/home/`, `/`): the week card (`week-card/`), then the session in progress, the plan's
   suggestion or the hint (Training plans). `WeekNavigation` (provided by `Home`, injected by `Home` and `WeekCard`)
   holds the shown week: `chosenMonday` is null while the card follows today, so a page left open into a new week moves
-  on, and a week moved to stays. Today's date is `PageDate`'s (`page-date.ts`, provided by `Home`), one for both cards,
+  on, and a week moved to stays. Today's date is `PageDate`'s (`core/utils/page-date.ts`, provided by `Home`, and by `History` for itself), one for both cards,
   read again on `visibilitychange` (`Home`) and on every move of either. Its two `httpResource`s
   ask `GET /api/sessions` and `GET /api/activities` with the same `?from=&to=` (`weekRange`, the Monday-to-Sunday
   local dates); a new week cancels both requests for the one left, and the card shows entries only once both have
   answered or failed (none while either loads, `aria-busy`; a failed one is empty, with no error, and the other still
   shows). `Home` waits only for the first week (`firstLoadDone`, a `linkedSignal` that stays true); its Try again
-  reloads a failed week too. `week.ts` holds the pure parts: `weekDays` (each day's `entries`, sessions
+  reloads a failed week too. `features/week/` (no page of its own) is a
+  week as this card and History's rows show it: `week.ts` holds the pure parts: `weekDays` (each day's `entries`, sessions
   and activities by start, a session on its own local date and an activity on its `localDate`; `mark` is its circle:
   `'session'` with a session, whatever else was done, `'activity'` with only activities, a softer tick, else null, the
   day's number); `core/utils/week.ts`, shared with Measures, `mondayOf` and `weekTitle` (null on the current week, "This
   week"; else `Intl`'s `formatRange`, with the year outside today's; English puts thin spaces round the dash).
-  `WeekCard` turns every entry into one shape (icon and its accessible name, title, one detail or none), so the template
+  `WeekRow` (`week-row/`) turns every entry into one shape (icon and its accessible name, title, one detail or none), so the template
   has no branch per kind: a session's `dumbbell` (weight training's too: its name, "Gym session", tells them apart) and
   duration, an activity's sport icon and distance, or its moving time without one. `features/activities/` (no page of
-  its own) holds what the week and the history share: `activity-format.ts` writes an activity's values (its
-  `activityView`, with the sport and the time, is the history's alone), `sports.ts` holds the icon of each of Strava's
+  its own) holds what the week and the history share: `activity-format.ts` writes an activity's values, `sports.ts` holds the icon of each of Strava's
   sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw name).
   Each entry is a button; `Home` opens its details (`EntryDetailsDialog`, see History's notes) and, after a change, asks for
   the week, the year and the plan again. Nothing may leave the page meanwhile, or the year card loses its year and the

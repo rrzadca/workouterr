@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { ListExercisesResponse } from '@workouterr/api-client';
 import {
   createRoutine,
   expect,
@@ -7,7 +6,6 @@ import {
   importActivityArchive,
   logIn,
   openFromSidebar,
-  saveFinishedSession,
   startRoutine,
   test,
 } from './fixtures';
@@ -211,52 +209,35 @@ test('the legal links leave a tick on the consent page and a value typed in the 
 });
 
 // AC-13
-test('on History the footer stays on screen under the list and the card', async ({ page, user }) => {
+test('on History the footer stays on screen under the weeks', async ({ page, user }) => {
   await logIn(page, user);
-  const exercises = ListExercisesResponse.parse(await (await page.request.get('/api/exercises')).json())
-    .filter((exercise) => exercise.metrics === 'WEIGHT_REPS')
-    .slice(0, 12);
-  const routine = await createRoutine(page, {
-    name: 'Push day',
-    entries: [{ exerciseId: exercises[0].id, sets: 1, restSeconds: 60, repLadder: [8] }],
-  });
   const day = 24 * 3_600_000;
   await importActivityArchive(
     page,
     Array.from({ length: 25 }, (_, index) => ({
       name: `Ride ${index + 1}`,
-      startedAt: new Date(Date.now() - (index + 3) * day),
+      startedAt: new Date(Date.now() - index * 3 * day),
     })),
   );
-  // The latest entry, so the one on the card.
-  await saveFinishedSession(
-    page,
-    routine.id,
-    new Date(Date.now() - day),
-    exercises.map(({ id }) => ({ exerciseId: id, sets: [{ weight: 40, reps: 8 }] })),
-  );
   await openFromSidebar(page, 'History');
-  const list = page.getByRole('navigation', { name: 'Sessions and activities' });
-  const card = page.getByRole('region', { name: 'Push day' }).locator('..');
-  await expect(card.getByRole('heading', { name: 'Push day' })).toBeVisible();
+  const weeks = page.getByRole('region', { name: 'Sessions and activities' });
+  await expect(weeks).toBeVisible();
 
   const tablet = page.viewportSize()!;
   for (const viewport of [tablet, { width: tablet.height, height: tablet.width }, phone, phoneSideways]) {
     await page.setViewportSize(viewport);
     await expect(footerOf(page)).toBeInViewport({ ratio: 1 });
     const { top: footerTop } = await measureFooter(page);
-    for (const scrolling of [list, card]) {
-      const { bottom, height, moved } = await scrolling.evaluate((element) => {
-        element.scrollTop = 0;
-        element.scrollTop = element.scrollHeight;
-        const box = element.getBoundingClientRect();
-        return { bottom: box.bottom, height: box.height, moved: element.scrollTop };
-      });
-      expect(moved).toBeGreaterThan(0);
-      expect(bottom).toBeLessThanOrEqual(footerTop);
-      // Still usable: at least two rows of the list.
-      expect(height).toBeGreaterThanOrEqual(112);
-    }
+    const { bottom, height, moved } = await weeks.evaluate((element) => {
+      element.scrollTop = 0;
+      element.scrollTop = element.scrollHeight;
+      const box = element.getBoundingClientRect();
+      return { bottom: box.bottom, height: box.height, moved: element.scrollTop };
+    });
+    expect(moved).toBeGreaterThan(0);
+    expect(bottom).toBeLessThanOrEqual(footerTop);
+    // Still usable: a week's days under the weekdays and the month's name.
+    expect(height).toBeGreaterThanOrEqual(112);
     await expect(footerOf(page)).toBeInViewport({ ratio: 1 });
     await test.info().attach(`history ${viewport.width}x${viewport.height}`, {
       body: await page.screenshot(),

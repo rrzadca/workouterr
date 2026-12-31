@@ -1081,6 +1081,75 @@ public class SessionEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Answers_HaveTheWeightLifted_OfTheLoggedSets_AsTheListDoes()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-weight-lifted@example.com");
+        // Two squat sets logged, with decimal weights; the third, the heaviest, not. The plank and the pull-up are logged
+        // without a weight.
+        var (id, request) = await FinishSessionAsync(gym, daysLater: 0, session => session with
+        {
+            Exercises =
+            [
+                session.Exercises[0] with
+                {
+                    Sets =
+                    [
+                        new(Guid.NewGuid(), 42.5m, 7, LoggedAt: StartedAt.AddMinutes(5)),
+                        new(Guid.NewGuid(), 40.25m, 9, LoggedAt: StartedAt.AddMinutes(8)),
+                        new(Guid.NewGuid(), 100m, 8),
+                    ],
+                },
+                session.Exercises[1] with
+                {
+                    Sets = [new(Guid.NewGuid(), TimeSeconds: 45, LoggedAt: StartedAt.AddMinutes(20))],
+                },
+                gym.Extra(gym.Exercises.PullUp) with
+                {
+                    TargetReps = 10,
+                    Sets = [new(Guid.NewGuid(), Reps: 12, LoggedAt: StartedAt.AddMinutes(30))],
+                },
+            ],
+        });
+
+        using var stored = await gym.Client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+
+        // 42.5 × 7 + 40.25 × 9.
+        Assert.Equal(659.75m, (await ReadAsync<SessionResponse>(stored)).WeightLifted);
+        Assert.Equal(659.75m, Assert.Single(await ListAsync(gym.Client)).WeightLifted);
+
+        // One rep more in the first set.
+        var squat = request.Exercises[0];
+        var edited = request with
+        {
+            Version = 1,
+            Exercises =
+            [
+                squat with { Sets = [squat.Sets[0] with { Reps = 8 }, squat.Sets[1], squat.Sets[2]] },
+                .. request.Exercises.Skip(1),
+            ],
+        };
+        using var save = await SaveAsync(gym, edited, id);
+        // Another device, still on version 1, changes something else.
+        using var stale = await SaveAsync(gym, request with { Version = 1, FinishedAt = StartedAt.AddHours(2) }, id);
+
+        Assert.Equal(702.25m, (await ReadAsync<SessionResponse>(save)).WeightLifted);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(702.25m,
+            (await ReadAsync<JsonElement>(stale)).GetProperty("session").GetProperty("weightLifted").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Answers_WithNothingLogged_HaveNoWeightLifted()
+    {
+        var gym = await LoggedInWithRoutineAsync("session-no-weight-lifted@example.com");
+
+        var (id, _) = await FinishSessionAsync(gym, daysLater: 0, NothingLogged);
+        using var stored = await gym.Client.GetAsync($"/api/sessions/{id}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(0m, (await ReadAsync<SessionResponse>(stored)).WeightLifted);
+    }
+
+    [Fact]
     public async Task HistoryEdit_OnTheListsVersion_ChangesTheListAndTheNextPrefill()
     {
         var gym = await LoggedInWithRoutineAsync("session-history-edit@example.com");

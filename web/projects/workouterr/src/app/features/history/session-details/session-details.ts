@@ -7,8 +7,7 @@ import { LanguageService } from '../../../core/i18n/language';
 import { exerciseView, markBadges } from '../history-format';
 
 // What was done in a finished session: each exercise with its target, logged sets, mark and note. It loads nothing. An
-// attribute on the box that holds it, whose own content (a title, buttons) stays above: the history's card and the
-// details dialog each have their own.
+// attribute on the box that holds it, whose own content (the details dialog's lines about the session) stays above.
 @Component({
   host: { class: 'flex min-w-0 flex-col gap-4' },
   imports: [RadBadge, RadIcon, TranslocoDirective],

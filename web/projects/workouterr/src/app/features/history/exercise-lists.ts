@@ -4,7 +4,7 @@ import { ListExercisesResponse, type ExerciseResponse } from '@workouterr/api-cl
 
 // Every exercise, archived ones too: a past session's values need each one's metrics and steps. Call it in an injection
 // context (a field initializer). `byId` is null until both lists have loaded. Nothing is asked for unless `needed`.
-export function loadExerciseLists(needed: () => boolean = () => true) {
+export function loadExerciseLists(needed: () => boolean) {
   const listOf = (archived: boolean) =>
     httpResource(() => (needed() ? { url: '/api/exercises', params: { archived } } : undefined), {
       parse: ListExercisesResponse.parse,
