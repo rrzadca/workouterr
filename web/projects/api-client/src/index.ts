@@ -140,6 +140,7 @@ export const ActivitySummaryResponse = zod.object({
   localDate: zod.iso.date(),
   distanceMeters: zod.number().nullable(),
   movingTimeSeconds: zod.int().nullable(),
+  hasRecording: zod.boolean().nullish(),
 });
 
 export type ActivitySummaryResponse = zod.input<typeof ActivitySummaryResponse>;

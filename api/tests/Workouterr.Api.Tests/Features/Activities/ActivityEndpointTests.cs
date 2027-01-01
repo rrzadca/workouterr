@@ -58,9 +58,11 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal(
             [
                 new ActivitySummaryResponse(ride.Id, "Morning loop", "Jazda", "Ride",
-                    new DateTimeOffset(2026, 12, 19, 9, 2, 3, TimeSpan.Zero), new DateOnly(2026, 12, 19), 34709.5m, 5548),
+                    new DateTimeOffset(2026, 12, 19, 9, 2, 3, TimeSpan.Zero), new DateOnly(2026, 12, 19), 34709.5m, 5548,
+                    HasRecording: false),
                 new ActivitySummaryResponse(unknown.Id, "On the ice", "Curling", null,
-                    new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 20), null, null),
+                    new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 20), null, null,
+                    HasRecording: false),
             ],
             activities);
     }
@@ -78,6 +80,26 @@ public class ActivityEndpointTests(ApiFactory factory)
         var activity = Assert.Single(await ListAsync(client, Week));
 
         Assert.Equal("mine", activity.Name);
+    }
+
+    // Task 124, AC-13
+    [Fact]
+    public async Task List_TellsWhichActivitiesHaveARecording()
+    {
+        var (user, client) = await LogInNewUserAsync("activities-has-recording@example.com");
+        var (otherUser, otherClient) = await LogInNewUserAsync("activities-has-recording-other@example.com");
+        var recorded = NewActivity(user, "recorded", "2026-12-16T10:00:00", hoursFromUtc: 1);
+        var theirs = NewActivity(otherUser, "theirs", "2026-12-16T10:00:00", hoursFromUtc: 1);
+        await StoreAsync(recorded, NewActivity(user, "not recorded", "2026-12-17T10:00:00", hoursFromUtc: 1), theirs);
+        await StoreRecordingAsync(recorded);
+
+        foreach (var url in new[] { Week, "/api/activities" })
+        {
+            Assert.Equal(
+                [("recorded", (bool?)true), ("not recorded", false)],
+                (await ListAsync(client, url)).Select(activity => (activity.Name, activity.HasRecording)));
+            Assert.False(Assert.Single(await ListAsync(otherClient, url)).HasRecording);
+        }
     }
 
     // AC-2
@@ -249,19 +271,7 @@ public class ActivityEndpointTests(ApiFactory factory)
         var recorded = NewActivity(user, "recorded", "2026-12-16T10:00:00", hoursFromUtc: 1);
         var other = NewActivity(user, "not recorded", "2026-12-17T10:00:00", hoursFromUtc: 1);
         await StoreAsync(recorded, other);
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            database.ActivityRecordings.Add(new ActivityRecording
-            {
-                ActivityId = recorded.Id,
-                StartedAt = recorded.StartedAt,
-                Seconds = [0],
-                PauseStarts = [],
-                PauseEnds = [],
-            });
-            await database.SaveChangesAsync(CancellationToken);
-        }
+        await StoreRecordingAsync(recorded);
 
         Assert.True((await GetAsync(client, recorded.Id)).HasRecording);
         Assert.False((await GetAsync(client, other.Id)).HasRecording);
@@ -353,6 +363,21 @@ public class ActivityEndpointTests(ApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         database.Activities.AddRange(activities);
+        await database.SaveChangesAsync(CancellationToken);
+    }
+
+    private async Task StoreRecordingAsync(Activity activity)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        database.ActivityRecordings.Add(new ActivityRecording
+        {
+            ActivityId = activity.Id,
+            StartedAt = activity.StartedAt,
+            Seconds = [0],
+            PauseStarts = [],
+            PauseEnds = [],
+        });
         await database.SaveChangesAsync(CancellationToken);
     }
 

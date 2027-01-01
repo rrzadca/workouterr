@@ -3,12 +3,19 @@ import { Component, computed, effect, inject } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
-import { RAD_DIALOG_DATA, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
+import {
+  RAD_DIALOG_DATA,
+  type RadDialog,
+  RadDialogFooter,
+  RadDialogRef,
+  RadDialogTitle,
+} from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { GetActivityResponse, GetSessionResponse } from '@workouterr/api-client';
 import { loadState } from '../../../core/api/load-state';
 import { isStatus } from '../../../core/api/request-error';
 import { LanguageService } from '../../../core/i18n/language';
+import { ActivityRecording } from '../../activities/activity-recording/activity-recording';
 import { ActivityDetails } from '../activity-details/activity-details';
 import { loadExerciseLists } from '../exercise-lists';
 import { formatWeightLifted, sessionSubtitle } from '../history-format';
@@ -20,6 +27,8 @@ export interface EntryToShow {
   readonly kind: 'session' | 'activity';
   readonly id: string;
   readonly title: string;
+  // Known from the list, as the dialog's size is chosen before the details have loaded. False for a session.
+  readonly hasRecording: boolean;
 }
 
 // What the page under the dialog has to know: the session was changed or deleted, or the entry was already gone when the
@@ -32,13 +41,24 @@ export interface EntryDetailsDialogData {
   readonly onChange: (change: EntryDetailsChange) => void;
 }
 
+// Opens the details, for every page that lists entries. Wider for an activity with a recording, whose chart needs the room.
+// One that arrives after the list was loaded shows its chart in the usual size.
+export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData) {
+  return dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
+    data,
+    size: data.entry.hasRecording ? 'lg' : 'md',
+  });
+}
+
 // A finished session's or a stored activity's details over the page it was tapped on (project scope, Session tracking →
-// the week card). It loads the entry itself. A session has Edit and Delete, whose dialogs open over this one; an
+// the week card). It loads the entry itself, and an activity's recording after it, in its place
+// under the values. A session has Edit and Delete, whose dialogs open over this one; an
 // activity is read only. The title and the buttons stay in place while what is between them scrolls: the dialog's own
 // box never does, as this fits in it.
 @Component({
   imports: [
     ActivityDetails,
+    ActivityRecording,
     RadBadge,
     RadButton,
     RadDialogFooter,

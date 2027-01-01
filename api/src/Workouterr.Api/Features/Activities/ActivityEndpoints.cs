@@ -84,7 +84,9 @@ public static class ActivityEndpoints
                 activity.StartedAt,
                 DateOnly.FromDateTime(activity.LocalStartedAt),
                 activity.DistanceMeters,
-                activity.MovingTimeSeconds))
+                activity.MovingTimeSeconds,
+                // An EXISTS by the recording's key, so the samples aren't read.
+                database.ActivityRecordings.Any(recording => recording.ActivityId == activity.Id)))
             .ToListAsync(cancellationToken));
     }
 

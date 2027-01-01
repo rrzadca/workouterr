@@ -128,8 +128,8 @@ describe('WeekRow', () => {
     rows[2].querySelector('button')!.click();
 
     expect(tapped).toMatchObject([
-      { kind: 'session', id: done.sessions[0].id, title: 'Legs' },
-      { kind: 'activity', id: done.activities[1].id, title: 'Stretching' },
+      { kind: 'session', id: done.sessions[0].id, title: 'Legs', hasRecording: false },
+      { kind: 'activity', id: done.activities[1].id, title: 'Stretching', hasRecording: false },
     ]);
   });
 });

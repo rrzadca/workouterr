@@ -8,8 +8,13 @@ import english from '../../../../../public/i18n/en.json';
 import polish from '../../../../../public/i18n/pl.json';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
+import {
+  recordingWithoutHeartRate,
+  rideRecording,
+  useFakeRecordingLineChart,
+} from '../../activities/activity-recording/activity-recording.testing';
 import { legs, markedLegs, oldPlank, rideDetails, squat } from '../past-session.testing';
-import { EntryDetailsDialog, type EntryDetailsChange, type EntryDetailsDialogData } from './entry-details-dialog';
+import { type EntryDetailsChange, openEntryDetails } from './entry-details-dialog';
 
 @Component({ template: '' })
 class TestPage {}
@@ -20,8 +25,9 @@ const notFound = { status: 404, statusText: 'Not Found' };
 describe('EntryDetailsDialog', () => {
   let httpTesting: HttpTestingController;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     configurePageTests();
+    await useFakeRecordingLineChart();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
@@ -36,9 +42,9 @@ describe('EntryDetailsDialog', () => {
     const onChange = vi.fn<(change: EntryDetailsChange) => void>();
     const entry =
       kind === 'session'
-        ? { kind, id: legs.id, title: legs.routineName }
-        : { kind, id: rideDetails.id, title: rideDetails.name };
-    TestBed.inject(RadDialog).open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, { data: { entry, onChange } });
+        ? { kind, id: legs.id, title: legs.routineName, hasRecording: false }
+        : { kind, id: rideDetails.id, title: rideDetails.name, hasRecording: false };
+    openEntryDetails(TestBed.inject(RadDialog), { entry, onChange });
     const screen = screenOf(fixture);
     await screen.untilAsked();
     const dialog = () => document.querySelector('app-entry-details-dialog');
@@ -190,6 +196,78 @@ describe('EntryDetailsDialog', () => {
     await settle();
     expect(message()).toBe('');
     expect(text()).toContain('34.7 km');
+  });
+
+  // Task 124
+  describe('of an activity with a recording', () => {
+    const recordingRequest = () => httpTesting.expectOne(`/api/activities/${rideDetails.id}/recording`);
+
+    async function openRecorded() {
+      const screen = await open('activity');
+      activityRequest().flush({ ...rideDetails, hasRecording: true });
+      await screen.untilAsked();
+      const recording = () => screen.dialog()!.querySelector('app-activity-recording')!;
+      return { ...screen, recording, chart: () => recording().querySelector('app-recording-line-chart') };
+    }
+
+    // AC-1
+    it('shows the values at once, then the chart between them and the source', async () => {
+      const { dialog, text, recording, chart, settle } = await openRecorded();
+      expect(text()).toContain('34.7 km');
+      expect(recording().querySelector('rad-spinner')).not.toBeNull();
+      expect(chart()).toBeNull();
+
+      recordingRequest().flush(rideRecording);
+      await settle();
+
+      expect(recording().querySelector('rad-spinner')).toBeNull();
+      expect(chart()).not.toBeNull();
+      const source = [...dialog()!.querySelectorAll('p')].find((line) =>
+        line.textContent!.includes('Imported from the Strava archive'),
+      )!;
+      const isBefore = (first: Element, second: Element) =>
+        !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(isBefore(dialog()!.querySelector('dl')!, recording())).toBe(true);
+      expect(isBefore(recording(), source)).toBe(true);
+    });
+
+    // AC-3
+    it('keeps the values of one without a heart rate, with nothing under them', async () => {
+      const { text, recording, settle } = await openRecorded();
+      recordingRequest().flush(recordingWithoutHeartRate);
+      await settle();
+
+      expect(text()).toContain('34.7 km');
+      expect(recording().textContent!.trim()).toBe('');
+    });
+
+    // AC-4: any other request would fail `verify`.
+    it('tries a failed recording again alone, in its place, with only Close under the details', async () => {
+      const { dialog, text, recording, chart, settle, tryAgain } = await openRecorded();
+      recordingRequest().flush(null, serverError);
+      await settle();
+
+      expect(text()).toContain('34.7 km');
+      expect(recording().textContent).toContain("Couldn't load the chart.");
+      expect(
+        [...dialog()!.querySelectorAll('rad-dialog-footer button')].map((button) => button.textContent!.trim()),
+      ).toEqual(['Close']);
+
+      await tryAgain();
+      recordingRequest().flush(rideRecording);
+      await settle();
+      expect(chart()).not.toBeNull();
+    });
+  });
+
+  // Task 124, AC-2: an API older than the field leaves it out. A request for the recording would fail `verify`.
+  it.each([false, null, undefined])('asks for no recording when `hasRecording` is %s', async (hasRecording) => {
+    const { dialog, text, settle } = await open('activity');
+    activityRequest().flush({ ...rideDetails, hasRecording });
+    await settle();
+
+    expect(text()).toContain('34.7 km');
+    expect(dialog()!.querySelector('app-activity-recording')).toBeNull();
   });
 
   // AC-5

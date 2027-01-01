@@ -1103,6 +1103,10 @@
     },
     "viewOnStrava": "Zobacz w Stravie",
     "opensInNewTab": "(otwiera się w nowej karcie)",
+    "recording": {
+      "heartRate": "Tętno",
+      "heartRateSentence": "Tętno od {{lowest}} do {{highest}} w ciągu {{duration}}. Najniższe po {{lowestAt}}, najwyższe po {{highestAt}}."
+    },
     "labels": {
       "distance": "Dystans",
       "movingTime": "Czas ruchu",

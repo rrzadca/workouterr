@@ -30,9 +30,8 @@ import { PageLayout } from '../../layout/page-layout/page-layout';
 import { ActivePlanService } from '../plans/active-plan';
 import { entryButtonIn, WeekRow } from '../week/week-row/week-row';
 import {
-  EntryDetailsDialog,
+  openEntryDetails,
   type EntryDetailsChange,
-  type EntryDetailsDialogData,
   type EntryToShow,
 } from './entry-details-dialog/entry-details-dialog';
 import { entryFilters, filterEntries, historyEntries, type EntryFilter } from './history-entries';
@@ -199,7 +198,12 @@ export class History {
           const { kind, record } = entry;
           const placed = { id: record.id, monday: mondayOf(entry.day) };
           this.openDetails(
-            { kind, id: record.id, title: kind === 'session' ? record.routineName : record.name },
+            {
+              kind,
+              id: record.id,
+              title: kind === 'session' ? record.routineName : record.name,
+              hasRecording: kind === 'activity' && record.hasRecording === true,
+            },
             placed,
           );
           this.drawDownTo(placed.monday);
@@ -257,18 +261,16 @@ export class History {
     this.nameInAddress(entry.id);
   }
 
-  private openDetails({ kind, id, title }: EntryToShow, placed: PlacedEntry) {
+  private openDetails({ kind, id, title, hasRecording }: EntryToShow, placed: PlacedEntry) {
     let isListStale = false;
-    const dialogRef = this.dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
-      data: {
-        entry: { kind, id, title },
-        onChange: (change) => {
-          if (change === 'notFound') {
-            isListStale = true;
-          } else {
-            this.reloadAfterChange(id, change);
-          }
-        },
+    const dialogRef = openEntryDetails(this.dialog, {
+      entry: { kind, id, title, hasRecording },
+      onChange: (change) => {
+        if (change === 'notFound') {
+          isListStale = true;
+        } else {
+          this.reloadAfterChange(id, change);
+        }
       },
     });
     this.openDialog.set(dialogRef);

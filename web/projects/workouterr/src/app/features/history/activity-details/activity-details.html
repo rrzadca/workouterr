@@ -9,7 +9,7 @@
   </div>
 
   @if (shown.values.length > 0) {
-    <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-hairline pt-4">
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-hairline pt-4 @min-[600px]:grid-cols-4">
       @for (value of shown.values; track value.label) {
         <div class="min-w-0">
           <dt class="text-label text-text-muted">{{ value.label }}</dt>
@@ -18,6 +18,8 @@
       }
     </dl>
   }
+
+  <ng-content />
 
   <!-- The link goes under the source where both don't fit. -->
   <div class="flex flex-wrap items-center gap-x-4">

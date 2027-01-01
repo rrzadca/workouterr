@@ -346,6 +346,33 @@ describe('History', () => {
       expect(document.activeElement).toBe(page.entryButton(name));
     });
 
+    // Task 124, AC-12
+    it.each([
+      { opened: 'with a tap', hasRecording: true, size: 'lg' },
+      { opened: 'from its address', hasRecording: true, size: 'lg' },
+      { opened: 'with a tap', hasRecording: false, size: 'md' },
+      { opened: 'from its address', hasRecording: undefined, size: 'md' },
+    ])('recorded ($hasRecording) and opened $opened has the size $size', async ({ opened, hasRecording, size }) => {
+      const lists = { sessions: [legsSummary], activities: [{ ...ride, hasRecording }] };
+      const isTapped = opened === 'with a tap';
+      const page = await open(lists, isTapped ? undefined : ride.id);
+      if (isTapped) {
+        await page.tap('Morning loop');
+      }
+      answerRide();
+      await page.settle();
+
+      expect(document.querySelector('rad-dialog-container')!.classList).toContain(`rad-dialog-container--${size}`);
+    });
+
+    // Task 124, AC-12
+    it('that is a session keeps the usual size', async () => {
+      const page = await open({ sessions: [legsSummary] });
+      await openSession(page);
+
+      expect(document.querySelector('rad-dialog-container')!.classList).toContain('rad-dialog-container--md');
+    });
+
     // AC-15
     it.each([
       ['en', english.history.notFound],

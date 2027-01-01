@@ -91,7 +91,7 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
       activity, one stored before, no file, a broken file, throttling, another user's activity (404) and a deleted one; and in
       production a new ride has its recording after a sync.
 
-- [ ] **124. Heart rate chart in the activity's details.** Under the values, the dialog draws the heart rate over the activity's
+- [x] **124. Heart rate chart in the activity's details.** Under the values, the dialog draws the heart rate over the activity's
       time, with the value at the point touched or hovered. An activity without a recording looks as it does today.
       Depends on task 123.
       Decide in the spec: time or distance along the bottom (recommended: elapsed time, as indoor activities have it too); the

@@ -1,0 +1,54 @@
+<ng-container *transloco="let t">
+  @if (isShown()) {
+    <!-- One line with or without the reading, so nothing moves as the mark comes and goes. -->
+    <div class="flex h-6 items-center justify-between gap-3">
+      <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">
+        {{ t('activities.recording.heartRate') }}
+      </h3>
+      @if (reading(); as reading) {
+        <span
+          aria-hidden="true"
+          data-testid="recording-reading"
+          class="shrink-0 font-mono text-label font-semibold whitespace-nowrap text-text-strong"
+        >
+          {{ reading }}
+        </span>
+      }
+    </div>
+    <!-- As high whatever is in it. -->
+    <div class="relative mt-2 h-48">
+      @if (failed()) {
+        <div class="flex h-full flex-col items-start justify-center gap-3">
+          <p role="alert" class="text-text-muted">{{ t('charts.loadFailed') }}</p>
+          <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('charts.tryAgain') }}</rad-button>
+        </div>
+      } @else {
+        @if (chart(); as chart) {
+          <p class="sr-only">{{ chart.sentence }}</p>
+        }
+        <!-- ECharts is fetched beside the recording, not after it. -->
+        @defer (when chart(); prefetch on immediate) {
+          @if (chart(); as chart) {
+            <app-recording-line-chart
+              [line]="chart.line"
+              [colourToken]="colourToken"
+              [valueAxis]="chart.valueAxis"
+              [formatValue]="formatValue()"
+              [(markedSeconds)]="markedSeconds"
+            />
+          }
+        } @placeholder {
+          <div class="flex h-full items-center justify-center">
+            <rad-spinner [label]="t('charts.loading')" />
+          </div>
+        } @error {
+          <!-- Only a reload can help: Angular doesn't try again, and after a deploy the old file is gone. -->
+          <div class="flex h-full flex-col items-start justify-center gap-3">
+            <p role="alert" class="text-text-muted">{{ t('charts.drawFailed') }}</p>
+            <rad-button size="sm" icon="refresh-cw" (click)="reloadPage()">{{ t('charts.reload') }}</rad-button>
+          </div>
+        }
+      }
+    </div>
+  }
+</ng-container>

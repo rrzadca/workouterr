@@ -6288,6 +6288,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "hasRecording": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

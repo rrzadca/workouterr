@@ -7,6 +7,8 @@ namespace Workouterr.Api.Features.Activities;
 /// <param name="LocalDate">The date it started on, on the clock of the zone it is dated in: the day it counts
 /// on.</param>
 /// <param name="DistanceMeters">Null when the source gave none; 0 for a sport without one.</param>
+/// <param name="HasRecording">Whether <c>GET /api/activities/{id}/recording</c> has an answer, known before the details are
+/// loaded. Optional in the document, as it was added later (task 124).</param>
 public record ActivitySummaryResponse(
     Guid Id,
     string Name,
@@ -15,4 +17,5 @@ public record ActivitySummaryResponse(
     DateTimeOffset StartedAt,
     DateOnly LocalDate,
     decimal? DistanceMeters,
-    int? MovingTimeSeconds);
+    int? MovingTimeSeconds,
+    bool? HasRecording = null);

@@ -26,7 +26,11 @@
       @if (activity.commute) {
         <rad-badge class="mb-2" size="sm">{{ t('activities.commute') }}</rad-badge>
       }
-      <app-activity-details [activity]="activity" />
+      <app-activity-details [activity]="activity">
+        @if (activity.hasRecording) {
+          <app-activity-recording [activityId]="activity.id" />
+        }
+      </app-activity-details>
     } @else {
       <div class="flex justify-center p-gutter-section">
         <rad-spinner [label]="t(isSession ? 'history.detailLoading' : 'activities.loading')" />
