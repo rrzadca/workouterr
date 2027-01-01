@@ -48,7 +48,7 @@ cadence and speed to.
 - Touching the chart, or moving a mouse over it, marks the nearest moment that has a heart rate with a vertical line. The time and the heart rate are written in the
   chart's header (Q3): `1:02:15 · 142 bpm`.
 - A finger can slide sideways along the chart, and the mark follows (Q4). Sliding up or down scrolls the dialog, also when it starts on the chart.
-- What a finger marked stays after it lifts; tapping the marked moment again takes it away. A mouse's mark goes when it leaves. As on the other charts, an Apple Pencil
+- What a finger marked stays after it lifts; tapping the mark again (within 12 px of it) takes it away. A mouse's mark goes when it leaves. As on the other charts, an Apple Pencil
   counts as a finger.
 
 **When something fails**
@@ -86,7 +86,7 @@ cadence and speed to.
 
 - **AC-9** Given a touch or a mouse at a place on the chart, then the nearest moment with a heart rate is marked, and the header gives its time and heart rate, also when
   the place is in a gap. In English and Polish. _(web unit test)_
-- **AC-10** Given a finger slides sideways, then the mark follows, and stays when it lifts; given a tap on the marked moment, then it goes; given the browser takes the
+- **AC-10** Given a finger slides sideways, then the mark follows, and stays when it lifts; given a tap within 12 px of the mark, then it goes; given the browser takes the
   finger for a scroll, then the mark is as it was before the touch. Given a mouse leaves, then its mark goes. _(web unit test)_
 - **AC-11** Given the mark comes and goes, then nothing else in the dialog moves. _(end-to-end)_
 
