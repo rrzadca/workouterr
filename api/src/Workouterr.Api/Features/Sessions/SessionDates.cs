@@ -20,4 +20,23 @@ public static class SessionDates
     /// <param name="date">Not one of the last two dates .NET can hold, which have none far enough after them.</param>
     public static DateTimeOffset LatestStart(DateOnly date) =>
         new(date.AddDays(2), TimeOnly.MinValue, TimeSpan.Zero);
+
+    /// <summary>The sessions of these dates, and some of the day on each side, for the caller to cut by
+    /// <see cref="LocalStartDate"/>.</summary>
+    /// <param name="from">The first date .NET can hold stands for no start.</param>
+    /// <param name="to">Null for no end; else as for <see cref="LatestStart"/>.</param>
+    public static IQueryable<Session> StartedAround(this IQueryable<Session> sessions, DateOnly from, DateOnly? to)
+    {
+        if (from > DateOnly.MinValue)
+        {
+            var earliest = EarliestStart(from);
+            sessions = sessions.Where(session => session.StartedAt >= earliest);
+        }
+        if (to is { } lastDate)
+        {
+            var latest = LatestStart(lastDate);
+            sessions = sessions.Where(session => session.StartedAt < latest);
+        }
+        return sessions;
+    }
 }

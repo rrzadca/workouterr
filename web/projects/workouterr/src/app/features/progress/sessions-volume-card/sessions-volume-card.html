@@ -1,0 +1,29 @@
+@if (hasSessions()) {
+  <app-chart-card
+    *transloco="let t"
+    titleId="progress-sessions-volume"
+    [texts]="{
+      title: t('progress.sessionsVolume.title'),
+      subtitle: t('progress.sessionsVolume.subtitle'),
+      lineColumn: t('progress.sessionsVolume.line'),
+      detailColumn: t('progress.sessionsVolume.routine'),
+      valueColumn: t('progress.sessionsVolume.weightLifted'),
+      emptyPeriod: shownYear() === null ? undefined : t('charts.noneInYear', { year: shownYear() }),
+    }"
+    [chart]="chart()"
+    [lines]="lines()"
+    [scale]="scale"
+    [describePoint]="describePoint"
+    [failed]="!!volumes.error()"
+    [loading]="volumes.isLoading()"
+    [hasLines]="true"
+    [period]="choice.period()"
+    [years]="years()"
+    [year]="choice.year()"
+    [today]="today()"
+    [isTall]="true"
+    (periodPicked)="choice.pickPeriod($event)"
+    (yearPicked)="choice.pickYear($event)"
+    (retry)="volumes.reload()"
+  />
+}

@@ -648,7 +648,7 @@
     "title": "Postęp",
     "archived": "{{name}} (zarchiwizowane)",
     "volume": {
-      "title": "Objętość",
+      "title": "Objętość ćwiczeń",
       "subtitle": "Ciężar × powtórzenia ze wszystkich serii dnia i zmiana od pierwszego pokazanego dnia. Ze wszystkich rutyn.",
       "line": "Ćwiczenie",
       "none": "Nie ma tu jeszcze żadnego ćwiczenia. Włącz „Pokazuj w postępach” w ćwiczeniu, żeby dodać jego linię.",
@@ -672,6 +672,13 @@
         "many": "{{weight}} × {{count}} serii",
         "other": "{{weight}} × {{count}} serii"
       }
+    },
+    "sessionsVolume": {
+      "title": "Objętość treningów",
+      "subtitle": "Ciężar × powtórzenia ze wszystkich serii każdego treningu z planu.",
+      "line": "Plan",
+      "routine": "Rutyna",
+      "weightLifted": "Podniesiony ciężar"
     },
     "fitness": {
       "title": "Kondycja i forma",

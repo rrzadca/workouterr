@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import {
   CreateExerciseResponse,
+  CreatePlanResponse,
   CreateRoutineResponse,
   type ExerciseRequest,
   ListExercisesResponse,
@@ -132,15 +133,37 @@ export async function createRoutine(page: Page, routine: RoutineRequest) {
 }
 
 /**
+ * Creates a plan of these routines, in this order, through the API with the login the page holds, and returns it. It isn't
+ * the active one: `makeActivePlan` does that too.
+ */
+export async function createPlan(page: Page, name: string, routineIds: string[]) {
+  const response = await page.request.post('/api/plans', {
+    data: { name, entries: routineIds.map((routineId) => ({ routineId })) },
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok()).toBe(true);
+  return CreatePlanResponse.parse(await response.json());
+}
+
+/** Creates a plan of this one routine and makes it the active one, which the start page suggests from. */
+export async function makeActivePlan(page: Page, routineId: string) {
+  const { id: planId } = await createPlan(page, 'Strength', [routineId]);
+  const headers = { Origin: new URL(page.url()).origin };
+  expect((await page.request.put('/api/plans/active', { headers, data: { planId } })).ok()).toBe(true);
+}
+
+/**
  * Saves a finished session of the routine, started at `startedAt` and an hour long, through the API with the login the
  * page holds: for a past week's history, which the session screen can only make today. It is dated in the browser's
  * time zone, as the session screen does. Its exercises, if any, are extras: any of the user's, with the sets logged.
+ * With a plan's entry, which must be the routine's, it is done for that plan.
  */
 export async function saveFinishedSession(
   page: Page,
   routineId: string,
   startedAt: Date,
   exercises: { exerciseId: string; sets: { weight: number; reps: number }[] }[] = [],
+  planEntryId?: string,
 ) {
   const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const session: SessionRequest = {
@@ -148,6 +171,7 @@ export async function saveFinishedSession(
     startedAt: startedAt.toISOString(),
     timeZone,
     routineId,
+    planEntryId,
     exercises: exercises.map(({ exerciseId, sets }) => ({
       id: randomUUID(),
       exerciseId,

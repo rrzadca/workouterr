@@ -9,15 +9,11 @@ import { pluralKey } from '../../../core/utils/plural';
 import { formatIsoDate, isoDate } from '../../../core/utils/week';
 import { ChartCard, type PointTexts } from '../../charts/chart-card/chart-card';
 import { formatVolume, volumeScale } from '../../charts/chart-format';
-import { lineLooks } from '../../charts/line-looks';
 import { ChartChoice, lastAnswerOf } from '../chart-choice';
-
-const looks = Object.values(lineLooks);
-const lineWidth = 2;
+import { namedLines } from '../named-lines';
 
 // The volume of every exercise shown in progress (project scope, Progress), a line each, on the shared `ChartCard`,
-// from `GET /api/progress/volumes`. The lines are by name, and each takes its look from its place in that list, so
-// adding or renaming an exercise can move the others' colours.
+// from `GET /api/progress/volumes`, by name (`namedLines`).
 @Component({
   imports: [ChartCard, RouterLink, TranslocoDirective],
   selector: 'app-volume-card',
@@ -56,18 +52,11 @@ export class VolumeCard {
   protected readonly hasLines = computed(() => this.lastAnswer()?.answer.lines.length !== 0);
   protected readonly lines = computed(() => {
     const language = this.languages.language();
-    return [...(this.lastAnswer()?.answer.lines ?? [])]
-      .sort(
-        (first, second) =>
-          first.name.localeCompare(second.name, language) || first.exerciseId.localeCompare(second.exerciseId),
-      )
-      .map(({ exerciseId, name, isArchived }, index) => ({
-        id: exerciseId,
-        label: isArchived ? this.transloco.translate('progress.archived', { name }) : name,
-        width: lineWidth,
-        // The API keeps to as many lines as there are looks; two saves at once can end one over.
-        ...looks[index % looks.length],
-      }));
+    return namedLines(
+      (this.lastAnswer()?.answer.lines ?? []).map(({ exerciseId, ...line }) => ({ id: exerciseId, ...line })),
+      language,
+      (name) => this.transloco.translate('progress.archived', { name }),
+    );
   });
   protected readonly chart = computed(() => {
     const lines = this.lastAnswer()?.answer.lines;

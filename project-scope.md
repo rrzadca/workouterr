@@ -44,7 +44,8 @@ the app with a demo account.
     language, and body details, so it has a BMI (task 88: 183 cm, a man, born in 1990) and a full
     fitness chart (task 91: a resting heart rate of 60, a maximum of 185, and a walk before the year begins). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
-    on the volume chart, two of each routine (task 74), and its activities on the distance charts (task 75), its
+    on the exercises volume chart, two of each routine (task 74), its sessions are one line on the sessions volume chart
+    (task 129), and its activities on the distance charts (task 75), its
     rides by year too, in one or two years (task 87), so without a trend there; the weight and the FTP have one (task 93). The charts' select has two years, or three for a demo created in the
     first weeks of a year (task 92). Its start page has the "This year" card, with 0 for hikes, as the template has none,
     and almost empty in January (task 99)
@@ -131,7 +132,7 @@ the app with a demo account.
 - **Per side** flag for exercises done one side at a time: the logged reps/time mean "each side", shown as
   "10/side"; the weight is the weight as logged
 - **Show in progress** (added 2026-12-23, task 74): an option of a WEIGHT + REPS exercise, off at first, that adds its
-  line to the volume chart (Progress). The other metrics have no volume, so they have no such option
+  line to the exercises volume chart (Progress). The other metrics have no volume, so they have no such option
   - At most 6 exercises can have it on, archived ones included: the chart has six looks, and more lines can't be told
     apart. The API refuses one more, and the form says so
   - An archived exercise keeps it, and its line, until it is turned off in its editor, with no need to restore it
@@ -437,7 +438,7 @@ the app with a demo account.
 
 ### Progress
 
-- **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the volume, bike distances, and walking and
+- **Picking a year** (task 92, 2026-12-25): beside the periods' switch, the two volume charts, bike distances, and walking and
   running charts have a select with the calendar years, so older training can be seen too. The fitness chart has "All" in its
   place (since task 96, 2026-12-26). "Bike distance by year" has none:
   with a year picked it would repeat the "All rides" bars of the chart above it. Nor do the charts on the Measures page
@@ -494,7 +495,25 @@ the app with a demo account.
   - The screen readers' table has every Sunday of the chart and its last day, today, not every day
   - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
   - Without any load the card isn't shown
-- **Volume chart** (task 74, 2026-12-23; it replaced a chart of one picked exercise): one line for each exercise with
+- **Sessions volume** (task 129, 2027-01-01), right above "Exercises volume", the whole before its parts: one line for each
+  training plan with a session in the period or year shown, usually one
+  - A point is the weight lifted in a finished session: Σ weight × reps of its logged sets, the number its details show as
+    "Weight lifted" (Session tracking). Every exercise counts, also those without "Show in progress", swaps and extras, so
+    it isn't the sum of the other chart's lines
+  - All the plan's routines are on its line, in the order done. Accepted: when they lift very different weights, the line
+    goes up and down between them
+  - Left out: a session outside any plan, one in progress, and one that lifted nothing. A session counts on its own local
+    date. Two of one plan on a day, which isn't expected, are one point: their sum, with both routines
+  - A plan has its current name, also for sessions from before it was renamed; an archived one says so. Sessions of a
+    routine taken out of the plan stay on its line
+  - The lines are by name, each with the look of its place in that list, as on "Exercises volume". With more than six plans
+    in one period the looks repeat
+  - In kg, on an axis from 0. Periods: 3 months (at first) and 1 year, or a picked year
+  - The box has each plan's weight lifted, exact ("4,520.5 kg"), and the routine done that day, by its name then, with the
+    date when it is earlier. No change in percent: it would often compare a leg day with an arm day
+  - With nothing in the period or year the card says so; without any plan session with weight ever it isn't shown
+- **Exercises volume** (task 74, 2026-12-23; it replaced a chart of one picked exercise; called "Volume" until task 129,
+  2027-01-01): one line for each exercise with
   "Show in progress" on (Exercises), archived ones too, from logged values, across all routines, swaps and extras too
   - A point is one day's volume: Σ weight × reps of the exercise's logged sets in the finished sessions started that
     day, by the session's own clock. Per side: as logged; weighted bodyweight exercises: the added weight. A day whose
@@ -519,7 +538,7 @@ the app with a demo account.
     exercise can move them
   - With no exercise chosen the card says how to choose one, with a link to the exercises; with no point in the period or
     year it says so
-- **Distance charts** (task 75, 2026-12-23), under the volume chart, from the stored activities (Strava archive, Garmin):
+- **Distance charts** (task 75, 2026-12-23), under the volume charts, from the stored activities (Strava archive, Garmin):
   - "Bike distances": a line each for ride, gravel ride, mountain bike ride, e-mountain bike ride, virtual ride and e-bike
     ride. "Ride" holds the road rides, and those on bikes the archive import doesn't know (Strava, Archive import).
     "Walking and running distances": a line each for walks, hikes and runs; trail and virtual runs count as runs.
@@ -743,7 +762,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     session with no linked logged set is not uploaded
   - The activity description is only the total weight lifted in the session: Σ weight × reps over every logged
     WEIGHT + REPS set, linked or not (as logged: per side and the added weight of bodyweight exercises count once, like
-    the volume chart). REPS, TIME and WEIGHT + TIME sets don't count. Only the value and its unit, in the number
+    the volume charts). REPS, TIME and WEIGHT + TIME sets don't count. Only the value and its unit, in the number
     format of the user's language (e.g. "2,580 kg"; task 84, 2026-12-24); no description when the total is 0. Strava's
     website shows only the description and the duration (its strength view is in the mobile app only), so this is what
     the website shows
@@ -1037,7 +1056,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   a track, on OpenStreetMap's tiles: the one thing the app loads from another site. OpenStreetMap promises no availability
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
-  code the Content-Security-Policy blocks. The Progress page's fitness chart (task 91), volume chart (task 74) and distance
+  code the Content-Security-Policy blocks. The Progress page's fitness chart (task 91), volume charts (tasks 74 and 129) and distance
   charts (tasks 75 and 87) use the same component. The chart of an activity's recording (task 124) is a second one, loaded apart too
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade

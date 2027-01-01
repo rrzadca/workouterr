@@ -27,7 +27,7 @@ describe('line looks', () => {
     expect(inColour(diamond, triangle)).toEqual({ ...triangle, marker: diamond.marker });
   });
 
-  // The volume chart takes its looks from this list by place.
+  // The volume charts take their looks from this list by place.
   it('keeps the six shared looks, each in the colour named after its marker', () => {
     const names = ['circle', 'square', 'triangle', 'diamond', 'pin', 'star'];
 

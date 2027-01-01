@@ -1,0 +1,694 @@
+{
+  "description": "The lines of the sessions volume chart of the Progress page (project-scope.md, Progress): one for each training plan. input.sessions holds the finished sessions done for a plan, with the local date each started on: the dates in any order, the sessions of one date in the order done. input.from and input.to are the first and the last day shown; left out, there is no such edge. The days outside are dropped first. A point's weightLifted is Σ weight × reps of the session's logged sets that have both, exact, in kg, as in the session's details: sets of reps alone, time alone or weight with time add nothing. A session that lifted nothing has no point, and a plan without a point no line. Two sessions of one plan on one date are one point: their sum, with each routine named once, in the order done. Points oldest first. C# only (the chart is online, from the API).",
+  "cases": [
+    {
+      "description": "No sessions: no lines",
+      "input": {
+        "sessions": []
+      },
+      "expected": []
+    },
+    {
+      "description": "One session: one line with one point",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 600,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A plan's routines A, B, A, B are one line, oldest first, whatever order the dates come in",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-03",
+            "routineName": "B",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 20,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-10",
+            "routineName": "B",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 22.5,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 600,
+              "routineNames": [
+                "A"
+              ]
+            },
+            {
+              "date": "2026-12-03",
+              "weightLifted": 200,
+              "routineNames": [
+                "B"
+              ]
+            },
+            {
+              "date": "2026-12-08",
+              "weightLifted": 650,
+              "routineNames": [
+                "A"
+              ]
+            },
+            {
+              "date": "2026-12-10",
+              "weightLifted": 225,
+              "routineNames": [
+                "B"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Two plans: a line each, with only its own sessions, also on one date",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "b0000000-0000-4000-8000-000000000002",
+            "date": "2026-12-01",
+            "routineName": "Legs",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 5
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-04",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 600,
+              "routineNames": [
+                "Push day"
+              ]
+            },
+            {
+              "date": "2026-12-04",
+              "weightLifted": 625,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        },
+        {
+          "planId": "b0000000-0000-4000-8000-000000000002",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 500,
+              "routineNames": [
+                "Legs"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A session that lifted nothing has no point between two that did",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-03",
+            "routineName": "Core",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 60
+              },
+              {
+                "logged": true,
+                "reps": 20
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-05",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 600,
+              "routineNames": [
+                "A"
+              ]
+            },
+            {
+              "date": "2026-12-05",
+              "weightLifted": 650,
+              "routineNames": [
+                "A"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A plan with only sessions that lifted nothing has no line",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Core",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 60
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-03",
+            "routineName": "Core",
+            "sets": []
+          },
+          {
+            "planId": "b0000000-0000-4000-8000-000000000002",
+            "date": "2026-12-05",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "b0000000-0000-4000-8000-000000000002",
+          "points": [
+            {
+              "date": "2026-12-05",
+              "weightLifted": 600,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Only logged sets with both a weight and reps count: no reps alone, time alone, weight with time, 0 reps or added weight of 0",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Everything",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": false,
+                "weight": 60,
+                "reps": 10
+              },
+              {
+                "logged": true,
+                "reps": 15
+              },
+              {
+                "logged": true,
+                "timeSeconds": 45
+              },
+              {
+                "logged": true,
+                "weight": 24,
+                "timeSeconds": 40
+              },
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 0
+              },
+              {
+                "logged": true,
+                "weight": 0,
+                "reps": 12
+              },
+              {
+                "logged": false
+              },
+              {
+                "logged": true,
+                "weight": 5,
+                "reps": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 640,
+              "routineNames": [
+                "Everything"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Weights with decimals add up exactly",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 20.25,
+                "reps": 3
+              },
+              {
+                "logged": true,
+                "weight": 62.5,
+                "reps": 7
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 498.25,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Two sessions of a plan on one day are one point: their sum and both routines, in the order done",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Arms",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 700,
+              "routineNames": [
+                "Push day",
+                "Arms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Two sessions of the same routine on one day name it once",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 1100,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A session that lifted nothing is not named beside one of the same day that did",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Core",
+            "sets": [
+              {
+                "logged": true,
+                "timeSeconds": 60
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 600,
+              "routineNames": [
+                "Push day"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The first and the last day shown count, and the days outside do not",
+      "input": {
+        "from": "2025-01-01",
+        "to": "2025-12-31",
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2024-12-31",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2025-01-01",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 50,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2025-12-31",
+            "routineName": "B",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 55,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-01-01",
+            "routineName": "B",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 80,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "points": [
+            {
+              "date": "2025-01-01",
+              "weightLifted": 500,
+              "routineNames": [
+                "A"
+              ]
+            },
+            {
+              "date": "2025-12-31",
+              "weightLifted": 550,
+              "routineNames": [
+                "B"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A plan with sessions only outside the days shown has no line",
+      "input": {
+        "from": "2026-12-01",
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-11-30",
+            "routineName": "A",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "b0000000-0000-4000-8000-000000000002",
+            "date": "2026-12-01",
+            "routineName": "Legs",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 100,
+                "reps": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "b0000000-0000-4000-8000-000000000002",
+          "points": [
+            {
+              "date": "2026-12-01",
+              "weightLifted": 500,
+              "routineNames": [
+                "Legs"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

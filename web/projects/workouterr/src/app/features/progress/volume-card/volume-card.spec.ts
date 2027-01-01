@@ -290,6 +290,17 @@ describe('VolumeCard', () => {
     expect(tableRows()).toEqual([['Squat', 'Dec 15', lifted ?? '–', '1,080 kg', '0.0%']]);
   });
 
+  // Task 129, AC-1
+  it.each([
+    { language: 'en', title: 'Exercises volume' },
+    { language: 'pl', title: 'Objętość ćwiczeń' },
+  ] as const)('is titled $title', async ({ language, title }) => {
+    await TestBed.inject(LanguageService).use(language);
+    const { element } = await render(squat);
+
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe(title);
+  });
+
   // Task 103, AC-14
   it.each([
     {

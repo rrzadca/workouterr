@@ -38,8 +38,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Routines start from the Routines page.** The mockup's start page lists every routine under the suggestion
   ("Inna rutyna"); the app leaves that card out and puts a Start button on each row of the Routines list.
-- **Progress page.** The mockup's exercise select, bars and records of one exercise are replaced by the volume chart
-  of the chosen exercises, drawn like the Measures chart (task 74), the distance charts (tasks 75 and 87) and, first on the page, fitness and form (tasks 91 and 102); the "Personal records" list
+- **Progress page.** The mockup's exercise select, bars and records of one exercise are replaced by two volume charts,
+  of the sessions of each training plan ("Sessions volume", task 129) and of the chosen exercises ("Exercises volume", task 74), drawn like the Measures chart, the distance charts (tasks 75 and 87) and, first on the page, fitness and form (tasks 91 and 102); the "Personal records" list
   is gone too (task 76).
 - **Dropped:** "Continue with Apple", "Remember me", pause on the rest timer.
 - **Changed:** the end of a rest is a dialog, not a full-screen overlay; the rest timer gets +15 s / −15 s next to
@@ -55,4 +55,4 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   "Details" button opens (task 122: the same frame, each row an exercise's name over its target),
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
   footer (task 89), the
-  "Body details" card in Settings, the progress bar on its Garmin card (task 127: a low rounded bar, `--accent` on `--surface-active`), the Measures page (with the BMI's dialog, task 105) and the charts there and on the Progress page (the weight in kg, the measures in cm, the FTP in W/kg, and the distances of rides, with bars for their total, of rides by year, and of walks and runs, and fitness and form, whose lines differ by stroke instead of markers, the select of a calendar year beside the periods, radinf-ui's, on the Progress page's charts of volume and distances, and the dashed trend of the weight, the FTP and the rides by year; their colours are the `--chart-*` tokens of the app's `tokens.css`).
+  "Body details" card in Settings, the progress bar on its Garmin card (task 127: a low rounded bar, `--accent` on `--surface-active`), the Measures page (with the BMI's dialog, task 105) and the charts there and on the Progress page (the weight in kg, the measures in cm, the FTP in W/kg, and the distances of rides, with bars for their total, of rides by year, and of walks and runs, and fitness and form, whose lines differ by stroke instead of markers, the select of a calendar year beside the periods, radinf-ui's, on the Progress page's two charts of volume and those of distances, and the dashed trend of the weight, the FTP and the rides by year; their colours are the `--chart-*` tokens of the app's `tokens.css`).

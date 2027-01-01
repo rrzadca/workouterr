@@ -272,7 +272,7 @@ other pages' notes are in the Pages section below.
   active (archived meanwhile, or another plan made active on another device) says so and loads the list again.
 - Progress (`src/app/features/progress/`, `/progress`, "Charts" in the sidebar): a frame of cards that load, fail and
   retry apart. It owns `today`, read again on `visibilitychange`, and asks once for the years to pick from (`GET
-/api/progress/years`, task 92), which `VolumeCard` and the two `DistanceCard`s get; none when that fails. Each of those has a
+/api/progress/years`, task 92), which `SessionsVolumeCard`, `VolumeCard` and the two `DistanceCard`s get; none when that fails. Each of those has a
   `ChartChoice` (`chart-choice.ts`): its period or picked year, and the request's parameters. `lastAnswerOf` keeps the last
   answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen. `FitnessCard`
   has All in place of the years (task 96): a plain `period`, and the last answer kept as `FtpCard` keeps it. `FitnessCard`
@@ -280,7 +280,9 @@ other pages' notes are in the Pages section below.
   trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings
   (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
-  language on screen, each with the look (`lineLooks`) of its place in that list. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
+  language on screen, each with the look (`lineLooks`) of its place in that list (`namedLines`). `SessionsVolumeCard` (task 129), right above it, draws
+  `GET /api/progress/session-volumes` the same way, a line for each training plan: the weight lifted in a session, exact
+  (`formatWeightLifted`), with the routine as the `detail`. It renders nothing when the answer's `hasSessions` is false. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
   the same way: `distance-lines.ts` has each chart's address and its lines, by sport type, in the legend's order, each
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the choice, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders
@@ -291,7 +293,7 @@ other pages' notes are in the Pages section below.
   January 1, with no period; it renders nothing without years, like `DistanceCard`. Its trend (task 93) is drawn to its real
   end, also below 0 km, where the axis cuts it, and written as 0 km there. A volume point is written as
   its volume in whole kg, with its heaviest weight, reps and sets as the `detail` (task 103); an answer without `topWeightReps`, from an
-  API older than that, gives "60 kg × 3 sets". No personal records since task 76. The fitness and volume cards open on 3 months,
+  API older than that, gives "60 kg × 3 sets". No personal records since task 76. The fitness and the two volume cards open on 3 months,
   the distances on 1 year: each names its own (task 94). Online only.
 
 ## Commands

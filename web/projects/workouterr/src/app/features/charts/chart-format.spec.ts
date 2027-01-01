@@ -8,6 +8,7 @@ import {
   formatAxisDistance,
   formatChange,
   formatVolume,
+  formatWeightLifted,
   ftpAxis,
   ftpScale,
   loadAxis,
@@ -17,6 +18,7 @@ import {
   pointsAt,
   volumeAxis,
   volumeScale,
+  weightLiftedScale,
   weightScale,
 } from './chart-format';
 import type { ChartPoints } from './chart-line';
@@ -197,6 +199,35 @@ describe('formatVolume', () => {
   ])('writes $volume kg in whole kilograms, at least 1', ({ volume, english, polish }) => {
     expect(formatVolume(volume, 'en').replaceAll('\u00a0', ' ')).toBe(english);
     expect(formatVolume(volume, 'pl').replaceAll('\u00a0', ' ')).toBe(polish);
+  });
+});
+
+// Task 129, AC-18
+describe('weightLiftedScale', () => {
+  const pointOf = (weightLifted: number) => ({ date: '2026-12-07', weightLifted });
+
+  it('draws the weight lifted, in kg from 0 to a whole step above the most, without a change', () => {
+    expect(weightLiftedScale.height(pointOf(4520.5))).toBe(4520.5);
+    expect(weightLiftedScale.axis({ winter: [pointOf(4520.5), pointOf(3900)], summer: [pointOf(60)] })).toEqual({
+      min: 0,
+      max: 5000,
+      interval: 1000,
+    });
+    expect(weightLiftedScale.formatAxisLabel(5000, 'en').replaceAll('\u00a0', ' ')).toBe('5,000 kg');
+    expect(weightLiftedScale.formatChange).toBeNull();
+  });
+});
+
+// Task 129, AC-18
+describe('formatWeightLifted', () => {
+  it.each([
+    { weightLifted: 4520.5, english: '4,520.5 kg', polish: '4520,5 kg' },
+    { weightLifted: 498.25, english: '498.25 kg', polish: '498,25 kg' },
+    { weightLifted: 0.25, english: '0.25 kg', polish: '0,25 kg' },
+    { weightLifted: 12_358, english: '12,358 kg', polish: '12 358 kg' },
+  ])('writes $weightLifted kg exactly', ({ weightLifted, english, polish }) => {
+    expect(formatWeightLifted(weightLifted, 'en').replaceAll('\u00a0', ' ')).toBe(english);
+    expect(formatWeightLifted(weightLifted, 'pl').replaceAll('\u00a0', ' ')).toBe(polish);
   });
 });
 

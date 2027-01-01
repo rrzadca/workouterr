@@ -1091,6 +1091,25 @@ export const PlanEntryRequest = zod.object({
 export type PlanEntryRequest = zod.input<typeof PlanEntryRequest>;
 export type PlanEntryRequestOutput = zod.output<typeof PlanEntryRequest>;
 
+export const SessionsVolumePointResponse = zod.object({
+  date: zod.iso.date(),
+  weightLifted: zod.number(),
+  routineNames: zod.array(zod.string()),
+});
+
+export type SessionsVolumePointResponse = zod.input<typeof SessionsVolumePointResponse>;
+export type SessionsVolumePointResponseOutput = zod.output<typeof SessionsVolumePointResponse>;
+
+export const PlanLineResponse = zod.object({
+  planId: zod.uuid(),
+  name: zod.string(),
+  isArchived: zod.boolean(),
+  points: zod.array(SessionsVolumePointResponse),
+});
+
+export type PlanLineResponse = zod.input<typeof PlanLineResponse>;
+export type PlanLineResponseOutput = zod.output<typeof PlanLineResponse>;
+
 export const PlanReference = zod.object({
   id: zod.uuid(),
   name: zod.string(),
@@ -1456,6 +1475,14 @@ export const SessionSummaryResponse = zod.object({
 
 export type SessionSummaryResponse = zod.input<typeof SessionSummaryResponse>;
 export type SessionSummaryResponseOutput = zod.output<typeof SessionSummaryResponse>;
+
+export const SessionsVolumeChartResponse = zod.object({
+  lines: zod.array(PlanLineResponse),
+  hasSessions: zod.boolean(),
+});
+
+export type SessionsVolumeChartResponse = zod.input<typeof SessionsVolumeChartResponse>;
+export type SessionsVolumeChartResponseOutput = zod.output<typeof SessionsVolumeChartResponse>;
 
 export const StravaArchiveImportFailure = zod.enum(['TOO_LARGE', 'UNKNOWN_LANGUAGE', 'EMPTY', 'BAD_ROW']);
 
@@ -2330,6 +2357,23 @@ export const GetVolumeChartHeader = zod.object({
 });
 
 export const GetVolumeChartResponse = VolumeChartResponse;
+
+export const getSessionsVolumeChartQueryYearMin = 1;
+
+export const GetSessionsVolumeChartQueryParams = zod.object({
+  today: zod.iso.date(),
+  period: ChartPeriod.optional(),
+  year: zod.int().min(getSessionsVolumeChartQueryYearMin).optional(),
+});
+
+export const GetSessionsVolumeChartHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetSessionsVolumeChartResponse = SessionsVolumeChartResponse;
 
 export const getBikeDistanceChartQueryYearMin = 1;
 

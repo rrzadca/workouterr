@@ -79,6 +79,7 @@ public class OpenApiDocumentTests(ApiFactory factory)
     [InlineData("/api/body/ftp/chart", "ChartPeriod", true)]
     // Optional since task 92: a year can take its place.
     [InlineData("/api/progress/volumes", "ChartPeriod", false)]
+    [InlineData("/api/progress/session-volumes", "ChartPeriod", false)]
     [InlineData("/api/progress/distances/bike", "ChartPeriod", false)]
     [InlineData("/api/progress/distances/on-foot", "ChartPeriod", false)]
     [InlineData("/api/progress/fitness", "ChartPeriod", false)]
@@ -101,6 +102,7 @@ public class OpenApiDocumentTests(ApiFactory factory)
     // Task 92: bound as text, but a whole number to a client.
     [Theory]
     [InlineData("/api/progress/volumes")]
+    [InlineData("/api/progress/session-volumes")]
     [InlineData("/api/progress/distances/bike")]
     [InlineData("/api/progress/distances/on-foot")]
     [InlineData("/api/progress/fitness")]

@@ -102,7 +102,8 @@ for (const words of [
     // Of a point that isn't the current week or month.
     month: /^[A-Z][a-z]+ \d{4}$/,
     week: /–/,
-    volume: { card: 'Volume', value: /\d kg\s*[+-]?\d+\.\d%[^%]*\d kg × [\d, ]+ reps/ },
+    sessions: { card: 'Sessions volume', plan: 'Full body, three days a week', value: /\d kg\s*Full body [AB]/ },
+    volume: { card: 'Exercises volume', value: /\d kg\s*[+-]?\d+\.\d%[^%]*\d kg × [\d, ]+ reps/ },
     measures: {
       card: 'Latest',
       weightChart: 'Weight over time',
@@ -131,7 +132,12 @@ for (const words of [
     threeMonths: '3 miesiące',
     month: /^\p{Ll}+ \d{4}$/u,
     week: /–/,
-    volume: { card: 'Objętość', value: /\d kg\s*[+-]?\d+,\d%[^%]*\d kg × [\d, ]+ powt\./ },
+    sessions: {
+      card: 'Objętość treningów',
+      plan: 'Całe ciało, trzy dni w tygodniu',
+      value: /\d kg\s*Całe ciało [AB]/,
+    },
+    volume: { card: 'Objętość ćwiczeń', value: /\d kg\s*[+-]?\d+,\d%[^%]*\d kg × [\d, ]+ powt\./ },
     measures: {
       card: 'Ostatnie wyniki',
       weightChart: 'Waga w czasie',
@@ -184,6 +190,11 @@ for (const words of [
       expect(months.filter(([, date]) => words.month.test(date)).length).toBeGreaterThanOrEqual(11);
     }
 
+    // Task 129, AC-23: one line, its plan's, with a point for each of its sessions.
+    const sessions = page.getByRole('region', { name: words.sessions.card });
+    await expect(sessions.getByRole('listitem')).toHaveText([words.sessions.plan]);
+    await expect(sessions.locator('tbody tr')).toHaveCount(12);
+
     // Task 87, AC-18: a demo's rides are of the past year, so of this calendar year alone late in December.
     const yearCells = page.getByRole('region', { name: words.years }).locator('tbody tr td:nth-child(2)');
     await expect(yearCells.last()).toHaveText(String(new Date().getFullYear()));
@@ -212,12 +223,13 @@ for (const words of [
 
     const ipad = page.viewportSize()!;
     for (const viewport of [ipad, phone]) {
-      const { card: volume, value } = words.volume;
-      await resizeTo(page, viewport, volume);
-      await tapChart(page, 'last', volume);
-      await expect(chartBox(page, volume).locator('[data-row]').first()).toContainText(value);
-      await expectBoxInsideCard(page, volume);
-      await tapChart(page, 'last', volume);
+      for (const { card: volume, value } of [words.sessions, words.volume]) {
+        await resizeTo(page, viewport, volume);
+        await tapChart(page, 'last', volume);
+        await expect(chartBox(page, volume).locator('[data-row]').first()).toContainText(value);
+        await expectBoxInsideCard(page, volume);
+        await tapChart(page, 'last', volume);
+      }
 
       for (const { card, line } of [words.bike, words.onFoot]) {
         await resizeTo(page, viewport, card);
