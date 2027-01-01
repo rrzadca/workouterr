@@ -126,7 +126,10 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
       Decide in the spec: the map (recommended: Leaflet, about 43 KB compressed, with OpenStreetMap's own tiles; the other way is
       MapLibre with OpenFreeMap, about 415 KB, which has a dark style); the dark theme (recommended: the tiles darkened with a CSS
       filter); moving the map (recommended: still until tapped, so a finger scrolls the dialog); whether the charts' marked moment
-      shows on the track (recommended: yes); and virtual rides, whose positions may be of a made-up place (recommended: no map).
+      shows on the track (recommended: yes).
+      Decided by the owner (2027-01-01): a virtual ride has no map, though its file has positions (seen in a Zwift and a MyWhoosh
+      ride, task 123). Garmin calls both `virtual_ride`, so the sport type tells them. Its `indoor_cycling` rides, stored as ordinary rides,
+      are all from Garmin's own devices, so presumably without positions: check one.
       Watch for: the CSP, which blocks every other host today: `img-src` needs `https://tile.openstreetmap.org` and `data:`
       (Leaflet's empty image), for the map only; OpenStreetMap's tile policy: it requires a `Referer`, which our
       `Referrer-Policy: same-origin` leaves out, so the tile layer sets `referrerPolicy` itself and sends the origin only; the
