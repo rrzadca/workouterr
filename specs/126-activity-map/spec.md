@@ -1,6 +1,6 @@
 ---
 task: 126
-status: approved
+status: done
 ---
 
 # 126. Map of the track

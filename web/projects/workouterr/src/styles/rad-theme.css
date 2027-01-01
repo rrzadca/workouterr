@@ -85,3 +85,18 @@
   --rad-shadow-md: var(--shadow-popover);
   --rad-duration-fast: var(--dur-fast);
 }
+
+/* The one exception to styling radinf-ui through its tokens alone (the owner's choice, task 126): it has none for a dialog's
+   width. The details of an activity with a recording take a share of the screen's width, for the map and the charts. It
+   leans on the library's class name, so e2e/activity-map.spec.ts measures it. */
+.rad-dialog-container:has(> app-entry-details-dialog.with-recording) {
+  width: 80vw;
+  max-width: none;
+}
+
+/* An upright iPad and a phone. */
+@media (width <= 900px) {
+  .rad-dialog-container:has(> app-entry-details-dialog.with-recording) {
+    width: 95vw;
+  }
+}

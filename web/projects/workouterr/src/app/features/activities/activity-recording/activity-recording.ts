@@ -9,16 +9,18 @@ import { LanguageService } from '../../../core/i18n/language';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import { formatMomentTime } from '../../charts/recording-line';
 import { RecordingLineChart } from '../../charts/recording-line-chart/recording-line-chart';
+import { ActivityMap } from '../activity-map/activity-map';
+import { recordedTrack } from '../activity-track';
 import { noReading, type RecordedValue, recordedValues } from '../recording-values';
 
-// What the device recorded during an activity, a chart per value over the same time, with one marked moment in them all
-// (project scope, Strava → Activities in the history). It asks for the recording itself, so what is around it never waits,
+// What the device recorded during an activity: its track on a map, and a chart per value over the same time, with one marked
+// moment in them all (project scope, Strava → Activities in the history). It asks for the recording itself, so what is around it never waits,
 // and fails and tries again alone. Until the recording is there it keeps the place of one chart, as it can't know how many
 // come. It is not on the page at all once the recording turns out to be gone, or to have nothing to draw. Show it only for
 // an activity that has a recording.
 @Component({
   host: { '[class]': "isShown() ? 'block' : 'hidden'" },
-  imports: [RadButton, RadSpinner, RecordingLineChart, TranslocoDirective],
+  imports: [ActivityMap, RadButton, RadSpinner, RecordingLineChart, TranslocoDirective],
   selector: 'app-activity-recording',
   templateUrl: './activity-recording.html',
 })
@@ -49,12 +51,22 @@ export class ActivityRecording {
         })
       : null,
   );
+  // Null while it loads too, as only the recording tells whether there is a map.
+  protected readonly track = computed(() =>
+    this.recording.hasValue() ? recordedTrack(this.recording.value(), this.sportType()) : null,
+  );
+  protected readonly markedPosition = computed(() => {
+    const marked = this.markedSeconds();
+    return marked === null ? null : (this.track()?.positionAt(marked) ?? null);
+  });
   // The resource keeps its error while it is asked again.
   protected readonly failed = computed(() => !this.recording.isLoading() && !!this.recording.error());
   protected readonly isShown = computed(() => {
     const isGone = isStatus(this.recording.error(), HttpStatusCode.NotFound);
-    return !isGone && this.values()?.length !== 0;
+    return !isGone && (this.hasCharts() || !!this.track());
   });
+  // Also until the recording is there, when the place of one is kept.
+  protected readonly hasCharts = computed(() => this.values()?.length !== 0);
   // Empty until the recording is there.
   protected readonly charts = computed(() => {
     const marked = this.markedSeconds();

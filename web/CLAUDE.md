@@ -4,7 +4,7 @@ Angular workspace (standalone, zoneless, Tailwind CSS v4). Run every command fro
 `.nvmrc`.
 
 **Feature notes**: the large features keep their own `CLAUDE.md` in their folder under `features/` (`session`,
-`settings`, `routines`, `exercises`, `history`, `measures`, `charts`); it loads when you read the folder's files. The
+`settings`, `routines`, `exercises`, `history`, `measures`, `charts`, `activities`); it loads when you read the folder's files. The
 other pages' notes are in the Pages section below.
 
 - `projects/workouterr`: the app. `projects/api-client`: generated from the API's OpenAPI document.
@@ -185,7 +185,8 @@ other pages' notes are in the Pages section below.
   `@defer` block's code at once; proxied by `e2e/proxy.conf.json`), never reusing a running dev server. Each test gets a user of its own from the API's CLI
   (the `user` fixture in `e2e/fixtures.ts`, through `runApiCommand`); the API and the CLI send email to an end-to-end
   Mailpit (`compose.e2e.yaml`, SMTP on 1026, API on 8026; `e2e/email.ts` has the settings); data the test doesn't exercise (a routine) is created through the API
-  with the page's login (`e2e/recordings.ts` gives an imported activity a recording in the browser, as no Garmin is there), and the steps under test go through the UI, found by role and English label as a user
+  with the page's login (`e2e/recordings.ts` gives an imported activity a recording in the browser, as no Garmin is there, and `giveTiles` the map's tiles: a test that asks
+  OpenStreetMap's real server fails; `useProductionHeaders` in `e2e/production-headers.ts` puts the Caddyfile's headers on the page, as `ng serve` sends none), and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `saveFinishedSession`,
   `importActivityArchive`, `openFromSidebar`, `chooseLanguage`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
 

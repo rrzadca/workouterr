@@ -6,56 +6,69 @@
         <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('charts.tryAgain') }}</rad-button>
       </div>
     } @else {
-      <!-- ECharts is fetched beside the recording, not after it. -->
-      @defer (when charts().length > 0; prefetch on immediate) {
-        <div class="flex flex-col gap-4">
-          @for (chart of charts(); track chart.name) {
-            <div data-testid="recorded-value">
-              <!-- One line with or without the reading, so nothing moves as the mark comes and goes. -->
-              <div class="flex h-6 items-center justify-between gap-3">
-                <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">{{ chart.title }}</h3>
-                @if (chart.reading; as reading) {
-                  <span
-                    aria-hidden="true"
-                    data-testid="recording-reading"
-                    class="shrink-0 font-mono text-label font-semibold whitespace-nowrap text-text-strong"
-                  >
-                    {{ reading }}
-                  </span>
-                }
-              </div>
-              <p class="sr-only">{{ chart.sentence }}</p>
-              <div class="mt-2 h-36">
-                <app-recording-line-chart
-                  [line]="chart.line"
-                  [colourToken]="chart.colourToken"
-                  [valueAxis]="chart.valueAxis"
-                  [formatValue]="chart.formatAxisLabel"
-                  [sideLabels]="sideLabels()"
-                  [(markedSeconds)]="markedSeconds"
-                />
+      <div class="flex flex-col gap-4">
+        @if (track(); as track) {
+          @defer (on immediate) {
+            <app-activity-map [track]="track" [markedPosition]="markedPosition()" />
+          } @placeholder {
+            <div data-testid="map-place" class="h-72 phone:h-60"></div>
+          } @error {
+            <!-- The charts do without it. -->
+          }
+        }
+        @if (hasCharts()) {
+          <!-- ECharts is fetched beside the recording, not after it. -->
+          @defer (when charts().length > 0; prefetch on immediate) {
+            <div class="flex flex-col gap-4">
+              @for (chart of charts(); track chart.name) {
+                <div data-testid="recorded-value">
+                  <!-- One line with or without the reading, so nothing moves as the mark comes and goes. -->
+                  <div class="flex h-6 items-center justify-between gap-3">
+                    <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">{{ chart.title }}</h3>
+                    @if (chart.reading; as reading) {
+                      <span
+                        aria-hidden="true"
+                        data-testid="recording-reading"
+                        class="shrink-0 font-mono text-label font-semibold whitespace-nowrap text-text-strong"
+                      >
+                        {{ reading }}
+                      </span>
+                    }
+                  </div>
+                  <p class="sr-only">{{ chart.sentence }}</p>
+                  <div class="mt-2 h-36">
+                    <app-recording-line-chart
+                      [line]="chart.line"
+                      [colourToken]="chart.colourToken"
+                      [valueAxis]="chart.valueAxis"
+                      [formatValue]="chart.formatAxisLabel"
+                      [sideLabels]="sideLabels()"
+                      [(markedSeconds)]="markedSeconds"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          } @placeholder {
+            <!-- Where the first chart's drawing will be, under its title. -->
+            <div [class]="onePlace">
+              <div data-testid="recording-loading" class="flex h-36 items-center justify-center">
+                <rad-spinner [label]="t('charts.loading')" />
               </div>
             </div>
+          } @error {
+            <!-- Only a reload can help: Angular doesn't try again, and after a deploy the old file is gone. -->
+            <div [class]="onePlace" class="flex flex-col items-start justify-center gap-3">
+              <p role="alert" class="text-text-muted">{{ t('charts.drawFailed') }}</p>
+              <rad-button size="sm" icon="refresh-cw" (click)="reloadPage()">{{ t('charts.reload') }}</rad-button>
+            </div>
+            <!-- A screen reader doesn't need the drawings. -->
+            @for (chart of charts(); track chart.name) {
+              <p class="sr-only">{{ chart.sentence }}</p>
+            }
           }
-        </div>
-      } @placeholder {
-        <!-- Where the first chart's drawing will be, under its title. -->
-        <div [class]="onePlace">
-          <div data-testid="recording-loading" class="flex h-36 items-center justify-center">
-            <rad-spinner [label]="t('charts.loading')" />
-          </div>
-        </div>
-      } @error {
-        <!-- Only a reload can help: Angular doesn't try again, and after a deploy the old file is gone. -->
-        <div [class]="onePlace" class="flex flex-col items-start justify-center gap-3">
-          <p role="alert" class="text-text-muted">{{ t('charts.drawFailed') }}</p>
-          <rad-button size="sm" icon="refresh-cw" (click)="reloadPage()">{{ t('charts.reload') }}</rad-button>
-        </div>
-        <!-- A screen reader doesn't need the drawings. -->
-        @for (chart of charts(); track chart.name) {
-          <p class="sr-only">{{ chart.sentence }}</p>
         }
-      }
+      </div>
     }
   }
 </ng-container>

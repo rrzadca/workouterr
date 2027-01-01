@@ -1,0 +1,29 @@
+<ng-container *transloco="let t; prefix: 'activities'">
+  <p class="sr-only">{{ t('map.description') }}</p>
+  <!-- Leaflet's. `isolate` keeps its layers, which have a `z-index` each, under what follows. -->
+  <div #drawing aria-hidden="true" class="absolute inset-0 isolate"></div>
+
+  <!-- Over the drawing: a finger on it is the map's, not the hint's. -->
+  @if (isStill()) {
+    <p
+      aria-hidden="true"
+      data-testid="map-hint"
+      class="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-5rem)] rounded-sm bg-surface-card px-2 py-1 text-caption text-text-default"
+    >
+      {{ t('map.tapToMove') }}
+    </p>
+  }
+  <div class="absolute top-2 right-2 flex flex-col gap-2">
+    <rad-button size="sm" icon="plus" [ariaLabel]="t('map.zoomIn')" (click)="zoomIn()" />
+    <rad-button size="sm" icon="minus" [ariaLabel]="t('map.zoomOut')" (click)="zoomOut()" />
+  </div>
+  <!-- Always whole and on screen: OpenStreetMap's tile policy asks for it. -->
+  <a
+    class="absolute right-0 bottom-0 rounded-tl-sm bg-surface-card px-2 py-1 text-caption text-text-default underline"
+    href="https://www.openstreetmap.org/copyright"
+    target="_blank"
+    rel="noopener"
+  >
+    {{ t('map.attribution') }} <span class="sr-only">{{ t('opensInNewTab') }}</span>
+  </a>
+</ng-container>

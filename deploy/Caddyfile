@@ -8,16 +8,18 @@
 	# - CSP: everything comes from this origin. The build has no inline script (inlineCritical is off in angular.json),
 	#   so scripts need nothing more. Styles do need 'unsafe-inline': Angular adds each component's styles as a <style>
 	#   element at runtime. A nonce instead would have to be new on every load. object-src and base-uri aren't covered
-	#   by default-src.
+	#   by default-src. img-src is for the map of an activity's track alone (web, ActivityMap): OpenStreetMap's tiles, and
+	#   data:, the empty image Leaflet puts in place of a tile it drops.
 	# - frame-ancestors 'none': no site can show the app in a frame (clickjacking); it replaces X-Frame-Options.
-	# - Referrer-Policy same-origin: other sites (a Strava link) never see a path, such as a reset link's token.
+	# - Referrer-Policy same-origin: other sites (a Strava link) never see a path, such as a reset link's token. The map's
+	#   tiles alone send the origin, by a setting of their own, as OpenStreetMap refuses a request without a Referer.
 	# - Cross-Origin-Opener-Policy: a window the app opens, or that opens it, gets no handle on the other.
 	# - Permissions-Policy: no script in the page can ask for these five, which the app never uses; a feature that needs
 	#   one takes it out first. The session screen needs screen-wake-lock and autoplay (the rest timer's sound), so they
 	#   stay out of the list. Chromium enforces it; Safari is expected to ignore it.
 	# - Server is removed, Caddy's and the API's (Kestrel's), so nothing says which software or version answers.
 	header {
-		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "same-origin"
 		Cross-Origin-Opener-Policy "same-origin"

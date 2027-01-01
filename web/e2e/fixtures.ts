@@ -21,9 +21,30 @@ export interface TestUser {
   password: string;
 }
 
+/** Where the map's tiles are (task 126). */
+export const tileServer = 'https://tile.openstreetmap.org';
+/** The pages `giveTiles` answers for. */
+export const pagesWithFakedTiles = new WeakSet<Page>();
+
 // Every test gets a user of its own, made by the API's CLI as on the server, so tests never share a session in
 // progress or a history.
-export const test = base.extend<{ user: TestUser }>({
+export const test = base.extend<{ user: TestUser; noRealTiles: void }>({
+  // OpenStreetMap's servers are never asked by a test: one that tries fails. This only watches, as a route here would take
+  // every request of every test through Playwright. `giveRecording` (e2e/recordings.ts), without which there is no map,
+  // refuses the tiles, unless `giveTiles` answers in the server's place.
+  noRealTiles: [
+    async ({ context, page }, use) => {
+      const asked: string[] = [];
+      context.on('request', (request) => {
+        if (request.url().startsWith(tileServer) && !pagesWithFakedTiles.has(page)) {
+          asked.push(request.url());
+        }
+      });
+      await use();
+      expect(asked, 'Tiles asked of the real server: fake them with `giveTiles`.').toEqual([]);
+    },
+    { auto: true },
+  ],
   // Playwright reads a fixture's dependencies from its first parameter, which must be a destructuring pattern.
   // eslint-disable-next-line no-empty-pattern
   user: async ({}, use) => {

@@ -76,7 +76,7 @@ request, keeps the last answer while another period loads, and gives the lines, 
 - `RecordingLineChart` draws one value over the seconds since the recording's start. Its own component, as `LinesChart` and `ChartCard` are
   built on dates; what it knows is pixels and pointers. `ActivityRecording` (`features/activities/activity-recording/`) makes the request and
   owns the titles, the readings in the headers, the messages and the screen readers' sentences. It draws one per value, all sharing its mark
-  (`markedSeconds`, a `model`), so a mark can stand where a chart has no value.
+  (`markedSeconds`, a `model`), so a mark can stand where a chart has no value. The mark also gives the map its dot (`features/activities/CLAUDE.md`).
 - Which values, units, axes, colours and texts: `recordedValues` (`features/activities/recording-values.ts`), pure, from the recording and the
   sport. Another value is one more `ValueShape` there.
 - The charts under one another start and end at the same place: each gets every chart's side labels (`sideLabels`), and `alignedGrid` leaves the
