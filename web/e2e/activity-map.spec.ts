@@ -271,14 +271,15 @@ test("loads the map's code only for an activity with a track", async ({ page, us
   await expect.poll(() => leafletFiles.length).toBeGreaterThan(0);
 });
 
-// AC-16 and AC-6. The pictures, for the owner to look at, are in `test-results/`.
-test('fits the dialog on an iPad and a phone, in both themes', async ({ page, user }) => {
-  await giveTiles(page);
-  const { dialog, map, line, tiles, attribution, hint, zoomIn, zoomOut } = await openTrack(page, user);
-  const chart = dialog.locator('app-recording-line-chart').first();
-  await expect(chart.locator('svg')).toBeVisible();
+// AC-16 and AC-6. The pictures, for the owner to look at, are in `test-results/`. A test
+// per screen, as all three in one came too close to a test's time limit on CI.
+for (const [device, viewport] of Object.entries({ ipadLandscape, ipadPortrait, phone })) {
+  test(`fits the dialog in both themes: ${device}`, async ({ page, user }) => {
+    await giveTiles(page);
+    const { dialog, map, line, tiles, attribution, hint, zoomIn, zoomOut } = await openTrack(page, user);
+    const chart = dialog.locator('app-recording-line-chart').first();
+    await expect(chart.locator('svg')).toBeVisible();
 
-  for (const [device, viewport] of Object.entries({ ipadLandscape, ipadPortrait, phone })) {
     await page.setViewportSize(viewport);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
@@ -335,5 +336,5 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
       await map.scrollIntoViewIfNeeded();
       await page.screenshot({ path: test.info().outputPath(`${device}-${colorScheme}.png`) });
     }
-  }
-});
+  });
+}
