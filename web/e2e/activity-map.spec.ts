@@ -287,6 +287,7 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
 
       // Shown whole again in the new size.
       const frame = await boxOf(map);
+      expect(frame.height).toBe(500);
       await expect
         .poll(async () => (await boxOf(line)).x + (await boxOf(line)).width)
         .toBeLessThan(frame.x + frame.width);
@@ -309,6 +310,8 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
       // Seen, not under the map: pointers go through Leaflet's layers, so only the picture tells.
       for (const part of [attribution, hint, zoomIn, zoomOut]) {
         await expect(tiles.first()).toHaveClass(/leaflet-tile-loaded/);
+        // The map is higher than what an iPad in landscape shows of the dialog at once.
+        await part.scrollIntoViewIfNeeded();
         const clip = await boxOf(part);
         const shown = await page.screenshot({ clip });
         await part.evaluate((element) => (element.style.opacity = '0'));

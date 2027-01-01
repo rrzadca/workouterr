@@ -6,7 +6,7 @@ import { recordedPoint } from '../activity-recording/activity-recording.testing'
 import { type ActivityTrack, recordedTrack, type TrackPosition } from '../activity-track';
 import { ActivityMap } from './activity-map';
 
-const size = { width: 600, height: 288 };
+const size = { width: 600, height: 500 };
 
 // jsdom has neither a layout nor a ResizeObserver.
 class FakeResizeObserver {

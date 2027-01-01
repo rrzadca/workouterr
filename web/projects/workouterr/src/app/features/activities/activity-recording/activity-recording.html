@@ -11,7 +11,7 @@
           @defer (on immediate) {
             <app-activity-map [track]="track" [markedPosition]="markedPosition()" />
           } @placeholder {
-            <div data-testid="map-place" class="h-72 phone:h-60"></div>
+            <div data-testid="map-place" class="h-[500px]"></div>
           } @error {
             <!-- The charts do without it. -->
           }

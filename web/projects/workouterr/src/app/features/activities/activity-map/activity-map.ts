@@ -52,7 +52,7 @@ const markLooks = {
 // OpenStreetMap's tile policy: the attribution always on screen, no tiles ahead of the view, and a `Referer`.
 @Component({
   host: {
-    class: 'relative block h-72 overflow-hidden rounded-lg bg-surface-sunken phone:h-60',
+    class: 'relative block h-[500px] overflow-hidden rounded-lg bg-surface-sunken',
     '(pointerdown)': 'press($event)',
     '(click)': 'tap($event)',
     '(document:pointerdown)': 'pressAnywhere($event)',

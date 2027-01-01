@@ -790,7 +790,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     - Touching a chart, sliding a finger sideways or hovering marks that moment in all of them, each with the time and its own
       value in its header ("–" without one); a tap on the mark takes it away. Up and down still scrolls the dialog
     - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
-  - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most
+  - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most, and is 500 px high on every screen
     - No map with fewer than two positions, or for a virtual ride, run or row, whose positions are made up. A recording
       with positions alone has the map alone
     - The track has a gap at a pause and where positions are missing. The start is a ring and the finish a square, so both
