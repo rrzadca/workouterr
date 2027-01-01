@@ -11,7 +11,7 @@ import { configurePageTests, screenOf } from '../../../core/testing/page.testing
 import {
   recordingWithoutValues,
   rideRecording,
-  useFakeRecordingLineChart,
+  useFakeDrawings,
 } from '../../activities/activity-recording/activity-recording.testing';
 import { legs, markedLegs, oldPlank, rideDetails, squat } from '../past-session.testing';
 import { type EntryDetailsChange, openEntryDetails } from './entry-details-dialog';
@@ -27,7 +27,7 @@ describe('EntryDetailsDialog', () => {
 
   beforeEach(async () => {
     configurePageTests();
-    await useFakeRecordingLineChart();
+    await useFakeDrawings();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 

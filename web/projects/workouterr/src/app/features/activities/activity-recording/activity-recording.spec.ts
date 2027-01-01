@@ -9,22 +9,23 @@ import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import { FakeRecordingLineChart } from '../../charts/charts.testing';
 import { ActivityRecording } from './activity-recording';
 import {
+  FakeActivityMap,
   recordedPoint,
   recordingOf,
   recordingWithoutValues,
   rideRecording,
-  useFakeRecordingLineChart,
+  useFakeDrawings,
 } from './activity-recording.testing';
 
 const activityId = '9e9e9e9e-0000-4000-8000-000000000001';
 
-// Tasks 124 and 125
+// Tasks 124, 125 and 126
 describe('ActivityRecording', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     configurePageTests();
-    await useFakeRecordingLineChart();
+    await useFakeDrawings();
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
@@ -58,6 +59,8 @@ describe('ActivityRecording', () => {
         fixture.debugElement
           .queryAll(By.directive(FakeRecordingLineChart))
           .map(({ componentInstance }) => componentInstance as FakeRecordingLineChart),
+      map: () =>
+        (fixture.debugElement.query(By.directive(FakeActivityMap))?.componentInstance as FakeActivityMap) ?? null,
       async tryAgain() {
         const buttons = [...element.querySelectorAll('button')].filter((button) => wordsOf(button) === 'Try again');
         expect(buttons).toHaveLength(1);
@@ -70,6 +73,8 @@ describe('ActivityRecording', () => {
   async function openWith(recording: ActivityRecordingResponse, sportType?: string) {
     const screen = await open(sportType);
     request().flush(recording);
+    await screen.settle();
+    // The map's deferred block opens after that, and has its inputs a render later.
     await screen.settle();
     return screen;
   }
@@ -216,6 +221,104 @@ describe('ActivityRecording', () => {
     const readings = [...element.querySelectorAll('[data-testid="recording-reading"]')];
     expect(readings.map((reading) => reading.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
   });
+
+  // Task 126
+  describe('with positions', () => {
+    const krakow = { latitude: 50.06, longitude: 19.94 };
+    const wieliczka = { latitude: 49.99, longitude: 20.06 };
+    const rideWithTrack = recordingOf(
+      recordedPoint(0, { ...krakow, heartRate: 100 }),
+      recordedPoint(10, { heartRate: 110 }),
+      recordedPoint(20, { ...wieliczka, heartRate: 120 }),
+    );
+
+    // AC-1
+    it('has a map of the track above the charts', async () => {
+      const { element, map, drawings } = await openWith(rideWithTrack);
+
+      expect(map()!.track().start).toEqual(krakow);
+      expect(map()!.track().finish).toEqual(wieliczka);
+      expect(drawings()).toHaveLength(1);
+      const chart = element.querySelector('app-recording-line-chart')!;
+      const position = element.querySelector('app-activity-map')!.compareDocumentPosition(chart);
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    // AC-1
+    it('has the map alone without any value to draw', async () => {
+      const { element, map, drawings, spinners } = await openWith(
+        recordingOf(recordedPoint(0, krakow), recordedPoint(10, wieliczka)),
+      );
+
+      expect(map()).not.toBeNull();
+      expect(element.classList).not.toContain('hidden');
+      expect(drawings()).toEqual([]);
+      expect(spinners()).toBe(0);
+      expect(element.textContent!.trim()).toBe('');
+    });
+
+    // AC-2 and AC-3
+    it.each([
+      { name: 'one position', recording: recordingOf(recordedPoint(0, { ...krakow, power: 90 })), sport: 'Ride' },
+      { name: 'a virtual ride', recording: rideWithTrack, sport: 'VirtualRide' },
+      { name: 'a virtual run', recording: rideWithTrack, sport: 'VirtualRun' },
+    ])('has the charts alone with $name', async ({ recording, sport }) => {
+      const { element, map, drawings } = await openWith(recording, sport);
+
+      expect(map()).toBeNull();
+      expect(element.querySelector('[data-testid="map-place"]')).toBeNull();
+      expect(drawings().length).toBeGreaterThan(0);
+    });
+
+    // AC-10
+    it('tells the map the position of the moment marked on a chart', async () => {
+      const { fixture, map, drawings } = await openWith(rideWithTrack);
+      expect(map()!.markedPosition()).toBeNull();
+
+      for (const [seconds, position] of [
+        [20, wieliczka],
+        [10, null],
+        [0, krakow],
+        [null, null],
+      ] as const) {
+        drawings()[0].markedSeconds.set(seconds);
+        await fixture.whenStable();
+        expect(map()!.markedPosition()).toEqual(position);
+      }
+    });
+  });
+});
+
+// Task 126: the charts don't need the map's file.
+it('still draws the charts when the map can not be loaded', async () => {
+  configurePageTests();
+  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+  await useFakeDrawings();
+  const fixture = TestBed.createComponent(ActivityRecording);
+  fixture.componentRef.setInput('activityId', activityId);
+  fixture.componentRef.setInput('sportType', 'Ride');
+  const screen = screenOf(fixture);
+  await screen.untilAsked();
+  const element = fixture.nativeElement as HTMLElement;
+  TestBed.inject(HttpTestingController)
+    .expectOne(`/api/activities/${activityId}/recording`)
+    .flush(
+      recordingOf(
+        recordedPoint(0, { latitude: 50, longitude: 19, heartRate: 100 }),
+        recordedPoint(10, { latitude: 51, longitude: 19, heartRate: 100 }),
+      ),
+    );
+  await screen.settle();
+  const [map, charts] = await fixture.getDeferBlocks();
+  // Its place is kept while it loads.
+  expect(element.querySelector('[data-testid="map-place"]')).not.toBeNull();
+  await map.render(DeferBlockState.Error);
+  await charts.render(DeferBlockState.Complete);
+
+  expect(element.querySelector('[data-testid="map-place"]')).toBeNull();
+  expect(screen.alert()).toBeUndefined();
+  expect(element.querySelectorAll('app-recording-line-chart')).toHaveLength(1);
+  vi.useRealTimers();
 });
 
 // A deploy took away the drawing's file.
@@ -226,7 +329,7 @@ it('offers a reload when the drawing can not be loaded', async () => {
     deferBlockBehavior: DeferBlockBehavior.Manual,
     providers: [{ provide: reloadPage, useValue: reload }],
   });
-  await useFakeRecordingLineChart();
+  await useFakeDrawings();
   const fixture = TestBed.createComponent(ActivityRecording);
   fixture.componentRef.setInput('activityId', activityId);
   fixture.componentRef.setInput('sportType', 'Ride');

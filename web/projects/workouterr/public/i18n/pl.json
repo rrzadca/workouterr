@@ -1103,6 +1103,13 @@
     },
     "viewOnStrava": "Zobacz w Stravie",
     "opensInNewTab": "(otwiera się w nowej karcie)",
+    "map": {
+      "description": "Mapa śladu z początkiem i końcem.",
+      "tapToMove": "Dotknij mapy, aby ją przesuwać",
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "attribution": "© autorzy OpenStreetMap"
+    },
     "recording": {
       "heartRate": "Tętno",
       "heartRateSentence": "Tętno od {{lowest}} do {{highest}} w ciągu {{duration}}. Najniższe po {{lowestAt}}, najwyższe po {{highestAt}}.",

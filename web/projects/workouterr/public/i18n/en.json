@@ -1103,6 +1103,13 @@
     },
     "viewOnStrava": "View on Strava",
     "opensInNewTab": "(opens in a new tab)",
+    "map": {
+      "description": "Map of the track, with its start and finish.",
+      "tapToMove": "Tap the map to move it",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "attribution": "© OpenStreetMap contributors"
+    },
     "recording": {
       "heartRate": "Heart rate",
       "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}.",

@@ -1,22 +1,14 @@
 import { phone } from './charts';
 import { expectColoursApart } from './colours';
-import { expect, importActivityArchive, logIn, openFromSidebar, test, type TestUser } from './fixtures';
-import { giveRecording, lastReadings, placesOf } from './recordings';
+import { expect, test, type TestUser } from './fixtures';
+import { giveRecording, lastReadings, openImportedActivity, placesOf } from './recordings';
 import type { Locator, Page } from '@playwright/test';
 
 const values = ['Heart rate', 'Power', 'Cadence', 'Speed'];
 
 // Logs in with a ride of last week, and opens it from the week card.
 async function openRide(page: Page, user: TestUser) {
-  await logIn(page, user);
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 7);
-  weekAgo.setHours(12, 0, 0, 0);
-  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: weekAgo }]);
-  await openFromSidebar(page, 'Home');
-  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
-  await page.getByRole('button', { name: /Morning loop/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Morning loop' });
+  const dialog = await openImportedActivity(page, user);
   const charts = dialog.locator('app-activity-recording');
   const chartOf = (value: string) => charts.getByTestId('recorded-value').filter({ hasText: value });
   return {
@@ -82,11 +74,11 @@ test('marks one moment in every chart of an activity, with nothing moving around
   await source.scrollIntoViewIfNeeded();
   const everything = { ...parts, details, source };
   const drawn = await placesOf(everything);
-  // At a place on the screen, as `Locator.tap` may scroll first: the axis's end, where the last moment is. The 17 pixels at
-  // the edge are the scrollbar's, which macOS lays over what scrolls.
+  // At a place on the screen, as `Locator.tap` may scroll first: just past the axis's end, where the last moment is the
+  // nearest. The 17 pixels at the edge are the scrollbar's, which macOS lays over what scrolls.
   const tapNearTheEnd = async (value: string) => {
     const { x, y, width, height } = (await drawingOf(value).boundingBox())!;
-    await page.touchscreen.tap(x + width - 20, y + height / 3);
+    await page.touchscreen.tap(x + width - 18, y + height / 3);
   };
   await tapNearTheEnd('Speed');
   await expect(readings).toHaveText(lastReadings);

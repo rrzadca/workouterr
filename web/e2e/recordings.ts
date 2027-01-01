@@ -1,10 +1,18 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Request } from '@playwright/test';
 import {
   type ActivityRecordingResponse,
   GetActivityResponse,
   ListActivitiesResponse,
   type RecordingPointResponse,
 } from '@workouterr/api-client';
+import {
+  importActivityArchive,
+  logIn,
+  openFromSidebar,
+  pagesWithFakedTiles,
+  type TestUser,
+  tileServer,
+} from './fixtures';
 
 // An activity's recording in the browser (task 124). Only Garmin's activities have one and no Garmin is here, so the
 // answers of the API that tell of it are changed on their way, for activities imported from an archive.
@@ -43,12 +51,52 @@ export const lastReadings = [
   `${Math.round(speedAt(7530) * 36) / 10} km/h`,
 ].map((value) => `2:05:30 · ${value}`);
 
-/** Gives every activity the recording. The answer with it waits for `release` when `isHeld`. */
-export async function giveRecording(page: Page, { isHeld = false } = {}) {
+// A loop of about 20 km, a different way at every angle, that ends where it started. The pause takes its share of it.
+const positionAt = (seconds: number) => {
+  const angle = (2 * Math.PI * seconds) / 7530;
+  const radius = 0.03 * (1 + 0.25 * Math.sin(3 * angle) + 0.08 * Math.sin(11 * angle));
+  return { latitude: 50.06 + radius * Math.sin(angle), longitude: 19.94 + 1.5 * radius * Math.cos(angle) };
+};
+/** The same ride with positions: a loop in two pieces, as it was paused. */
+export const recordingWithTrack: ActivityRecordingResponse = {
+  stretches: madeUpRecording.stretches.map(({ points }) => ({
+    points: points.map((point) => ({ ...point, ...positionAt(point.seconds) })),
+  })),
+};
+/** A recording that never leaves its place. */
+export const recordingInOnePlace: ActivityRecordingResponse = {
+  stretches: madeUpRecording.stretches.map(({ points }) => ({
+    points: points.map((point) => ({ ...point, latitude: 50.06, longitude: 19.94 })),
+  })),
+};
+
+// Land, water and streets in about OpenStreetMap's colours, so a picture shows how the track stands out.
+const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+  <rect width="256" height="256" fill="#f2efe9"/><rect width="110" height="90" x="20" y="140" fill="#c8facc"/>
+  <path d="M150 0 Q190 128 150 256 H200 Q240 128 200 0 Z" fill="#aad3df"/>
+  <path d="M0 64 H256 M64 0 V256" stroke="#fff" stroke-width="8"/><path d="M0 200 L256 120" stroke="#fcd6a4" stroke-width="10"/>
+  <text x="76" y="110" font-family="sans-serif" font-size="13" fill="#333">Kraków</text></svg>`;
+
+/** Answers for OpenStreetMap, with the same tile everywhere or, when it `fails`, with errors. Returns what was asked. */
+export async function giveTiles(page: Page, { fails = false } = {}) {
+  pagesWithFakedTiles.add(page);
+  const requests: Request[] = [];
+  await page.route(`${tileServer}/**`, async (route) => {
+    requests.push(route.request());
+    await route.fulfill(fails ? { status: 503 } : { contentType: 'image/svg+xml', body: tile });
+  });
+  return requests;
+}
+
+/** Gives every activity the recording, by default one without positions. The answer with it waits for `release` when `isHeld`. */
+export async function giveRecording(page: Page, { isHeld = false, recording = madeUpRecording } = {}) {
   let release: (() => void) | undefined;
   const released = new Promise<void>((resolve) => (release = resolve));
   if (!isHeld) {
     release?.();
+  }
+  if (!pagesWithFakedTiles.has(page)) {
+    await page.route(`${tileServer}/**`, (route) => route.abort());
   }
   await page.route(/\/api\/activities(\?|$)/, async (route) => {
     const response = await route.fetch();
@@ -64,9 +112,22 @@ export async function giveRecording(page: Page, { isHeld = false } = {}) {
   });
   await page.route(/\/api\/activities\/[\da-f-]{36}\/recording$/, async (route) => {
     await released;
-    await route.fulfill({ json: madeUpRecording });
+    await route.fulfill({ json: recording });
   });
   return { release: () => release?.() };
+}
+
+/** Logs in with a ride of last week, opens it from the week card and returns its dialog. */
+export async function openImportedActivity(page: Page, user: TestUser) {
+  await logIn(page, user);
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  weekAgo.setHours(12, 0, 0, 0);
+  await importActivityArchive(page, [{ name: 'Morning loop', startedAt: weekAgo }]);
+  await openFromSidebar(page, 'Home');
+  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+  await page.getByRole('button', { name: /Morning loop/ }).click();
+  return page.getByRole('dialog', { name: 'Morning loop' });
 }
 
 /** Where the parts are on the screen, in whole pixels. */

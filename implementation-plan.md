@@ -120,7 +120,7 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
       Done when: component tests cover a ride with all four, a walk without power and the shared moment; unit tests cover the
       units; and the owner has compared one ride with Garmin Connect.
 
-- [ ] **126. Map of the track.** The details show the activity's track on a map, with its start and finish. An activity without
+- [x] **126. Map of the track.** The details show the activity's track on a map, with its start and finish. An activity without
       positions has no map.
       Depends on task 123; the marked moment of the charts on the map needs task 125.
       Decide in the spec: the map (recommended: Leaflet, about 43 KB compressed, with OpenStreetMap's own tiles; the other way is

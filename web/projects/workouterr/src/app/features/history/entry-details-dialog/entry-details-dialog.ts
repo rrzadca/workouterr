@@ -41,8 +41,8 @@ export interface EntryDetailsDialogData {
   readonly onChange: (change: EntryDetailsChange) => void;
 }
 
-// Opens the details, for every page that lists entries. Wider for an activity with a recording, whose chart needs the room.
-// One that arrives after the list was loaded shows its chart in the usual size.
+// Opens the details, for every page that lists entries. Wider for an activity with a recording, whose map and charts need the
+// room: `styles/rad-theme.css` has the width. One that arrives after the list was loaded shows them in the usual size.
 export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData) {
   return dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
     data,
@@ -69,8 +69,10 @@ export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData
   ],
   // At most as high as the dialog's box may be, less its padding and border (radinf-ui's `rad-dialog-container`). With a
   // recording always that high: the box is centred, so the values would jump when the charts come and make it grow.
+  // `with-recording` also gives the box its width (`styles/rad-theme.css`).
   host: {
     '[class.h-dvh]': 'hasRecording',
+    '[class.with-recording]': 'hasRecording',
     class: 'flex max-h-[calc(100dvh-2*var(--rad-space-4)-2*var(--rad-space-6)-2px)] flex-col',
   },
   providers: [SessionChangesDialogs],

@@ -1,12 +1,15 @@
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ActivityRecordingResponse, RecordingPointResponse } from '@workouterr/api-client';
 import { FakeRecordingLineChart } from '../../charts/charts.testing';
 import { RecordingLineChart } from '../../charts/recording-line-chart/recording-line-chart';
+import { ActivityMap } from '../activity-map/activity-map';
+import type { ActivityTrack, TrackPosition } from '../activity-track';
 import { ActivityRecording } from './activity-recording';
 
 // What the specs of an activity's recording and of the details dialog share.
 
-type RecordedValues = Partial<Pick<RecordingPointResponse, 'heartRate' | 'power' | 'cadence' | 'speed'>>;
+type RecordedValues = Partial<Omit<RecordingPointResponse, 'seconds'>>;
 
 export const recordedPoint = (seconds: number, values: RecordedValues = {}): RecordingPointResponse => ({
   seconds,
@@ -44,12 +47,19 @@ export const rideRecording: ActivityRecordingResponse = {
 };
 export const recordingWithoutValues = recordingOf(recordedPoint(0), recordedPoint(10));
 
-// Puts a stand-in in place of the drawing, which has its own spec.
-export async function useFakeRecordingLineChart() {
+// Stands in for the map, which has its own spec.
+@Component({ selector: 'app-activity-map', templateUrl: '../../charts/charts.testing.html' })
+export class FakeActivityMap {
+  readonly track = input.required<ActivityTrack>();
+  readonly markedPosition = input.required<TrackPosition | null>();
+}
+
+// Puts stand-ins in place of the map and the charts' drawing, which have their own specs.
+export async function useFakeDrawings() {
   TestBed.overrideComponent(ActivityRecording, {
-    remove: { imports: [RecordingLineChart] },
-    add: { imports: [FakeRecordingLineChart] },
+    remove: { imports: [ActivityMap, RecordingLineChart] },
+    add: { imports: [FakeActivityMap, FakeRecordingLineChart] },
   });
-  // A component with a deferred block is overridden asynchronously.
+  // A component with deferred blocks is overridden asynchronously.
   await TestBed.compileComponents();
 }

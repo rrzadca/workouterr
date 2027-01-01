@@ -1,0 +1,132 @@
+/*
+ * The styles the map's drawing needs. Leaflet makes the elements, so they carry no attribute of Angular's: the component
+ * has no style encapsulation, and every rule is under its own element instead.
+ *
+ * First, the required rules of Leaflet 1.9.4's stylesheet, without those of the parts we don't use. Compare them with
+ * `leaflet/dist/leaflet.css` on an update (its version is exact in package.json).
+ * BSD 2-Clause License. Copyright (c) 2010-2023, Volodymyr Agafonkin. Copyright (c) 2010-2011, CloudMade.
+ */
+app-activity-map {
+  .leaflet-container {
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .leaflet-pane,
+  .leaflet-tile,
+  .leaflet-marker-icon,
+  .leaflet-tile-container,
+  .leaflet-pane > svg,
+  .leaflet-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .leaflet-tile,
+  .leaflet-marker-icon {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .leaflet-safari .leaflet-tile {
+    image-rendering: -webkit-optimize-contrast;
+  }
+  .leaflet-safari .leaflet-tile-container {
+    width: 1600px;
+    height: 1600px;
+    transform-origin: 0 0;
+  }
+  .leaflet-overlay-pane svg {
+    max-width: none;
+    max-height: none;
+  }
+  .leaflet-tile {
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    mix-blend-mode: plus-lighter;
+    visibility: hidden;
+  }
+  .leaflet-tile-loaded {
+    visibility: inherit;
+  }
+  .leaflet-pane {
+    z-index: 400;
+  }
+  .leaflet-tile-pane {
+    z-index: 200;
+  }
+  .leaflet-marker-pane {
+    z-index: 600;
+  }
+  .leaflet-map-pane svg {
+    z-index: 200;
+  }
+  .leaflet-zoom-animated {
+    transform-origin: 0 0;
+  }
+  svg.leaflet-zoom-animated {
+    will-change: transform;
+  }
+  .leaflet-zoom-anim .leaflet-zoom-animated {
+    transition: transform 0.25s cubic-bezier(0, 0, 0.25, 1);
+  }
+  .leaflet-zoom-anim .leaflet-tile,
+  .leaflet-pan-anim .leaflet-tile {
+    transition: none;
+  }
+  .leaflet-zoom-anim .leaflet-zoom-hide {
+    visibility: hidden;
+  }
+  .leaflet-grab {
+    cursor: grab;
+  }
+  .leaflet-dragging .leaflet-grab {
+    cursor: grabbing;
+  }
+  .leaflet-marker-icon,
+  .leaflet-pane > svg path,
+  .leaflet-tile-container {
+    pointer-events: none;
+  }
+
+  /* Ours. While the map is still a finger scrolls what it is in; Leaflet names the map for the handlers that are on. */
+  .leaflet-container {
+    touch-action: pan-y;
+  }
+  .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+    touch-action: none;
+  }
+
+  /* The track and its marks, on the tokens: a new theme needs no new drawing. */
+  .track-outline {
+    stroke: var(--surface-card);
+  }
+  .track-line {
+    stroke: var(--accent);
+  }
+  .track-start,
+  .track-finish,
+  .track-moment {
+    box-sizing: border-box;
+  }
+  .track-start {
+    border: 4px solid var(--accent);
+    border-radius: 50%;
+    background: var(--surface-card);
+    box-shadow: 0 0 0 2px var(--surface-card);
+  }
+  .track-finish {
+    background: var(--text-strong);
+    box-shadow: 0 0 0 2px var(--surface-card);
+  }
+  .track-moment {
+    border: 2px solid var(--text-strong);
+    border-radius: 50%;
+    background: var(--highlight);
+    box-shadow: 0 0 0 2px var(--surface-card);
+  }
+}
+
+/* Each tile, not their pane: that has no size of its own, and WebKit then ignores its filter. */
+[data-theme='dark'] app-activity-map .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.8) saturate(0.7);
+}

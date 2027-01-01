@@ -777,7 +777,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
     tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
     link. A Garmin activity and a demo's have none
-  - An activity with a recording (Garmin) opens in a wider dialog, as high as the screen allows, and has up to four
+  - An activity with a recording (Garmin) opens in a wider dialog, 80% of the screen's width (95% up to 900 px, as on an
+    upright iPad or a phone; task 126) and as high as the screen allows, and has up to four
     charts under its values (tasks 124 and 125, 2027-01-01): heart rate, power, cadence and speed, in that order, one low chart each, over
     the same elapsed time. A value that wasn't recorded, or is 0 all along, has none. Gaps are at pauses and where the
     value is missing; zeros while coasting stay zeros
@@ -789,6 +790,15 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     - Touching a chart, sliding a finger sideways or hovering marks that moment in all of them, each with the time and its own
       value in its header ("–" without one); a tap on the mark takes it away. Up and down still scrolls the dialog
     - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
+  - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most
+    - No map with fewer than two positions, or for a virtual ride, run or row, whose positions are made up. A recording
+      with positions alone has the map alone
+    - The track has a gap at a pause and where positions are missing. The start is a ring and the finish a square, so both
+      can be seen in one place. The moment marked on the charts is a dot on the track, where it has a position
+    - The map is still until it is tapped, so a finger scrolls the dialog; after that it moves and zooms, until a tap outside
+      it. Its two zoom buttons always work
+    - The tiles are OpenStreetMap's, darkened in the dark theme, with "© OpenStreetMap contributors" always on screen. Without
+      them the track still shows, on a plain background, with no message
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
@@ -848,8 +858,8 @@ and analysing one's own data. The same key reads the weights, for their import o
   rate, calories and, for the same sports as the archive's, the number of steps (task 100; an odd one leaves only the
   steps out). Descriptions, place names and the rest are never stored
 - **Recording** (task 123, 2027-01-01): what the device recorded, moment by moment: the time, position, heart rate, power, cadence (in whole
-  turns) and speed, and the times its timer stood still. The activity's details draw its heart rate, power, cadence and speed (tasks 124 and 125); the positions don't
-  show yet
+  turns) and speed, and the times its timer stood still. The activity's details draw its heart rate, power, cadence and speed (tasks 124 and 125), and
+  its positions are the track on a map (task 126)
   - It comes from the activity's original file (FIT), downloaded in the background after a sync, once: a later change in Garmin Connect
     doesn't download it again. The file itself isn't kept, so a value added later means downloading again. Activities stored
     before the task get theirs too; those from the Strava archive don't
@@ -952,6 +962,9 @@ and analysing one's own data. The same key reads the weights, for their import o
       policy, and Garmin's business programme
     - Garmin's recordings hold positions (task 123). They are only the owner's, so the policy doesn't change, and they are never
       in the logs
+    - The map's tiles come from OpenStreetMap's servers (task 126), which learn the viewer's IP address, the area looked at
+      and the app's address, never the page, the activity or its track, and are asked only when a map shows. Only the owner has
+      recordings, so the policy doesn't change; giving them to others needs a new version of it
     - It names the height, the gender, the year of birth and the two heart rates, and what they are used for (tasks 88
       and 91)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
@@ -999,6 +1012,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     dark theme through `[data-theme="dark"]` on `<html>`
   - Fonts (Geist, Geist Mono, Black Ops One) and Lucide icons (as path data) are self-hosted, nothing loaded from
     third-party CDNs
+- Map: an activity's track is drawn with Leaflet (task 126), loaded apart from the first load and only for an activity with
+  a track, on OpenStreetMap's tiles: the one thing the app loads from another site. OpenStreetMap promises no availability
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
   code the Content-Security-Policy blocks. The Progress page's fitness chart (task 91), volume chart (task 74) and distance
@@ -1111,7 +1126,8 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
     the manual fallback
   - Production hardening (task 57, 2026-12-16), the checklist the launch waits for:
     - Security headers, set by Caddy on the app's and the API's responses (not on Caddy's own empty errors): a
-      Content-Security-Policy allowing only the app's own origin (`style-src 'unsafe-inline'`, as Angular adds
+      Content-Security-Policy allowing only the app's own origin and, for images, OpenStreetMap's tiles and `data:`
+      (task 126, for the map of an activity; `style-src 'unsafe-inline'`, as Angular adds
       component styles as `<style>` elements; a nonce would need index.html rendered per request),
       `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`,
       a `Permissions-Policy` turning off the camera, the microphone, the location, payments and USB, which the app
