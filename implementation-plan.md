@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 130). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 131). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -58,3 +58,30 @@ Next training details, Link to Strava, Activity recordings, and Training volume 
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Trend and filter on the sessions volume chart
+
+Asked for by the owner on 2027-01-01: see which way the weight lifted goes, for all trainings or only the picked ones.
+
+- [ ] **130. Trend and training filter on the sessions volume chart.** "Sessions volume" gets a trend line, and a select that
+      filters its trainings. With none picked, as at first, it shows all of them, as today. The trend is of what is shown, so
+      picking a training shows its own. It follows the rules of the other trends (task 93): a dashed straight line through
+      at least three points, no forecast, not in the box, and a sentence with both ends for screen readers.
+      Decide in the spec: what a "training" is (recommended: a routine, such as A or B, as a plan's line goes up and down between
+      routines that lift different weights; the plans are lines already); one or several at once (recommended: one, with "All
+      trainings" first); what the select lists (recommended: the routines with a point in the period or year shown, told apart
+      by plan when two share a name); what happens to a pick that another period doesn't have (recommended: it stays, and the
+      card says there is nothing); the trend with several plans (recommended: one for each plan's line, in its colour); and where
+      the filtering is done (recommended: the API, which works out the trend, with an optional parameter).
+      Watch for: renamed, archived and deleted routines, as a point now has only the routine's name of that day; two sessions
+      on one day, which are one point with both routines: a filter counts only the picked one; the trend's ends staying
+      at 0 kg or above on an axis from 0; the shared chart taking one trend today; the select beside the periods and the years on a
+      phone; an old API or an open tab without the new fields; and another user's routine as the filter.
+      Scope: Progress → Trend, Sessions volume. Updated by this task, as task 129 left the trend out.
+      Design: `docs/design/README.md` (Progress page); neither is in the mockups: built from the FTP chart's trend and the
+      years' select.
+      Spec: `specs/130-sessions-volume-trend-filter/`.
+      Done when: domain cases cover the trend of all sessions and of one training, and fewer than three points; API tests cover the
+      filter with a period and a year, a renamed routine and another user's; component tests cover the select, none picked,
+      nothing to show and the trend with its sentence; and an end-to-end test picks a training, sees only its sessions, and goes
+      back to all.
