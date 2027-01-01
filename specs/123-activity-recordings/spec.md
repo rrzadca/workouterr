@@ -59,7 +59,8 @@ Checked with the owner's key on 2027-01-01, by read-only scripts that printed ty
   127).
 - **Once**: an activity that has its recording is never downloaded again, even when it is renamed or corrected in Garmin Connect.
 - **A sample** holds its time and, where the device recorded them, the position, heart rate, power, cadence and speed. A missing or
-  invalid value is absent, never 0; a real 0 (coasting) stays 0, but a heart rate of 0 is a missing one. Cadence is kept as the file writes it (one leg on foot: task 125).
+  invalid value is absent, never 0; a real 0 (coasting) stays 0, but a heart rate of 0 is a missing one. Cadence is kept in whole turns, as the file writes it (one leg on foot: task 125); a
+  separate fraction is left out (the plan, Q1).
 - **Pauses**: the times the timer stood still are kept with the samples, as the device wrote them.
 - **Everything else in the file** is read past and never stored.
 - **Nothing in the sync depends on it**: a download that fails, or a file that can't be read, never fails the sync, changes an activity,
