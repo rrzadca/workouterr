@@ -15,8 +15,13 @@ Loaded when you work on this folder. The conventions every feature shares are in
   - `GET /api/activities/{id}` (`GetActivity`): one with everything the details dialog shows
     (`ActivityDetailsResponse`), its local start as a date and a time of its own. `stravaActivityId` (task 128), for the
     link to Strava, is the archive's `source_id` read as a number, else null: for Garmin's, and for a demo's `demo-1`.
-  - Neither answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
+  - `GET /api/activities/{id}/recording` (`GetActivityRecording`, task 123): the recording as stretches of points, a stretch being the time between
+    two pauses; 404 without one. `RecordingPointRules` (domain) thins it out to about `ActivityRecordingResponse.MaxPoints`. The details'
+    `hasRecording` is an `EXISTS`, so the samples aren't read.
+  - Neither of the first two answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
     for `date-time` refuses, so every answer with an activity would fail to parse.
+- `ActivityRecording` (`activity_recordings`, task 123): one row per activity, an array per value, in the device's exact units (positions: 2³¹ are 180
+  degrees; speed: mm/s). Source-neutral; written by `Features/Garmin/`. Not in the export.
 - Steps (task 100): `ActivitySteps.Of` is the one rule for both sources, applied when storing: a whole number from 1 up
   on a sport of `OnFootSports`, else null. `OnFootSports.ChartLines` is also the Progress page's list for its chart of
   walks and runs. Rows stored before get theirs from the next import or sync, which update what differs.

@@ -186,7 +186,7 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal(
             new ActivityDetailsResponse(ride.Id, "Morning loop", "Jazda", "Ride", ActivitySource.StravaArchive,
                 new DateOnly(2026, 12, 19), new TimeOnly(10, 2, 3), 34709.5m, 5548, 5797, 235.4m, 140.2m, 166m, 1073m,
-                Commute: true, StravaActivityId: 16012345678),
+                Commute: true, StravaActivityId: 16012345678, HasRecording: false),
             await GetAsync(client, ride.Id));
     }
 
@@ -203,7 +203,8 @@ public class ActivityEndpointTests(ApiFactory factory)
 
         Assert.Equal(
             new ActivityDetailsResponse(trip.Id, "Day trip", "Motorcycling", null, ActivitySource.Garmin,
-                new DateOnly(2026, 12, 19), TimeOnly.MinValue, null, null, null, null, null, null, null, Commute: false),
+                new DateOnly(2026, 12, 19), TimeOnly.MinValue, null, null, null, null, null, null, null, Commute: false,
+                HasRecording: false),
             await GetAsync(client, trip.Id));
         Assert.Equal("Motorcycling", Assert.Single(await ListAsync(client, Week)).Sport);
     }
@@ -241,6 +242,31 @@ public class ActivityEndpointTests(ApiFactory factory)
     }
 
     // Task 66, AC-4
+    [Fact]
+    public async Task Get_TellsWhetherThereIsARecording()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-has-recording@example.com");
+        var recorded = NewActivity(user, "recorded", "2026-12-16T10:00:00", hoursFromUtc: 1);
+        var other = NewActivity(user, "not recorded", "2026-12-17T10:00:00", hoursFromUtc: 1);
+        await StoreAsync(recorded, other);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            database.ActivityRecordings.Add(new ActivityRecording
+            {
+                ActivityId = recorded.Id,
+                StartedAt = recorded.StartedAt,
+                Seconds = [0],
+                PauseStarts = [],
+                PauseEnds = [],
+            });
+            await database.SaveChangesAsync(CancellationToken);
+        }
+
+        Assert.True((await GetAsync(client, recorded.Id)).HasRecording);
+        Assert.False((await GetAsync(client, other.Id)).HasRecording);
+    }
+
     [Fact]
     public async Task Get_OfAnotherUsersOrAnUnknownActivity_IsNotFound()
     {

@@ -8,7 +8,7 @@ The only files `api/` and `web/` share.
   cases first, then the implementations. One file per rule, shaped
   `{ "description": "...", "cases": [{ "description": "...", "input": {...}, "expected": {...} }] }`: a case's
   description is its test name, unique in the file. Field and enum names are the API's wire names (`weightStep`,
-  `WEIGHT_REPS`); weights are JSON numbers in kg, read as exact decimals; times are whole seconds; instants are ISO 8601 in UTC.
+  `WEIGHT_REPS`); weights are JSON numbers in kg, read as exact decimals; times are whole seconds; a recording's positions are in degrees and its speeds in m/s; instants are ISO 8601 in UTC.
   The C# tests run every file; the TypeScript tests (`web/projects/domain`) import only `pre-select.json`, the one
   rule the browser runs itself. The app's `bmi-ranges.spec.ts` reads `bmi.json` too, to hold the ranges the BMI's dialog
   shows to the API's limits.

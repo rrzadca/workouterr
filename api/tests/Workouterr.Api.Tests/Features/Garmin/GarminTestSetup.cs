@@ -95,13 +95,24 @@ public sealed class GarminTestSetup : IAsyncDisposable
 
     public async Task<string[]> StoredIdsAsync() => [.. (await StoredAsync()).Select(activity => activity.SourceId)];
 
-    public Task StoreArchiveActivityAsync(string sourceId, DateTimeOffset start) => StoreAsync(new Activity
+    /// <summary>Garmin's IDs of the user's activities with a recording, in order.</summary>
+    public Task<string[]> RecordedIdsAsync() => WithDatabaseAsync(database => database.Activities
+        .Where(activity => activity.UserId == User.Id
+            && database.ActivityRecordings.Any(recording => recording.ActivityId == activity.Id))
+        .Select(activity => activity.SourceId)
+        .OrderBy(id => id)
+        .ToArrayAsync(CancellationToken));
+
+    public Task StoreArchiveActivityAsync(string sourceId, DateTimeOffset start) =>
+        StoreActivityAsync(ActivitySource.StravaArchive, sourceId, start);
+
+    public Task StoreActivityAsync(ActivitySource source, string sourceId, DateTimeOffset start) => StoreAsync(new Activity
     {
         Id = Guid.NewGuid(),
         UserId = User.Id,
-        Source = ActivitySource.StravaArchive,
+        Source = source,
         SourceId = sourceId,
-        Name = "From the archive",
+        Name = "Stored before",
         Sport = "Ride",
         SportType = "Ride",
         StartedAt = start.ToUniversalTime(),
@@ -134,11 +145,17 @@ public sealed class GarminTestSetup : IAsyncDisposable
     public Task<TResult> WithDatabaseAsync<TResult>(Func<AppDbContext, Task<TResult>> use) =>
         WithServicesAsync(services => use(services.GetRequiredService<AppDbContext>()));
 
-    private async Task<TResult> WithServicesAsync<TResult>(Func<IServiceProvider, Task<TResult>> use)
+    public async Task<TResult> WithServicesAsync<TResult>(Func<IServiceProvider, Task<TResult>> use)
     {
         await using var scope = application.Services.CreateAsyncScope();
         return await use(scope.ServiceProvider);
     }
 
-    public ValueTask DisposeAsync() => application.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        // The connection stays in the shared database, so a later test's round can still ask for this account.
+        Garmin.WhileListing = null;
+        Garmin.WhileDownloading = null;
+        return application.DisposeAsync();
+    }
 }

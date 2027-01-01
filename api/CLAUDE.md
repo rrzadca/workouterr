@@ -32,7 +32,8 @@ the Features section below.
   chart's points with their changes), `FtpRules.Points` (FTP results and body weights, both in the order added → a point
   per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
   BMI, its range and the normal weights at that height, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
-  card). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
+  card). `Recordings/`: `RecordingPointRules.Of` (a recording's
+  samples, its pauses and the most points → the points to draw, per stretch between pauses; averaged above that many). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
   `FitnessRules.Points` (the first and last day shown and the whole history's dated loads → a point per day with the load, fitness,
   fatigue and form). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,

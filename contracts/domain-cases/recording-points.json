@@ -1,0 +1,125 @@
+{
+  "description": "The points an activity's recording is drawn with (project-scope.md, Garmin, Recording). input.samples are what the device recorded, earliest first, seconds counted from the first one; a value left out wasn't recorded. input.pauses are the times its timer stood still. expected is one list of points per stretch, the time between two pauses; a sample within a pause is left out. Up to input.maxPoints samples, each is a point. Above it, each stretch is cut into parts of equal length: the stretches' length together divided by maxPoints, rounded up to whole seconds. A part's point has the time of its first sample, its first position as recorded, and the average of each value over the samples that have it; a part without samples has no point. Heart rate and power are rounded to whole numbers, cadence to one decimal, speed to two, a position to six, halves away from zero. C# only.",
+  "cases": [
+    {
+      "description": "no samples: no stretches",
+      "input": { "samples": [], "pauses": [], "maxPoints": 3 },
+      "expected": []
+    },
+    {
+      "description": "as many samples as points: each one as it is",
+      "input": {
+        "samples": [
+          { "seconds": 0, "latitude": 50.1234564, "longitude": 20.1234567, "heartRate": 120, "power": 0, "cadence": 0, "speed": 0 },
+          { "seconds": 1, "heartRate": 122, "power": 210, "cadence": 88, "speed": 7.525 },
+          { "seconds": 2 }
+        ],
+        "pauses": [],
+        "maxPoints": 3
+      },
+      "expected": [
+        [
+          { "seconds": 0, "latitude": 50.123456, "longitude": 20.123457, "heartRate": 120, "power": 0, "cadence": 0, "speed": 0 },
+          { "seconds": 1, "heartRate": 122, "power": 210, "cadence": 88, "speed": 7.53 },
+          { "seconds": 2 }
+        ]
+      ]
+    },
+    {
+      "description": "more samples than points: averaged in parts of equal length",
+      "input": {
+        "samples": [
+          { "seconds": 0, "latitude": 50.1, "longitude": 20.1, "heartRate": 120, "power": 100, "cadence": 80, "speed": 5 },
+          { "seconds": 1, "latitude": 50.2, "longitude": 20.2, "heartRate": 121, "power": 200, "cadence": 81, "speed": 6 },
+          { "seconds": 2, "latitude": 50.3, "longitude": 20.3, "heartRate": 130, "power": 300, "cadence": 90, "speed": 7 },
+          { "seconds": 3, "latitude": 50.4, "longitude": 20.4, "heartRate": 130, "power": 300, "cadence": 90, "speed": 7.25 }
+        ],
+        "pauses": [],
+        "maxPoints": 2
+      },
+      "expected": [
+        [
+          { "seconds": 0, "latitude": 50.1, "longitude": 20.1, "heartRate": 121, "power": 150, "cadence": 80.5, "speed": 5.5 },
+          { "seconds": 2, "latitude": 50.3, "longitude": 20.3, "heartRate": 130, "power": 300, "cadence": 90, "speed": 7.13 }
+        ]
+      ]
+    },
+    {
+      "description": "a missing value counts in no average, and a real 0 does",
+      "input": {
+        "samples": [
+          { "seconds": 0, "power": 200, "speed": 4 },
+          { "seconds": 1, "heartRate": 140, "power": 0 },
+          { "seconds": 2, "latitude": 50.3, "longitude": 20.3 },
+          { "seconds": 3, "power": 100 }
+        ],
+        "pauses": [],
+        "maxPoints": 1
+      },
+      "expected": [
+        [
+          { "seconds": 0, "latitude": 50.3, "longitude": 20.3, "heartRate": 140, "power": 100, "speed": 4 },
+          { "seconds": 3, "power": 100 }
+        ]
+      ]
+    },
+    {
+      "description": "a pause splits the points in two stretches, and no average reaches across it",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100 },
+          { "seconds": 1, "heartRate": 102 },
+          { "seconds": 2, "heartRate": 104 },
+          { "seconds": 62, "heartRate": 80 },
+          { "seconds": 63, "heartRate": 82 },
+          { "seconds": 64, "heartRate": 84 }
+        ],
+        "pauses": [{ "from": 2, "to": 62 }],
+        "maxPoints": 2
+      },
+      "expected": [
+        [{ "seconds": 0, "heartRate": 101 }, { "seconds": 2, "heartRate": 104 }],
+        [{ "seconds": 62, "heartRate": 81 }, { "seconds": 64, "heartRate": 84 }]
+      ]
+    },
+    {
+      "description": "a pause is a gap with few samples too, and a sample within it is left out",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100 },
+          { "seconds": 20, "heartRate": 90 },
+          { "seconds": 40, "heartRate": 80 }
+        ],
+        "pauses": [{ "from": 10, "to": 30 }],
+        "maxPoints": 10
+      },
+      "expected": [[{ "seconds": 0, "heartRate": 100 }], [{ "seconds": 40, "heartRate": 80 }]]
+    },
+    {
+      "description": "two pauses without a sample between them: one gap, no empty stretch",
+      "input": {
+        "samples": [{ "seconds": 0, "heartRate": 100 }, { "seconds": 50, "heartRate": 80 }],
+        "pauses": [{ "from": 10, "to": 20 }, { "from": 25, "to": 40 }],
+        "maxPoints": 10
+      },
+      "expected": [[{ "seconds": 0, "heartRate": 100 }], [{ "seconds": 50, "heartRate": 80 }]]
+    },
+    {
+      "description": "samples 31 seconds apart without a pause: one stretch, whose parts without samples have no point",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100 },
+          { "seconds": 1, "heartRate": 102 },
+          { "seconds": 32, "heartRate": 110 },
+          { "seconds": 63, "heartRate": 120 },
+          { "seconds": 64, "heartRate": 122 }
+        ],
+        "pauses": [],
+        "maxPoints": 4
+      },
+      "expected": [
+        [{ "seconds": 0, "heartRate": 101 }, { "seconds": 32, "heartRate": 110 }, { "seconds": 63, "heartRate": 120 }, { "seconds": 64, "heartRate": 122 }]
+      ]
+    }
+  ]
+}

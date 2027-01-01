@@ -9,7 +9,8 @@ namespace Workouterr.Api.Features.Garmin;
 
 /// <summary>
 /// Garmin's Personal API (https://developer.garmin.com/gc-developer-program/personal/personal-api/) as a typed <see
-/// cref="HttpClient"/>: the key's exchange for an access token, the activity list and the weighings. A 401 has its own exceptions; any
+/// cref="HttpClient"/>: the key's exchange for an access token, the activity list, an activity's original
+/// file and the weighings. A 401 has its own exceptions; any
 /// other failure is the <see cref="HttpRequestException"/> (or the timeout's <see cref="TaskCanceledException"/>) that may
 /// pass, and an answer that can't be read is a <see cref="JsonException"/>.
 /// </summary>
@@ -18,6 +19,10 @@ public class GarminClient(HttpClient httpClient)
     public static readonly Uri BaseAddress = new("https://personal.connectapi.garmin.com/");
 
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The largest file downloaded: some 20 times the largest seen
+    /// (<c>specs/123-activity-recordings/spec.md</c>).</summary>
+    public const int MaxFileBytes = 5 * 1024 * 1024;
 
     /// <summary>How many activities a request asks for.</summary>
     public const int PageSize = 100;
@@ -63,6 +68,34 @@ public class GarminClient(HttpClient httpClient)
         }
     }
 
+    /// <summary>The activity's original file in a ZIP, held in memory. One over <see cref="MaxFileBytes"/> is an <see
+    /// cref="UnreadableRecordingException"/>; a token Garmin refuses is <see
+    /// cref="GarminTokenRefusedException"/>.</summary>
+    public async Task<Stream> DownloadFileAsync(
+        string accessToken, string activityId, CancellationToken cancellationToken)
+    {
+        // The client's own timeout ends with the headers here, as the body is read separately.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(Timeout);
+        using var response = await SendAsync(
+            $"download-service/files/activity/{Uri.EscapeDataString(activityId)}", accessToken,
+            HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        try
+        {
+            await response.Content.LoadIntoBufferAsync(MaxFileBytes, timeout.Token);
+        }
+        catch (HttpRequestException exception)
+            when (exception.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
+        {
+            throw new UnreadableRecordingException("The file is too large.");
+        }
+
+        var file = new MemoryStream();
+        await response.Content.CopyToAsync(file, timeout.Token);
+        file.Position = 0;
+        return file;
+    }
+
     /// <summary>Every weighing dated from the one day to the other, both included, in Garmin's order. One request holds a
     /// whole history. An answer without its lists is a <see cref="JsonException"/>, never "no weighings". A token Garmin
     /// refuses is <see cref="GarminTokenRefusedException"/>.</summary>
@@ -80,15 +113,30 @@ public class GarminClient(HttpClient httpClient)
     private async Task<TAnswer?> GetAsync<TAnswer>(
         string url, string accessToken, CancellationToken cancellationToken)
     {
+        using var response = await SendAsync(
+            url, accessToken, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<TAnswer>(cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        string url, string accessToken, HttpCompletionOption completion, CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        var response = await httpClient.SendAsync(request, completion, cancellationToken);
+        try
         {
-            throw new GarminTokenRefusedException();
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                throw new GarminTokenRefusedException();
+            }
+            return response.EnsureSuccessStatusCode();
         }
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<TAnswer>(cancellationToken);
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     // The token's own `exp` claim (Unix seconds). Its signature isn't checked: only Garmin reads the token, and this
@@ -112,7 +160,7 @@ public class GarminClient(HttpClient httpClient)
 public record GarminAccessToken(string Token, DateTimeOffset ExpiresAt);
 
 /// <summary>An activity of Garmin's list: only the fields the app stores are read, the rest of the answer (places,
-/// descriptions, power, …) never leaves the response.</summary>
+/// descriptions, …) never leaves the response.</summary>
 /// <param name="StartTimeGmt">In UTC, <c>2026-08-31 22:01:18</c>.</param>
 /// <param name="StartTimeLocal">The same moment on the clock of where it was.</param>
 /// <param name="Distance">In metres.</param>

@@ -43,9 +43,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Activity> Activities => Set<Activity>();
 
+    public DbSet<ActivityRecording> ActivityRecordings => Set<ActivityRecording>();
+
     public DbSet<StravaArchiveImport> StravaArchiveImports => Set<StravaArchiveImport>();
 
     public DbSet<GarminConnection> GarminConnections => Set<GarminConnection>();
+
+    public DbSet<GarminRecordingFailure> GarminRecordingFailures => Set<GarminRecordingFailure>();
 
     public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
 
@@ -315,6 +319,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             activityEntity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(activity => activity.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ActivityRecording>(recordingEntity =>
+        {
+            // One per activity: the activity's ID is the key, and deleting the activity deletes it. The values are
+            // PostgreSQL arrays, read and written whole.
+            recordingEntity.HasKey(recording => recording.ActivityId);
+            recordingEntity.HasOne<Activity>()
+                .WithOne()
+                .HasForeignKey<ActivityRecording>(recording => recording.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<GarminRecordingFailure>(failureEntity =>
+        {
+            failureEntity.HasKey(failure => failure.ActivityId);
+            failureEntity.HasOne<Activity>()
+                .WithOne()
+                .HasForeignKey<GarminRecordingFailure>(failure => failure.ActivityId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

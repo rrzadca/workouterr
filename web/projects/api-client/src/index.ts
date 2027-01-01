@@ -98,10 +98,38 @@ export const ActivityDetailsResponse = zod.object({
   commute: zod.boolean(),
   steps: zod.int().nullish(),
   stravaActivityId: zod.int().nullish(),
+  hasRecording: zod.boolean().nullish(),
 });
 
 export type ActivityDetailsResponse = zod.input<typeof ActivityDetailsResponse>;
 export type ActivityDetailsResponseOutput = zod.output<typeof ActivityDetailsResponse>;
+
+export const RecordingPointResponse = zod.object({
+  seconds: zod.int(),
+  latitude: zod.number().nullable(),
+  longitude: zod.number().nullable(),
+  heartRate: zod.int().nullable(),
+  power: zod.int().nullable(),
+  cadence: zod.number().nullable(),
+  speed: zod.number().nullable(),
+});
+
+export type RecordingPointResponse = zod.input<typeof RecordingPointResponse>;
+export type RecordingPointResponseOutput = zod.output<typeof RecordingPointResponse>;
+
+export const RecordingStretchResponse = zod.object({
+  points: zod.array(RecordingPointResponse),
+});
+
+export type RecordingStretchResponse = zod.input<typeof RecordingStretchResponse>;
+export type RecordingStretchResponseOutput = zod.output<typeof RecordingStretchResponse>;
+
+export const ActivityRecordingResponse = zod.object({
+  stretches: zod.array(RecordingStretchResponse),
+});
+
+export type ActivityRecordingResponse = zod.input<typeof ActivityRecordingResponse>;
+export type ActivityRecordingResponseOutput = zod.output<typeof ActivityRecordingResponse>;
 
 export const ActivitySummaryResponse = zod.object({
   id: zod.uuid(),
@@ -1708,6 +1736,19 @@ export const GetActivityHeader = zod.object({
 });
 
 export const GetActivityResponse = ActivityDetailsResponse;
+
+export const GetActivityRecordingParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetActivityRecordingHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const GetActivityRecordingResponse = ActivityRecordingResponse;
 
 export const ReportClientErrorHeader = zod.object({
   'X-Client-Version': zod

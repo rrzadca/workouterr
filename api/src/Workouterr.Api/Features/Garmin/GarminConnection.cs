@@ -22,7 +22,7 @@ public class GarminConnection
     /// <summary>When the worker syncs it next.</summary>
     public DateTimeOffset NextSyncAt { get; set; }
 
-    /// <summary>Garmin throttled the last sync (429): nothing asks it again before this.</summary>
+    /// <summary>Garmin throttled the last sync, or a recording's download (429): nothing asks it again before this.</summary>
     public DateTimeOffset? PausedUntil { get; set; }
 
     /// <summary>Whether the last sync failed. The stored activities are as the last good one left them.</summary>

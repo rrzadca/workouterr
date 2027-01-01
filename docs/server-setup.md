@@ -225,7 +225,8 @@ ssh-keygen -F "$address" | grep -v '^#' | gh secret set DEPLOY_SSH_KNOWN_HOSTS -
    `workouterr-api` and `workouterr-caddy`: github.com/users/rrzadca/packages/container/<name>/settings → Danger
    Zone → Change visibility → Private (the API has no call for this). They stay linked, so the workflow's token
    still pushes, pulls and deletes versions. Check: `gh api /user/packages/container/<name> --jq .visibility`
-   prints `private` (needs `gh auth refresh -h github.com -s read:packages` once).
+   prints `private` (needs `gh auth refresh -h github.com -s read:packages` once). They must stay private: the Caddy image
+   bundles radinf-ui, and the API image holds Garmin's FIT SDK, whose licence forbids passing it on (task 123).
 6. Branch protection on main, once the checks have run on a pull request, so GitHub knows their names:
 
 ```sh
@@ -508,6 +509,12 @@ the database, encrypted, through the API's CLI.
    ```
 
 The API syncs within a minute, then every 10 minutes; Settings shows a Garmin card with the last sync.
+
+After each sync it downloads up to three recordings (task 123), which needs no step. How many are stored, waiting for another try, and given up:
+
+```sh
+ssh workouterr "docker exec workouterr-postgres-1 psql -U workouterr -c 'select (select count(*) from activity_recordings) as stored, count(next_try_at) as waiting, count(*) - count(next_try_at) as given_up from garmin_recording_failures'"
+```
 
 **Every year**: Garmin emails about a week before the key ends. Create a new one, run the same command, and delete the old
 one in Garmin Connect. A key that ended stops the syncs, and the card says so; activities of the last 14 days, or since the
