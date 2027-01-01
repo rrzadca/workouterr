@@ -50,6 +50,18 @@
                 : null
             "
           >
+            @if (filter(); as filter) {
+              <!-- A longer name is cut in it, and whole in its list. -->
+              <rad-form-input-select
+                data-testid="chart-filter"
+                class="w-52"
+                size="sm"
+                [ariaLabel]="filter.label"
+                [options]="filter.options"
+                [value]="filter.value"
+                (valueChange)="pickFilter($event)"
+              />
+            }
             <!-- Stand-in for a segmented control (rrzadca/radinf-ui#40). -->
             <rad-form-input-radio-group
               size="lg"
@@ -64,6 +76,7 @@
             </rad-form-input-radio-group>
             @if (years().length > 0) {
               <rad-form-input-select
+                data-testid="chart-years"
                 class="w-28"
                 size="sm"
                 [ariaLabel]="t('charts.year')"
@@ -178,7 +191,7 @@
         <!-- The points, in place of the drawing. `relative`, so the hidden table takes no room on the page. -->
         <div class="relative">
           <div class="sr-only">
-            @if (trend(); as trend) {
+            @for (trend of trends(); track $index) {
               <p>{{ trend.sentence }}</p>
             }
             <table>
@@ -235,7 +248,7 @@
           </li>
         }
         <!-- Only while there is one: unlike a line, it needs enough points in the period. -->
-        @if (trend(); as trend) {
+        @for (trend of trends(); track $index) {
           <li class="flex max-w-full items-start gap-2 text-label text-text-default">
             <app-line-marker class="mt-0.75 size-3" [look]="trend.look" />
             <span class="min-w-0 wrap-anywhere">{{ trend.label }}</span>

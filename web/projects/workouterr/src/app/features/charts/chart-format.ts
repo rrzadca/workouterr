@@ -1,6 +1,6 @@
 import { formatDecimal } from '../../core/utils/format';
 import { dayMs } from '../../core/utils/week';
-import type { ChartPoint, ChartPoints, ChartScale, PointSpan, ValueAxis } from './chart-line';
+import type { ChartPoint, ChartPoints, ChartScale, ChartTrend, ChartTrends, PointSpan, ValueAxis } from './chart-line';
 
 // What a chart works out in the browser: which points a tap shows and where, and where the axes end. The points
 // themselves, the totals, the averages and the changes are the API's. Dates are the API's (`2026-12-19`), which sort as
@@ -56,6 +56,11 @@ export interface FtpPoint extends ChartPoint {
 // A training load, or what is worked out from loads: whole numbers without a unit, below 0 too.
 export interface LoadPoint extends ChartPoint {
   readonly value: number;
+}
+
+// The trends of a chart, in the order of the legend, whichever way the page gives them.
+export function trendsOf(trend: ChartTrends): readonly ChartTrend[] {
+  return [trend ?? []].flat();
 }
 
 // Every date with a point, once, oldest first.

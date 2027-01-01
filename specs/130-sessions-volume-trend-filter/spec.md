@@ -1,6 +1,6 @@
 ---
 task: 130
-status: approved
+status: done
 ---
 
 # 130. Trend and training filter on the sessions volume chart

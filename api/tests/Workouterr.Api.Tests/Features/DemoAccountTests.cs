@@ -123,6 +123,8 @@ public class DemoAccountTests(ApiFactory factory)
             var planLine = Assert.Single(sessionVolumes!.Lines);
             Assert.Equal(template.Plan.Name.In(language), planLine.Name);
             Assert.Equal(12, planLine.Points.Count);
+            // Task 130, AC-19
+            Assert.NotNull(planLine.Trend);
 
             // Task 75, AC-20: the rides on one distance chart, the runs and walks on the other. Task 78, AC-27: enough of
             // them for a full line at both periods.

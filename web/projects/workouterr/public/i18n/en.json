@@ -511,6 +511,8 @@
     "noneInYear": "Nothing in {{year}}.",
     "trend": "Trend",
     "trendSentence": "Trend: from {{from}} to {{to}}.",
+    "trendOf": "Trend: {{line}}",
+    "trendOfSentence": "Trend: {{line}}, from {{from}} to {{to}}.",
     "drawFailed": "Couldn't draw the chart.",
     "reload": "Reload the page",
     "tryAgain": "Try again",
@@ -676,6 +678,8 @@
     "sessionsVolume": {
       "title": "Sessions volume",
       "subtitle": "Weight × reps of all sets in each session of a training plan.",
+      "plan": "Training plan",
+      "allPlans": "All plans",
       "line": "Plan",
       "routine": "Routine",
       "weightLifted": "Weight lifted"

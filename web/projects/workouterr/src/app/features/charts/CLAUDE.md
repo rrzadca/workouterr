@@ -66,6 +66,11 @@ request, keeps the last answer while another period loads, and gives the lines, 
   has room for it. The page gives both ends on the chart's scale, and the sentence for screen readers in its own words.
   `trendLook` dashes a line's look; `barTrendLook` is another grey, as the bars' own can't be seen on them. No line of a
   chart is dashed itself, so dashes always mean a trend (form was, until task 102).
+  The input takes one or several (`ChartTrends`, task 130: one for each plan of the sessions volume); read it through `trendsOf`. Give
+  each of several an `id`, its line's, or ECharts takes one that is gone for the next.
+- `filter` (`ChartFilter`, task 130; the sessions volume alone) is a select first in the header, beside the periods. `ChartCard` only
+  tells what was picked (`filterPicked`) and closes the box; the page filters its lines. In specs `yearSelect` and `filterSelect` tell the two
+  selects apart by their `data-testid`.
 - `chart-format.ts` has the pure parts (nearest date, axes, texts).
 - The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
 - Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs

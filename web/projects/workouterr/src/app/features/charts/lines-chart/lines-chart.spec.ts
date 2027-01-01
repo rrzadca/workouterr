@@ -4,7 +4,7 @@ import type { BodyChartPointResponse } from '@workouterr/api-client';
 import { getInstanceByDom } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { configurePageTests } from '../../../core/testing/page.testing';
-import type { ChartLine, ChartPoint, ChartPoints, ChartTrend, PointSpan } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartTrend, ChartTrends, PointSpan } from '../chart-line';
 import { ChartCard } from '../chart-card/chart-card';
 import { distanceScale, ftpScale, loadScale, measuresScale } from '../chart-format';
 import { barLook, barTrendLook, lineLooks, lineStrokes, trendLook } from '../line-looks';
@@ -105,7 +105,7 @@ describe('LinesChart', () => {
       chart: ChartPoints<string, ChartPoint>;
       scale: unknown;
       lines?: readonly ChartLine[];
-      trend?: ChartTrend;
+      trend?: ChartTrends;
     } = {
       chart,
       scale: measuresScale,
@@ -531,7 +531,7 @@ describe('LinesChart', () => {
       sentence: '',
     });
 
-    async function renderTrend(trend?: ChartTrend) {
+    async function renderTrend(trend?: ChartTrends) {
       style.textContent += ` :root { --chart-total: ${barColour}; --chart-total-trend: ${trendColour}; }`;
       const rendered = await render(true, { chart, scale: distanceScale('year'), lines: trendLines, trend });
       const drawing = getInstanceByDom(rendered.element.querySelector<HTMLElement>('[data-testid="drawn-lines"]')!)!;
@@ -612,6 +612,21 @@ describe('LinesChart', () => {
       // `M x y l width 0 l 0 height …`: the lower edge is one height below the corner.
       const lowerEdge = edges[0][1] + edges[2][1];
       expect(Math.abs(lowerEdge - place(years[0], 0)[1])).toBeLessThanOrEqual(1.5);
+    });
+
+    // Task 130, AC-9 and AC-12
+    it('can be several, each in its colour, all with room on the axis, and one can go', async () => {
+      const ofTotal = { ...trendOf(1160, 2240), id: 'total' };
+      const ofRide = { ...trendOf(2900, 3600, trendLook(lineLooks.circle)), id: 'ride' };
+      const { fixture, trends, labels, place } = await renderTrend([ofTotal, ofRide]);
+
+      expect(trends().map((path) => path.getAttribute('stroke'))).toEqual([trendColour, colours.light.circle]);
+      expect(labels()).toContain('4000 km');
+
+      fixture.componentRef.setInput('trend', [ofRide]);
+      await fixture.whenStable();
+      expect(trends().map((path) => path.getAttribute('stroke'))).toEqual([colours.light.circle]);
+      expect(placesOf(trends()[0])[1][1]).toBeCloseTo(place(years[3], 3600)[1], 0);
     });
 
     // AC-16

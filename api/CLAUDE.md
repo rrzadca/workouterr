@@ -28,7 +28,8 @@ the Features section below.
   or reps, where `Volume.Of`, for one WEIGHT_REPS exercise, throws.
   `TrendRules.Fit` (task 93; points at whole-number positions → the straight line's two ends, or null with fewer than three)
   gives them as fractions (`ExactValue`), so each is divided and rounded once; which points count and the rounding are each
-  chart's own: `FtpRules.Trend`, `BodyChartRules.Trend` (the weight's) and `DistanceChartRules.YearsTrend`, which take the
+  chart's own: `FtpRules.Trend`, `BodyChartRules.Trend` (the weight's), `DistanceChartRules.YearsTrend` and `SessionsVolumeChartRules.Trend`
+  (task 130, of one plan's points, in whole kg), which take the
   points as shown. `Records/`:
   `RecordRules.Records` (the same input → the best record and the rep-max table, each record with the session that
   first set it). `Body/`: `BodyChartRules.Points` (the kind of line, its dated values in the order added → the Measures
@@ -161,7 +162,8 @@ the Features section below.
   session in the days shown (`SessionsVolumeChartRules.Lines`). The plan is found through the session's `PlanEntryId`, removed
   entries included, and has its name now; the routine has its name then. A point's `weightLifted` must stay equal to the history's
   and the session's own, which a test holds. `hasSessions` (any plan session that ever lifted something) tells the card whether
-  to be there; it is a query of its own, asked only without a line.
+  to be there; it is a query of its own, asked only without a line. Each line has its `trend` (task 130), null with fewer than
+  three points; it can end below 0, and is optional in the document. The browser filters the plans, so there is no parameter for it.
   `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
   `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
   points are weeks or months. `BikeLines` and `OnFootSports.ChartLines` (`Features/Activities/`)

@@ -1100,11 +1100,28 @@ export const SessionsVolumePointResponse = zod.object({
 export type SessionsVolumePointResponse = zod.input<typeof SessionsVolumePointResponse>;
 export type SessionsVolumePointResponseOutput = zod.output<typeof SessionsVolumePointResponse>;
 
+export const SessionsVolumeTrendEndResponse = zod.object({
+  date: zod.iso.date(),
+  weightLifted: zod.number(),
+});
+
+export type SessionsVolumeTrendEndResponse = zod.input<typeof SessionsVolumeTrendEndResponse>;
+export type SessionsVolumeTrendEndResponseOutput = zod.output<typeof SessionsVolumeTrendEndResponse>;
+
+export const SessionsVolumeTrendResponse = zod.object({
+  from: SessionsVolumeTrendEndResponse,
+  to: SessionsVolumeTrendEndResponse,
+});
+
+export type SessionsVolumeTrendResponse = zod.input<typeof SessionsVolumeTrendResponse>;
+export type SessionsVolumeTrendResponseOutput = zod.output<typeof SessionsVolumeTrendResponse>;
+
 export const PlanLineResponse = zod.object({
   planId: zod.uuid(),
   name: zod.string(),
   isArchived: zod.boolean(),
   points: zod.array(SessionsVolumePointResponse),
+  trend: zod.union([zod.null(), SessionsVolumeTrendResponse]).optional(),
 });
 
 export type PlanLineResponse = zod.input<typeof PlanLineResponse>;

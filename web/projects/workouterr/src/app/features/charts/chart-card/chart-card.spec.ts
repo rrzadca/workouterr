@@ -3,7 +3,7 @@ import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import type { ChartPoint, ChartTrend } from '../chart-line';
 import { weightScale } from '../chart-format';
-import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../charts.testing';
+import { FakeLinesChart, filterSelect, optionsOf, pickYear, useFakeLinesChart, yearSelect } from '../charts.testing';
 import { lineLooks, trendLook } from '../line-looks';
 import { ChartCard } from './chart-card';
 
@@ -250,6 +250,57 @@ describe('ChartCard', () => {
     expect(drawing.trend()).toBeNull();
     expect(legend()).toEqual(['weight', 'chest']);
     expect(hidden().firstElementChild?.tagName).toBe('TABLE');
+  });
+
+  // Task 130, AC-9
+  it('names several trends last, in their order, each with its own sentence', async () => {
+    const autumn = {
+      ...trend,
+      id: 'chest',
+      label: 'Trend: chest',
+      look: trendLook(lineLooks.square),
+      sentence: 'Chest.',
+    };
+    const trends = [{ ...trend, id: 'weight', label: 'Trend: weight', sentence: 'Weight.' }, autumn];
+    const { fixture, drawing } = await render({ trend: trends });
+    const element = fixture.nativeElement as HTMLElement;
+    const texts = (selector: string) => [...element.querySelectorAll(selector)].map((part) => part.textContent?.trim());
+
+    expect(drawing.trend()).toBe(trends);
+    expect(texts('li')).toEqual(['Weight', 'Trend: weight', 'Trend: chest']);
+    expect(texts('.sr-only p')).toEqual(['Weight.', 'Chest.']);
+  });
+
+  // Task 130, AC-11 and AC-12
+  it('has the select of a filter before the periods, tells what was picked, and closes the box', async () => {
+    const without = await render({ years: [2026] });
+    expect(await filterSelect(without.fixture)).toBeNull();
+
+    const options = [
+      { value: null, label: 'All plans' },
+      { value: 'winter', label: 'Winter' },
+    ];
+    const filter = { label: 'Training plan', options, value: null };
+    const { fixture, tap, marked, setInput } = await render({ years: [2026], filter });
+    const picked: unknown[] = [];
+    fixture.componentInstance.filterPicked.subscribe((value) => picked.push(value));
+    const controls = (fixture.nativeElement as HTMLElement).querySelectorAll('[role="combobox"], [role="radiogroup"]');
+    expect([...controls].map((control) => control.getAttribute('aria-label'))).toEqual([
+      'Training plan',
+      'Period',
+      'Year',
+    ]);
+    const select = (await filterSelect(fixture))!;
+    expect(await select.getValueText()).toBe('All plans');
+    expect(await optionsOf(select)).toEqual(['All plans', 'Winter']);
+
+    await tap('2026-12-05');
+    await select.selectOption({ text: 'Winter' });
+    expect(marked()).toEqual([null, null]);
+    await setInput('filter', { ...filter, value: 'winter' });
+    expect(await select.getValueText()).toBe('Winter');
+    await select.selectOption({ text: 'All plans' });
+    expect(picked).toEqual(['winter', null]);
   });
 
   // Task 103, AC-10 and AC-12

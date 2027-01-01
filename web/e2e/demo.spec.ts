@@ -102,7 +102,13 @@ for (const words of [
     // Of a point that isn't the current week or month.
     month: /^[A-Z][a-z]+ \d{4}$/,
     week: /–/,
-    sessions: { card: 'Sessions volume', plan: 'Full body, three days a week', value: /\d kg\s*Full body [AB]/ },
+    sessions: {
+      card: 'Sessions volume',
+      plan: 'Full body, three days a week',
+      select: 'Training plan',
+      all: 'All plans',
+      value: /\d kg\s*Full body [AB]/,
+    },
     volume: { card: 'Exercises volume', value: /\d kg\s*[+-]?\d+\.\d%[^%]*\d kg × [\d, ]+ reps/ },
     measures: {
       card: 'Latest',
@@ -135,6 +141,8 @@ for (const words of [
     sessions: {
       card: 'Objętość treningów',
       plan: 'Całe ciało, trzy dni w tygodniu',
+      select: 'Plan treningowy',
+      all: 'Wszystkie plany',
       value: /\d kg\s*Całe ciało [AB]/,
     },
     volume: { card: 'Objętość ćwiczeń', value: /\d kg\s*[+-]?\d+,\d%[^%]*\d kg × [\d, ]+ powt\./ },
@@ -192,7 +200,13 @@ for (const words of [
 
     // Task 129, AC-23: one line, its plan's, with a point for each of its sessions.
     const sessions = page.getByRole('region', { name: words.sessions.card });
-    await expect(sessions.getByRole('listitem')).toHaveText([words.sessions.plan]);
+    await expect(sessions.getByRole('listitem')).toHaveText([words.sessions.plan, 'Trend']);
+    await expect(sessions.locator('tbody tr')).toHaveCount(12);
+    // Task 130, AC-19
+    await expect(drawnTrend(page, words.sessions.card)).toHaveCount(1);
+    await sessions.getByRole('combobox', { name: words.sessions.select }).click();
+    await expect(page.getByRole('option')).toHaveText([words.sessions.all, words.sessions.plan]);
+    await page.getByRole('option', { name: words.sessions.plan }).click();
     await expect(sessions.locator('tbody tr')).toHaveCount(12);
 
     // Task 87, AC-18: a demo's rides are of the past year, so of this calendar year alone late in December.

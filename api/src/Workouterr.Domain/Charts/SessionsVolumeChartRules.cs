@@ -15,6 +15,13 @@ public sealed record PlanLine(Guid PlanId, IReadOnlyList<SessionsVolumePoint> Po
 /// <param name="RoutineNames">What was done that day, each routine once, in the order done: nearly always one.</param>
 public sealed record SessionsVolumePoint(DateOnly Date, decimal WeightLifted, IReadOnlyList<string> RoutineNames);
 
+/// <summary>One end of the trend of a plan's line.</summary>
+/// <param name="Date">Of the line's first or last point.</param>
+/// <param name="WeightLifted">The trend's height there, in whole kg. Can be below 0.</param>
+public sealed record SessionsVolumeTrendEnd(DateOnly Date, decimal WeightLifted);
+
+public sealed record SessionsVolumeTrend(SessionsVolumeTrendEnd From, SessionsVolumeTrendEnd To);
+
 /// <summary>
 /// The values of the sessions volume chart (<c>project-scope.md</c>, Progress): a line for each training plan, worked out
 /// from the logged values each time, so editing or deleting a past session corrects it. Runs in the API only.
@@ -47,4 +54,19 @@ public static class SessionsVolumeChartRules
                         date.Select(session => session.RoutineName).Distinct().ToList()))
                     .ToList()))
             .ToList();
+
+    /// <summary>The straight line that fits one plan's points best (<see cref="TrendRules"/>), spaced by days. Its ends are
+    /// in whole kg, as it is an estimate. Null with fewer than three points.</summary>
+    /// <param name="points">Of one line, as <see cref="Lines"/> gives them.</param>
+    public static SessionsVolumeTrend? Trend(IReadOnlyList<SessionsVolumePoint> points)
+    {
+        var trend = TrendRules.Fit(
+            points.Select(point => new TrendPoint(point.Date.DayNumber, point.WeightLifted)).ToList());
+        return trend is null
+            ? null
+            : new SessionsVolumeTrend(EndAt(points[0], trend.From), EndAt(points[^1], trend.To));
+
+        static SessionsVolumeTrendEnd EndAt(SessionsVolumePoint point, ExactValue height) =>
+            new(point.Date, height.Rounded(decimals: 0));
+    }
 }

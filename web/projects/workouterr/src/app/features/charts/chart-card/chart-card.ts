@@ -9,9 +9,9 @@ import type { ChartPeriod } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { formatIsoDate } from '../../../core/utils/week';
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrends } from '../chart-line';
 import { LinesChart } from '../lines-chart/lines-chart';
-import { chartDates, pointsAt } from '../chart-format';
+import { chartDates, pointsAt, trendsOf } from '../chart-format';
 import { usualPeriods } from '../chart-periods';
 import { LineMarker } from '../line-marker/line-marker';
 
@@ -36,6 +36,16 @@ export interface ChartTotal {
   readonly label: string;
   // Null when there is none now, as in a year without a ride: its place stays, so the switch doesn't move.
   readonly text: string | null;
+}
+
+// A select that stands first in the header, for what the chart shows. The page filters its lines; the card only tells what
+// was picked.
+export interface ChartFilter {
+  // Of the select, for screen readers.
+  readonly label: string;
+  // The one for everything has the value null.
+  readonly options: readonly { readonly value: string | null; readonly label: string }[];
+  readonly value: string | null;
 }
 
 // One more row of the box, under those of the lines.
@@ -88,8 +98,8 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly chart = input.required<ChartPoints<Id, Point> | null>();
   // Every line, in the order of the legend, with or without a point in the period.
   readonly lines = input.required<readonly ChartLine<Id>[]>();
-  // The line that shows which way the points go, named last in the legend; null without one.
-  readonly trend = input<ChartTrend | null>(null);
+  // What shows which way the points go: one for the chart, or one for each line. Named last in the legend; null for none.
+  readonly trend = input<ChartTrends>(null);
   // Null for a chart without one, whose header then has no place for it.
   readonly total = input<ChartTotal | null>(null);
   // What the points measure: how high each is drawn, the axes, and the text of a change, if they have one.
@@ -117,11 +127,15 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   readonly isInTable = input<((date: string) => boolean) | null>(null);
   // A higher drawing, for a box with more rows.
   readonly isTall = input(false);
+  // Null for a chart without one. Shown beside the periods, so only with them.
+  readonly filter = input<ChartFilter | null>(null);
+  readonly filterPicked = output<string | null>();
   readonly periodPicked = output<ChartPeriod>();
   // Null for "Year", which goes back to the period.
   readonly yearPicked = output<number | null>();
   readonly retry = output();
 
+  protected readonly trends = computed(() => trendsOf(this.trend()));
   // "Year" stands first, for none picked, then the latest year, the one picked most.
   protected readonly yearOptions = computed(() => {
     // Read for the language: the name follows a switch.
@@ -193,6 +207,11 @@ export class ChartCard<Id extends string, Point extends ChartPoint> {
   protected pickYear(year: number | null) {
     this.markedDate.set(null);
     this.yearPicked.emit(year);
+  }
+
+  protected pickFilter(value: string | null) {
+    this.markedDate.set(null);
+    this.filterPicked.emit(value);
   }
 
   // A tap on the marked date closes its box. While other points load, a tap does nothing: the old lines are still

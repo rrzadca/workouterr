@@ -283,7 +283,34 @@ public class SessionsVolumeChartEndpointTests(ApiFactory factory)
         AssertPoints([Point("2026-01-05", 600m, "Push day")], Assert.Single(yearBack.Lines));
     }
 
+    // Task 130, AC-5: the heavy session before the period, and the one of the year before, would turn the trend round.
+    [Fact]
+    public async Task ATrend_IsOfThePointsInTheDaysShown()
+    {
+        using var client = await factory.LogInNewUserAsync();
+        var gym = await CreatePlanAsync(client, "Winter", ("Push day", [await CreateExerciseAsync(client, "Bench press")]));
+        foreach (var (date, weight) in new[]
+        {
+            ("2025-12-20", 300m), ("2026-02-02", 200m),
+            ("2026-10-01", 60m), ("2026-10-08", 65.05m), ("2026-10-22", 64.03m),
+        })
+        {
+            await FinishAsync(client, gym, 0, $"{date}T18:00", Warsaw, InRoutine(gym, 0, 0, Set(weight, 10)));
+        }
+        async Task<SessionsVolumeTrendResponse?> TrendAsync(string range) =>
+            Assert.Single((await GetChartAsync(client, range)).Lines).Trend;
+
+        Assert.Equal(Trend("2026-10-01", 616m, "2026-10-22", 648m), await TrendAsync(ThreeMonths));
+        // By hand: 2000, 600, 650.5 and 640.3 kg on days 0, 241, 248 and 262.
+        Assert.Equal(Trend("2026-02-02", 1994m, "2026-10-22", 569m), await TrendAsync("2026"));
+        // One session in the year.
+        Assert.Null(await TrendAsync("2025"));
+    }
+
     // Helpers
+
+    private static SessionsVolumeTrendResponse Trend(string from, decimal fromWeight, string to, decimal toWeight) =>
+        new(new(Date(from), fromWeight), new(Date(to), toWeight));
 
     private static readonly DateTimeOffset LoggedAt = new(2026, 11, 2, 18, 0, 0, TimeSpan.Zero);
 

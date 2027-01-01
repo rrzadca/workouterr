@@ -282,7 +282,9 @@ other pages' notes are in the Pages section below.
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
   language on screen, each with the look (`lineLooks`) of its place in that list (`namedLines`). `SessionsVolumeCard` (task 129), right above it, draws
   `GET /api/progress/session-volumes` the same way, a line for each training plan: the weight lifted in a session, exact
-  (`formatWeightLifted`), with the routine as the `detail`. It renders nothing when the answer's `hasSessions` is false. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
+  (`formatWeightLifted`), with the routine as the `detail`. It renders nothing when the answer's `hasSessions` is false. Its select of a training plan (task 130, `ChartCard`'s `filter`) filters the
+  last answer, without a request: after `namedLines`, so a picked plan keeps its look, while the options are named apart, as
+  a picked plan missing from the answer is listed too and must not move a colour. Each line's `trend` is drawn to its real end and written as at least 0 kg. `DistanceCard`, twice on the page (`chartName`), draws `GET /api/progress/distances/bike` and `/on-foot`
   the same way: `distance-lines.ts` has each chart's address and its lines, by sport type, in the legend's order, each
   with a fixed look. Whether points are weeks or months is the answer's `step`, not the choice, as the old weeks
   stay on screen while months load. A line this build doesn't know is skipped, and a chart without any line renders

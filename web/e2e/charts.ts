@@ -21,8 +21,8 @@ export function boxRow(page: Page, line: string, card?: string) {
     .filter({ has: page.getByText(line, { exact: true }) });
 }
 
-// Picks an option of the card's select of years, which opens over the page: a year, or the name itself for none.
-export async function pickYear(page: Page, card: string, selectName: string, option: string) {
+// Picks an option of one of the card's selects, which opens over the page: a year, or the name itself for none; or a plan.
+export async function pickOption(page: Page, card: string, selectName: string, option: string) {
   await page.getByRole('region', { name: card }).getByRole('combobox', { name: selectName }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
@@ -32,7 +32,7 @@ export function chartTotal(page: Page, card: string) {
   return page.getByRole('region', { name: card }).getByTestId('chart-total');
 }
 
-// The title, the total if the chart has one, the periods' switch and what stands beside them (the years' select, unless given; null for nothing), all whole
+// The title, the total if the chart has one, the periods' switch and what stands beside them (every select, unless given; null for nothing), all whole
 // and none over another.
 export async function expectHeaderInsideCard(
   page: Page,
@@ -46,7 +46,7 @@ export async function expectHeaderInsideCard(
       region.getByRole('heading', { level: 2 }),
       ...(await chartTotal(page, card).all()),
       region.getByRole('radiogroup'),
-      ...(beside ? [beside] : []),
+      ...((await beside?.all()) ?? []),
     ].map(async (part) => (await part.boundingBox())!),
   );
   for (const [index, part] of parts.entries()) {

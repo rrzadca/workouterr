@@ -45,7 +45,7 @@ the app with a demo account.
     fitness chart (task 91: a resting heart rate of 60, a maximum of 185, and a walk before the year begins). History dates are generated relative to the
     creation day, so it looks recent and prefill and progression work from the first session. Four of its exercises are
     on the exercises volume chart, two of each routine (task 74), its sessions are one line on the sessions volume chart
-    (task 129), and its activities on the distance charts (task 75), its
+    (task 129), with a trend (task 130), and its activities on the distance charts (task 75), its
     rides by year too, in one or two years (task 87), so without a trend there; the weight and the FTP have one (task 93). The charts' select has two years, or three for a demo created in the
     first weeks of a year (task 92). Its start page has the "This year" card, with 0 for hikes, as the template has none,
     and almost empty in January (task 99)
@@ -452,10 +452,12 @@ the app with a demo account.
   - A year has what started from January 1 to December 31 by local start date, exactly, not from a Monday as a period. On the
     distance charts the current one ends today
   - A year with nothing on a chart leaves the card there, with its legend and select, and says "Nothing in 2024."
-- **Trend** (task 93, 2026-12-25): a dashed straight line that shows which way the values go, over their ups and downs. Three
-  charts have one: "Bike distance by year" (below), the weight on "Weight over time" and the FTP chart (Body measures)
+- **Trend** (task 93, 2026-12-25): a dashed straight line that shows which way the values go, over their ups and downs. Four
+  charts have one: "Bike distance by year" (below), the weight on "Weight over time", the FTP chart (Body measures) and, since
+  task 130 (2027-01-01), "Sessions volume", one for each training plan's line
   - It is the straight line that fits the points shown best (least squares), spaced by real time, each point counting the
-    same. Worked out in the API from the values as shown, its ends rounded like them. It needn't go through any point
+    same. Worked out in the API from the values as shown, its ends rounded like them, or to whole kg on
+    "Sessions volume", as an estimate. It needn't go through any point
   - It needs three points; with fewer the chart is as without a trend. It runs from the first point it counts to the last,
     never further: it is no forecast, and gives no verdict
   - It follows the period shown, so another period can show another direction. Accepted: one very odd point pulls it, and
@@ -464,6 +466,9 @@ the app with a demo account.
     legend names it last, "Trend", only while there is one
   - The box doesn't have it, and a tap finds no date of it. Screen readers get one sentence with both ends before the table:
     "Trend: from 3.02 W/kg to 3.21 W/kg."
+  - With more than one plan shown on "Sessions volume", each is named with its plan: "Trend: Winter", and "Trend: Winter, from
+    4,310 kg to 4,870 kg."
+  - One that goes below 0, in km or kg, is cut at 0 with its slope kept, and its sentence says 0
 - **Fitness and form** (task 91, 2026-12-25), the first card: an estimate of what the training of the past weeks
   built up (fitness), and of that minus what the last days cost, the fatigue (form). The fatigue is worked out but not shown
   since task 102 (2026-12-26), as its swings hid the fitness; the API still sends it, for tabs left open. Worked out
@@ -508,6 +513,12 @@ the app with a demo account.
     routine taken out of the plan stay on its line
   - The lines are by name, each with the look of its place in that list, as on "Exercises volume". With more than six plans
     in one period the looks repeat
+  - Each line has a trend (Trend, above; task 130, 2027-01-01), of its points in the days shown. Accepted: it mixes the plan's
+    routines, so over few sessions it depends on which of them come first and last
+  - A select, "Training plan", first in the header, shows one plan alone, with its trend (task 130). It opens on "All plans",
+    then lists the plans with a point in the days shown, by name; with one plan it is there too. A picked plan keeps the
+    colour and marker it has among all. The pick stays in another period or year, and where the plan has nothing the card
+    says so while the select still names it. It is forgotten on leaving the page
   - In kg, on an axis from 0. Periods: 3 months (at first) and 1 year, or a picked year
   - The box has each plan's weight lifted, exact ("4,520.5 kg"), and the routine done that day, by its name then, with the
     date when it is earlier. No change in percent: it would often compare a leg day with an arm day
