@@ -263,6 +263,8 @@ public class AccountDeletionTests(ApiFactory factory)
                 recording => rows.ActivityIds.Contains(recording.ActivityId), CancellationToken),
             [Table<GarminRecordingFailure>()] = await database.GarminRecordingFailures.CountAsync(
                 failure => rows.ActivityIds.Contains(failure.ActivityId), CancellationToken),
+            [Table<GarminActivityMatch>()] = await database.GarminActivityMatches.CountAsync(
+                match => rows.ActivityIds.Contains(match.ActivityId), CancellationToken),
             [Table<StravaArchiveImport>()] = await database.StravaArchiveImports.CountAsync(
                 import => import.UserId == userId, CancellationToken),
             [Table<GarminConnection>()] = await database.GarminConnections.CountAsync(
@@ -334,7 +336,7 @@ public class AccountDeletionTests(ApiFactory factory)
         await database.SaveChangesAsync(CancellationToken);
     }
 
-    // One activity with a recording and another whose file never came.
+    // One activity with a recording and another whose file never came, both matched with one of Garmin's.
     private async Task AddRecordingAsync(Guid userId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -350,6 +352,8 @@ public class AccountDeletionTests(ApiFactory factory)
             PauseEnds = [],
         });
         database.GarminRecordingFailures.Add(new GarminRecordingFailure { ActivityId = activityIds[1], Tries = 5 });
+        database.GarminActivityMatches.AddRange(activityIds.Select((activityId, index) =>
+            new GarminActivityMatch { ActivityId = activityId, GarminActivityId = $"{index}" }));
         await database.SaveChangesAsync(CancellationToken);
     }
 

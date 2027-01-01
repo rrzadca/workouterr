@@ -945,14 +945,44 @@ export const FtpChartResponse = zod.object({
 export type FtpChartResponse = zod.input<typeof FtpChartResponse>;
 export type FtpChartResponseOutput = zod.output<typeof FtpChartResponse>;
 
+export const GarminEarlierRecordingsResponse = zod.object({
+  archiveActivities: zod.int(),
+  inGarmin: zod.int(),
+  stored: zod.int(),
+  waiting: zod.int(),
+  givenUp: zod.int(),
+  pausedUntil: zod.iso.datetime({ offset: true }).nullable(),
+});
+
+export type GarminEarlierRecordingsResponse = zod.input<typeof GarminEarlierRecordingsResponse>;
+export type GarminEarlierRecordingsResponseOutput = zod.output<typeof GarminEarlierRecordingsResponse>;
+
 export const GarminConnectionResponse = zod.object({
   lastSyncedAt: zod.iso.datetime({ offset: true }).nullable(),
   lastSyncFailed: zod.boolean(),
   needsNewKey: zod.boolean(),
+  earlierRecordings: zod.union([zod.null(), GarminEarlierRecordingsResponse]).optional(),
 });
 
 export type GarminConnectionResponse = zod.input<typeof GarminConnectionResponse>;
 export type GarminConnectionResponseOutput = zod.output<typeof GarminConnectionResponse>;
+
+export const GarminEarlierRecordingsFailure = zod.enum(['KEY_REFUSED', 'PAUSED', 'GARMIN_UNREACHABLE', 'UNREADABLE']);
+
+export type GarminEarlierRecordingsFailure = zod.input<typeof GarminEarlierRecordingsFailure>;
+export type GarminEarlierRecordingsFailureOutput = zod.output<typeof GarminEarlierRecordingsFailure>;
+
+export const GarminEarlierRecordingsProblem = zod.object({
+  type: zod.string().nullish(),
+  title: zod.string().nullish(),
+  status: zod.int().nullish(),
+  detail: zod.string().nullish(),
+  instance: zod.string().nullish(),
+  reason: GarminEarlierRecordingsFailure,
+});
+
+export type GarminEarlierRecordingsProblem = zod.input<typeof GarminEarlierRecordingsProblem>;
+export type GarminEarlierRecordingsProblemOutput = zod.output<typeof GarminEarlierRecordingsProblem>;
 
 export const GarminStatusResponse = zod.object({
   connection: zod.union([zod.null(), GarminConnectionResponse]),
@@ -2629,6 +2659,15 @@ export const SyncGarminHeader = zod.object({
 });
 
 export const SyncGarminResponse = GarminStatusResponse;
+
+export const StartGarminEarlierRecordingsHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const StartGarminEarlierRecordingsResponse = GarminStatusResponse;
 
 export const ImportGarminWeightsHeader = zod.object({
   'X-Client-Version': zod

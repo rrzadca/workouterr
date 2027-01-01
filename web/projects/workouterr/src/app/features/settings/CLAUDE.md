@@ -44,6 +44,11 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   `/api/garmin/weights/import` and a toast gives the counts; the reason of a failure (`weightImportFailure`) stays on the card, or is a toast when the
   page was left. Measures asks for its data on
   every visit, so nothing is reloaded here.
+- Earlier recordings (`earlier-recordings-section/`, task 127), under the weights: rendered with `connection.earlierRecordings` (absent from an
+  older API, null without an archive) and a working key. `startEarlierRecordings()` posts; while `waiting` is above 0 the section
+  calls `GarminService.refresh()` every minute, only in a visible tab, and at once when it is seen again. `refresh()` isn't the
+  resource's `reload()`: a failed reload drops the value, and the card with it. Its answer is dropped when a sync or a start came
+  between. The bar is the browser's `<progress>`, named by the section's title. `e2e/garmin-card.spec.ts` answers for the API.
 - Activity archive (`src/app/features/settings/strava-archive.ts`): `StravaArchiveService` (root) loads
   `/api/activities/strava-archive` (the last import and the count) for a logged-in account that isn't a demo, once
   read. `StravaArchiveSection` (`strava-archive-section/`) sits in the Strava card under the connection or the connect

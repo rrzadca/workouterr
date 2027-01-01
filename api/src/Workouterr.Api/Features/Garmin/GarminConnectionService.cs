@@ -49,6 +49,7 @@ public partial class GarminConnectionService(
         connection.EncryptedApiKey = encryptedKey;
         connection.NextSyncAt = now;
         connection.PausedUntil = null;
+        connection.EarlierRecordingsPausedUntil = null;
         connection.LastSyncFailed = false;
         connection.NeedsNewKey = false;
         await database.SaveChangesAsync(cancellationToken);
@@ -56,7 +57,8 @@ public partial class GarminConnectionService(
         return GarminConnectResult.Connected;
     }
 
-    /// <summary>Deletes the key, and the Garmin activities when asked. False when the account has no
+    /// <summary>Deletes the key, and everything stored from Garmin when asked: its activities, and the recordings of the
+    /// archive's, which stay themselves. False when the account has no
     /// connection and nothing to delete.</summary>
     public async Task<bool> DisconnectAsync(string email, bool deleteActivities, CancellationToken cancellationToken)
     {
@@ -73,6 +75,15 @@ public partial class GarminConnectionService(
             .ExecuteDeleteAsync(cancellationToken);
         if (deleteActivities)
         {
+            var matches = database.GarminActivityMatches.Where(match => database.Activities
+                .Any(activity => activity.Id == match.ActivityId && activity.UserId == user.Id));
+            await database.ActivityRecordings
+                .Where(recording => matches.Any(match => match.ActivityId == recording.ActivityId))
+                .ExecuteDeleteAsync(cancellationToken);
+            await database.GarminRecordingFailures
+                .Where(failure => matches.Any(match => match.ActivityId == failure.ActivityId))
+                .ExecuteDeleteAsync(cancellationToken);
+            deleted += await matches.ExecuteDeleteAsync(cancellationToken);
             deleted += await database.Activities
                 .Where(activity => activity.UserId == user.Id && activity.Source == ActivitySource.Garmin)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -85,8 +96,8 @@ public partial class GarminConnectionService(
         return deleted > 0;
     }
 
-    // A demo has no Garmin account, and expires within a day.
-    private async Task<User?> FindUserAsync(string email) =>
+    /// <summary>The account with the email, or null. A demo has no Garmin account, and expires within a day.</summary>
+    public async Task<User?> FindUserAsync(string email) =>
         await users.FindByEmailAsync(email) is { IsDemo: false } user ? user : null;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Garmin connected for user {UserId}")]

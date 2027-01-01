@@ -271,14 +271,15 @@ test("loads the map's code only for an activity with a track", async ({ page, us
   await expect.poll(() => leafletFiles.length).toBeGreaterThan(0);
 });
 
-// AC-16 and AC-6. The pictures, for the owner to look at, are in `test-results/`.
-test('fits the dialog on an iPad and a phone, in both themes', async ({ page, user }) => {
-  await giveTiles(page);
-  const { dialog, map, line, tiles, attribution, hint, zoomIn, zoomOut } = await openTrack(page, user);
-  const chart = dialog.locator('app-recording-line-chart').first();
-  await expect(chart.locator('svg')).toBeVisible();
+// AC-16 and AC-6. The pictures, for the owner to look at, are in `test-results/`. A test
+// per screen, as all three in one came too close to a test's time limit on CI.
+for (const [device, viewport] of Object.entries({ ipadLandscape, ipadPortrait, phone })) {
+  test(`fits the dialog in both themes: ${device}`, async ({ page, user }) => {
+    await giveTiles(page);
+    const { dialog, map, line, tiles, attribution, hint, zoomIn, zoomOut } = await openTrack(page, user);
+    const chart = dialog.locator('app-recording-line-chart').first();
+    await expect(chart.locator('svg')).toBeVisible();
 
-  for (const [device, viewport] of Object.entries({ ipadLandscape, ipadPortrait, phone })) {
     await page.setViewportSize(viewport);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
@@ -287,6 +288,7 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
 
       // Shown whole again in the new size.
       const frame = await boxOf(map);
+      expect(frame.height).toBe(500);
       await expect
         .poll(async () => (await boxOf(line)).x + (await boxOf(line)).width)
         .toBeLessThan(frame.x + frame.width);
@@ -309,6 +311,8 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
       // Seen, not under the map: pointers go through Leaflet's layers, so only the picture tells.
       for (const part of [attribution, hint, zoomIn, zoomOut]) {
         await expect(tiles.first()).toHaveClass(/leaflet-tile-loaded/);
+        // The map is higher than what an iPad in landscape shows of the dialog at once.
+        await part.scrollIntoViewIfNeeded();
         const clip = await boxOf(part);
         const shown = await page.screenshot({ clip });
         await part.evaluate((element) => (element.style.opacity = '0'));
@@ -332,5 +336,5 @@ test('fits the dialog on an iPad and a phone, in both themes', async ({ page, us
       await map.scrollIntoViewIfNeeded();
       await page.screenshot({ path: test.info().outputPath(`${device}-${colorScheme}.png`) });
     }
-  }
-});
+  });
+}

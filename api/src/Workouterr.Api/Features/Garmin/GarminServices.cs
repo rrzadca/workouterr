@@ -18,8 +18,10 @@ public static class GarminServices
             // the tokens too, at Trace. The sync, the downloads and the import log how each ended themselves.
             .RemoveAllLoggers();
         services.AddScoped<GarminTokenSource>();
+        services.AddScoped<GarminConnectionState>();
         services.AddScoped<GarminActivitySync>();
         services.AddScoped<GarminRecordingDownloads>();
+        services.AddScoped<GarminEarlierRecordings>();
         services.AddScoped<GarminConnectionService>();
         services.AddScoped<GarminWeightImport>();
         services.AddHostedService<GarminSyncWorker>();

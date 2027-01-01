@@ -1,0 +1,47 @@
+<section *transloco="let t; prefix: 'settings'" class="flex flex-col gap-3 border-t border-border-hairline pt-4">
+  <div class="flex flex-col gap-1">
+    <h3 #heading id="earlier-recordings-title" tabindex="-1" class="font-semibold text-text-strong outline-none">
+      {{ t('garmin.earlierRecordings.title') }}
+    </h3>
+    <p class="text-label text-text-muted">{{ t('garmin.earlierRecordings.help') }}</p>
+  </div>
+
+  @if (recordings().inGarmin > 0) {
+    <div class="flex flex-col gap-2">
+      @if (isWaiting()) {
+        <progress
+          aria-labelledby="earlier-recordings-title"
+          class="h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-surface-active [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent"
+          [value]="recordings().stored"
+          [max]="recordings().inGarmin"
+        ></progress>
+      }
+      <p class="text-text-default">{{ t(progressKey(), counts()) }}</p>
+      <p class="text-label text-text-muted">{{ t('garmin.earlierRecordings.inGarmin', counts()) }}</p>
+      @if (isWaiting()) {
+        @if (pausedUntil(); as date) {
+          <p class="text-label text-text-muted">{{ t('garmin.earlierRecordings.paused', { date }) }}</p>
+        }
+      } @else if (recordings().givenUp > 0) {
+        <p class="text-label text-text-muted">
+          {{ t('garmin.earlierRecordings.givenUp', { count: counts().givenUp }) }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (!isWaiting()) {
+    <rad-button size="sm" class="self-start" [loading]="starting()" (click)="start()">
+      {{ t('garmin.earlierRecordings.start') }}
+    </rad-button>
+  }
+  @if (noneFound()) {
+    <p role="status" class="text-text-default">{{ t('garmin.earlierRecordings.noneFound') }}</p>
+  }
+  @if (failureKey(); as failure) {
+    <p role="alert" class="flex items-center gap-2 rounded-md bg-status-danger-soft px-3 py-2.5 text-status-danger">
+      <rad-icon name="circle-alert" class="[--rad-icon-size:18px]" />
+      {{ t(failure) }}
+    </p>
+  }
+</section>

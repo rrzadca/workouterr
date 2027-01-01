@@ -865,6 +865,29 @@
           "UNREADABLE": "Nie udało się odczytać odpowiedzi Garmina. Żaden pomiar wagi się nie zmienił.",
           "NO_WEIGHTS": "Garmin nie ma pomiarów wagi do zaimportowania. Żaden pomiar wagi się nie zmienił."
         }
+      },
+      "earlierRecordings": {
+        "title": "Mapy i wykresy dawnych aktywności",
+        "help": "Dodaje do aktywności z Twojego archiwum Stravy to, co nagrał Garmin. Pliki pobierają się w tle, co może potrwać dobę lub dłużej.",
+        "start": "Pobierz z Garmina",
+        "progress": {
+          "zero": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności.",
+          "one": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności.",
+          "two": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności.",
+          "few": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności.",
+          "many": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności.",
+          "other": "Mapę i wykresy ma {{stored}} z {{inGarmin}} aktywności."
+        },
+        "inGarmin": "Garmin ma {{inGarmin}} z {{archiveActivities}} Twoich aktywności z archiwum Stravy.",
+        "givenUp": "Dla {{count}} z nich Garmin nie ma pliku, którego można użyć.",
+        "paused": "Garmin poprosił o przerwę. Pobieranie pozostałych ruszy po {{date}}.",
+        "noneFound": "Garmin nie ma żadnej z Twoich aktywności z archiwum Stravy.",
+        "failures": {
+          "KEY_REFUSED": "Garmin nie przyjmuje już klucza API. Nic się nie zmieniło. Utwórz nowy klucz w Garmin Connect i uruchom na serwerze polecenie „garmin connect”.",
+          "PAUSED": "Garmin poprosił o przerwę. Nic się nie zmieniło. Spróbuj ponownie za około godzinę.",
+          "GARMIN_UNREACHABLE": "Nie udało się połączyć z Garminem. Nic się nie zmieniło. Spróbuj ponownie później.",
+          "UNREADABLE": "Nie udało się odczytać odpowiedzi Garmina. Nic się nie zmieniło."
+        }
       }
     },
     "email": {

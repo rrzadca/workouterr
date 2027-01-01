@@ -48,6 +48,9 @@
             </p>
           }
         </section>
+        @if (connection.earlierRecordings; as earlierRecordings) {
+          <app-earlier-recordings-section [recordings]="earlierRecordings" />
+        }
       }
     </div>
   </rad-card>

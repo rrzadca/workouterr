@@ -1898,3 +1898,97 @@ Strava, which has the map and the charts. Done before task 123, though its numbe
       Spec: `specs/128-view-on-strava/`.
       Done when: API tests cover an archive activity, a Garmin one and a demo's; component tests cover the details with the link
       and without; and the owner has opened an activity from before Garmin on Strava from the iPad.
+
+## Activity recordings
+
+Asked for by the owner on 2027-01-01: an activity's details show its track on a map, and charts of its heart rate, power,
+cadence and speed.
+
+Checked on 2027-01-01, in Garmin's official Python client and its OpenAPI document (a copy kept in a third-party PHP client):
+the Personal API has no endpoint for samples or the track, but `GET /download-service/files/activity/{id}` gives the original
+file in a ZIP. For a device's recording that is a FIT file, which holds both. It was not tried with the owner's key. Garmin's
+`Garmin.FIT.Sdk` on NuGet reads FIT files. Strava's API stays ruled out (its policy forbids storing its data), and its
+`activities.csv` has no samples.
+
+- [x] **123. Recordings from Garmin.** The API downloads the original file of each stored Garmin activity, once, and keeps its
+      samples: time, position, heart rate, power, cadence and speed. Nothing shows yet. The Garmin activities already stored get
+      theirs too. `GET /api/activities/{id}/recording` answers them, thinned out for the screen.
+      First, with the owner's key, before the spec is approved: download an outdoor ride (Edge, with power), a walk (watch) and a
+      MyWhoosh ride, and note what each file holds, its size and how often it has a sample.
+      Decide in the spec: how the samples are stored (recommended: a table of its own, one row per activity with an array per
+      value, so the lists never read them); whether the file is kept (recommended: no, only the samples); how many points the
+      answer has (recommended: about 1,000, averaged, with gaps kept); whether the data export has the samples (recommended: yes,
+      as it promises all data); and the SDK or a reader of our own (recommended: the SDK, once the owner has read and accepted
+      its licence).
+      Watch for: a failed or unreadable file never failing the sync, nor being asked for again every 10 minutes for ever;
+      Garmin's throttling, whose limits aren't published, so a few files per round; one file in memory at a time (the server has
+      1 GB); a ZIP without a FIT file, or too large unpacked; an activity typed in by hand, with no file; missing and invalid
+      values; pauses; positions never in the logs; and the recording going with its activity and account.
+      Scope: Garmin (Kept per activity: positions, power and cadence are no longer left out); Accounts → Export;
+      Non-functional requirements → Privacy. Updated by this task.
+      Spec: `specs/123-activity-recordings/`.
+      Done when: unit tests read a small sample file without the owner's positions; API tests against the fake Garmin cover a new
+      activity, one stored before, no file, a broken file, throttling, another user's activity (404) and a deleted one; and in
+      production a new ride has its recording after a sync.
+
+- [x] **124. Heart rate chart in the activity's details.** Under the values, the dialog draws the heart rate over the activity's
+      time, with the value at the point touched or hovered. An activity without a recording looks as it does today.
+      Depends on task 123.
+      Decide in the spec: time or distance along the bottom (recommended: elapsed time, as indoor activities have it too); the
+      dialog's width (recommended: wider for an activity with a recording); and what is shared with the existing charts
+      (recommended: ECharts and the looks, in a component of its own, as `LinesChart` and `ChartCard` are built on calendar
+      dates).
+      Watch for: the values showing at once while the recording loads; a failed recording with its own "Try again"; pauses drawn
+      as gaps; ECharts staying out of the first load; a text for screen readers; scrolling the dialog with a finger that starts
+      on the chart; both themes, and a phone.
+      Scope: Strava → Activities in the history; Garmin. Updated by this task.
+      Design: not in the mockups; `docs/design/screens/ProgressScreen.jsx` for the look of a chart.
+      Spec: `specs/124-activity-heart-rate-chart/`.
+      Done when: component tests cover an activity with a recording, one without, one without heart rate and a failed load; and an
+      end-to-end test opens an activity and reads a value from the chart.
+
+- [x] **125. Power, cadence and speed charts.** The three join the heart rate, each only when the activity recorded it, with one
+      marked moment across all of them.
+      Depends on task 124.
+      Decide in the spec: one chart or several (recommended: one low chart per value, one under another on the same time axis, as
+      four units on one drawing can't be read); speed or pace on foot (recommended: pace for runs, km/h for the rest); smoothing
+      of power (recommended: the thinned averages only); and zeros while coasting (recommended: kept, as Garmin does).
+      Watch for: the cadence of runs and walks, which FIT files count for one leg; a GPS pace that jumps when standing still;
+      the colours staying apart in both themes; and four charts scrolling well on the iPad.
+      Scope: Strava → Activities in the history; Garmin. Updated by this task.
+      Spec: `specs/125-activity-power-cadence-speed/`.
+      Done when: component tests cover a ride with all four, a walk without power and the shared moment; unit tests cover the
+      units; and the owner has compared one ride with Garmin Connect.
+
+- [x] **126. Map of the track.** The details show the activity's track on a map, with its start and finish. An activity without
+      positions has no map.
+      Depends on task 123; the marked moment of the charts on the map needs task 125.
+      Decide in the spec: the map (recommended: Leaflet, about 43 KB compressed, with OpenStreetMap's own tiles; the other way is
+      MapLibre with OpenFreeMap, about 415 KB, which has a dark style); the dark theme (recommended: the tiles darkened with a CSS
+      filter); moving the map (recommended: still until tapped, so a finger scrolls the dialog); whether the charts' marked moment
+      shows on the track (recommended: yes).
+      Decided by the owner (2027-01-01): a virtual ride has no map, though its file has positions (seen in a Zwift and a MyWhoosh
+      ride, task 123). Garmin calls both `virtual_ride`, so the sport type tells them. Its `indoor_cycling` rides, stored as ordinary rides,
+      are all from Garmin's own devices, so presumably without positions: check one.
+      Watch for: the CSP, which blocks every other host today: `img-src` needs `https://tile.openstreetmap.org` and `data:`
+      (Leaflet's empty image), for the map only; OpenStreetMap's tile policy: it requires a `Referer`, which our
+      `Referrer-Policy: same-origin` leaves out, so the tile layer sets `referrerPolicy` itself and sends the origin only; the
+      attribution always visible; no loading ahead; no promise of availability, so the track still shows without tiles; tests
+      never asking the real server; and OpenStreetMap learning the viewer's IP address and the area looked at.
+      Scope: Strava → Activities in the history; Non-functional requirements → Privacy. Updated by this task.
+      Spec: `specs/126-activity-map/`.
+      Done when: component tests cover a track, no positions and a virtual ride; an end-to-end test, with the tiles faked and the
+      production CSP, draws the track; and the owner has seen it on the iPad in production.
+
+- [x] **127. Recordings of earlier activities.** The activities from the Strava archive that Garmin also has get their recording
+      from Garmin, matched by their start (within 60 seconds, the rule for one activity in two sources). The owner starts it once,
+      with a CLI command or a button in Settings, which shows the progress (asked for by the owner on 2027-01-01).
+      Depends on task 123; worth doing once the charts and the map have shown their value.
+      Decide in the spec: how far back (recommended: all Garmin has; on 2026-12-22 its list went back to April 2024); and older
+      activities (recommended: left out; the files in Strava's whole archive, 449 MB, would be a task of their own).
+      Watch for: hundreds of downloads against unpublished limits: slowly, resumable, and never in the way of the normal sync; two
+      candidates for one start; the next archive import keeping the recordings; and the space on the server's 20 GB disk.
+      Scope: Garmin; Strava → Archive import. Updated by this task.
+      Spec: `specs/127-earlier-recordings/`.
+      Done when: API tests cover a match, no match, a stopped run that goes on and a later import; and in production a ride from
+      2025 shows its map and charts.

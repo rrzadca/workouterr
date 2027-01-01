@@ -230,4 +230,44 @@ describe('GarminCard', () => {
 
     expect(await importButtons()).toEqual([]);
   });
+
+  describe('the recordings of earlier activities', () => {
+    const title = 'Maps and charts of earlier activities';
+    const earlierRecordings = {
+      archiveActivities: 9,
+      inGarmin: 0,
+      stored: 0,
+      waiting: 0,
+      givenUp: 0,
+      pausedUntil: null,
+    };
+
+    it('are offered with activities from the Strava archive', async () => {
+      const { text } = await render({ ...synced, earlierRecordings });
+
+      expect(text()).toContain(title);
+    });
+
+    // The last one is an older API's answer.
+    it.each<[string, GarminConnectionResponse]>([
+      ['without any', { ...synced, earlierRecordings: null }],
+      ['while the key must be replaced', { ...synced, needsNewKey: true, earlierRecordings }],
+      ['when the answer does not know them', synced],
+    ])('are left out %s', async (_, connection) => {
+      const { text } = await render(connection);
+
+      expect(text()).toContain('Garmin');
+      expect(text()).not.toContain(title);
+    });
+
+    it('stay after a sync', async () => {
+      const { text, syncButtons, settle } = await render({ ...synced, earlierRecordings });
+
+      await (await syncButtons())[0].click();
+      httpTesting.expectOne(syncRequest).flush({ connection: { ...synced, earlierRecordings } });
+      await settle();
+
+      expect(text()).toContain(title);
+    });
+  });
 });

@@ -25,13 +25,13 @@ public class GarminCollection
 /// through the CLI's command.</summary>
 public sealed class GarminTestSetup : IAsyncDisposable
 {
-    private readonly WebApplicationFactory<Program> application;
+    private readonly ApiFactory factory;
+    private WebApplicationFactory<Program> application;
 
-    private GarminTestSetup(
-        WebApplicationFactory<Program> application, FakeTimeProvider time, User user, string email,
-        FakeGarmin.Account garmin)
+    private GarminTestSetup(ApiFactory factory, FakeTimeProvider time, User user, string email, FakeGarmin.Account garmin)
     {
-        this.application = application;
+        this.factory = factory;
+        application = CreateApplication(factory, time);
         Time = time;
         User = user;
         Email = email;
@@ -59,15 +59,24 @@ public sealed class GarminTestSetup : IAsyncDisposable
         ApiFactory factory, string email, bool connect = true, DateTimeOffset? start = null)
     {
         var time = new FakeTimeProvider(start ?? Start);
-        var application = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(time)));
         var user = await factory.CreateUserWithoutExercisesAsync(email);
-        var setup = new GarminTestSetup(application, time, user, email, factory.Garmin.NewAccount());
+        var setup = new GarminTestSetup(factory, time, user, email, factory.Garmin.NewAccount());
         if (connect)
         {
             Assert.Equal(0, (await setup.RunCommandAsync(setup.Garmin.ApiKey, "connect", email)).ExitCode);
         }
         return setup;
+    }
+
+    private static WebApplicationFactory<Program> CreateApplication(ApiFactory factory, FakeTimeProvider time) =>
+        factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(time)));
+
+    /// <summary>Goes on with a new instance of the API on the same database and clock, as after a deploy.</summary>
+    public async Task RestartAsync()
+    {
+        await application.DisposeAsync();
+        application = CreateApplication(factory, Time);
     }
 
     public async Task<(int ExitCode, string Output)> RunCommandAsync(string? apiKey, params string[] args)
@@ -80,6 +89,17 @@ public sealed class GarminTestSetup : IAsyncDisposable
 
     public Task<GarminConnection?> SyncAsync() => WithServicesAsync(services =>
         services.GetRequiredService<GarminActivitySync>().SyncAsync(User.Id, CancellationToken));
+
+    /// <summary><c>garmin earlier-recordings</c> for the setup's user.</summary>
+    public Task<(int ExitCode, string Output)> FindEarlierRecordingsAsync(params string[] options) =>
+        RunCommandAsync(null, ["earlier-recordings", Email, .. options]);
+
+    /// <summary>The next round of the worker, once its syncs are due again.</summary>
+    public Task RunNextRoundAsync()
+    {
+        Time.Advance(GarminActivitySync.Interval);
+        return RunWorkerRoundAsync();
+    }
 
     public Task RunWorkerRoundAsync() =>
         ActivatorUtilities.CreateInstance<GarminSyncWorker>(application.Services).RunDueAsync(CancellationToken);
@@ -95,7 +115,19 @@ public sealed class GarminTestSetup : IAsyncDisposable
 
     public async Task<string[]> StoredIdsAsync() => [.. (await StoredAsync()).Select(activity => activity.SourceId)];
 
-    /// <summary>Garmin's IDs of the user's activities with a recording, in order.</summary>
+    /// <summary>The user's matches, as "the archive's ID = Garmin's ID", in order.</summary>
+    public Task<string[]> MatchesAsync() => WithDatabaseAsync(async database =>
+    {
+        var matches = await database.GarminActivityMatches
+            .Join(database.Activities.Where(activity => activity.UserId == User.Id),
+                match => match.ActivityId, activity => activity.Id,
+                (match, activity) => new { activity.SourceId, match.GarminActivityId })
+            .ToListAsync(CancellationToken);
+        return matches.Select(match => $"{match.SourceId} = {match.GarminActivityId}").Order(StringComparer.Ordinal)
+            .ToArray();
+    });
+
+    /// <summary>The sources' IDs of the user's activities with a recording, in order.</summary>
     public Task<string[]> RecordedIdsAsync() => WithDatabaseAsync(database => database.Activities
         .Where(activity => activity.UserId == User.Id
             && database.ActivityRecordings.Any(recording => recording.ActivityId == activity.Id))

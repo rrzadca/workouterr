@@ -84,7 +84,8 @@ the app with a demo account.
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
     Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1),
     and FTP results in `ftpResults` (added 2026-12-23, task 78; still version 1)
-  - Left out: the recordings of Garmin activities (task 123), as the original files are in Garmin Connect
+  - Left out: the recordings from Garmin (task 123), those of activities from the Strava archive included (task 127), as the
+    original files are in Garmin Connect
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -777,7 +778,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
     tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
     link. A Garmin activity and a demo's have none
-  - An activity with a recording (Garmin) opens in a wider dialog, 80% of the screen's width (95% up to 900 px, as on an
+  - An activity with a recording (Garmin; also one from the Strava archive that got its recording there, task 127) opens in a wider dialog, 80% of the screen's width (95% up to 900 px, as on an
     upright iPad or a phone; task 126) and as high as the screen allows, and has up to four
     charts under its values (tasks 124 and 125, 2027-01-01): heart rate, power, cadence and speed, in that order, one low chart each, over
     the same elapsed time. A value that wasn't recorded, or is 0 all along, has none. Gaps are at pauses and where the
@@ -790,7 +791,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     - Touching a chart, sliding a finger sideways or hovering marks that moment in all of them, each with the time and its own
       value in its header ("–" without one); a tap on the mark takes it away. Up and down still scrolls the dialog
     - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
-  - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most
+  - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most, and is 500 px high on every screen
     - No map with fewer than two positions, or for a virtual ride, run or row, whose positions are made up. A recording
       with positions alone has the map alone
     - The track has a gap at a pause and where positions are missing. The start is a ring and the finish a square, so both
@@ -830,7 +831,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - A second import treats the file as the whole truth: it adds and updates by Strava ID and deletes the imported
     activities missing from it that start no later than its newest activity, so an older archive never deletes newer
     ones. Activities of other sources are never touched. No confirmation: the section shows the counts (new,
-    updated, removed) and the date of the last import
+    updated, removed) and the date of the last import. An activity that stays keeps the recording it got from Garmin (task
+    127); a deleted one loses it
   - All or nothing: a bad file (too large, not Strava's header, no rows) or a row that can't be read refuses the
     whole import with the reason (and the row, as a spreadsheet numbers it); nothing stored changes
   - Not tied to the Strava connection: disconnecting or connecting another account keeps them. Kept until the user
@@ -845,11 +847,13 @@ and analysing one's own data. The same key reads the weights, for their import o
 - **The owner's account only**: Garmin's terms let an API key be used only by its owner, in tools they run themselves,
   and never shared. So the app doesn't ask any user for a key: the owner connects their account on the server with the
   CLI (`garmin connect <email>`). The key is stored encrypted and lasts at most a year; the same command replaces it.
-  `garmin disconnect <email>` deletes it and keeps the activities (`--delete-activities` deletes them too)
+  `garmin disconnect <email>` deletes it and keeps the activities (`--delete-activities` deletes them too, with the
+  recordings that activities from the Strava archive got from Garmin; those activities stay, task 127)
 - **Sync**: every 10 minutes and on "Sync now", as Garmin's Personal API can't notify the app. Each reads the last 14
   days (or back to the last good sync, when that is longer ago): new activities are added, changed ones updated, and
   ones deleted in Garmin Connect removed. A change to an older one isn't noticed
-  - Only activities that start after connecting; no history of activities. A newer Strava archive fills the days before
+  - Only activities that start after connecting; no history of activities. A newer Strava archive fills the days before,
+    and its activities can get their recordings from Garmin (Earlier recordings, below)
   - When Garmin fails, nothing stored changes and the next sync tries again; when it throttles, syncs pause for an hour
     (a throttled download of a recording pauses them too);
     when it refuses the key, they stop until the key is replaced
@@ -862,12 +866,23 @@ and analysing one's own data. The same key reads the weights, for their import o
   its positions are the track on a map (task 126)
   - It comes from the activity's original file (FIT), downloaded in the background after a sync, once: a later change in Garmin Connect
     doesn't download it again. The file itself isn't kept, so a value added later means downloading again. Activities stored
-    before the task get theirs too; those from the Strava archive don't
+    before the task get theirs too, and those from the Strava archive once the owner starts it (below)
   - Three files every 10 minutes, newest first. A file that doesn't come is asked for five times over about 31 hours; one that can't be read,
     or is over 5 MB (20 MB unpacked), once. None of it makes a sync fail
   - A value that is missing or invalid is absent, never 0, and a heart rate of 0 is a missing one
   - The API answers it thinned out for the screen: at most about 1,000 points, averaged, with the pauses as gaps. Every sample stays stored
   - It goes with its activity
+- **Earlier recordings** (task 127, 2027-01-01): the activities from the Strava archive that Garmin has too get their recording from
+  Garmin. The owner starts it with a button on the Garmin card, or with `garmin earlier-recordings <email>` on the server, whose
+  `--dry-run` shows the counts and stores nothing. They stay the archive's: same values, source and link to Strava
+  - Both only find the activities in Garmin's list, from the first one of the archive on. An activity is the same when the starts are within
+    60 seconds; with more than one candidate the closest start wins, then the closest elapsed time, and each goes to one other at
+    most. Nothing else counts, and one of Garmin's already stored by itself is no candidate
+  - The files come in the same rounds as the new activities', which go first, newest first. After Garmin throttles one of them
+    the syncs pause for an hour and the earlier files for 24
+  - Started again, for instance after a newer archive, it adds what is new. A stored recording is never asked for again, and a
+    file that was given up stays given up
+  - Left out: activities Garmin doesn't have (its list began in April 2024)
 - **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
   shows as a ride), and one with neither shows as a readable form of Garmin's key, in English. The app's sport also
   decides the activity's line on the distance charts (Progress); one without a match is on none. Every activity counts on the
@@ -877,7 +892,13 @@ and analysing one's own data. The same key reads the weights, for their import o
 - **Strength training** recorded on the watch that overlaps a finished session, or starts within 60 seconds of its start, is
   left out: the session is in the week. The archive import has the same rule (task 101)
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, a key that
-  must be replaced, and the import of the weights
+  must be replaced, the import of the weights, and the maps and charts of earlier activities
+  - That last section (task 127) is there only with activities from the Strava archive, and not while the key must be replaced. While
+    files wait, a bar and the count stand in place of the button, read again every minute. The count is of the
+    activities Garmin has, with the number of all the archive's beside it, so it can reach its end; a pause shows when it goes on. At the end
+    the button is back, with the count and the number of files Garmin couldn't give
+  - Why it couldn't start shows there: the key was refused, Garmin asked for a pause, can't be reached, or its answer can't be
+    read. Nothing was changed then
 - **Import of the weights** (task 112, 2026-12-27; task 111's command, never run, is gone): "Import weights" on the Garmin card
   stores the whole weight history in Garmin. On a date that already has weights in the app, Garmin's replaces them all; a
   date Garmin doesn't have keeps its own. No sync: later weights are typed in
