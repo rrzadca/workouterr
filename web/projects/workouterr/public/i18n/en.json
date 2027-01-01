@@ -865,6 +865,29 @@
           "UNREADABLE": "Garmin's answer can't be read. No weight was changed.",
           "NO_WEIGHTS": "Garmin has no weights to import. No weight was changed."
         }
+      },
+      "earlierRecordings": {
+        "title": "Maps and charts of earlier activities",
+        "help": "Adds what Garmin recorded to the activities from your Strava archive. The files are downloaded in the background, which can take a day or more.",
+        "start": "Get from Garmin",
+        "progress": {
+          "zero": "{{stored}} of {{inGarmin}} activities have their map and charts.",
+          "one": "{{stored}} of {{inGarmin}} activity has its map and charts.",
+          "two": "{{stored}} of {{inGarmin}} activities have their map and charts.",
+          "few": "{{stored}} of {{inGarmin}} activities have their map and charts.",
+          "many": "{{stored}} of {{inGarmin}} activities have their map and charts.",
+          "other": "{{stored}} of {{inGarmin}} activities have their map and charts."
+        },
+        "inGarmin": "Garmin has {{inGarmin}} of your {{archiveActivities}} activities from the Strava archive.",
+        "givenUp": "Garmin has no usable file for {{count}} of them.",
+        "paused": "Garmin asked for a pause. The rest goes on after {{date}}.",
+        "noneFound": "Garmin has none of your activities from the Strava archive.",
+        "failures": {
+          "KEY_REFUSED": "Garmin no longer accepts the API key. Nothing was changed. Create a new key in Garmin Connect and run the “garmin connect” command on the server.",
+          "PAUSED": "Garmin asked for a pause. Nothing was changed. Try again in about an hour.",
+          "GARMIN_UNREACHABLE": "Garmin can't be reached. Nothing was changed. Try again later.",
+          "UNREADABLE": "Garmin's answer can't be read. Nothing was changed."
+        }
       }
     },
     "email": {

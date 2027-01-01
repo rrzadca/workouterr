@@ -5967,6 +5967,91 @@
         }
       }
     },
+    "/api/garmin/earlier-recordings": {
+      "post": {
+        "tags": [
+          "Garmin"
+        ],
+        "operationId": "StartGarminEarlierRecordings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminEarlierRecordingsProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/garmin/weights/import": {
       "post": {
         "tags": [
@@ -7824,6 +7909,106 @@
           },
           "needsNewKey": {
             "type": "boolean"
+          },
+          "earlierRecordings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GarminEarlierRecordingsResponse"
+              }
+            ]
+          }
+        }
+      },
+      "GarminEarlierRecordingsFailure": {
+        "enum": [
+          "KEY_REFUSED",
+          "PAUSED",
+          "GARMIN_UNREACHABLE",
+          "UNREADABLE"
+        ]
+      },
+      "GarminEarlierRecordingsProblem": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/GarminEarlierRecordingsFailure"
+          }
+        }
+      },
+      "GarminEarlierRecordingsResponse": {
+        "required": [
+          "archiveActivities",
+          "inGarmin",
+          "stored",
+          "waiting",
+          "givenUp",
+          "pausedUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "archiveActivities": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inGarmin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stored": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "givenUp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pausedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

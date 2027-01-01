@@ -24,6 +24,11 @@ public static class GarminEndpoints
             .WithName("SyncGarmin")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        garmin.MapPost("/earlier-recordings", StartGarminEarlierRecordings)
+            .WithName("StartGarminEarlierRecordings")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces<GarminEarlierRecordingsProblem>(StatusCodes.Status409Conflict, "application/problem+json");
+
         garmin.MapPost("/weights/import", ImportGarminWeights)
             .WithName("ImportGarminWeights")
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -31,21 +36,41 @@ public static class GarminEndpoints
     }
 
     private static async Task<Ok<GarminStatusResponse>> GetGarminStatus(
-        ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
-    {
-        var userId = user.UserId();
-        var connection = await database.GarminConnections.AsNoTracking()
-            .SingleOrDefaultAsync(connection => connection.UserId == userId, cancellationToken);
-        return TypedResults.Ok(new GarminStatusResponse(
-            connection is null ? null : GarminConnectionResponse.From(connection)));
-    }
+        ClaimsPrincipal user, AppDbContext database, GarminEarlierRecordings earlierRecordings, TimeProvider timeProvider,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await ReadStatusAsync(
+            user.UserId(), database, earlierRecordings, timeProvider, cancellationToken));
 
     /// <summary>Syncs now. A sync that fails is still 200: the answer says so, as for one the worker ran.</summary>
     private static async Task<Results<Ok<GarminStatusResponse>, ProblemHttpResult>> SyncGarmin(
-        ClaimsPrincipal user, GarminActivitySync sync, CancellationToken cancellationToken) =>
-        await sync.SyncAsync(user.UserId(), cancellationToken) is { } connection
-            ? TypedResults.Ok(new GarminStatusResponse(GarminConnectionResponse.From(connection)))
+        ClaimsPrincipal user, GarminActivitySync sync, AppDbContext database, GarminEarlierRecordings earlierRecordings,
+        TimeProvider timeProvider, CancellationToken cancellationToken) =>
+        await sync.SyncAsync(user.UserId(), cancellationToken) is not null
+            ? TypedResults.Ok(await ReadStatusAsync(
+                user.UserId(), database, earlierRecordings, timeProvider, cancellationToken))
             : NotConnected();
+
+    /// <summary>Finds the archive's activities in Garmin; their recordings are then downloaded in the background. Answers the
+    /// connection's state with the counts. A start that fails is a 409 with its reason, and stores no match.</summary>
+    private static async Task<Results<Ok<GarminStatusResponse>, ProblemHttpResult>> StartGarminEarlierRecordings(
+        ClaimsPrincipal user, GarminEarlierRecordings earlierRecordings, AppDbContext database, TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (await earlierRecordings.StartAsync(user.UserId(), dryRun: false, cancellationToken) is not { } result)
+        {
+            return NotConnected();
+        }
+
+        return result.Failure is { } failure
+            ? TypedResults.Problem(new GarminEarlierRecordingsProblem
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "The earlier activities' recordings weren't started. Nothing was changed.",
+                Reason = failure,
+            })
+            : TypedResults.Ok(await ReadStatusAsync(
+                user.UserId(), database, earlierRecordings, timeProvider, cancellationToken));
+    }
 
     /// <summary>Stores Garmin's weights in place of the user's on the same dates. A failed import is a 409 with its reason, and changes
     /// nothing.</summary>
@@ -65,6 +90,19 @@ public static class GarminEndpoints
                 Reason = failure,
             })
             : TypedResults.Ok(new GarminWeightImportResponse(result.Imported, result.LeftOut));
+    }
+
+    // The one answer of every endpoint that shows the card's state, so none of them leaves a part of it out.
+    private static async Task<GarminStatusResponse> ReadStatusAsync(
+        Guid userId, AppDbContext database, GarminEarlierRecordings earlierRecordings, TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var connection = await database.GarminConnections.AsNoTracking()
+            .SingleOrDefaultAsync(connection => connection.UserId == userId, cancellationToken);
+        return new GarminStatusResponse(connection is null
+            ? null
+            : GarminConnectionResponse.From(
+                connection, await earlierRecordings.CountAsync(userId, cancellationToken), timeProvider.GetUtcNow()));
     }
 
     private static ProblemHttpResult NotConnected() =>

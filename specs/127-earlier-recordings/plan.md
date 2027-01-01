@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: approved
+status: done
 ---
 
 # Plan: 127. Recordings of earlier activities

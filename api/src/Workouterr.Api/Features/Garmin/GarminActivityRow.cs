@@ -30,8 +30,8 @@ public record GarminActivityRow(
     public static GarminActivityRow From(GarminActivity activity, GarminSportTypes sportTypes)
     {
         var typeKey = activity.ActivityType?.TypeKey is { Length: > 0 } key ? key : UnknownType;
-        if (activity.ActivityId is not { } id
-            || ParseTime(activity.StartTimeGmt) is not { } startedAt
+        if (IdOf(activity) is not { } id
+            || StartOf(activity) is not { } startedAt
             || ParseTime(activity.StartTimeLocal) is not { } localStartedAt
             || typeKey.Length > Activity.SportMaxLength)
         {
@@ -40,12 +40,12 @@ public record GarminActivityRow(
 
         var sportType = sportTypes.TypeOf(typeKey);
         return new GarminActivityRow(
-            id.ToString(CultureInfo.InvariantCulture),
+            id,
             string.IsNullOrWhiteSpace(activity.ActivityName) ? GarminSportTypes.Label(typeKey) : activity.ActivityName,
             typeKey,
             sportType,
-            new DateTimeOffset(startedAt, TimeSpan.Zero),
-            OffsetText(localStartedAt - startedAt),
+            startedAt,
+            OffsetText(localStartedAt - startedAt.UtcDateTime),
             localStartedAt,
             activity.Distance,
             // Garmin gives no moving time for some indoor sports: the timer's time is the closest it has.
@@ -57,6 +57,13 @@ public record GarminActivityRow(
             activity.Calories,
             ActivitySteps.Of(sportType, Number(activity.Steps)));
     }
+
+    /// <summary>Garmin's ID as the app stores it; null when the entry has none.</summary>
+    public static string? IdOf(GarminActivity activity) => activity.ActivityId?.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The start in UTC; null when the entry has none the app can read.</summary>
+    public static DateTimeOffset? StartOf(GarminActivity activity) =>
+        ParseTime(activity.StartTimeGmt) is { } startedAt ? new DateTimeOffset(startedAt, TimeSpan.Zero) : null;
 
     private static DateTime? ParseTime(string? text) =>
         DateTime.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
@@ -71,6 +78,7 @@ public record GarminActivityRow(
     private static decimal? Number(JsonElement? value) =>
         value is { ValueKind: JsonValueKind.Number } number && number.TryGetDecimal(out var parsed) ? parsed : null;
 
-    private static int? Seconds(decimal? seconds) =>
+    /// <summary>Whole seconds; null for a number no time can have.</summary>
+    public static int? Seconds(decimal? seconds) =>
         seconds is >= 0 and <= int.MaxValue ? (int)Math.Round(seconds.Value, MidpointRounding.AwayFromZero) : null;
 }

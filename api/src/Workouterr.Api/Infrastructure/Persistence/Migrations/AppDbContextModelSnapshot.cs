@@ -625,6 +625,24 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("exercises", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminActivityMatch", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<string>("GarminActivityId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("garmin_activity_id");
+
+                    b.HasKey("ActivityId")
+                        .HasName("pk_garmin_activity_matches");
+
+                    b.ToTable("garmin_activity_matches", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminConnection", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -634,6 +652,10 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("ConnectedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("connected_at");
+
+                    b.Property<DateTimeOffset?>("EarlierRecordingsPausedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("earlier_recordings_paused_until");
 
                     b.Property<string>("EncryptedApiKey")
                         .IsRequired()
@@ -1424,6 +1446,16 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_exercises_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminActivityMatch", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Activities.Activity", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Garmin.GarminActivityMatch", "ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_garmin_activity_matches_activities_activity_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminConnection", b =>

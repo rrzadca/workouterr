@@ -31,6 +31,15 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
     Only the reader and the tests' `FitFiles` import it: its `DateTime` and `File` clash with .NET's.
   - The SDK's licence: none of its source or documentation in this public repository, and the images stay private.
   - Seen in the owner's files: a watch leaves up to 31 s between samples, so only a timer stop is a pause; MyWhoosh writes no timer events.
+- **Earlier recordings** (task 127; `specs/127-earlier-recordings/`): `GarminEarlierRecordings.StartAsync`, for the card's button and the CLI, only
+  matches: it reads Garmin's whole list and stores a `GarminActivityMatch` per archive activity found (`EarlierActivityMatching`, pure). The rounds
+  above then find more activities waiting, so there is nothing to resume.
+  - It holds `GarminSyncGate`, and reads what is free after taking the user's lock, as the CLI is another process. Unlike in a sync, an unreadable entry is
+    passed over; only when all are is the answer `UNREADABLE`.
+  - `FindNextAsync` looks at the matches only when no Garmin activity waits. A 429 on one of their files also sets
+    `EarlierRecordingsPausedUntil` (24 h). `GarminConnectionState` stores the refused keys and pauses met outside a sync.
+  - An archive activity outlives `disconnect --delete-activities`, which deletes its match, recording and failure: a download stores only while the match is there.
+  - `CountAsync` counts from the rows; `GarminEndpoints.ReadStatusAsync` is the one answer of all three endpoints with the card's state.
 - `GarminWeightImport` (tasks 111 and 112, `POST /api/garmin/weights/import`): Garmin's weights take the place of the user's on the
   same dates; other dates keep theirs. `GarminWeights.From`
   is the pure part (grams to one decimal, the limits after rounding, the last of the day); the service deletes and adds in one

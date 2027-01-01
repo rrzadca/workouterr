@@ -25,6 +25,10 @@ public class GarminConnection
     /// <summary>Garmin throttled the last sync, or a recording's download (429): nothing asks it again before this.</summary>
     public DateTimeOffset? PausedUntil { get; set; }
 
+    /// <summary>Garmin throttled the download of an earlier activity's recording (429): no more of those before this, while
+    /// the syncs and the new activities' recordings go on after <see cref="PausedUntil"/>.</summary>
+    public DateTimeOffset? EarlierRecordingsPausedUntil { get; set; }
+
     /// <summary>Whether the last sync failed. The stored activities are as the last good one left them.</summary>
     public bool LastSyncFailed { get; set; }
 

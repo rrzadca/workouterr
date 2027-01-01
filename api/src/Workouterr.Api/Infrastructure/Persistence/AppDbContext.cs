@@ -51,6 +51,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<GarminRecordingFailure> GarminRecordingFailures => Set<GarminRecordingFailure>();
 
+    public DbSet<GarminActivityMatch> GarminActivityMatches => Set<GarminActivityMatch>();
+
     public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
 
     public DbSet<BodyMeasures> BodyMeasures => Set<BodyMeasures>();
@@ -339,6 +341,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             failureEntity.HasOne<Activity>()
                 .WithOne()
                 .HasForeignKey<GarminRecordingFailure>(failure => failure.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<GarminActivityMatch>(matchEntity =>
+        {
+            matchEntity.HasKey(match => match.ActivityId);
+            matchEntity.Property(match => match.GarminActivityId).HasMaxLength(Activity.SourceIdMaxLength);
+            matchEntity.HasOne<Activity>()
+                .WithOne()
+                .HasForeignKey<GarminActivityMatch>(match => match.ActivityId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -511,10 +511,20 @@ the database, encrypted, through the API's CLI.
 
 The API syncs within a minute, then every 10 minutes; Settings shows a Garmin card with the last sync.
 
-After each sync it downloads up to three recordings (task 123), which needs no step. How many are stored, waiting for another try, and given up:
+After each sync it downloads up to three recordings (task 123), which needs no step.
+
+The activities from the Strava archive get theirs once it is started (task 127), with the button on the card or here. First
+with `--dry-run`, which shows how many Garmin has and stores nothing; then without it:
+
+```zsh
+ssh -t workouterr 'cd ~/workouterr && docker compose run --rm api garmin earlier-recordings <email> --dry-run'
+```
+
+The API downloads them in the background, a little over a day for 450. How many recordings are stored, waiting and given up, for
+Garmin's own activities and for the archive's that Garmin has:
 
 ```sh
-ssh workouterr "docker exec workouterr-postgres-1 psql -U workouterr -c 'select (select count(*) from activity_recordings) as stored, count(next_try_at) as waiting, count(*) - count(next_try_at) as given_up from garmin_recording_failures'"
+ssh workouterr "docker exec workouterr-postgres-1 psql -U workouterr -c \"select a.source, count(r.activity_id) as stored, count(*) filter (where r.activity_id is null and (f.activity_id is null or f.next_try_at is not null)) as waiting, count(*) filter (where r.activity_id is null and f.activity_id is not null and f.next_try_at is null) as given_up from activities a left join garmin_activity_matches m on m.activity_id = a.id left join activity_recordings r on r.activity_id = a.id left join garmin_recording_failures f on f.activity_id = a.id where a.source = 'Garmin' or m.activity_id is not null group by a.source\""
 ```
 
 **Every year**: Garmin emails about a week before the key ends. Create a new one, run the same command, and delete the old

@@ -12,6 +12,7 @@ public static class GarminCommands
         {
             CreateConnect(services, readApiKey ?? ReadApiKey),
             CreateDisconnect(services),
+            CreateEarlierRecordings(services),
         };
 
     private static string? ReadApiKey() =>
@@ -63,7 +64,7 @@ public static class GarminCommands
         var emailArgument = new Argument<string>("email") { Description = "The account's email address." };
         var deleteOption = new Option<bool>("--delete-activities")
         {
-            Description = "Also delete the activities stored from Garmin.",
+            Description = "Also delete what was stored from Garmin: its activities, and the recordings of the archive's.",
         };
         var command = new Command("disconnect", "Delete an account's Garmin API key; its activities stay.")
         {
@@ -83,6 +84,71 @@ public static class GarminCommands
             }
 
             output.WriteLine("Disconnected from Garmin. Delete the key in Garmin Connect too.");
+            return 0;
+        });
+        return command;
+    }
+
+    // `garmin earlier-recordings <email> [--dry-run]`; what the card's button does, with the counts.
+    private static Command CreateEarlierRecordings(IServiceProvider services)
+    {
+        var emailArgument = new Argument<string>("email") { Description = "The account's email address." };
+        var dryRunOption = new Option<bool>("--dry-run") { Description = "Show the counts and store nothing." };
+        var command = new Command("earlier-recordings",
+            "Get the Strava archive's activities their recordings from Garmin; the API downloads them in the background.")
+        {
+            emailArgument,
+            dryRunOption,
+        };
+        command.SetAction(async (parseResult, cancellationToken) =>
+        {
+            var (output, error) = (parseResult.InvocationConfiguration.Output, parseResult.InvocationConfiguration.Error);
+            var isDryRun = parseResult.GetValue(dryRunOption);
+            await using var scope = services.CreateAsyncScope();
+            var user = await scope.ServiceProvider.GetRequiredService<GarminConnectionService>()
+                .FindUserAsync(parseResult.GetRequiredValue(emailArgument));
+            if (user is null)
+            {
+                error.WriteLine("No account has this email address.");
+                return 1;
+            }
+
+            var result = await scope.ServiceProvider.GetRequiredService<GarminEarlierRecordings>()
+                .StartAsync(user.Id, isDryRun, cancellationToken);
+            if (result?.Counts is not { } counts)
+            {
+                error.WriteLine(result?.Failure switch
+                {
+                    null => "The account isn't connected to Garmin.",
+                    GarminEarlierRecordingsFailure.KeyRefused =>
+                        "Garmin needs a new key: run `garmin connect`. Nothing was changed.",
+                    GarminEarlierRecordingsFailure.Paused =>
+                        "Garmin asked for a pause. Nothing was changed; try again in an hour.",
+                    GarminEarlierRecordingsFailure.Unreadable => "Garmin's answer can't be read. Nothing was changed.",
+                    _ => "Garmin can't be reached. Nothing was changed; try again later.",
+                });
+                return 1;
+            }
+
+            // Counts only, as the output lands in the server's journal.
+            output.WriteLine(
+                $"{counts.InGarmin} of {counts.ArchiveActivities} activities from the Strava archive are in Garmin.");
+            output.WriteLine($"{counts.Stored} already have their recording.");
+            output.WriteLine($"{counts.Waiting} wait for it."
+                + (isDryRun ? "" : " The API downloads them in the background."));
+            output.WriteLine($"{counts.NotInGarmin} aren't in Garmin.");
+            if (counts.GivenUp > 0)
+            {
+                output.WriteLine($"Garmin has no usable file for {counts.GivenUp} of them.");
+            }
+            if (result.Unreadable > 0)
+            {
+                output.WriteLine($"Entries of Garmin's list that couldn't be read: {result.Unreadable}.");
+            }
+            if (isDryRun)
+            {
+                output.WriteLine("Nothing was stored.");
+            }
             return 0;
         });
         return command;

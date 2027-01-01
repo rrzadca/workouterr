@@ -9,14 +9,16 @@ import type { GarminWeightImportFailure, GarminWeightImportResponse } from '@wor
 import { requestErrorKind, type RequestErrorKind } from '../../../core/api/request-error';
 import { LanguageService } from '../../../core/i18n/language';
 import { pluralKey } from '../../../core/utils/plural';
+import { EarlierRecordingsSection } from '../earlier-recordings-section/earlier-recordings-section';
 import { GarminService, weightImportFailure } from '../garmin';
 import { ImportWeightsDialog, importWeightsDescriptionId } from '../import-weights-dialog/import-weights-dialog';
 
-// The Settings page's Garmin card: the last sync, Sync now, why activities stopped arriving, and the import of the
-// weights, which replaces the app's on the same days once the user confirms it. Rendered only for the
+// The Settings page's Garmin card: the last sync, Sync now, why activities stopped arriving, the import of the
+// weights, which replaces the app's on the same days once the user confirms it, and the recordings of the Strava archive's
+// activities. Rendered only for the
 // account the owner connected on the server. Always open, unlike the Strava card, so a key that ended is seen.
 @Component({
-  imports: [RadButton, RadCard, RadCardHeader, RadIcon, TranslocoDirective],
+  imports: [EarlierRecordingsSection, RadButton, RadCard, RadCardHeader, RadIcon, TranslocoDirective],
   selector: 'app-garmin-card',
   templateUrl: './garmin-card.html',
 })
