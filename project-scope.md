@@ -771,6 +771,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   its details in a dialog, read only: start date and
   local time, sport, distance, moving and elapsed time, the steps of an activity on foot (task 100), elevation gain, average and max heart rate, calories, a commute badge, and the source. A value that is missing
   or 0 is left out
+  - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
+    tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
+    link. A Garmin activity and a demo's have none
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on

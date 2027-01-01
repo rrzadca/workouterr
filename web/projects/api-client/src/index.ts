@@ -97,6 +97,7 @@ export const ActivityDetailsResponse = zod.object({
   calories: zod.number().nullable(),
   commute: zod.boolean(),
   steps: zod.int().nullish(),
+  stravaActivityId: zod.int().nullish(),
 });
 
 export type ActivityDetailsResponse = zod.input<typeof ActivityDetailsResponse>;

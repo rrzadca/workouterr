@@ -61,14 +61,7 @@
               {{ t('lastUpload.' + upload.status, { routine: upload.routineName, date: upload.date }) }}
             </span>
             @if (upload.status === 'UPLOADED' && upload.activityId) {
-              <a
-                class="font-semibold text-accent-hover underline"
-                target="_blank"
-                rel="noopener"
-                [href]="'https://www.strava.com/activities/' + upload.activityId"
-              >
-                {{ t('viewOnStrava') }}
-              </a>
+              <app-strava-activity-link [activityId]="upload.activityId" />
             }
           </p>
         }

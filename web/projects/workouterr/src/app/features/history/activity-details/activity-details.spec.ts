@@ -102,6 +102,30 @@ describe('ActivityDetails', () => {
     expect(values()[3]).toBe(steps);
   });
 
+  // Task 128, AC-5
+  it('links an activity with a Strava ID to Strava, beside its source', async () => {
+    const { element } = await render({ ...ride, stravaActivityId: 16012345678 });
+
+    const source = [...element.querySelectorAll('p')].find((line) =>
+      line.textContent?.includes('Imported from the Strava archive'),
+    );
+    const link = source?.parentElement?.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://www.strava.com/activities/16012345678');
+    expect(link?.textContent).toContain('View on Strava');
+  });
+
+  // Task 128, AC-6: an API older than the field leaves it out.
+  it.each([
+    ['null', { ...ride, stravaActivityId: null }],
+    ['missing', ride],
+  ])('has the source without a link when the Strava ID is %s', async (_, activity) => {
+    const { element, text } = await render(activity);
+
+    expect(text()).toContain('Imported from the Strava archive');
+    expect(element.querySelector('a')).toBeNull();
+    expect(text()).not.toContain('View on Strava');
+  });
+
   it.each([
     ['missing', null],
     ['0', 0],

@@ -127,6 +127,20 @@ public class OpenApiDocumentTests(ApiFactory factory)
         Assert.Equal(["value", "range"], bmi.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
+    // Task 128, AC-4: added later, so a client must not count on it.
+    [Fact]
+    public async Task AnActivitysStravaId_IsOptional()
+    {
+        using var document = await GetDocumentAsync();
+
+        var activity = document.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("ActivityDetailsResponse");
+        Assert.Equal("int64",
+            activity.GetProperty("properties").GetProperty("stravaActivityId").GetProperty("format").GetString());
+        Assert.DoesNotContain("stravaActivityId",
+            activity.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
     // The browser's zod schema gets the 2-decimal rule from here.
     [Fact]
     public async Task ExerciseWeightStep_AllowsAtMostTwoDecimals()

@@ -755,7 +755,6 @@
       "autoUploadDescription": "Each session is sent to Strava when you finish it.",
       "needsReconnect": "Strava no longer accepts uploads from Workouterr. Connect again to send your sessions.",
       "reconnect": "Connect again",
-      "viewOnStrava": "View on Strava",
       "lastUpload": {
         "PENDING": "Uploading {{routine}} ({{date}})…",
         "PROCESSING": "Uploading {{routine}} ({{date}})…",
@@ -1102,6 +1101,8 @@
       "STRAVA_ARCHIVE": "Imported from the Strava archive",
       "GARMIN": "From Garmin Connect"
     },
+    "viewOnStrava": "View on Strava",
+    "opensInNewTab": "(opens in a new tab)",
     "labels": {
       "distance": "Distance",
       "movingTime": "Moving time",

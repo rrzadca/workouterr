@@ -5,12 +5,13 @@ import type { ActivityDetailsResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { activityValues } from '../../activities/activity-format';
 import { sportOf } from '../../activities/sports';
+import { StravaActivityLink } from '../../activities/strava-activity-link/strava-activity-link';
 
-// A stored activity's start, sport, values and source, read only. It loads nothing. The details dialog
+// A stored activity's start, sport, values and source, with a link to Strava when it is there, read only. It loads nothing. The details dialog
 // shows it under its title.
 @Component({
   host: { class: 'block' },
-  imports: [RadIcon, TranslocoDirective],
+  imports: [RadIcon, StravaActivityLink, TranslocoDirective],
   selector: 'app-activity-details',
   templateUrl: './activity-details.html',
 })
@@ -36,6 +37,7 @@ export class ActivityDetails {
       sport: sportOf(activity, format.translate),
       values: activityValues(activity, format),
       source: activity.source,
+      stravaActivityId: activity.stravaActivityId,
     };
   });
 }

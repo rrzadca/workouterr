@@ -13,7 +13,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
     are optional: the start page's week sends both (the stored local start falls on the dates, both included), the
     history neither, so it gets every one (`ActivitySummaryResponse`).
   - `GET /api/activities/{id}` (`GetActivity`): one with everything the details dialog shows
-    (`ActivityDetailsResponse`), its local start as a date and a time of its own.
+    (`ActivityDetailsResponse`), its local start as a date and a time of its own. `stravaActivityId` (task 128), for the
+    link to Strava, is the archive's `source_id` read as a number, else null: for Garmin's, and for a demo's `demo-1`.
   - Neither answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
     for `date-time` refuses, so every answer with an activity would fail to parse.
 - Steps (task 100): `ActivitySteps.Of` is the one rule for both sources, applied when storing: a whole number from 1 up

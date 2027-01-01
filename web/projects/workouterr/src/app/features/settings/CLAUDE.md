@@ -29,7 +29,7 @@ Loaded when you work on this folder. The conventions the whole app shares are in
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
   whenever someone is logged in; `StravaCard` (under the password card, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
-  disconnects. It shows the last upload's status (with a "View on Strava" link once uploaded), reloads the status
+  disconnects. It shows the last upload's status (with a "View on Strava" link, `StravaActivityLink` of `features/activities/`, once uploaded), reloads the status
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
   `needsReconnect`. Strava sends the browser back to `/settings/strava` (`StravaCallback`), which posts the query string
   to the API (that request carries the `SameSite=Strict` login cookie; the redirect from strava.com doesn't), sets the

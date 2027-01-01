@@ -19,8 +19,14 @@
     </dl>
   }
 
-  <p class="flex items-start gap-1.5 text-caption text-text-muted">
-    <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
-    {{ t('activities.source.' + shown.source) }}
-  </p>
+  <!-- The link goes under the source where both don't fit. -->
+  <div class="flex flex-wrap items-center gap-x-4">
+    <p class="flex items-start gap-1.5 text-caption text-text-muted">
+      <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
+      {{ t('activities.source.' + shown.source) }}
+    </p>
+    @if (shown.stravaActivityId; as stravaActivityId) {
+      <app-strava-activity-link class="text-label" [activityId]="stravaActivityId" />
+    }
+  </div>
 </div>

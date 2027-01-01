@@ -185,7 +185,7 @@ public class DemoAccountTests(ApiFactory factory)
         Assert.Empty(firstSessions!.Select(session => session.Id).Intersect(secondSessions!.Select(session => session.Id)));
     }
 
-    // Task 70, AC-7 and AC-8
+    // Task 70, AC-7 and AC-8; task 128, AC-3: its made-up ID is no Strava ID, so that field is null.
     [Fact]
     public async Task ADemosActivity_HasEveryDetail_ForThatDemoOnly()
     {
@@ -211,7 +211,7 @@ public class DemoAccountTests(ApiFactory factory)
                     ActivitySource.StravaArchive, listed.LocalDate, expected.StartTime, expected.DistanceMeters,
                     expected.MovingTimeSeconds, expected.ElapsedTimeSeconds, expected.ElevationGainMeters,
                     expected.AverageHeartRate, expected.MaxHeartRate, expected.Calories, expected.Commute,
-                    expected.Steps),
+                    expected.Steps, StravaActivityId: null),
                 details);
         }
 

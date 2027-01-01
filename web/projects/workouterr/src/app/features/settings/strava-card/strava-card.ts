@@ -6,6 +6,7 @@ import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-sw
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../../core/auth/auth';
 import { LanguageService } from '../../../core/i18n/language';
+import { StravaActivityLink } from '../../activities/strava-activity-link/strava-activity-link';
 import { StravaArchiveSection } from '../strava-archive-section/strava-archive-section';
 import { StravaConnectionService, stravaRequestFailure } from '../strava-connection';
 
@@ -16,7 +17,16 @@ export const uploadStatusRefreshMs = 5000;
 // last upload's status and, when Strava revoked the app, a request to connect again; below them, the activity archive
 // section (not for a demo). Shown only when the server has Strava configured.
 @Component({
-  imports: [RadButton, RadCard, RadCardHeader, RadFormInputSwitch, RadIcon, StravaArchiveSection, TranslocoDirective],
+  imports: [
+    RadButton,
+    RadCard,
+    RadCardHeader,
+    RadFormInputSwitch,
+    RadIcon,
+    StravaActivityLink,
+    StravaArchiveSection,
+    TranslocoDirective,
+  ],
   selector: 'app-strava-card',
   templateUrl: './strava-card.html',
 })

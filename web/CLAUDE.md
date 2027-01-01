@@ -230,7 +230,9 @@ other pages' notes are in the Pages section below.
   has no branch per kind: a session's `dumbbell` (weight training's too: its name, "Gym session", tells them apart) and
   duration, an activity's sport icon and distance, or its moving time without one. `features/activities/` (no page of
   its own) holds what the week and the history share: `activity-format.ts` writes an activity's values, `sports.ts` holds the icon of each of Strava's
-  sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw name).
+  sport types (names under `sports` in the translation files; an unknown type gets the general icon and its raw name),
+  and `StravaActivityLink` (`strava-activity-link/`, task 128) is the one link to an activity on Strava: its address, the new
+  tab and its announcement; the details and Settings' Strava card show it.
   Each entry is a button; `Home` opens its details (`EntryDetailsDialog`, see History's notes) and, after a change, asks for
   the week, the year and the plan again. Nothing may leave the page meanwhile, or the year card loses its year and the
   focus its entry: `loaded` stays true once it was, and the week and the year hide their values only for another week or
