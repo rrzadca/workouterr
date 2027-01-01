@@ -7,16 +7,25 @@ import { isoDate } from '../../core/utils/week';
 import { PageLayout } from '../../layout/page-layout/page-layout';
 import { DistanceCard } from './distance-card/distance-card';
 import { FitnessCard } from './fitness-card/fitness-card';
+import { SessionsVolumeCard } from './sessions-volume-card/sessions-volume-card';
 import { YearlyDistanceCard } from './yearly-distance-card/yearly-distance-card';
 import { VolumeCard } from './volume-card/volume-card';
 
-// Progress (project scope, Progress): fitness and form, the volume of the chosen exercises over time, the
+// Progress (project scope, Progress): fitness and form, the weight lifted in the sessions of each plan, the volume of the chosen exercises over time, the
 // distances of rides and of walks and runs, and of the rides in each year. Each card has its own request, so none waits
 // for another or fails with it; the years to pick from are asked for once, here. The API works everything out on each request, so a history edit or a changed choice shows once the page opens again. The API takes this
 // device's date from the page, read again when it is shown again: a page left open moves on to a new day.
 @Component({
   host: { '(document:visibilitychange)': 'updateNow()' },
-  imports: [DistanceCard, FitnessCard, PageLayout, TranslocoDirective, VolumeCard, YearlyDistanceCard],
+  imports: [
+    DistanceCard,
+    FitnessCard,
+    PageLayout,
+    SessionsVolumeCard,
+    TranslocoDirective,
+    VolumeCard,
+    YearlyDistanceCard,
+  ],
   selector: 'app-progress',
   templateUrl: './progress.html',
 })
@@ -28,7 +37,7 @@ export class Progress {
     () => ({ url: '/api/progress/years', params: { today: isoDate(this.today()) } }),
     { parse: GetProgressYearsResponse.parse },
   );
-  // To pick from on the volume and the two charts of distances (task 96). The last list stays while a new day's loads.
+  // To pick from on the two volume charts and the two of distances (task 96). The last list stays while a new day's loads.
   // Without one, when it can't be loaded either, they have no select and work with their periods.
   protected readonly years = linkedSignal<readonly number[] | null, readonly number[]>({
     source: () => (this.yearList.hasValue() ? this.yearList.value().years : null),

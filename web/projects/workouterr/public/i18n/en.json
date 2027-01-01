@@ -648,7 +648,7 @@
     "title": "Progress",
     "archived": "{{name}} (archived)",
     "volume": {
-      "title": "Volume",
+      "title": "Exercises volume",
       "subtitle": "Weight × reps of all the day's sets, and the change since the first day shown. From all routines.",
       "line": "Exercise",
       "none": "No exercise is shown here yet. Turn on “Show in progress” in an exercise to add its line.",
@@ -672,6 +672,13 @@
         "many": "{{weight}} × {{count}} sets",
         "other": "{{weight}} × {{count}} sets"
       }
+    },
+    "sessionsVolume": {
+      "title": "Sessions volume",
+      "subtitle": "Weight × reps of all sets in each session of a training plan.",
+      "line": "Plan",
+      "routine": "Routine",
+      "weightLifted": "Weight lifted"
     },
     "fitness": {
       "title": "Fitness and form",

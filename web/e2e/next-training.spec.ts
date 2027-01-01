@@ -1,21 +1,6 @@
-import type { Page } from '@playwright/test';
-import { CreatePlanResponse } from '@workouterr/api-client';
-import { createRoutine, expect, findExercise, logIn, saveFinishedSession, test } from './fixtures';
+import { createRoutine, expect, findExercise, logIn, makeActivePlan, saveFinishedSession, test } from './fixtures';
 
 // The next training in a dialog over the start page (task 122).
-
-/** Makes a plan of this one routine the active one, through the API with the login the page holds. */
-async function makeActivePlan(page: Page, routineId: string) {
-  // The API's CSRF guard wants the app's own Origin, which a browser sends by itself.
-  const headers = { Origin: new URL(page.url()).origin };
-  const created = await page.request.post('/api/plans', {
-    headers,
-    data: { name: 'Strength', entries: [{ routineId }] },
-  });
-  expect(created.ok()).toBe(true);
-  const planId = CreatePlanResponse.parse(await created.json()).id;
-  expect((await page.request.put('/api/plans/active', { headers, data: { planId } })).ok()).toBe(true);
-}
 
 // AC-15, the plan task's "done when"
 test('shows the next training, and starts it with the same targets', async ({ page, user }) => {

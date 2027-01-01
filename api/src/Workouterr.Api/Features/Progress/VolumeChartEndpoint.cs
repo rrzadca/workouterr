@@ -49,19 +49,10 @@ public static class VolumeChartEndpoint
         }
 
         var firstDay = range.FirstDay(today);
-        var sessions = database.Sessions.AsNoTracking()
-            .Where(session => session.UserId == userId && session.FinishedAt != null);
         // A day wider on each side than the dates shown, which the rule cuts exactly.
-        if (firstDay > DateOnly.MinValue)
-        {
-            var earliest = SessionDates.EarliestStart(firstDay);
-            sessions = sessions.Where(session => session.StartedAt >= earliest);
-        }
-        if (range.LastDay is { } lastDay)
-        {
-            var latest = SessionDates.LatestStart(lastDay);
-            sessions = sessions.Where(session => session.StartedAt < latest);
-        }
+        var sessions = database.Sessions.AsNoTracking()
+            .Where(session => session.UserId == userId && session.FinishedAt != null)
+            .StartedAround(firstDay, range.LastDay);
         var exerciseIds = exercises.Select(exercise => exercise.Id).ToList();
         // Only the logged sets travel, as for one exercise's progress.
         var done = await sessions

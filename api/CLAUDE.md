@@ -23,6 +23,9 @@ the Features section below.
   first, its heaviest weight, the sets done with it and the reps of each, in the order it is given them), and `DistanceChartRules.Chart` (activities' metres by sport and
   date, a step, the first and last day shown, and today → a line per sport with the km of every week or month, 0 included, the total of them all, and the one of all the days shown; `Years`: rides' metres by
   date → the km of every calendar year), and `ChartYears.Of` (the first activity's date and today → the years to pick from); `Volume.Of` and `Change.PercentSince` are what the charts' rules share.
+  `SessionsVolumeChartRules.Lines` (task 129; the days shown and the finished sessions of plans, with all their sets → a line per
+  plan, a point per day with the weight lifted and its routines) uses `Volume.WeightLifted`, which skips a set without a weight
+  or reps, where `Volume.Of`, for one WEIGHT_REPS exercise, throws.
   `TrendRules.Fit` (task 93; points at whole-number positions → the straight line's two ends, or null with fewer than three)
   gives them as fractions (`ExactValue`), so each is divided and rounded once; which points count and the rounding are each
   chart's own: `FtpRules.Trend`, `BodyChartRules.Trend` (the weight's) and `DistanceChartRules.YearsTrend`, which take the
@@ -150,9 +153,15 @@ the Features section below.
   `GET /api/progress/volumes?today=&period=` (`GetVolumeChart`) answers a line for every exercise with
   `Exercise.ShowInProgress` on, archived or without a point in the period too: its name and
   `VolumeChartRules.Points` over the finished sessions from the period's first Monday. A session counts on its own local
-  date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider.
+  date, worked out in .NET (`Sessions/SessionDates`, which the history shares); SQL only narrows by UTC, a day wider
+  (`StartedAround`, which both volume charts use).
   The rule keeps the order it is given, so the endpoint gives it the order done: by the session's start, then the places of the
   exercise and the set in it (task 103).
+  `GET /api/progress/session-volumes?today=&period=` (`GetSessionsVolumeChart`, task 129) answers a line for every plan with a
+  session in the days shown (`SessionsVolumeChartRules.Lines`). The plan is found through the session's `PlanEntryId`, removed
+  entries included, and has its name now; the routine has its name then. A point's `weightLifted` must stay equal to the history's
+  and the session's own, which a test holds. `hasSessions` (any plan session that ever lifted something) tells the card whether
+  to be there; it is a query of its own, asked only without a line.
   `GET /api/progress/distances/bike` and `/on-foot` (`GetBikeDistanceChart`, `GetOnFootDistanceChart`; one handler,
   `DistanceChartEndpoints`) answer a line for every sport of the chart with a distance ever, and `step`, whether the
   points are weeks or months. `BikeLines` and `OnFootSports.ChartLines` (`Features/Activities/`)
@@ -170,7 +179,7 @@ the Features section below.
   session and stored activity, whatever the period, as each day follows from all before it, and answers a point per day
   with the day's trainings by start time. `hasRestingHeartRate` tells the card whether to ask for one.
   `LatestDate.NoLaterThanOnEarth` keeps a `today` far ahead from making days without end.
-  Since task 92 these four charts take a `year` in place of the `period` (Charts over a period). The rules cut the days shown.
+  Since task 92 these charts take a `year` in place of the `period` (Charts over a period). The rules cut the days shown.
   The distance rule also gets today, as its lines name every sport done up to then, whichever year is shown.
   `GET /api/progress/years?today=` (`GetProgressYears`) answers the years to pick from, from the earliest finished session or
   stored activity. It reads every session's start and zone, as the first by UTC isn't always the first by its own date.

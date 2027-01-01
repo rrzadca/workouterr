@@ -3985,6 +3985,86 @@
         }
       }
     },
+    "/api/progress/session-volumes": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "GetSessionsVolumeChart",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ChartPeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsVolumeChartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/progress/distances/bike": {
       "get": {
         "tags": [
@@ -8369,6 +8449,33 @@
           }
         }
       },
+      "PlanLineResponse": {
+        "required": [
+          "planId",
+          "name",
+          "isArchived",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isArchived": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionsVolumePointResponse"
+            }
+          }
+        }
+      },
       "PlanReference": {
         "required": [
           "id",
@@ -9967,6 +10074,48 @@
           "weightLifted": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "SessionsVolumeChartResponse": {
+        "required": [
+          "lines",
+          "hasSessions"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLineResponse"
+            }
+          },
+          "hasSessions": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SessionsVolumePointResponse": {
+        "required": [
+          "date",
+          "weightLifted",
+          "routineNames"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightLifted": {
+            "type": "number",
+            "format": "double"
+          },
+          "routineNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

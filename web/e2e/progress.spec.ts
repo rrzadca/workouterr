@@ -21,16 +21,19 @@ import {
 import {
   chooseLanguage,
   createExercise,
+  createPlan,
   createRoutine,
   expect,
   findExercise,
   importActivityArchive,
   logIn,
+  makeActivePlan,
   openFromSidebar,
   replaceActivityArchive,
   saveFinishedSession,
   test,
   type TestUser,
+  typeInto,
 } from './fixtures';
 
 // Plan task 74's "done when": a user with finished sessions of two exercises turns "Show in progress" on for both, sees
@@ -91,7 +94,7 @@ test('charts the volume of the chosen exercises, in English and the light theme'
     progress: 'Progress',
     option: 'Show in progress',
     save: 'Save',
-    card: 'Volume',
+    card: 'Exercises volume',
   };
   await page.emulateMedia({ colorScheme: 'light' });
   await logIn(page, user);
@@ -159,7 +162,7 @@ test('works in Polish, with decimal commas, in the dark theme', async ({ page, u
     progress: 'Postęp',
     option: 'Pokazuj w postępach',
     save: 'Zapisz',
-    card: 'Objętość',
+    card: 'Objętość ćwiczeń',
   };
   await page.emulateMedia({ colorScheme: 'dark' });
   await logIn(page, user);
@@ -241,7 +244,7 @@ test('the box holds six lines with long names inside the drawing', async ({ page
   expect(archived.ok()).toBe(true);
   await chooseLanguage(page, 'Polski', 'Ustawienia');
   await page.goto('/progress');
-  const card = 'Objętość';
+  const card = 'Objętość ćwiczeń';
   const region = page.getByRole('region', { name: card });
   await expect(region.getByTestId('drawn-lines').locator('svg')).toBeVisible();
   // The legend has every name whole.
@@ -257,6 +260,96 @@ test('the box holds six lines with long names inside the drawing', async ({ page
     );
     await expect(boxRow(page, names[2], card)).toContainText('374,5 kg × 38, 37, 36, 35, 34, 33, 32, 31, 30, 29 powt.');
     await expectBoxInsideCard(page, card);
+    await expectNoSidewaysScroll(page, card);
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page, card)).toHaveCount(0);
+  }
+});
+
+// Task 129, AC-21, the plan task's "done when"
+test('charts the weight lifted in a session of the plan, as its details have it', async ({ page, user }) => {
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  const routine = await createRoutine(page, {
+    name: 'Push day',
+    entries: [{ exerciseId: benchPress.id, sets: 1, restSeconds: 60, repLadder: [8, 10, 12] }],
+  });
+  await makeActivePlan(page, routine.id);
+  await page.goto('/progress');
+  await expect(page.getByRole('region', { name: 'Exercises volume' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sessions volume' })).toHaveCount(0);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const exercise = page.getByRole('article', { name: 'Bench press' });
+  // Below 1000 kg the details and the chart write it the same.
+  await typeInto(exercise.getByRole('textbox', { name: 'Set 1, weight', exact: true }), '41.25');
+  await typeInto(exercise.getByRole('textbox', { name: 'Set 1, reps', exact: true }), '10');
+  await exercise.getByRole('button', { name: 'Log set 1' }).click();
+  await page.getByRole('dialog', { name: 'Bench press: note and mark' }).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('dialog', { name: 'All sets done' }).getByRole('button', { name: 'Finish session' }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+
+  await openFromSidebar(page, 'History');
+  await page
+    .getByRole('region', { name: 'Sessions and activities' })
+    .getByRole('button', { name: /^Gym session/ })
+    .click();
+  const details = page.getByRole('dialog', { name: 'Push day' });
+  await expect(details.getByText('Weight lifted: 412.5 kg')).toBeVisible();
+  await details.getByRole('button', { name: 'Close' }).click();
+
+  await openFromSidebar(page, 'Charts');
+  const card = 'Sessions volume';
+  await expect(page.getByRole('region', { name: card }).getByRole('listitem')).toHaveText(['Strength']);
+  await tapChart(page, 'last', card);
+  await expect(boxRow(page, 'Strength', card)).toContainText(/412\.5 kg\s*Push day/);
+});
+
+// Task 129, AC-22: names as long as they can be, in the language with the longer "(archived)".
+test('the box of the sessions volume holds two plans with long names inside the drawing', async ({ page, user }) => {
+  const longName = (start: string) => `${start} ${'siła i wytrzymałość na zimę '.repeat(5)}`.slice(0, 99) + 'X';
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  const plans = [];
+  for (const [name, days] of [
+    ['Jesień', 8],
+    ['Zima', 1],
+  ] as const) {
+    const routine = await createRoutine(page, {
+      name: longName(`Trening ${name}`),
+      entries: [{ exerciseId: benchPress.id, sets: 3, repLadder: [8, 10, 12] }],
+    });
+    const plan = await createPlan(page, longName(name), [routine.id]);
+    const sets = Array.from({ length: 10 }, () => ({ weight: 374.25, reps: 33 }));
+    await saveFinishedSession(
+      page,
+      routine.id,
+      daysAgo(days),
+      [{ exerciseId: benchPress.id, sets }],
+      plan.entries[0].id,
+    );
+    plans.push(plan);
+  }
+  const archived = await page.request.post(`/api/plans/${plans[0].id}/archive`, {
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(archived.ok()).toBe(true);
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
+  await page.goto('/progress');
+  const card = 'Objętość treningów';
+  const region = page.getByRole('region', { name: card });
+  await expect(region.getByTestId('drawn-lines').locator('svg')).toBeVisible();
+  await expect(region.getByRole('listitem')).toHaveText([`${longName('Jesień')} (zarchiwizowane)`, longName('Zima')]);
+
+  for (const viewport of [page.viewportSize()!, phone]) {
+    await resizeTo(page, viewport, card);
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(2);
+    await expect(chartBox(page, card).locator('[data-part="date"]')).toHaveCount(1);
+    await expect(boxRow(page, longName('Zima'), card)).toContainText(/123\s502,5 kg\s*Trening Zima/);
+    await expectBoxInsideCard(page, card);
+    await expectHeaderInsideCard(page, card);
     await expectNoSidewaysScroll(page, card);
     await tapChart(page, 'last', card);
     await expect(chartBox(page, card)).toHaveCount(0);
@@ -595,7 +688,7 @@ for (const words of [
     all: 'All',
     noneIn: (year: string) => `Nothing in ${year}.`,
     fitness: 'Fitness and form',
-    volume: { card: 'Volume', value: /1,080 kg\s*0\.0%[^%]*60 kg × 6 reps × 3 sets/ },
+    volume: { card: 'Exercises volume', value: /1,080 kg\s*0\.0%[^%]*60 kg × 6 reps × 3 sets/ },
     distances: [
       { card: 'Bike distances', line: 'Ride' },
       { card: 'Walking and running distances', line: 'Walk' },
@@ -614,7 +707,7 @@ for (const words of [
     all: 'Wszystko',
     noneIn: (year: string) => `Brak wpisów w ${year} roku.`,
     fitness: 'Kondycja i forma',
-    volume: { card: 'Objętość', value: /1080 kg\s*0,0%[^%]*60 kg × 6 powt\. × 3 serie/ },
+    volume: { card: 'Objętość ćwiczeń', value: /1080 kg\s*0,0%[^%]*60 kg × 6 powt\. × 3 serie/ },
     distances: [
       { card: 'Dystanse rowerowe', line: 'Jazda' },
       { card: 'Dystanse spacerów i biegów', line: 'Spacer' },

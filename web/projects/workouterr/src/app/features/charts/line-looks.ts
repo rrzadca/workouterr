@@ -46,7 +46,7 @@ const looks = {
 
 export const lineLooks: Readonly<Record<keyof typeof looks, LineLook>> = looks;
 
-// Colours that belong to no marker, for the lines that ask for one (task 109). Not among the looks: the volume chart takes
+// Colours that belong to no marker, for the lines that ask for one (task 109). Not among the looks: the volume charts take
 // those by their place in the list.
 export const lineColours = {
   orange: { token: '--chart-orange', colourClass: 'text-chart-orange' },

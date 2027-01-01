@@ -5,6 +5,7 @@ import type {
   BikeYearsResponse,
   DistanceChartResponse,
   FitnessChartResponse,
+  SessionsVolumeChartResponse,
   VolumeChartResponse,
 } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
@@ -34,6 +35,18 @@ const oneDay: FitnessChartResponse = {
   hasRestingHeartRate: true,
   days: [{ date: '2026-12-17', load: 84, fitness: 2, fatigue: 12, form: -10, trainings: [] }],
 };
+const noSessions: SessionsVolumeChartResponse = { lines: [], hasSessions: false };
+const oneSession: SessionsVolumeChartResponse = {
+  hasSessions: true,
+  lines: [
+    {
+      planId: '0c1d2e3f-0000-4000-8000-000000000002',
+      name: 'Winter',
+      isArchived: false,
+      points: [{ date: '2026-12-05', weightLifted: 4520.5, routineNames: ['Push day'] }],
+    },
+  ],
+};
 const twoYears: BikeYearsResponse = {
   years: [
     { year: 2025, kilometers: 1230 },
@@ -60,6 +73,8 @@ describe('Progress', () => {
 
   const expectChart = (today = '2026-12-17') =>
     httpTesting.expectOne(`/api/progress/volumes?today=${today}&period=THREE_MONTHS`);
+  const expectSessionVolumes = (today = '2026-12-17') =>
+    httpTesting.expectOne(`/api/progress/session-volumes?today=${today}&period=THREE_MONTHS`);
   const expectDistances = (chart: 'bike' | 'on-foot', today = '2026-12-17', period = 'ONE_YEAR') =>
     httpTesting.expectOne(`/api/progress/distances/${chart}?today=${today}&period=${period}`);
   const expectYears = (today = '2026-12-17') =>
@@ -76,14 +91,18 @@ describe('Progress', () => {
   const expectYearList = (today = '2026-12-17') => httpTesting.expectOne(`/api/progress/years?today=${today}`);
   const serverError = { status: 500, statusText: 'Server Error' };
 
-  // Without years to pick from, or with those given; null when they can't be loaded.
-  function open(years: number[] | null = []) {
+  // Without years to pick from, or with those given; null when they can't be loaded. Without a session of a plan, whose card
+  // then isn't there, or with those given; null for a test that answers itself.
+  function open(years: number[] | null = [], sessionVolumes: SessionsVolumeChartResponse | null = noSessions) {
     const fixture = TestBed.createComponent(Progress);
     fixture.detectChanges();
     if (years) {
       expectYearList().flush({ years });
     } else {
       expectYearList().flush(null, serverError);
+    }
+    if (sessionVolumes) {
+      expectSessionVolumes().flush(sessionVolumes);
     }
     const element = fixture.nativeElement as HTMLElement;
     const card = (title: string) =>
@@ -103,8 +122,8 @@ describe('Progress', () => {
     answerDistances();
     await settle();
 
-    expect(titles()).toEqual(['Volume']);
-    expect(rows('Volume', 'li')).toEqual(['Squat']);
+    expect(titles()).toEqual(['Exercises volume']);
+    expect(rows('Exercises volume', 'li')).toEqual(['Squat']);
   });
 
   // Task 75, AC-13 and AC-16
@@ -114,7 +133,7 @@ describe('Progress', () => {
     answerDistances(distancesOf('Ride'), distancesOf('Run', 'Walk'));
     await settle();
 
-    expect(titles()).toEqual(['Volume', 'Bike distances', 'Walking and running distances']);
+    expect(titles()).toEqual(['Exercises volume', 'Bike distances', 'Walking and running distances']);
     expect(rows('Bike distances', 'li')).toEqual(['Ride']);
     expect(rows('Walking and running distances', 'li')).toEqual(['Walk', 'Run']);
   });
@@ -141,7 +160,7 @@ describe('Progress', () => {
       await settle();
 
       expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
-      for (const shown of ['Volume', other]) {
+      for (const shown of ['Exercises volume', other]) {
         expect(card(shown)?.querySelector('[role="alert"]')).toBeNull();
         expect(rows(shown, 'li')).toHaveLength(1);
       }
@@ -163,7 +182,12 @@ describe('Progress', () => {
     answerDistances(distancesOf('Ride'), distancesOf('Walk'), undefined, twoYears);
     await settle();
 
-    expect(titles()).toEqual(['Volume', 'Bike distances', 'Bike distance by year', 'Walking and running distances']);
+    expect(titles()).toEqual([
+      'Exercises volume',
+      'Bike distances',
+      'Bike distance by year',
+      'Walking and running distances',
+    ]);
     expect(titles().map((title) => card(title!)!.querySelectorAll('input[type="radio"]').length)).toEqual([2, 2, 0, 2]);
   });
 
@@ -179,7 +203,7 @@ describe('Progress', () => {
     await settle();
 
     expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
-    for (const other of ['Volume', 'Bike distances', 'Walking and running distances']) {
+    for (const other of ['Exercises volume', 'Bike distances', 'Walking and running distances']) {
       expect(card(other)?.querySelector('[role="alert"]')).toBeNull();
       expect(rows(other, 'li')).toHaveLength(1);
     }
@@ -210,7 +234,7 @@ describe('Progress', () => {
     await settle();
 
     expect(checked('Bike distances')).toEqual([true, false]);
-    expect(checked('Volume')).toEqual([true, false]);
+    expect(checked('Exercises volume')).toEqual([true, false]);
     expect(checked('Walking and running distances')).toEqual([false, true]);
   });
 
@@ -224,7 +248,7 @@ describe('Progress', () => {
     expectDistances('bike').flush(noDistances);
     expectDistances('on-foot').flush(distancesOf('Walk'));
     await settle();
-    expect(titles()).toEqual([title, 'Volume', 'Walking and running distances']);
+    expect(titles()).toEqual([title, 'Exercises volume', 'Walking and running distances']);
 
     card(title)!.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
     await untilAsked();
@@ -245,7 +269,12 @@ describe('Progress', () => {
     await settle();
 
     expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
-    for (const other of ['Volume', 'Bike distances', 'Bike distance by year', 'Walking and running distances']) {
+    for (const other of [
+      'Exercises volume',
+      'Bike distances',
+      'Bike distance by year',
+      'Walking and running distances',
+    ]) {
       expect(card(other)?.querySelector('[role="alert"]')).toBeNull();
       expect(rows(other, 'li')).toHaveLength(1);
     }
@@ -259,6 +288,47 @@ describe('Progress', () => {
     expect(rows(title, 'li')).toEqual(['Fitness', 'Form']);
   });
 
+  // Task 129, AC-20
+  it('shows the sessions right above the exercises, with the years to pick from', async () => {
+    const { settle, card, titles, rows } = open([2025, 2026], oneSession);
+    answerAll();
+    await settle();
+
+    expect(titles()).toEqual([
+      'Fitness and form',
+      'Sessions volume',
+      'Exercises volume',
+      'Bike distances',
+      'Bike distance by year',
+      'Walking and running distances',
+    ]);
+    expect(rows('Sessions volume', 'li')).toEqual(['Winter']);
+    expect(card('Sessions volume')!.querySelectorAll('rad-form-input-select')).toHaveLength(1);
+  });
+
+  // Task 129, AC-20
+  it("says so on the sessions' card alone when it can't be loaded, and asks only for it again", async () => {
+    const { settle, rows, card, titles, clickButton, untilAsked } = open([], null);
+    const title = 'Sessions volume';
+    expectSessionVolumes().flush(null, serverError);
+    answerAll();
+    await settle();
+
+    expect(card(title)?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
+    const others = titles().filter((other) => other !== title);
+    expect(others).toHaveLength(5);
+    expect(others.map((other) => card(other!)!.querySelector('[role="alert"]'))).toEqual(Array(5).fill(null));
+
+    void clickButton('Try again');
+    await untilAsked();
+    await untilAsked();
+    // `verify` finds any other request.
+    expectSessionVolumes().flush(oneSession);
+    await settle();
+    expect(card(title)?.querySelector('[role="alert"]')).toBeNull();
+    expect(rows(title, 'li')).toEqual(['Winter']);
+  });
+
   // AC-24
   it("says so on the chart's card alone when it can't be loaded, and asks only for it again", async () => {
     const { settle, rows, card, clickButton, untilAsked } = open();
@@ -266,7 +336,9 @@ describe('Progress', () => {
     answerDistances(distancesOf('Ride'));
     await settle();
 
-    expect(card('Volume')?.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the chart.");
+    expect(card('Exercises volume')?.querySelector('[role="alert"]')?.textContent).toContain(
+      "Couldn't load the chart.",
+    );
     expect(card('Bike distances')?.querySelector('[role="alert"]')).toBeNull();
     expect(rows('Bike distances', 'li')).toEqual(['Ride']);
 
@@ -276,8 +348,8 @@ describe('Progress', () => {
     await untilAsked();
     expectChart().flush(squatVolumes);
     await settle();
-    expect(card('Volume')?.querySelector('[role="alert"]')).toBeNull();
-    expect(rows('Volume', 'li')).toEqual(['Squat']);
+    expect(card('Exercises volume')?.querySelector('[role="alert"]')).toBeNull();
+    expect(rows('Exercises volume', 'li')).toEqual(['Squat']);
   });
 
   it('moves on to a new day when the page is shown again', async () => {
@@ -291,6 +363,7 @@ describe('Progress', () => {
     await untilAsked();
 
     expectChart('2026-12-18').flush(squatVolumes);
+    expectSessionVolumes('2026-12-18').flush(noSessions);
     expectYearList('2026-12-18').flush({ years: [] });
     answerDistances(noDistances, noDistances, '2026-12-18');
     await settle();
@@ -403,6 +476,7 @@ describe('Progress', () => {
     expect(selects()).toBe(3);
     expectYearList('2026-12-18').flush(null, serverError);
     answerAll('2026-12-18');
+    expectSessionVolumes('2026-12-18').flush(noSessions);
     await settle();
     expect(selects()).toBe(3);
   });

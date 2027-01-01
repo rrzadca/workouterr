@@ -23,7 +23,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   demo has a BMI; the two heart rates (task 91) make the loads of its activities. A walk 386 days ago, before any 1-year
   period starts, gives the fitness chart a point for every day of both periods. The activities go back about a year (task 78), so the distance charts are full at both periods: on any creation
   day, each of the eleven full months before has a ride, a run and a walk, and each full week of the last twelve a ride
-  and a run; a test tries every day of a leap year and a common one. `progressExercises` (task 74) names the starter exercises on the volume chart,
+  and a run; a test tries every day of a leap year and a common one. `progressExercises` (task 74) names the starter exercises on the exercises volume chart,
   two of each routine; the builder refuses an unknown one or one without a volume. The template is
   `demo-template.json` (embedded; texts in every language, `DemoTemplate.Parse`); `DemoTemplateTests` checks it builds
   in every language and its routines, plan, weights, measures, FTP results and body details pass the requests' limits. A demo user can't change its

@@ -29,6 +29,7 @@ public static class ProgressEndpoints
             .WithName("ListPersonalRecords");
 
         progress.MapVolumeChartEndpoint();
+        progress.MapSessionsVolumeChartEndpoint();
         progress.MapDistanceChartEndpoints();
         progress.MapFitnessChartEndpoint();
         progress.MapProgressYearsEndpoint();

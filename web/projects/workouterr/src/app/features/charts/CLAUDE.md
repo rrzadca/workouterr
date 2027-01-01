@@ -29,13 +29,13 @@ request, keeps the last answer while another period loads, and gives the lines, 
   first one: each chart names what it opens on (task 94), with no default to forget it behind. `ALL` is on
   the charts with periods but no select of years: the three Measures ones (tasks 78, 95 and 107) and fitness (task 96).
 - `ChartScale` (`chart-line.ts`) is what the points measure: how high each is drawn, the axis and its labels, the text of a
-  change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the six: `weightScale` and `measuresScale` (kg and cm around the values, at least 4, with the change as a text; task 107), `volumeScale` (kg from 0, with the change as a text),
+  change or null, and what a point stands for (`pointSpan`). `chart-format.ts` has the seven: `weightScale` and `measuresScale` (kg and cm around the values, at least 4, with the change as a text; task 107), `volumeScale` (kg from 0, with the change as a text), `weightLiftedScale` (the same without a change; task 129),
   `distanceScale` (km from 0, of weeks, months or years) and `ftpScale` (W/kg around the results, at least 0.5, task 85). The axes around values share `axisAround`, worked out in
   whole tenths or hundredths, as decimals would move an end by a step. `loadScale` (no unit, always with 0, below it when a value is) is the fitness chart's. Without a change, the box and the table have no such column.
   `pointSpan` decides the labels of the date axis: months are at least 28 days apart, or ECharts writes one several times.
   Years are all given to it (`customValues`), as its own steps skip some that fit; `hideOverlap` drops those that don't.
 - `years`, oldest first as the API gives them, puts a select of calendar years beside the switch (task 92; the Progress page's
-  volume and distances, not its fitness since task 96); `yearOptions` alone turns them round, so the latest comes first after "Year" (task 94). While `year` has one, the switch
+  two volumes and distances, not its fitness since task 96); `yearOptions` alone turns them round, so the latest comes first after "Year" (task 94). While `year` has one, the switch
   shows no period; `ChartCard` only tells what was picked, and the page's `ChartChoice` decides what that does. The two stand
   in one wrapper, so a narrow header moves them under the title together.
 - `total` (`ChartTotal`, task 106; "Bike distances" alone) puts a label and a number in the middle of the header. Only then is the header a
@@ -45,14 +45,14 @@ request, keeps the last answer while another period loads, and gives the lines, 
   is 205 px and the Polish switch 200. Narrower, the total is at the right edge beside the title, and the switch goes last. A `text` of null means none
   now, and its place stays, or the switch would move; an input of null means the chart has none.
 - `ChartCard` without a `period` has no switch, and no select: "Bike distance by year" (task 87), which shows the whole history.
-- A point's `detail` (`PointTexts`, task 103; the volume's "60 kg × 8 reps × 3 sets") stands on a line of its own under its row in the
+- A point's `detail` (`PointTexts`, task 103; the exercises volume's "60 kg × 8 reps × 3 sets", the sessions volume's routine) stands on a line of its own under its row in the
   box, after the point's own date, cut when too wide. With `texts.detailColumn` the table has it whole, in a column between the date and
   the value (`valueColumn` names that one). Six rows with it just fit `isTall` on a phone.
 - `formatMarkedDate` names the marked point in the box's heading when it stands for a week or a month, not a date.
 - `line-looks.ts` has the six looks: token, class and marker, for the drawing, the legend and the box (both through
   `LineMarker`). Their colours are named after the marker and shared by every chart. A line that needs another keeps its
   marker and takes the colour with `inColour`: one of `lineColours` (orange, red, blue) or another look's (task 109). Never
-  add a colour to `lineLooks`: the volume chart takes its looks by their place there.
+  add a colour to `lineLooks`: the volume charts take their looks by their place there.
 - A new colour must stay apart from every other on its chart in both themes, for colour-blind users too: at least 15 for
   normal vision and 8 for protanopia and deuteranopia (OKLab distance × 100), and 3:1 with the card. `expectLineColours`
   (`e2e/charts.ts`, the sums in `e2e/colours.ts`) checks the measures' and the rides' in the browser; the margins are

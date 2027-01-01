@@ -117,6 +117,13 @@ public class DemoAccountTests(ApiFactory factory)
             Assert.Contains(volumes.Lines, line => line.Points.Select(point => (point.Volume, point.ChangePercent))
                 .SequenceEqual([(1080m, 0m), (1440m, 33.3m), (1800m, 66.7m), (1125m, 4.2m), (1500m, 38.9m), (1875m, 73.6m)]));
 
+            // Task 129, AC-23: the template's sessions are all of its plan, on a day each.
+            var sessionVolumes = await client.GetFromJsonAsync<SessionsVolumeChartResponse>(
+                $"/api/progress/session-volumes?today={today:yyyy-MM-dd}&period=THREE_MONTHS", CancellationToken);
+            var planLine = Assert.Single(sessionVolumes!.Lines);
+            Assert.Equal(template.Plan.Name.In(language), planLine.Name);
+            Assert.Equal(12, planLine.Points.Count);
+
             // Task 75, AC-20: the rides on one distance chart, the runs and walks on the other. Task 78, AC-27: enough of
             // them for a full line at both periods.
             async Task<Dictionary<string, List<DistancePointResponse>>> DistancesAsync(string chart, string period) =>

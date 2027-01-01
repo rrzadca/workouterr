@@ -40,6 +40,11 @@ export interface BodyPoint extends ChangePoint {
   readonly value: number;
 }
 
+// The weight lifted in a session in kg, exact.
+export interface WeightLiftedPoint extends ChartPoint {
+  readonly weightLifted: number;
+}
+
 export interface DistancePoint extends ChartPoint {
   readonly kilometers: number;
 }
@@ -93,6 +98,11 @@ export function distanceAxis(chart: ChartPoints<string, DistancePoint>, trendHei
 // The volume axis, the same in kg: a line twice as high is twice the volume.
 export function volumeAxis(chart: ChartPoints<string, VolumePoint>, trendHeights: readonly number[] = []) {
   return axisFromZero([...everyPoint(chart).map(({ volume }) => volume), ...trendHeights]);
+}
+
+// The axis of the weight lifted in a session, the same.
+export function weightLiftedAxis(chart: ChartPoints<string, WeightLiftedPoint>, trendHeights: readonly number[] = []) {
+  return axisFromZero([...everyPoint(chart).map(({ weightLifted }) => weightLifted), ...trendHeights]);
 }
 
 // The FTP axis: around the results, not from 0, where a season's rise would be a flat line.
@@ -184,6 +194,13 @@ export function formatVolume(volume: number, language: string) {
   return formatAxisKilograms(Math.max(1, Math.round(volume)), language);
 }
 
+// The weight lifted in a session as the box and the table write it: exact, like in the session's details ("4,520.5 kg").
+export function formatWeightLifted(weightLifted: number, language: string) {
+  return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilogram', maximumFractionDigits: 2 }).format(
+    weightLifted,
+  );
+}
+
 // A label of the volume's axis and of the weight's, whose steps are whole ("1,500 kg").
 export function formatAxisKilograms(kilograms: number, language: string) {
   return new Intl.NumberFormat(language, { style: 'unit', unit: 'kilogram' }).format(kilograms);
@@ -231,6 +248,15 @@ export const volumeScale: ChartScale<VolumePoint> = {
   axis: volumeAxis,
   formatAxisLabel: formatAxisKilograms,
   formatChange: ({ changePercent }, language) => formatChange(changePercent, language),
+  pointSpan: 'day',
+};
+
+// Kilograms from 0, of a whole session. No change: on a line of several routines it would compare a leg day with an arm day.
+export const weightLiftedScale: ChartScale<WeightLiftedPoint> = {
+  height: ({ weightLifted }) => weightLifted,
+  axis: weightLiftedAxis,
+  formatAxisLabel: formatAxisKilograms,
+  formatChange: null,
   pointSpan: 'day',
 };
 
