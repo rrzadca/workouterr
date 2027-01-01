@@ -11,7 +11,7 @@ import {
   expectLineColours,
   expectNoSidewaysScroll,
   phone,
-  pickYear,
+  pickOption,
   resizeTo,
   hoverChart,
   hoverFirstBox,
@@ -306,7 +306,57 @@ test('charts the weight lifted in a session of the plan, as its details have it'
   await expect(boxRow(page, 'Strength', card)).toContainText(/412\.5 kg\s*Push day/);
 });
 
-// Task 129, AC-22: names as long as they can be, in the language with the longer "(archived)".
+// Task 130, AC-17, the plan task's "done when"
+test('shows one training plan of the sessions volume, and all again, each with its trend', async ({ page, user }) => {
+  await logIn(page, user);
+  const benchPress = await findExercise(page, 'Bench press');
+  for (const [name, lastDay, weights] of [
+    ['Summer', 2, [30, 40, 50]],
+    ['Winter', 1, [60, 65, 70]],
+  ] as const) {
+    const routine = await createRoutine(page, {
+      name: `${name} day`,
+      entries: [{ exerciseId: benchPress.id, sets: 1, repLadder: [8, 10, 12] }],
+    });
+    const plan = await createPlan(page, name, [routine.id]);
+    for (const [index, weight] of weights.entries()) {
+      const sets = [{ weight, reps: 10 }];
+      const startedAt = daysAgo(lastDay + 7 * (2 - index));
+      await saveFinishedSession(page, routine.id, startedAt, [{ exerciseId: benchPress.id, sets }], plan.entries[0].id);
+    }
+  }
+  await page.goto('/progress');
+  const card = 'Sessions volume';
+  const region = page.getByRole('region', { name: card });
+  const legend = region.getByRole('listitem');
+  const expectBoth = async () => {
+    await expect(legend).toHaveText(['Summer', 'Winter', 'Trend: Summer', 'Trend: Winter']);
+    await expect(region.getByText('Trend: Summer, from 300 kg to 500 kg.')).toHaveCount(1);
+    await expect(region.getByText('Trend: Winter, from 600 kg to 700 kg.')).toHaveCount(1);
+    await expect(drawnTrend(page, card)).toHaveCount(2);
+    await tapChart(page, 'last', card);
+    await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(2);
+  };
+
+  await expectBoth();
+  const winterColour = await drawnTrend(page, card).last().getAttribute('stroke');
+  // With the box open, which closes.
+  await pickOption(page, card, 'Training plan', 'Winter');
+  await expect(chartBox(page, card)).toHaveCount(0);
+  await expect(legend).toHaveText(['Winter', 'Trend']);
+  await expect(region.getByText('Trend: from 600 kg to 700 kg.')).toHaveCount(1);
+  await expect(drawnTrend(page, card)).toHaveCount(1);
+  await expect(drawnTrend(page, card)).toHaveAttribute('stroke', winterColour!);
+  await expect(region.locator('tbody tr')).toHaveCount(3);
+  await tapChart(page, 'last', card);
+  await expect(chartBox(page, card).locator('[data-row]')).toHaveCount(1);
+  await expect(boxRow(page, 'Winter', card)).toContainText(/700 kg\s*Winter day/);
+
+  await pickOption(page, card, 'Training plan', 'All plans');
+  await expectBoth();
+});
+
+// Task 129, AC-22, and task 130, AC-18: names as long as they can be, in the language with the longer "(archived)".
 test('the box of the sessions volume holds two plans with long names inside the drawing', async ({ page, user }) => {
   const longName = (start: string) => `${start} ${'siła i wytrzymałość na zimę '.repeat(5)}`.slice(0, 99) + 'X';
   await logIn(page, user);
@@ -322,13 +372,11 @@ test('the box of the sessions volume holds two plans with long names inside the 
     });
     const plan = await createPlan(page, longName(name), [routine.id]);
     const sets = Array.from({ length: 10 }, () => ({ weight: 374.25, reps: 33 }));
-    await saveFinishedSession(
-      page,
-      routine.id,
-      daysAgo(days),
-      [{ exerciseId: benchPress.id, sets }],
-      plan.entries[0].id,
-    );
+    // Three, for a trend.
+    for (const weeksBefore of [2, 1, 0]) {
+      const startedAt = daysAgo(days + 14 * weeksBefore);
+      await saveFinishedSession(page, routine.id, startedAt, [{ exerciseId: benchPress.id, sets }], plan.entries[0].id);
+    }
     plans.push(plan);
   }
   const archived = await page.request.post(`/api/plans/${plans[0].id}/archive`, {
@@ -340,7 +388,9 @@ test('the box of the sessions volume holds two plans with long names inside the 
   const card = 'Objętość treningów';
   const region = page.getByRole('region', { name: card });
   await expect(region.getByTestId('drawn-lines').locator('svg')).toBeVisible();
-  await expect(region.getByRole('listitem')).toHaveText([`${longName('Jesień')} (zarchiwizowane)`, longName('Zima')]);
+  const names = [`${longName('Jesień')} (zarchiwizowane)`, longName('Zima')];
+  await expect(region.getByRole('listitem')).toHaveText([...names, ...names.map((name) => `Trend: ${name}`)]);
+  await expect(region.getByRole('combobox')).toHaveCount(2);
 
   for (const viewport of [page.viewportSize()!, phone]) {
     await resizeTo(page, viewport, card);
@@ -353,6 +403,14 @@ test('the box of the sessions volume holds two plans with long names inside the 
     await expectNoSidewaysScroll(page, card);
     await tapChart(page, 'last', card);
     await expect(chartBox(page, card)).toHaveCount(0);
+
+    for (const name of names) {
+      await pickOption(page, card, 'Plan treningowy', name);
+      await expect(region.getByRole('listitem')).toHaveText([name, 'Trend']);
+      await expectHeaderInsideCard(page, card);
+      await expectNoSidewaysScroll(page, card);
+    }
+    await pickOption(page, card, 'Plan treningowy', 'Wszystkie plany');
   }
 });
 
@@ -783,13 +841,13 @@ for (const words of [
         await expect(boxRow(page, line, card)).toContainText(value);
 
         // With the box open, which closes.
-        await pickYear(page, card, select, empty);
+        await pickOption(page, card, select, empty);
         await expect(region(card).getByText(words.noneIn(empty))).toBeVisible();
         await expect(chartBox(page, card)).toHaveCount(0);
         await expect(region(card).getByRole('listitem').filter({ hasText: line }).first()).toBeVisible();
         await expectNoSidewaysScroll(page, card);
 
-        await pickYear(page, card, select, current);
+        await pickOption(page, card, select, current);
         await expect(region(card).locator('tbody tr').first()).toBeAttached();
         await resizeTo(page, viewport, card);
         await tapChart(page, 'first', card);
@@ -964,18 +1022,18 @@ for (const words of [
         expect(years.y).toBeGreaterThanOrEqual(under.y + under.height);
       }
 
-      await pickYear(page, card, select, first);
+      await pickOption(page, card, select, first);
       await expect(total.getByRole('definition')).toHaveText(twoRides);
       await expectWholeHeader();
       expect(await places()).toEqual(atFirst);
 
-      await pickYear(page, card, select, empty);
+      await pickOption(page, card, select, empty);
       await expect(region.getByText(words.noneIn(empty))).toBeVisible();
       await expect(total).toHaveText('');
       await expectWholeHeader();
       expect(await places()).toEqual(atFirst);
 
-      await pickYear(page, card, select, select);
+      await pickOption(page, card, select, select);
       await expect(total.getByRole('definition')).toHaveText(oneRide);
 
       // Task 108, AC-6: more kilometres than a test can ride.

@@ -51,6 +51,8 @@ export interface ChartLine<Id extends string = string> extends LineLook {
 // The straight line through a chart's points that shows which way they go, worked out by the API. Not one of the chart's
 // lines: those are in the box, in the table and among the dates a tap finds, and are curves.
 export interface ChartTrend {
+  // Tells it from the others of its chart, where there can be several: its line's ID.
+  readonly id?: string;
   readonly label: string;
   // With a `stroke`.
   readonly look: LineLook;
@@ -59,6 +61,9 @@ export interface ChartTrend {
   // What screen readers get in place of the line.
   readonly sentence: string;
 }
+
+// What a chart takes: nearly every one has a single trend, or none now. `trendsOf` makes a list of it.
+export type ChartTrends = ChartTrend | readonly ChartTrend[] | null;
 
 export interface TrendEnd {
   readonly date: string;

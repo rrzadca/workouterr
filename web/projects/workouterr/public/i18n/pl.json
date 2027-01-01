@@ -511,6 +511,8 @@
     "noneInYear": "Brak wpisów w {{year}} roku.",
     "trend": "Trend",
     "trendSentence": "Trend: od {{from}} do {{to}}.",
+    "trendOf": "Trend: {{line}}",
+    "trendOfSentence": "Trend: {{line}}, od {{from}} do {{to}}.",
     "drawFailed": "Nie udało się narysować wykresu.",
     "reload": "Odśwież stronę",
     "tryAgain": "Spróbuj ponownie",
@@ -676,6 +678,8 @@
     "sessionsVolume": {
       "title": "Objętość treningów",
       "subtitle": "Ciężar × powtórzenia ze wszystkich serii każdego treningu z planu.",
+      "plan": "Plan treningowy",
+      "allPlans": "Wszystkie plany",
       "line": "Plan",
       "routine": "Rutyna",
       "weightLifted": "Podniesiony ciężar"

@@ -13,7 +13,7 @@ import type { BarSeriesOption, LineSeriesOption } from 'echarts/charts';
 import type { ECharts } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend, PointSpan } from '../chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend, ChartTrends, PointSpan } from '../chart-line';
 import {
   type DrawingOption,
   drawingAnimation,
@@ -23,7 +23,7 @@ import {
   markedSeries,
   startDrawing,
 } from '../chart-drawing';
-import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../chart-format';
+import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate, trendsOf } from '../chart-format';
 import { lineStrokes } from '../line-looks';
 
 // Between two labels of the date axis: with months or years, the shortest one, or it would be named more than once.
@@ -82,8 +82,8 @@ export class LinesChart<Point extends ChartPoint> {
   readonly scale = input.required<ChartScale<Point>>();
   // In the order they are drawn, a later one over the earlier.
   readonly lines = input.required<readonly ChartLine[]>();
-  // Drawn over the lines; null for none.
-  readonly trend = input<ChartTrend | null>(null);
+  // Drawn over the lines, one or several; null for none.
+  readonly trend = input<ChartTrends>(null);
   // The date the vertical line stands at; null for none.
   readonly markedDate = input.required<string | null>();
   readonly language = input.required<string>();
@@ -175,7 +175,7 @@ export class LinesChart<Point extends ChartPoint> {
     const language = this.language();
     const markedDate = this.markedDate();
     const scale = this.scale();
-    const trend = this.trend();
+    const trends = trendsOf(this.trend());
     const { pointSpan } = scale;
     const hasBars = this.lines().some(({ isBars }) => isBars);
     const { min, max, isLong } = dateAxis(dates, hasBars ? halfSpan[pointSpan] : 0);
@@ -206,7 +206,10 @@ export class LinesChart<Point extends ChartPoint> {
       yAxis: {
         ...look.sideAxis,
         type: 'value',
-        ...scale.axis(chart, trend ? [trend.from.height, trend.to.height] : []),
+        ...scale.axis(
+          chart,
+          trends.flatMap(({ from, to }) => [from.height, to.height]),
+        ),
         axisLabel: { ...axisLabel, formatter: (height: number) => scale.formatAxisLabel(height, language) },
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
@@ -250,7 +253,7 @@ export class LinesChart<Point extends ChartPoint> {
             clip: false,
           };
         }),
-        ...(trend ? [this.trendSeries(trend, colour(trend.look.token))] : []),
+        ...trends.map((trend) => this.trendSeries(trend, colour(trend.look.token))),
         markedSeries(markedDate === null ? null : Date.parse(markedDate), look),
       ],
     };
@@ -258,10 +261,11 @@ export class LinesChart<Point extends ChartPoint> {
 
   // After the lines, so over them. Cut at the edges of the axes, as a trend of km can go below 0; its other ends are
   // inside. Its dates are no `dates`: a tap doesn't find them.
-  private trendSeries({ look, from, to }: ChartTrend, colour: string): LineSeriesOption {
+  private trendSeries({ id, look, from, to }: ChartTrend, colour: string): LineSeriesOption {
     const { width, dashes } = lineStrokes[look.stroke ?? 'dashed'];
     return {
-      id: 'trend',
+      // Its own, so a trend that is gone isn't taken for the next one.
+      id: id === undefined ? 'trend' : `trend ${id}`,
       type: 'line',
       data: [from, to].map(({ date, height }) => [Date.parse(date), height]),
       color: colour,

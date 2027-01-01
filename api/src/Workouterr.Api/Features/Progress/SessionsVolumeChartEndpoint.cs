@@ -92,7 +92,11 @@ public static class SessionsVolumeChartEndpoint
                     line.PlanId,
                     plans[line.PlanId].Name,
                     plans[line.PlanId].IsArchived,
-                    line.Points.Select(SessionsVolumePointResponse.From).ToList()))
+                    line.Points.Select(SessionsVolumePointResponse.From).ToList(),
+                    SessionsVolumeChartRules.Trend(line.Points) is { } trend
+                        ? new SessionsVolumeTrendResponse(
+                            SessionsVolumeTrendEndResponse.From(trend.From), SessionsVolumeTrendEndResponse.From(trend.To))
+                        : null))
                 .ToList(),
             HasSessions: true));
     }
@@ -107,8 +111,20 @@ public record SessionsVolumeChartResponse(IReadOnlyList<PlanLineResponse> Lines,
 
 /// <param name="Name">The plan's name now, also for sessions from before it was renamed.</param>
 /// <param name="Points">Oldest first.</param>
+/// <param name="Trend">The straight line that fits these points best; null with fewer than three. Optional in the
+/// document, as it was added later (task 130).</param>
 public record PlanLineResponse(
-    Guid PlanId, string Name, bool IsArchived, IReadOnlyList<SessionsVolumePointResponse> Points);
+    Guid PlanId, string Name, bool IsArchived, IReadOnlyList<SessionsVolumePointResponse> Points,
+    SessionsVolumeTrendResponse? Trend = null);
+
+/// <summary>The trend's two ends, at the line's first and last point.</summary>
+public record SessionsVolumeTrendResponse(SessionsVolumeTrendEndResponse From, SessionsVolumeTrendEndResponse To);
+
+/// <param name="WeightLifted">The trend's height at the date, in whole kg, halves away from zero. Can be below 0.</param>
+public record SessionsVolumeTrendEndResponse(DateOnly Date, decimal WeightLifted)
+{
+    public static SessionsVolumeTrendEndResponse From(SessionsVolumeTrendEnd end) => new(end.Date, end.WeightLifted);
+}
 
 /// <param name="Date">The local date the session started on.</param>
 /// <param name="WeightLifted">Σ weight × reps of the session's logged sets, in kg, exact: the

@@ -2020,3 +2020,30 @@ Asked for by the owner on 2027-01-01: see how much weight each training session 
       on one day, a session without weight, one in progress, a picked year and another user's sessions; component tests cover the
       chart, its box, no sessions and a failed load; and an end-to-end test finishes a session and sees the same weight on the
       chart as in its details.
+
+## Trend and filter on the sessions volume chart
+
+Asked for by the owner on 2027-01-01: see which way the weight lifted goes, for all trainings or only the picked ones.
+
+- [x] **130. Trend and training filter on the sessions volume chart.** "Sessions volume" gets a trend line, and a select that
+      filters its trainings. With none picked, as at first, it shows all of them, as today. The trend is of what is shown, so
+      picking a training shows its own. It follows the rules of the other trends (task 93): a dashed straight line through
+      at least three points, no forecast, not in the box, and a sentence with both ends for screen readers.
+      Decide in the spec: what a "training" is (recommended: a routine, such as A or B, as a plan's line goes up and down between
+      routines that lift different weights; the plans are lines already); one or several at once (recommended: one, with "All
+      trainings" first); what the select lists (recommended: the routines with a point in the period or year shown, told apart
+      by plan when two share a name); what happens to a pick that another period doesn't have (recommended: it stays, and the
+      card says there is nothing); the trend with several plans (recommended: one for each plan's line, in its colour); and where
+      the filtering is done (recommended: the API, which works out the trend, with an optional parameter).
+      Watch for: renamed, archived and deleted routines, as a point now has only the routine's name of that day; two sessions
+      on one day, which are one point with both routines: a filter counts only the picked one; the trend's ends staying
+      at 0 kg or above on an axis from 0; the shared chart taking one trend today; the select beside the periods and the years on a
+      phone; an old API or an open tab without the new fields; and another user's routine as the filter.
+      Scope: Progress → Trend, Sessions volume. Updated by this task, as task 129 left the trend out.
+      Design: `docs/design/README.md` (Progress page); neither is in the mockups: built from the FTP chart's trend and the
+      years' select.
+      Spec: `specs/130-sessions-volume-trend-filter/`.
+      Done when: domain cases cover the trend of each plan's line, and fewer than three points; API tests cover it with a period and
+      a year; component tests cover the select of a training plan (the owner's choice in the spec, not a routine), none picked,
+      nothing to show and the trends with their sentences; and an end-to-end test picks a plan, sees only its line, and goes back to
+      all.

@@ -8473,6 +8473,16 @@
             "items": {
               "$ref": "#/components/schemas/SessionsVolumePointResponse"
             }
+          },
+          "trend": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionsVolumeTrendResponse"
+              }
+            ]
           }
         }
       },
@@ -10116,6 +10126,38 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SessionsVolumeTrendEndResponse": {
+        "required": [
+          "date",
+          "weightLifted"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightLifted": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SessionsVolumeTrendResponse": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/SessionsVolumeTrendEndResponse"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SessionsVolumeTrendEndResponse"
           }
         }
       },

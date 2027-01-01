@@ -4,8 +4,15 @@ import type { PlanLineResponse, SessionsVolumeChartResponse } from '@workouterr/
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import { weightLiftedScale } from '../../charts/chart-format';
-import { FakeLinesChart, pickYear, useFakeLinesChart, yearSelect } from '../../charts/charts.testing';
-import { lineLooks } from '../../charts/line-looks';
+import {
+  FakeLinesChart,
+  filterSelect,
+  optionsOf,
+  pickYear,
+  useFakeLinesChart,
+  yearSelect,
+} from '../../charts/charts.testing';
+import { lineLooks, trendLook } from '../../charts/line-looks';
 import { SessionsVolumeCard } from './sessions-volume-card';
 
 const idOf = (number: number) => `0c1d2e3f-0000-4000-8000-00000000000${number}`;
@@ -25,6 +32,30 @@ const winter = line(1, 'Winter', [
   ['2026-12-12', 812.25, 'Arms'],
 ]);
 const autumn = line(2, 'Autumn', [['2025-12-30', 12_358, 'Full body']], true);
+
+const withTrend = (plan: PlanLineResponse, from: number, to: number): PlanLineResponse => ({
+  ...plan,
+  trend: {
+    from: { date: plan.points[0].date, weightLifted: from },
+    to: { date: plan.points.at(-1)!.date, weightLifted: to },
+  },
+});
+// The trends are the API's, whatever the points are.
+const risingWinter = withTrend(winter, 4310, 4870);
+const fallingAutumn = withTrend(
+  line(
+    2,
+    'Autumn',
+    [
+      ['2026-12-01', 900, 'Full body'],
+      ['2026-12-08', 100, 'Full body'],
+      ['2026-12-15', 50, 'Full body'],
+    ],
+    true,
+  ),
+  775,
+  -75,
+);
 
 describe('SessionsVolumeCard', () => {
   let httpTesting: HttpTestingController;
@@ -69,6 +100,12 @@ describe('SessionsVolumeCard', () => {
       markers: () => [...element.querySelectorAll('li svg path')].map((path) => path.getAttribute('d')),
       boxHeading: () => clean(element.querySelector('[data-testid="chart-box"] [data-part="heading"]')?.textContent),
       boxRows: () => cells('[data-testid="chart-box"] [data-row]', '[data-part]'),
+      // What screen readers get for the trends.
+      sentences: () => [...element.querySelectorAll('.sr-only p')].map((sentence) => clean(sentence.textContent)),
+      async pickPlan(name: string) {
+        await (await filterSelect(fixture))!.selectOption({ text: name });
+        await fixture.whenStable();
+      },
       headings: () => cells('thead tr', 'th')[0],
       tableRows: () => cells('tbody tr', 'th, td'),
       periods: () => [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')],
@@ -213,6 +250,167 @@ describe('SessionsVolumeCard', () => {
     const { element } = await render({ lines: [], hasSessions: false });
 
     expect(element.textContent?.trim()).toBe('');
+  });
+
+  describe('trend (task 130)', () => {
+    // AC-8
+    it("is dashed in its line's colour, last in the legend, with both ends in a sentence", async () => {
+      const { fixture, element, legend, sentences, draw, boxRows } = await render(answer(risingWinter));
+      const look = trendLook(lineLooks.circle);
+
+      expect(legend()).toEqual(['Winter', 'Trend']);
+      const marker = element.querySelector('li:last-child svg')!;
+      expect(marker.getAttribute('class')).toContain(look.colourClass);
+      expect(marker.querySelector('path')!.getAttribute('stroke-dasharray')).toBe('5 3.5');
+      expect(sentences()).toEqual(['Trend: from 4,310 kg to 4,870 kg.']);
+      const drawing = await draw();
+      expect(drawing.trend()).toMatchObject([
+        {
+          id: idOf(1),
+          look,
+          from: { date: '2026-12-05', height: 4310 },
+          to: { date: '2026-12-12', height: 4870 },
+        },
+      ]);
+      drawing.datePicked.emit('2026-12-12');
+      await fixture.whenStable();
+      expect(boxRows().map(([name]) => name)).toEqual(['Winter']);
+
+      await TestBed.inject(LanguageService).use('pl');
+      await fixture.whenStable();
+      expect(sentences()).toEqual(['Trend: od 4310 kg do 4870 kg.']);
+    });
+
+    // AC-9 and AC-10
+    it('is one for each plan, named with it, and is written as 0 kg where it ends below', async () => {
+      const { fixture, legend, sentences, draw } = await render(answer(risingWinter, fallingAutumn));
+
+      expect(legend()).toEqual(['Autumn (archived)', 'Winter', 'Trend: Autumn (archived)', 'Trend: Winter']);
+      expect(sentences()).toEqual([
+        'Trend: Autumn (archived), from 775 kg to 0 kg.',
+        'Trend: Winter, from 4,310 kg to 4,870 kg.',
+      ]);
+      expect((await draw()).trend()).toMatchObject([
+        { look: trendLook(lineLooks.circle), to: { height: -75 } },
+        { look: trendLook(lineLooks.square), to: { height: 4870 } },
+      ]);
+
+      await TestBed.inject(LanguageService).use('pl');
+      await fixture.whenStable();
+      expect(sentences()[1]).toBe('Trend: Winter, od 4310 kg do 4870 kg.');
+    });
+
+    // AC-9: the lines decide, not the trends.
+    it('is named with its plan beside a line without one', async () => {
+      const { legend } = await render(answer(risingWinter, { ...autumn, trend: null }));
+
+      expect(legend()).toEqual(['Autumn (archived)', 'Winter', 'Trend: Winter']);
+    });
+
+    // AC-15
+    it("isn't there from an API older than it, and the select works", async () => {
+      const { legend, sentences, pickPlan } = await render(answer(winter, autumn));
+      expect(legend()).toEqual(['Autumn (archived)', 'Winter']);
+      expect(sentences()).toEqual([]);
+
+      await pickPlan('Winter');
+      expect(legend()).toEqual(['Winter']);
+    });
+  });
+
+  describe('select of a training plan (task 130)', () => {
+    // AC-11
+    it('has all plans first and picked, then those of the legend', async () => {
+      const { fixture, element, legend } = await render(answer(winter, autumn));
+      const select = (await filterSelect(fixture))!;
+
+      expect(await select.getValueText()).toBe('All plans');
+      expect(await optionsOf(select)).toEqual(['All plans', 'Autumn (archived)', 'Winter']);
+      expect(element.querySelector('[role="combobox"]')!.getAttribute('aria-label')).toBe('Training plan');
+      expect(legend()).toHaveLength(2);
+
+      await TestBed.inject(LanguageService).use('pl');
+      await fixture.whenStable();
+      expect(await select.getValueText()).toBe('Wszystkie plany');
+      expect(await optionsOf(select)).toEqual(['Wszystkie plany', 'Autumn (zarchiwizowane)', 'Winter']);
+      expect(element.querySelector('[role="combobox"]')!.getAttribute('aria-label')).toBe('Plan treningowy');
+    });
+
+    // AC-11
+    it('is there with one plan too', async () => {
+      const { fixture, pickPlan, legend } = await render(answer(risingWinter));
+      expect(await optionsOf((await filterSelect(fixture))!)).toEqual(['All plans', 'Winter']);
+
+      await pickPlan('Winter');
+      expect(legend()).toEqual(['Winter', 'Trend']);
+    });
+
+    // AC-12: `verify` finds any request.
+    it('shows the picked plan alone, with the look it had, and then all again', async () => {
+      const { fixture, legend, markers, sentences, tableRows, boxRows, draw, pickPlan } = await render(
+        answer(risingWinter, fallingAutumn),
+      );
+      const drawing = await draw();
+      drawing.datePicked.emit('2026-12-12');
+      await fixture.whenStable();
+      expect(boxRows()).toHaveLength(2);
+
+      await pickPlan('Winter');
+      expect(boxRows()).toEqual([]);
+      expect(legend()).toEqual(['Winter', 'Trend']);
+      expect(markers()[0]).toBe(lineLooks.square.marker);
+      expect(sentences()).toEqual(['Trend: from 4,310 kg to 4,870 kg.']);
+      expect(tableRows().map(([name]) => name)).toEqual(['Winter', 'Winter']);
+      expect(drawing.lines()).toMatchObject([{ id: idOf(1), token: lineLooks.square.token }]);
+      expect(Object.keys(drawing.chart()!)).toEqual([idOf(1)]);
+      expect(drawing.trend()).toMatchObject([{ id: idOf(1), look: trendLook(lineLooks.square) }]);
+      drawing.datePicked.emit('2026-12-12');
+      await fixture.whenStable();
+      expect(boxRows()).toEqual([['Winter', '812.25 kg', 'Arms']]);
+
+      await pickPlan('All plans');
+      expect(legend()).toHaveLength(4);
+      expect(tableRows()).toHaveLength(5);
+    });
+
+    // AC-13 and AC-14
+    it('keeps the pick in another period or year, also in one without the plan, which it still names', async () => {
+      const { fixture, legend, text, periods, untilAsked, settle, pickPlan } = await render(answer(winter, autumn));
+      const select = (await filterSelect(fixture))!;
+      await pickPlan('Autumn (archived)');
+
+      periods()[1].click();
+      await untilAsked();
+      expectChart('period=ONE_YEAR').flush(answer(winter, autumn));
+      await settle();
+      expect(legend()).toEqual(['Autumn (archived)']);
+
+      await pickYear(fixture, '2026');
+      expectChart('year=2026').flush(answer(winter));
+      await settle();
+      expect(legend()).toEqual([]);
+      expect(text()).toContain('Nothing in 2026.');
+      expect(await select.getValueText()).toBe('Autumn (archived)');
+      expect(await optionsOf(select)).toEqual(['All plans', 'Autumn (archived)', 'Winter']);
+
+      await pickYear(fixture, 'Year');
+      expectChart('period=ONE_YEAR').flush(answer(winter));
+      await settle();
+      expect(text()).toContain('Nothing in this period.');
+
+      await pickYear(fixture, '2025');
+      expectChart('year=2025').flush(answer(autumn));
+      await settle();
+      expect(legend()).toEqual(['Autumn (archived)']);
+
+      // Unpicked where it has nothing, it is no longer offered.
+      await pickYear(fixture, '2026');
+      expectChart('year=2026').flush(answer(winter));
+      await settle();
+      await pickPlan('All plans');
+      expect(legend()).toEqual(['Winter']);
+      expect(await optionsOf(select)).toEqual(['All plans', 'Winter']);
+    });
   });
 
   it('asks again when the day changes', async () => {

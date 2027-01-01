@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 130). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 131). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–129 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114 and 120–130 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -54,7 +54,8 @@ Year summary, Steps of activities on foot, Gym trainings stored once, Fitness ch
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
 distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
-Next training details, Link to Strava, Activity recordings, and Training volume chart) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+Next training details, Link to Strava, Activity recordings, Training volume chart, and Trend and filter on the
+sessions volume chart) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.

@@ -1,0 +1,467 @@
+{
+  "description": "The trends of the sessions volume chart (project-scope.md, Progress): for each training plan with a line, the straight line of trend.json through that line's own points, spaced by days. The input is that of sessions-volume-chart.json, and so are the points: a day with two sessions of a plan is one. Null with fewer than three points. Both ends are at the line's first and last dates, in whole kg, halves away from zero; an end can be below 0, which the browser cuts. C# only.",
+  "cases": [
+    {
+      "description": "No sessions: no plans, so no trends",
+      "input": {
+        "sessions": []
+      },
+      "expected": []
+    },
+    {
+      "description": "One point: no trend",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": null
+        }
+      ]
+    },
+    {
+      "description": "Two points: no trend, as it would only repeat the line",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": null
+        }
+      ]
+    },
+    {
+      "description": "Three sessions on two dates are two points: no trend",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Arms",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": null
+        }
+      ]
+    },
+    {
+      "description": "Three points at uneven distances, spaced by days: 600, 650.5 and 640.25 kg on days 0, 7 and 21 go from 616 to 648",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65.05,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-22",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 64.025,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": {
+            "from": {
+              "date": "2026-12-01",
+              "weightLifted": 616
+            },
+            "to": {
+              "date": "2026-12-22",
+              "weightLifted": 648
+            }
+          }
+        }
+      ]
+    },
+    {
+      "description": "Whole kg, halves away from zero: 100.5 to 102.5 is 101 to 103",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10.05,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10.15,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-15",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10.25,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": {
+            "from": {
+              "date": "2026-12-01",
+              "weightLifted": 101
+            },
+            "to": {
+              "date": "2026-12-15",
+              "weightLifted": 103
+            }
+          }
+        }
+      ]
+    },
+    {
+      "description": "A steep fall ends below 0: 900, 100 and 50 kg go from 775 to -75",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 90,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 10,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-15",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 5,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": {
+            "from": {
+              "date": "2026-12-01",
+              "weightLifted": 775
+            },
+            "to": {
+              "date": "2026-12-15",
+              "weightLifted": -75
+            }
+          }
+        }
+      ]
+    },
+    {
+      "description": "Two plans with their dates mixed: the one with three points has a trend, of its own points alone, the one with two has none",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "b0000000-0000-4000-8000-000000000002",
+            "date": "2026-12-03",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 200,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65.05,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "b0000000-0000-4000-8000-000000000002",
+            "date": "2026-12-10",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 300,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-22",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 64.025,
+                "reps": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": {
+            "from": {
+              "date": "2026-12-01",
+              "weightLifted": 616
+            },
+            "to": {
+              "date": "2026-12-22",
+              "weightLifted": 648
+            }
+          }
+        },
+        {
+          "planId": "b0000000-0000-4000-8000-000000000002",
+          "trend": null
+        }
+      ]
+    },
+    {
+      "description": "Only the days shown count: the same three points between two others",
+      "input": {
+        "sessions": [
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-11-30",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 500,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-01",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 60,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-08",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 65.05,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-22",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 64.025,
+                "reps": 10
+              }
+            ]
+          },
+          {
+            "planId": "a0000000-0000-4000-8000-000000000001",
+            "date": "2026-12-23",
+            "routineName": "Push day",
+            "sets": [
+              {
+                "logged": true,
+                "weight": 500,
+                "reps": 10
+              }
+            ]
+          }
+        ],
+        "from": "2026-12-01",
+        "to": "2026-12-22"
+      },
+      "expected": [
+        {
+          "planId": "a0000000-0000-4000-8000-000000000001",
+          "trend": {
+            "from": {
+              "date": "2026-12-01",
+              "weightLifted": 616
+            },
+            "to": {
+              "date": "2026-12-22",
+              "weightLifted": 648
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

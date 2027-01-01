@@ -303,7 +303,8 @@ describe('Progress', () => {
       'Walking and running distances',
     ]);
     expect(rows('Sessions volume', 'li')).toEqual(['Winter']);
-    expect(card('Sessions volume')!.querySelectorAll('rad-form-input-select')).toHaveLength(1);
+    // Task 130: the plans' too.
+    expect(card('Sessions volume')!.querySelectorAll('rad-form-input-select')).toHaveLength(2);
   });
 
   // Task 129, AC-20
