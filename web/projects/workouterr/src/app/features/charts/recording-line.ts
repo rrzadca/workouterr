@@ -31,6 +31,15 @@ export interface TimeAxis {
 // At least 40 beats a minute, in steps of at least 10.
 const heartRateAxisShape = { unitsInOne: 1, leastShown: 40, smallestStep: 10 };
 
+// The slowest pace that is still running, in seconds per kilometre: a slower one is standing, or a GPS that drifts.
+const slowestPace = 20 * 60;
+// How much slower than the median pace the axis goes, so one stop doesn't flatten the run.
+const slowestToMedian = 1.5;
+const leastPacesShown = 60;
+// What a clock is read in: seconds, then whole minutes.
+const paceSteps = [5, 10, 15, 30, 60, 120, 300, 600];
+const mostPaceSteps = 6;
+
 const minute = 60;
 const hour = 60 * minute;
 const day = 24 * hour;
@@ -66,6 +75,39 @@ export function recordingLine<Point extends { readonly seconds: number }>(
 // Around the values, not from 0, where the line would be nearly flat.
 export function heartRateAxis(heartRates: readonly number[]): ValueAxis {
   return axisAround(heartRates, heartRateAxisShape);
+}
+
+export const isRunningPace = (pace: number) => pace <= slowestPace;
+
+// The axis of a run's pace: around the values, in steps of a clock, with the faster end at the top. What is slower than
+// its slow end is for `lineWithin`. The median is of the paces that are running, and there must be at least one.
+export function paceAxis(paces: readonly number[]): ValueAxis {
+  const running = paces.filter(isRunningPace).sort((first, second) => first - second);
+  const slowestShown = slowestToMedian * medianOf(running);
+  const fastest = running[0];
+  const slowest = Math.min(Math.max(...paces), slowestShown);
+  const room = Math.max(0, leastPacesShown - (slowest - fastest)) / 2;
+  const endsFor = (interval: number) => ({
+    min: Math.max(0, Math.floor((fastest - room) / interval)) * interval,
+    max: Math.min(Math.ceil((slowest + room) / interval), Math.floor(slowestShown / interval)) * interval,
+    interval,
+  });
+  const axes = paceSteps.map(endsFor);
+  const axis = axes.find(({ min, max, interval }) => (max - min) / interval <= mostPaceSteps) ?? axes[axes.length - 1];
+  return { ...axis, isInverse: true };
+}
+
+function medianOf(sorted: readonly number[]) {
+  const middle = sorted.length / 2;
+  return (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
+}
+
+// The line with what is past the axis's end drawn along that end. Its moments keep their true values.
+export function lineWithin(line: RecordingLine, max: number): RecordingLine {
+  return {
+    ...line,
+    rows: line.rows.map(([seconds, value]) => [seconds, value === null ? null : Math.min(value, max)]),
+  };
 }
 
 // From the start to the end of the recording, so the labels are the round times in it, not its end.

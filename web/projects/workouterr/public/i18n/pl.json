@@ -1105,7 +1105,15 @@
     "opensInNewTab": "(otwiera się w nowej karcie)",
     "recording": {
       "heartRate": "Tętno",
-      "heartRateSentence": "Tętno od {{lowest}} do {{highest}} w ciągu {{duration}}. Najniższe po {{lowestAt}}, najwyższe po {{highestAt}}."
+      "heartRateSentence": "Tętno od {{lowest}} do {{highest}} w ciągu {{duration}}. Najniższe po {{lowestAt}}, najwyższe po {{highestAt}}.",
+      "power": "Moc",
+      "powerSentence": "Moc do {{highest}} w ciągu {{duration}}. Najwyższa po {{highestAt}}.",
+      "cadence": "Kadencja",
+      "cadenceSentence": "Kadencja do {{highest}} w ciągu {{duration}}. Najwyższa po {{highestAt}}.",
+      "speed": "Prędkość",
+      "speedSentence": "Prędkość do {{highest}} w ciągu {{duration}}. Najwyższa po {{highestAt}}.",
+      "pace": "Tempo",
+      "paceSentence": "Najszybsze tempo {{fastest}} w ciągu {{duration}}, po {{fastestAt}}."
     },
     "labels": {
       "distance": "Dystans",
@@ -1121,6 +1129,14 @@
     "steps": "{{value}}",
     "elevationGain": "{{value}} m",
     "heartRate": "{{value}} ud./min",
+    "power": "{{value}} W",
+    "cadence": {
+      "bike": "{{value}} obr./min",
+      "foot": "{{value}} kroków/min",
+      "neutral": "{{value}} /min"
+    },
+    "speed": "{{value}} km/h",
+    "pace": "{{value}} min/km",
     "calories": "{{value}} kcal"
   },
   "sports": {

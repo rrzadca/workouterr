@@ -9,7 +9,7 @@ import polish from '../../../../../public/i18n/pl.json';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
 import {
-  recordingWithoutHeartRate,
+  recordingWithoutValues,
   rideRecording,
   useFakeRecordingLineChart,
 } from '../../activities/activity-recording/activity-recording.testing';
@@ -222,6 +222,8 @@ describe('EntryDetailsDialog', () => {
 
       expect(recording().querySelector('rad-spinner')).toBeNull();
       expect(chart()).not.toBeNull();
+      // Task 125, AC-4: the sport reaches the charts.
+      expect(recording().textContent).toContain('96 rpm');
       const source = [...dialog()!.querySelectorAll('p')].find((line) =>
         line.textContent!.includes('Imported from the Strava archive'),
       )!;
@@ -232,9 +234,9 @@ describe('EntryDetailsDialog', () => {
     });
 
     // AC-3
-    it('keeps the values of one without a heart rate, with nothing under them', async () => {
+    it('keeps the values of one without any recorded value, with nothing under them', async () => {
       const { text, recording, settle } = await openRecorded();
-      recordingRequest().flush(recordingWithoutHeartRate);
+      recordingRequest().flush(recordingWithoutValues);
       await settle();
 
       expect(text()).toContain('34.7 km');

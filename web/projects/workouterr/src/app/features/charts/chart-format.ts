@@ -139,7 +139,8 @@ export function axisAround(
   return { min: min / unitsInOne, max: max / unitsInOne, interval: interval / unitsInOne };
 }
 
-function axisFromZero(heights: readonly number[]) {
+// From 0 to the first whole step above the highest one: twice as high is twice as much.
+export function axisFromZero(heights: readonly number[]) {
   const highest = Math.max(0, ...heights);
   return axisInSteps((interval) => ({ min: 0, max: (Math.floor(highest / interval) + 1) * interval }));
 }

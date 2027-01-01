@@ -1,6 +1,15 @@
 import { GetActivityResponse, ListActivitiesResponse, type ActivityDetailsResponse } from '@workouterr/api-client';
 import { valueFormatFor } from '../session/services/session-format.testing';
-import { activityValues, formatDistance, formatGroupedKilometers, formatMovingTime } from './activity-format';
+import {
+  activityValues,
+  formatCadence,
+  formatDistance,
+  formatGroupedKilometers,
+  formatMovingTime,
+  formatPace,
+  formatPower,
+  formatSpeed,
+} from './activity-format';
 
 const english = valueFormatFor('REPS');
 const polish = valueFormatFor('REPS', { language: 'pl' });
@@ -46,6 +55,36 @@ describe('formatMovingTime', () => {
     expect(formatMovingTime(null, english)).toBeNull();
     expect(formatMovingTime(0, english)).toBeNull();
     expect(formatMovingTime(20, english)).toBeNull();
+  });
+});
+
+// Task 125, AC-4 and AC-5
+describe('the values of a recording', () => {
+  it('writes the power in whole watts', () => {
+    expect(inBoth(formatPower, 187)).toEqual(['187 W', '187 W']);
+  });
+
+  it.each([
+    ['bike', ['88 rpm', '88 obr./min']],
+    ['foot', ['88 spm', '88 kroków/min']],
+    ['neutral', ['88 /min', '88 /min']],
+  ] as const)('writes the cadence of the kind "%s" with its unit', (kind, texts) => {
+    expect(inBoth((cadence: number, format) => formatCadence(cadence, kind, format), 88)).toEqual(texts);
+  });
+
+  it('writes the speed in km/h with at most one decimal, in the language', () => {
+    expect(inBoth(formatSpeed, 11.556)).toEqual(['11.6 km/h', '11,6 km/h']);
+    expect(inBoth(formatSpeed, 30)).toEqual(['30 km/h', '30 km/h']);
+    expect(formatSpeed(0, english)).toBe('0 km/h');
+  });
+
+  it.each([
+    [1000 / 3.21, '5:12 min/km'],
+    [299.6, '5:00 min/km'],
+    [303, '5:03 min/km'],
+    [1200, '20:00 min/km'],
+  ])('writes the pace %d in minutes and whole seconds, never 60 of them', (pace, text) => {
+    expect(inBoth(formatPace, pace)).toEqual([text, text]);
   });
 });
 

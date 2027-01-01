@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { getInstanceByDom } from 'echarts/core';
 import { configurePageTests } from '../../../core/testing/page.testing';
 import { ThemeService } from '../../../core/theme/theme';
-import { heartRateAxis, recordingLine } from '../recording-line';
+import type { ValueAxis } from '../chart-line';
+import { heartRateAxis, lineWithin, recordingLine } from '../recording-line';
 import { RecordingLineChart } from './recording-line-chart';
 
 const size = { width: 600, height: 192 };
@@ -51,21 +52,29 @@ describe('RecordingLineChart', () => {
     vi.useRealTimers();
   });
 
-  async function render(stretches = steady, reducedMotion = true) {
+  // `valueAxis` is the heart rate's unless it is given; the line then ends at it, as its parent draws it.
+  async function render(
+    stretches = steady,
+    reducedMotion = true,
+    { valueAxis, sideLabels = ['180 bpm'] }: { valueAxis?: ValueAxis; sideLabels?: string[] } = {},
+  ) {
     window.matchMedia = vi.fn((query: string) => ({
       matches: reducedMotion && query.includes('prefers-reduced-motion'),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia;
     const theme = TestBed.inject(ThemeService);
-    const line = recordingLine(
+    const recorded = recordingLine(
       stretches.map((points) => ({ points })),
       ({ heartRate }) => heartRate,
     );
+    const axis = valueAxis ?? heartRateAxis(recorded.moments.map(({ value }) => value));
+    const line = lineWithin(recorded, axis.max);
     const fixture = TestBed.createComponent(RecordingLineChart);
     fixture.componentRef.setInput('line', line);
     fixture.componentRef.setInput('colourToken', '--chart-red');
-    fixture.componentRef.setInput('valueAxis', heartRateAxis(line.moments.map(({ value }) => value)));
+    fixture.componentRef.setInput('valueAxis', axis);
+    fixture.componentRef.setInput('sideLabels', sideLabels);
     fixture.componentRef.setInput('formatValue', (value: number) => `${value} bpm`);
     fixture.componentRef.setInput('markedSeconds', null);
     const marks: (number | null)[] = [];
@@ -84,6 +93,21 @@ describe('RecordingLineChart', () => {
       labels: () => [...element.querySelectorAll('svg text')].map((text) => text.textContent),
       // Where a moment is, in pixels.
       xOf: (seconds: number) => drawing.convertToPixel({ xAxisIndex: 0 }, seconds),
+      // Where a value is, in pixels from the top.
+      yOf: (value: number) => drawing.convertToPixel({ yAxisIndex: 0 }, value),
+      // Every point of the line, in pixels.
+      drawnPoints: () =>
+        paths()
+          .filter((path) => path.getAttribute('stroke') === colours.light && !path.hasAttribute('transform'))
+          .flatMap((path) =>
+            path
+              .getAttribute('d')!
+              .match(/-?\d+(\.\d+)?/g)!
+              .map(Number),
+          )
+          .reduce<[number, number][]>((points, number, index, numbers) => {
+            return index % 2 === 0 ? [...points, [number, numbers[index + 1]]] : points;
+          }, []),
       // The unbroken pieces of the line, each as the x of its two ends. A value alone is no piece.
       pieces: (colour = colours.light) =>
         paths()
@@ -138,6 +162,52 @@ describe('RecordingLineChart', () => {
     expect(labels().filter((label) => label!.includes('bpm'))).toEqual(
       [80, 100, 120, 140, 160, 180].map((value) => `${value} bpm`),
     );
+  });
+
+  // Task 125, AC-7
+  it('draws an inverse axis with its lowest value at the top, and what is past its end along the bottom', async () => {
+    const pace = [[point(0, 300), point(60, 310), point(120, Infinity), point(180, Infinity), point(240, 290)]];
+    const { yOf, xOf, drawnPoints, labels } = await render(pace, true, {
+      valueAxis: { min: 270, max: 450, interval: 30, isInverse: true },
+    });
+
+    expect(yOf(270)).toBeLessThan(yOf(450));
+    const lowestPlace = Math.max(...drawnPoints().map(([, y]) => y));
+    expect(lowestPlace).toBeCloseTo(yOf(450), 0);
+    const standing = drawnPoints().filter(([, y]) => Math.abs(y - yOf(450)) < 1);
+    expect(standing[0][0]).toBeCloseTo(xOf(120), 0);
+    expect(standing.at(-1)![0]).toBeCloseTo(xOf(180), 0);
+    expect(labels().filter((label) => label!.includes('bpm'))).toHaveLength(7);
+  });
+
+  // Task 125, AC-8
+  it('goes down to 0 and up again without a break, and breaks where the value is missing', async () => {
+    const power = [
+      [point(0, 180), point(10, 0), point(20, 0), point(30, 200), point(40, null), point(50, 190), point(60, 180)],
+    ];
+    const { pieces, xOf, yOf, drawnPoints } = await render(power, true, {
+      valueAxis: { min: 0, max: 250, interval: 50 },
+    });
+
+    expect(pieces()).toHaveLength(2);
+    expect(pieces()[0][1]).toBeCloseTo(xOf(30), 0);
+    expect(pieces()[1][0]).toBeCloseTo(xOf(50), 0);
+    expect(Math.max(...drawnPoints().map(([, y]) => y))).toBeCloseTo(yOf(0), 0);
+  });
+
+  // Task 125, AC-11: the side is as wide as the widest label of every chart beside it, not of this one.
+  it('starts at the same place as the charts it shares its side labels with', async () => {
+    const sideLabels = ['100 bpm', '5:00 min/km'];
+    const wide = await render(steady, true, { sideLabels });
+    const narrow = await render([[point(0, 1), point(3000, 2)]], true, {
+      sideLabels,
+      valueAxis: { min: 0, max: 5, interval: 1 },
+    });
+    const alone = await render(steady, true, { sideLabels: ['100 bpm'] });
+
+    expect(narrow.xOf(0)).toBe(wide.xOf(0));
+    expect(narrow.xOf(3000)).toBe(wide.xOf(3000));
+    expect(alone.xOf(0)).toBeLessThan(wide.xOf(0));
   });
 
   // ECharts adds them by itself beside an axis of numbers; the other charts, over dates, have none.
@@ -247,6 +317,19 @@ describe('RecordingLineChart', () => {
       pointerOn(element, 'touch').tap(xOf(1500));
       await fixture.whenStable();
       expect(paths()).toHaveLength(before);
+    });
+
+    // Task 125, AC-9 and AC-10: marked on another chart.
+    it('draws the mark where its own value is missing', async () => {
+      const { fixture, paths, xOf } = await render([[point(0, 100), point(20, null), point(40, 110)]]);
+      const before = paths().length;
+
+      fixture.componentRef.setInput('markedSeconds', 20);
+      await fixture.whenStable();
+
+      expect(paths()).toHaveLength(before + 1);
+      const ends = paths().map((path) => (path.getAttribute('d')!.match(/-?\d+(\.\d+)?/g) ?? []).map(Number));
+      expect(ends.some(([x, , otherX]) => Math.abs(x - xOf(20)) <= 1 && x === otherX)).toBe(true);
     });
 
     // AC-10

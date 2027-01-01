@@ -67,8 +67,10 @@ export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData
     SessionDetails,
     TranslocoDirective,
   ],
-  // As high as the dialog's box may be, less its padding and border (radinf-ui's `rad-dialog-container`).
+  // At most as high as the dialog's box may be, less its padding and border (radinf-ui's `rad-dialog-container`). With a
+  // recording always that high: the box is centred, so the values would jump when the charts come and make it grow.
   host: {
+    '[class.h-dvh]': 'hasRecording',
     class: 'flex max-h-[calc(100dvh-2*var(--rad-space-4)-2*var(--rad-space-6)-2px)] flex-col',
   },
   providers: [SessionChangesDialogs],
@@ -83,6 +85,7 @@ export class EntryDetailsDialog {
 
   private readonly data = inject<EntryDetailsDialogData>(RAD_DIALOG_DATA);
   protected readonly isSession = this.data.entry.kind === 'session';
+  protected readonly hasRecording = this.data.entry.hasRecording;
 
   private readonly session = httpResource(() => (this.isSession ? `/api/sessions/${this.data.entry.id}` : undefined), {
     parse: GetSessionResponse.parse,

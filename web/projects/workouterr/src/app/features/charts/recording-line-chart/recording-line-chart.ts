@@ -13,9 +13,9 @@ import {
 import type { ECharts } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import {
+  alignedGrid,
   type DrawingOption,
   drawingAnimation,
-  drawingGrid,
   drawingLook,
   fitDrawing,
   markedSeries,
@@ -78,7 +78,10 @@ export class RecordingLineChart {
   readonly valueAxis = input.required<ValueAxis>();
   // A label of the axis at the side, in the language on screen.
   readonly formatValue = input.required<(value: number) => string>();
-  // The moment the vertical line stands at, always one with a value; null for none.
+  // The labels at the side of every chart drawn with this one, its own too: all leave the room of the widest, so a moment is
+  // at the same place in each.
+  readonly sideLabels = input.required<readonly string[]>();
+  // The moment the vertical line stands at; null for none. One marked on another chart may have no value here.
   readonly markedSeconds = model.required<number | null>();
 
   private readonly timeAxis = computed(() => timeAxis(this.line().lastSeconds));
@@ -187,10 +190,11 @@ export class RecordingLineChart {
     const { max, labelled } = this.timeAxis();
     const look = drawingLook(this.element);
     const formatValue = this.formatValue();
+    const { min: lowest, max: highest, interval, isInverse = false } = this.valueAxis();
 
     return {
       ...drawingAnimation(),
-      grid: drawingGrid,
+      grid: alignedGrid(this.sideLabels(), look),
       xAxis: {
         ...look.bottomAxis,
         type: 'value',
@@ -206,7 +210,10 @@ export class RecordingLineChart {
       yAxis: {
         ...look.sideAxis,
         type: 'value',
-        ...this.valueAxis(),
+        min: lowest,
+        max: highest,
+        interval,
+        inverse: isInverse,
         axisLabel: { ...look.axisLabel, formatter: formatValue },
       },
       series: [

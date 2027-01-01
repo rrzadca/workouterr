@@ -10,6 +10,12 @@ import {
 // answers of the API that tell of it are changed on their way, for activities imported from an archive.
 
 const heartRateAt = (seconds: number) => Math.round(135 + 30 * Math.sin(seconds / 900) + 6 * Math.sin(seconds / 70));
+// Coasting for the last half minute of every five: real zeros, in the power and the cadence.
+const isCoasting = (seconds: number) => seconds % 300 >= 270;
+const powerAt = (seconds: number) =>
+  isCoasting(seconds) ? 0 : Math.round(190 + 60 * Math.sin(seconds / 600) + 40 * Math.sin(seconds / 45));
+const cadenceAt = (seconds: number) => (isCoasting(seconds) ? 0 : Math.round(86 + 7 * Math.sin(seconds / 120)));
+const speedAt = (seconds: number) => 7.5 + 2.5 * Math.sin(seconds / 500);
 const pointsBetween = (from: number, to: number): RecordingPointResponse[] =>
   Array.from({ length: Math.floor((to - from) / 10) + 1 }, (_, index) => {
     const seconds = from + index * 10;
@@ -19,9 +25,9 @@ const pointsBetween = (from: number, to: number): RecordingPointResponse[] =>
       longitude: null,
       // Lost for two minutes.
       heartRate: seconds > 1500 && seconds < 1620 ? null : heartRateAt(seconds),
-      power: null,
-      cadence: null,
-      speed: null,
+      power: powerAt(seconds),
+      cadence: cadenceAt(seconds),
+      speed: speedAt(seconds),
     };
   });
 
@@ -29,8 +35,13 @@ const pointsBetween = (from: number, to: number): RecordingPointResponse[] =>
 export const madeUpRecording: ActivityRecordingResponse = {
   stretches: [{ points: pointsBetween(0, 3600) }, { points: pointsBetween(4200, 7530) }],
 };
-/** What the chart's header reads at the recording's last moment. */
-export const lastReading = `2:05:30 · ${heartRateAt(7530)} bpm`;
+/** What the charts' headers read at the recording's last moment, in their order. */
+export const lastReadings = [
+  `${heartRateAt(7530)} bpm`,
+  `${powerAt(7530)} W`,
+  `${cadenceAt(7530)} rpm`,
+  `${Math.round(speedAt(7530) * 36) / 10} km/h`,
+].map((value) => `2:05:30 · ${value}`);
 
 /** Gives every activity the recording. The answer with it waits for `release` when `isHeld`. */
 export async function giveRecording(page: Page, { isHeld = false } = {}) {
