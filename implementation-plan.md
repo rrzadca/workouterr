@@ -81,7 +81,7 @@ Asked for by the owner on 2027-01-01: see which way the weight lifted goes, for 
       Design: `docs/design/README.md` (Progress page); neither is in the mockups: built from the FTP chart's trend and the
       years' select.
       Spec: `specs/130-sessions-volume-trend-filter/`.
-      Done when: domain cases cover the trend of all sessions and of one training, and fewer than three points; API tests cover the
-      filter with a period and a year, a renamed routine and another user's; component tests cover the select, none picked,
-      nothing to show and the trend with its sentence; and an end-to-end test picks a training, sees only its sessions, and goes
-      back to all.
+      Done when: domain cases cover the trend of each plan's line, and fewer than three points; API tests cover it with a period and
+      a year; component tests cover the select of a training plan (the owner's choice in the spec, not a routine), none picked,
+      nothing to show and the trends with their sentences; and an end-to-end test picks a plan, sees only its line, and goes back to
+      all.
