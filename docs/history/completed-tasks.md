@@ -1878,3 +1878,23 @@ Asked for by the owner on 2027-01-01: see what the upcoming training holds befor
       Done when: the start page's existing tests pass after the split; component tests cover the exercises with their targets,
       one without a target, each kind of metrics, a failed load and starting from the dialog; and an end-to-end test opens
       the dialog from the start page, sees the targets, starts the training and finds the same ones in the session.
+
+## Link to Strava
+
+Asked for by the owner on 2027-01-01: the activities from before Garmin can't get a recording, so their details link to
+Strava, which has the map and the charts. Done before task 123, though its number is higher.
+
+- [x] **128. View on Strava.** The details dialog of every activity whose Strava ID the app knows gets a "View on Strava" link
+      to `https://www.strava.com/activities/<id>`, beside its source. That is every activity of the imported archive, as the ID
+      is stored already (`source_id`): no new import, and no call to Strava's API. `GET /api/activities/{id}` gets one optional
+      field for it.
+      Decide in the spec: what the field holds (recommended: the Strava ID, null when there is none, and the web app builds the
+      address, as the Strava card does); and Garmin's activities that are on Strava too (recommended: not in this task: the
+      import skips them without keeping their Strava ID, so they need a new column and another import of the archive).
+      Watch for: the demo's activities, marked as from the archive with made-up IDs (`demo-1`), which get no link; the link
+      opening in a new tab, and saying so to screen readers; an activity deleted on Strava, which the app can't know; an answer
+      without the field, from an older API; and a touch target of 44 px.
+      Scope: Strava → Activities in the history. Updated by this task.
+      Spec: `specs/128-view-on-strava/`.
+      Done when: API tests cover an archive activity, a Garmin one and a demo's; component tests cover the details with the link
+      and without; and the owner has opened an activity from before Garmin on Strava from the iPad.

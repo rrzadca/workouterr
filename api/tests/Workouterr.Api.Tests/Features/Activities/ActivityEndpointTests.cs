@@ -156,7 +156,7 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal("mine", Assert.Single(await ListAsync(client, "/api/activities")).Name);
     }
 
-    // Task 66, AC-3
+    // Task 66, AC-3; task 128, AC-1: the ID is above the 32-bit range.
     [Fact]
     public async Task Get_AnswersEverythingStoredOfAnArchivesActivity()
     {
@@ -172,6 +172,7 @@ public class ActivityEndpointTests(ApiFactory factory)
         ride.MaxHeartRate = 166m;
         ride.Calories = 1073m;
         ride.Commute = true;
+        ride.SourceId = "16012345678";
         await StoreAsync(ride);
 
         using var response = await client.GetAsync($"/api/activities/{ride.Id}", CancellationToken);
@@ -181,10 +182,11 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal("2026-12-19", json.GetProperty("localDate").GetString());
         Assert.Equal("10:02:03", json.GetProperty("localStartTime").GetString());
         Assert.Equal("STRAVA_ARCHIVE", json.GetProperty("source").GetString());
+        Assert.Equal(16012345678, json.GetProperty("stravaActivityId").GetInt64());
         Assert.Equal(
             new ActivityDetailsResponse(ride.Id, "Morning loop", "Jazda", "Ride", ActivitySource.StravaArchive,
                 new DateOnly(2026, 12, 19), new TimeOnly(10, 2, 3), 34709.5m, 5548, 5797, 235.4m, 140.2m, 166m, 1073m,
-                Commute: true),
+                Commute: true, StravaActivityId: 16012345678),
             await GetAsync(client, ride.Id));
     }
 
@@ -204,6 +206,21 @@ public class ActivityEndpointTests(ApiFactory factory)
                 new DateOnly(2026, 12, 19), TimeOnly.MinValue, null, null, null, null, null, null, null, Commute: false),
             await GetAsync(client, trip.Id));
         Assert.Equal("Motorcycling", Assert.Single(await ListAsync(client, Week)).Sport);
+    }
+
+    // Task 128, AC-2: Garmin's own ID is a number too.
+    [Fact]
+    public async Task Get_OfAGarminActivity_HasNoStravaId()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-garmin-id@example.com");
+        var ride = NewActivity(user, "From Garmin", "2026-12-19T10:00:00", hoursFromUtc: 1);
+        ride.Source = ActivitySource.Garmin;
+        ride.SourceId = "20123456789";
+        await StoreAsync(ride);
+
+        // Written as null, not left out.
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/activities/{ride.Id}", CancellationToken);
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("stravaActivityId").ValueKind);
     }
 
     // Task 100, AC-11

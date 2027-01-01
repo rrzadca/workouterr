@@ -159,6 +159,23 @@ test('an imported activity shows its details, and a session can still be edited'
   await expect(ride.getByText('Imported from the Strava archive')).toBeVisible();
   await expect(ride.getByText('Steps', { exact: true })).toBeHidden();
   await expect(ride.getByRole('button')).toHaveText(['Close']);
+  // Task 128, AC-7: the link to Strava, never followed here.
+  const ipad = page.viewportSize()!;
+  for (const viewport of [ipad, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    const link = ride.getByRole('link', { name: 'View on Strava (opens in a new tab)', exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', 'https://www.strava.com/activities/1000000001');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await hiddenWidth(page)).toBe(0);
+    // `hiddenWidth` looks inside `main`, and a dialog is outside it.
+    const hiddenInDialog = await ride
+      .locator('[data-part="details"]')
+      .evaluate((details) => details.scrollWidth - details.clientWidth);
+    expect(hiddenInDialog).toBe(0);
+    await page.screenshot({ path: test.info().outputPath(`strava-link-${viewport.width}.png`) });
+  }
+  await page.setViewportSize(ipad);
   await ride.getByRole('button', { name: 'Close' }).click();
 
   // Task 100: a walk has its steps.

@@ -755,7 +755,6 @@
       "autoUploadDescription": "Każdy trening trafia do Stravy, gdy go zakończysz.",
       "needsReconnect": "Strava nie przyjmuje już treningów z Workouterr. Połącz ponownie, żeby je wysyłać.",
       "reconnect": "Połącz ponownie",
-      "viewOnStrava": "Zobacz w Stravie",
       "lastUpload": {
         "PENDING": "Wysyłam {{routine}} ({{date}})…",
         "PROCESSING": "Wysyłam {{routine}} ({{date}})…",
@@ -1102,6 +1101,8 @@
       "STRAVA_ARCHIVE": "Zaimportowano z archiwum Stravy",
       "GARMIN": "Z Garmin Connect"
     },
+    "viewOnStrava": "Zobacz w Stravie",
+    "opensInNewTab": "(otwiera się w nowej karcie)",
     "labels": {
       "distance": "Dystans",
       "movingTime": "Czas ruchu",

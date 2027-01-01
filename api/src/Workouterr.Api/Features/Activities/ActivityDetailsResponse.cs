@@ -9,6 +9,8 @@ namespace Workouterr.Api.Features.Activities;
 /// <param name="Commute">Always false for a Garmin activity, as Garmin doesn't say.</param>
 /// <param name="Steps">Of an activity on foot (<see cref="ActivitySteps"/>), else null. Optional in the document, as it was
 /// added later (task 100).</param>
+/// <param name="StravaActivityId">The activity's ID on Strava, for a link to it; null when there is none to link to: a
+/// Garmin activity, or a demo's. Optional in the document, as it was added later (task 128).</param>
 public record ActivityDetailsResponse(
     Guid Id,
     string Name,
@@ -25,4 +27,5 @@ public record ActivityDetailsResponse(
     decimal? MaxHeartRate,
     decimal? Calories,
     bool Commute,
-    int? Steps = null);
+    int? Steps = null,
+    long? StravaActivityId = null);

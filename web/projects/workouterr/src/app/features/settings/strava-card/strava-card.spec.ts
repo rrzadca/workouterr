@@ -195,7 +195,12 @@ describe('Strava connection', () => {
 
       const line = element.querySelector('[data-testid="strava-last-upload"]');
       expect(line?.textContent).toContain('Push day (Dec 14, 2026) is on Strava.');
-      expect(line?.querySelector('a')?.getAttribute('href')).toBe('https://www.strava.com/activities/123');
+      // Task 128, AC-8
+      const link = line?.querySelector('a');
+      expect(link?.getAttribute('href')).toBe('https://www.strava.com/activities/123');
+      expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('View on Strava (opens in a new tab)');
+      expect(link?.target).toBe('_blank');
+      expect(link?.rel).toBe('noopener');
     });
 
     it('says why a session was not uploaded', async () => {

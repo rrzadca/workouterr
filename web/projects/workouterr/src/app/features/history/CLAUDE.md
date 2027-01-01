@@ -29,7 +29,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - `SessionDetails` (`session-details/`, an attribute on the dialog's own `<section>`) and `ActivityDetails`
   (`activity-details/`) load nothing; the dialog shows them. `history-format.ts` holds what the session's part writes (dates in the
   session's own time zone, durations, the weight lifted, mark badges, each exercise's logged sets against its target). An
-  activity's values come from `features/activities/`, which leaves out what is missing or would read 0.
+  activity's values come from `features/activities/`, which leaves out what is missing or would read 0; so does its link to
+  Strava (`StravaActivityLink`), shown only with a `stravaActivityId`.
 - `SessionEditorDialog` edits the logged sets, targets, marks, notes and the start and finish times, which
   `core/utils/zoned-time.ts` shows and reads on the clock of the session's time zone (a field left untouched keeps its
   exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other version or

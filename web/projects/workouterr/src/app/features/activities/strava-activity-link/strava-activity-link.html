@@ -1,0 +1,10 @@
+<!-- `relative` holds the `sr-only` text, which is absolute: without it, it leaves the dialog's scrolling box. -->
+<a
+  *transloco="let t; prefix: 'activities'"
+  class="relative flex min-h-control-sm items-center font-semibold text-accent-hover underline"
+  target="_blank"
+  rel="noopener"
+  [href]="'https://www.strava.com/activities/' + activityId()"
+>
+  {{ t('viewOnStrava') }} <span class="sr-only">{{ t('opensInNewTab') }}</span>
+</a>

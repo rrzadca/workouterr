@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -110,11 +111,20 @@ public static class ActivityEndpoints
             activity.MaxHeartRate,
             activity.Calories,
             activity.Commute,
-            activity.Steps));
+            activity.Steps,
+            StravaActivityId(activity)));
     }
 
     /// <summary>The sport as the app shows it when it has no sport type: Strava's name as written, Garmin's key in a
     /// readable form.</summary>
     private static string SportName(ActivitySource source, string sport) =>
         source == ActivitySource.Garmin ? GarminSportTypes.Label(sport) : sport;
+
+    /// <summary>The activity's ID on Strava, null when there is no such activity: Garmin's IDs are numbers of its own, and
+    /// a demo's (<c>demo-1</c>) is no number. Read as the import reads it.</summary>
+    private static long? StravaActivityId(Activity activity) =>
+        activity.Source == ActivitySource.StravaArchive
+        && long.TryParse(activity.SourceId, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+            ? id
+            : null;
 }

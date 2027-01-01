@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–122 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114, 120–122 and 128 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -53,31 +53,11 @@ defaults, All on the measures chart, All on the fitness chart, Top bar and foote
 Year summary, Steps of activities on foot, Gym trainings stored once, Fitness chart without fatigue, Volume chart in kilograms,
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
-distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week, and
-Next training details) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
+Next training details, and Link to Strava) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Link to Strava
-
-Asked for by the owner on 2027-01-01: the activities from before Garmin can't get a recording, so their details link to
-Strava, which has the map and the charts. Done before task 123, though its number is higher.
-
-- [ ] **128. View on Strava.** The details dialog of every activity whose Strava ID the app knows gets a "View on Strava" link
-      to `https://www.strava.com/activities/<id>`, beside its source. That is every activity of the imported archive, as the ID
-      is stored already (`source_id`): no new import, and no call to Strava's API. `GET /api/activities/{id}` gets one optional
-      field for it.
-      Decide in the spec: what the field holds (recommended: the Strava ID, null when there is none, and the web app builds the
-      address, as the Strava card does); and Garmin's activities that are on Strava too (recommended: not in this task: the
-      import skips them without keeping their Strava ID, so they need a new column and another import of the archive).
-      Watch for: the demo's activities, marked as from the archive with made-up IDs (`demo-1`), which get no link; the link
-      opening in a new tab, and saying so to screen readers; an activity deleted on Strava, which the app can't know; an answer
-      without the field, from an older API; and a touch target of 44 px.
-      Scope: Strava → Activities in the history. Updated by this task.
-      Spec: `specs/128-view-on-strava/`.
-      Done when: API tests cover an archive activity, a Garmin one and a demo's; component tests cover the details with the link
-      and without; and the owner has opened an activity from before Garmin on Strava from the iPad.
 
 ## Activity recordings
 
