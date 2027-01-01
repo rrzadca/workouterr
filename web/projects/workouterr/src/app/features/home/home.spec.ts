@@ -1196,4 +1196,206 @@ describe('Home', () => {
       expect(document.activeElement?.id).toBe('home-week');
     });
   });
+
+  // The next training in a dialog (task 122); what it shows is `next-training-dialog.spec.ts`'s.
+  describe('with the next training open', () => {
+    const benchPress = { ...squat, id: pushDay.entries[0].exerciseId, name: 'Bench press' };
+    const pullDayStart: SessionStartResponse = { ...pushDayStart, routineId: pullDay.id, routineName: pullDay.name };
+    const serverError = { status: 500, statusText: 'Internal Server Error' };
+    const dialogs = () => document.querySelectorAll('rad-dialog-container');
+    const training = () => document.querySelector('app-next-training-dialog');
+    const card = (element: HTMLElement) => element.querySelector('app-next-training-card');
+    const alertIn = (container: Element | null) => container?.querySelector('[role="alert"]')?.textContent?.trim();
+    const buttonIn = (container: Element | null, text: string) =>
+      [...container!.querySelectorAll('button')].find((button) => button.textContent?.trim() === text)!;
+    const startRequest = () => nextRequest(`/api/sessions/start/${pullDay.id}`);
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const renderSuggestion = () => render(null, { routines: [pushDay, pullDay], activePlan: pushPull });
+
+    async function done({ fixture }: Rendered) {
+      await settle();
+      await fixture.whenStable();
+    }
+
+    // Taps Details and answers what the dialog asks for.
+    async function openTraining(page: Rendered) {
+      buttonIn(card(page.element), 'Details').click();
+      (await startRequest()).flush(pullDayStart);
+      (await nextRequest('/api/exercises?archived=false')).flush([benchPress]);
+      await done(page);
+      expect(training()?.textContent).toContain('3 × 10 @ 40 kg');
+    }
+
+    // Taps the dialog's Start and answers up to the first save, which is still open.
+    async function startFromDialog() {
+      buttonIn(training(), 'Start session').click();
+      (await nextRequest('/api/plans/active')).flush(pushPull);
+      (await startRequest()).flush(pullDayStart);
+      return nextRequest(isSave);
+    }
+
+    const savedAs = ({ startedAt, timeZone }: SessionRequest) => ({
+      ...startSession(pullDayStart, startedAt, timeZone),
+      version: 1,
+    });
+
+    // AC-7
+    it('has Details off for a routine without exercises', async () => {
+      const empty = await render(null, { routines: [pushDay, { ...pullDay, entries: [] }], activePlan: pushPull });
+      expect(buttonIn(card(empty.element), 'Details').disabled).toBe(true);
+    });
+
+    // AC-7
+    it('has Details off while a start is on its way', async () => {
+      const page = await renderSuggestion();
+      const details = buttonIn(card(page.element), 'Details');
+      expect(details.disabled).toBe(false);
+
+      buttonIn(card(page.element), 'Start session').click();
+      const planRequest = await nextRequest('/api/plans/active');
+      page.fixture.detectChanges();
+      expect(details.disabled).toBe(true);
+
+      planRequest.error(networkError);
+      await done(page);
+      expect(details.disabled).toBe(false);
+    });
+
+    // AC-2 and AC-8: any save would fail `verify`.
+    it('asks for the targets at every opening, and saves nothing', async () => {
+      const page = await renderSuggestion();
+      await openTraining(page);
+      expect(training()?.querySelector('h2')?.textContent?.trim()).toBe('Pull day');
+      buttonIn(training(), 'Close').click();
+      await done(page);
+
+      await openTraining(page);
+      expect(dialogs()).toHaveLength(1);
+    });
+
+    // AC-9
+    it("starts the session for the plan's entry, and leaves no dialog over it", async () => {
+      const page = await renderSuggestion();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await openTraining(page);
+
+      const save = await startFromDialog();
+      const body = save.request.body as SessionRequest;
+      expect(body).toMatchObject({
+        routineId: pullDay.id,
+        planEntryId: pushPull.rotation.nextEntryId,
+        exercises: [{ targetWeight: 40, targetReps: 10 }],
+      });
+      save.flush(savedAs(body));
+      await done(page);
+
+      expect(navigate).toHaveBeenCalledWith(['/session']);
+      expect(dialogs()).toHaveLength(0);
+    });
+
+    // AC-10
+    it('stays open with the reason when the start fails, and starts on a second try', async () => {
+      const page = await renderSuggestion();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await openTraining(page);
+      (await startFromDialog()).flush(null, serverError);
+      await done(page);
+      expect(alertIn(training())).toBe(english.sessionStart.serverError);
+      expect(navigate).not.toHaveBeenCalled();
+
+      const save = await startFromDialog();
+      page.fixture.detectChanges();
+      expect(alertIn(training())).toBeUndefined();
+      save.flush(savedAs(save.request.body as SessionRequest));
+      await done(page);
+      expect(navigate).toHaveBeenCalledWith(['/session']);
+      expect(dialogs()).toHaveLength(0);
+    });
+
+    // AC-10
+    it("keeps the card's message to the card, and shows the dialog's under the card once closed", async () => {
+      const page = await renderSuggestion();
+      const underCard = () => alertIn(page.element);
+      buttonIn(card(page.element), 'Start session').click();
+      (await nextRequest('/api/plans/active')).error(networkError);
+      await done(page);
+      expect(underCard()).toBe(english.sessionStart.unreachable);
+
+      await openTraining(page);
+      expect(alertIn(training())).toBeUndefined();
+      (await startFromDialog()).flush(null, serverError);
+      await done(page);
+      buttonIn(training(), 'Close').click();
+      await done(page);
+      expect(underCard()).toBe(english.sessionStart.serverError);
+    });
+
+    // AC-11
+    it('gives way to a session started on another device, with the focus on going back to it', async () => {
+      const page = await renderSuggestion();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await openTraining(page);
+      (await startFromDialog()).flush(
+        { status: 409, reason: 'ANOTHER_IN_PROGRESS', session: inProgress() },
+        { status: 409, statusText: 'Conflict' },
+      );
+      (await nextRequest('/api/sessions/in-progress')).flush(inProgress());
+      (await nextRequest(`/api/sessions/start/${pushDay.id}`)).flush(pushDayStart);
+      await done(page);
+
+      expect(dialogs()).toHaveLength(0);
+      expect(navigate).not.toHaveBeenCalled();
+      const session = page.element.querySelector('app-session-in-progress-card');
+      expect(alertIn(session)).toBe(english.sessionStart.startedElsewhere);
+      expect(document.activeElement).toBe(buttonIn(session, 'Back to session'));
+    });
+
+    // AC-12: in jsdom, as in Safari, a tap doesn't focus the button.
+    it.each([
+      ['Close', () => buttonIn(training(), 'Close').click()],
+      ['Escape', () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }))],
+      ['a tap outside', () => document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click()],
+    ])('closes on %s, with the focus on Details and the address as it was', async (_, close) => {
+      const page = await renderSuggestion();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+      const address = TestBed.inject(Location).path();
+      await openTraining(page);
+      expect(TestBed.inject(Location).path()).toBe(address);
+
+      close();
+      await done(page);
+      expect(dialogs()).toHaveLength(0);
+      expect(document.activeElement).toBe(buttonIn(card(page.element), 'Details'));
+      expect(TestBed.inject(Location).path()).toBe(address);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    // AC-12: Details is off until the start ends, and takes no focus until then.
+    it('goes on with a start when closed during it, and gives Details the focus if it fails', async () => {
+      const page = await renderSuggestion();
+      await openTraining(page);
+      const save = await startFromDialog();
+      buttonIn(training(), 'Close').click();
+      await settle();
+      expect(dialogs()).toHaveLength(0);
+      expect(buttonIn(card(page.element), 'Start session').getAttribute('aria-busy')).toBe('true');
+
+      save.flush(null, serverError);
+      await done(page);
+      expect(alertIn(page.element)).toBe(english.sessionStart.serverError);
+      expect(document.activeElement).toBe(buttonIn(card(page.element), 'Details'));
+    });
+
+    // AC-12
+    it('leaves no dialog behind when the page goes', async () => {
+      const page = await renderSuggestion();
+      await openTraining(page);
+
+      page.fixture.destroy();
+      await settle();
+      expect(dialogs()).toHaveLength(0);
+    });
+  });
 });

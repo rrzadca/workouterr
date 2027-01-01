@@ -50,7 +50,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Not in the mockups** (designed from the existing components when built): the start page's week card and
   "This year" card (its header with previous / next is the week card's, task 110), the dialog with
   a session's or an activity's details over the start page and History (task 120: the mockup's history card's content, with the title and the
-  buttons in place while it scrolls),
+  buttons in place while it scrolls), the dialog with the next training's exercises and targets, which the suggestion's
+  "Details" button opens (task 122: the same frame, each row an exercise's name over its target),
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
   footer (task 89), the
   "Body details" card in Settings, the Measures page (with the BMI's dialog, task 105) and the charts there and on the Progress page (the weight in kg, the measures in cm, the FTP in W/kg, and the distances of rides, with bars for their total, of rides by year, and of walks and runs, and fitness and form, whose lines differ by stroke instead of markers, the select of a calendar year beside the periods, radinf-ui's, on the Progress page's charts of volume and distances, and the dashed trend of the weight, the FTP and the rides by year; their colours are the `--chart-*` tokens of the app's `tokens.css`).

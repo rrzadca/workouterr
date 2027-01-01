@@ -1,0 +1,35 @@
+<section
+  *transloco="let t"
+  class="rounded-xl border border-border-hairline bg-surface-hero p-6 shadow-card"
+  [attr.aria-label]="t('home.nextInPlan', { plan: suggestion().planName })"
+>
+  <span class="text-caption font-semibold tracking-caps text-text-muted uppercase">
+    {{ t('home.nextInPlan', { plan: suggestion().planName }) }}
+  </span>
+  <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-strong">
+    {{ suggestion().routine.name }}
+  </h2>
+  <p class="mb-3.5 text-text-muted">
+    {{ entryCount() }}
+    @if (suggestion().routine.description) {
+      · {{ suggestion().routine.description }}
+    }
+  </p>
+  <app-rotation-chips [steps]="suggestion().steps" [nextEntryId]="suggestion().entryId" [label]="t('home.rotation')" />
+  <div class="mt-4.5 flex flex-wrap gap-2">
+    <rad-button
+      variant="highlight"
+      size="sm"
+      icon="play"
+      [loading]="starter.starting() === suggestion().routine.id"
+      [disabled]="isOff()"
+      (click)="starter.start(suggestion().routine.id)"
+    >
+      {{ t('home.startSuggested') }}
+    </rad-button>
+    <rad-button #detailsButton size="sm" icon="info" [disabled]="isOff()" (click)="openDetails()">
+      {{ t('home.details') }}
+    </rad-button>
+    <rad-button size="sm" icon="repeat" (click)="openPlans()">{{ t('home.changePlan') }}</rad-button>
+  </div>
+</section>

@@ -5,3 +5,9 @@
 export function addDecimals(first: number, second: number) {
   return (Math.round(first * 100) + Math.round(second * 100)) / 100;
 }
+
+// A decimal with at most 2 places taken a whole number of times, as exactly: 41.25 × 30 is 1237.5, 0.07 × 100 is 7, never
+// 7.000000000000001.
+export function multiplyDecimal(value: number, times: number) {
+  return (Math.round(value * 100) * times) / 100;
+}

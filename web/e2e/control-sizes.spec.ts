@@ -356,6 +356,12 @@ for (const look of looks) {
     await expect(button('history.edit')).toBeVisible();
     await expectLowControls(page, 'dialog-entry-details');
 
+    // Task 122, AC-14
+    await page.goto('/');
+    await button('home.details').click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: t('home.startSuggested') })).toBeVisible();
+    await expectLowControls(page, 'dialog-next-training');
+
     await page.goto('/measures');
     for (const [key, name] of [
       ['measures.ftp.add', 'dialog-add-ftp'],

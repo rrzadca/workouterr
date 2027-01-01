@@ -1,6 +1,6 @@
 ---
 task: 122
-status: approved
+status: done
 ---
 
 # 122. Next training's exercises in a dialog

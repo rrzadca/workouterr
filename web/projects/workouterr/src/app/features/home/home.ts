@@ -1,25 +1,35 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { ListRoutinesResponse, type RoutineResponse } from '@workouterr/api-client';
+import { ListRoutinesResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { PageDate } from '../../core/utils/page-date';
-import { pluralKey } from '../../core/utils/plural';
 import {
   EntryDetailsDialog,
   type EntryDetailsDialogData,
   type EntryToShow,
 } from '../history/entry-details-dialog/entry-details-dialog';
 import { ActivePlanService } from '../plans/active-plan';
-import { RotationChips, rotationSteps } from '../plans/rotation-chips/rotation-chips';
+import { rotationSteps } from '../plans/rotation-chips/rotation-chips';
 import { LiveSession } from '../session/services/live-session';
 import { loggedSetCount, setCount } from '../session/services/session-changes';
 import { SessionStarter } from '../session/services/session-starter';
 import { PageLayout } from '../../layout/page-layout/page-layout';
+import { NextTrainingCard, type NextTraining } from './next-training-card/next-training-card';
+import { SessionInProgressCard, type SessionProgress } from './session-in-progress-card/session-in-progress-card';
 import { WeekCard } from './week-card/week-card';
 import { WeekNavigation } from './week-card/week-navigation';
 import { YearCard } from './year-card/year-card';
@@ -34,9 +44,19 @@ import { YearCard } from './year-card/year-card';
 // or offers to try again.
 // Tapping an entry of the week opens its details in a dialog. A session changed there changes the week, the year and the
 // rotation, which are all asked for again under the dialog, with what is on the page staying until the answers.
+// The next training's card opens what is in it in a dialog of its own (`NextTrainingDialog`).
 @Component({
   host: { '(document:visibilitychange)': 'pageDate.readAgain()' },
-  imports: [PageLayout, RadButton, RadSpinner, RotationChips, TranslocoDirective, WeekCard, YearCard],
+  imports: [
+    NextTrainingCard,
+    PageLayout,
+    RadButton,
+    RadSpinner,
+    SessionInProgressCard,
+    TranslocoDirective,
+    WeekCard,
+    YearCard,
+  ],
   providers: [PageDate, SessionStarter, WeekNavigation],
   selector: 'app-home',
   templateUrl: './home.html',
@@ -45,7 +65,6 @@ export class Home {
   private readonly router = inject(Router);
   private readonly dialog = inject(RadDialog);
   private readonly languages = inject(LanguageService);
-  private readonly transloco = inject(TranslocoService);
   private readonly liveSession = inject(LiveSession);
   protected readonly starter = inject(SessionStarter);
   private readonly activePlans = inject(ActivePlanService);
@@ -56,14 +75,17 @@ export class Home {
 
   private readonly weekCard = viewChild(WeekCard);
   private readonly yearCard = viewChild(YearCard);
+  private readonly sessionCard = viewChild(SessionInProgressCard);
   private openDetails: Pick<RadDialogRef, 'close'> | null = null;
+  // The next training's dialog, which its card opens. Stays true when a session takes the card's place under it.
+  protected isTrainingOpen = false;
 
   protected readonly sessionLoad = signal<'loading' | 'failed' | 'loaded'>('loading');
   // The active routines, for the suggestion's name, description and exercise count.
   private readonly routines = httpResource(() => ({ url: '/api/routines', params: { archived: false } }), {
     parse: ListRoutinesResponse.parse,
   });
-  protected readonly inProgress = computed(() => {
+  protected readonly inProgress = computed<SessionProgress | null>(() => {
     const session = this.liveSession.session();
     if (!session) {
       return null;
@@ -85,7 +107,7 @@ export class Home {
   );
   // The plan's suggestion: the routine its rotation gives next, and the rotation as chips. Null without an active plan
   // (or before the routines arrive).
-  protected readonly suggestion = computed(() => {
+  protected readonly suggestion = computed<NextTraining | null>(() => {
     const active = this.activePlan();
     const routineList = this.routines.hasValue() ? this.routines.value() : null;
     if (!active || !routineList) {
@@ -125,6 +147,15 @@ export class Home {
   }).asReadonly();
 
   constructor() {
+    // Starting from the next training's dialog found a session from another device: its card came in place of the button
+    // the focus would return to.
+    afterRenderEffect(() => {
+      const sessionCard = this.sessionCard();
+      if (sessionCard && this.starter.inProgressNotice() === 'startedElsewhere' && this.isTrainingOpen) {
+        this.isTrainingOpen = false;
+        sessionCard.focusResume();
+      }
+    });
     // The rotation moves with every finished session, so the page asks again each time it opens.
     this.activePlans.reload();
     void this.loadSession();
@@ -175,14 +206,6 @@ export class Home {
     if (this.sessionLoad() === 'failed') {
       void this.loadSession();
     }
-  }
-
-  // "3 exercises", in the language's plural form.
-  protected entryCount(routine: RoutineResponse) {
-    const count = routine.entries.length;
-    return this.transloco.translate(pluralKey('routines.exerciseCount', count, this.languages.language()), {
-      count,
-    });
   }
 
   protected openRoutines() {

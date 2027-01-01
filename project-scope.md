@@ -219,7 +219,8 @@ the app with a demo account.
 ### Training plans
 
 - Name, description, ordered list of routines (at least one)
-- A plan is a **rotation**: the app suggests the routine that follows the last one completed (A → B → C → A …)
+- A plan is a **rotation**: the app suggests the routine that follows the last one completed (A → B → C → A …). The start
+  page shows what is in it before it is started (Session tracking, task 122)
 - No active plan is valid (the active plan can also be cleared): the start page then has no suggestion, and points to
   the Routines page and to setting a plan. A new user starts with empty states, no onboarding wizard
 - One plan is active at a time. The rotation is worked out from session history, so editing or deleting past
@@ -247,6 +248,14 @@ the app with a demo account.
   can pick any routine; the rotation continues from the routine actually done
   - The start page offers only the session in progress or the plan's suggestion, never a list of routines (decided
     2026-12-17). Any active routine starts from its Start button in the Routines page's list
+  - The suggestion's "Details" button opens the next training in a dialog (task 122, 2027-01-01): its exercises in the
+    routine's order, each with its number of sets and the target the session would start with, or "no target yet"
+    without history, and above them the planned weight (Σ sets × weight × reps of the weight + reps exercises with a
+    target, a per-side one counted once; left out when there is none)
+    - Looking saves nothing, and the targets are asked for at every opening. The title and the buttons stay in place while
+      the exercises scroll
+    - Its "Start session" is the card's: a failed start says why in the dialog, and a session started meanwhile on another
+      device closes it and is shown in its place. The dialog has no address, like an entry's details
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
     session and, more quietly, those with only other activities (task 69), with each session's icon, routine and
     duration (decided 2026-12-17; without the logged sets since task 67): under the day, or on a phone in a list under

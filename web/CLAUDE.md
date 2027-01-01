@@ -20,7 +20,8 @@ other pages' notes are in the Pages section below.
   (`it.each`, compared with `toStrictEqual`). IDs are `z.guid()`, any GUID like C#'s, as the cases' IDs are readable
   rather than RFC 4122. Weights are plain numbers with at most 2 places (the API's limit, checked by the case schemas):
   rules that only compare them use them as they are, and every sum goes through `addDecimals` (`src/decimals.ts`, whole
-  hundredths), which the app's steppers use too. Instants are ISO 8601 strings (`Z` or an offset, like C#'s
+  hundredths), which the app's steppers use too, and a
+  weight taken a whole number of times through `multiplyDecimal`. Instants are ISO 8601 strings (`Z` or an offset, like C#'s
   `DateTimeOffset`), ordered with `Date.parse`. The library sticks to the workspace's ES2022 (no `toSorted` or
   `findLast`).
 - The app's `src/app/` holds the root (`app.ts`, `app.config.ts`, `app.routes.ts`) and three folders, by what the
@@ -247,6 +248,13 @@ other pages' notes are in the Pages section below.
   finger (`e2e/year.spec.ts`). A resource keeps its error while it reloads, so the template asks for loading first. Its numbers go through `formatGroupedDecimal`, never
   for a value someone edits. The parts share their rows (`grid-rows-subgrid`), so a name of two lines keeps the numbers in
   line. A spec that renders `Home` has to answer its request.
+  The session in progress and the plan's suggestion are `SessionInProgressCard` and `NextTrainingCard` (task 122): `Home`
+  works out what they show and provides the `SessionStarter` they inject. `NextTrainingCard` opens `NextTrainingDialog`,
+  which asks for `GET /api/sessions/start/{routineId}` and the active exercises (for "per side") itself, at every opening,
+  and starts through the same `SessionStarter`, passed in its data. The dialog never closes itself after a start: the new
+  session takes the card away, and the card closes its dialog as it goes. The focus returns to Details, or once the start
+  ends when one has Details off; when a session from another device took the card's place, `Home` gives it to "Back to
+  session" (`isTrainingOpen`). `e2e/next-training.spec.ts` starts a training from it.
 - Training plans (`src/app/features/plans/`): `ActivePlanService` (root) loads `/api/plans/active` (the plan and its
   rotation, null for the 204) whenever someone is logged in; the sidebar names it under the user, and the start page
   reloads it on every visit (the rotation moves with each finished session) to show the suggestion card
