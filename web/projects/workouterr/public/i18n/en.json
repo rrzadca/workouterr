@@ -1105,7 +1105,15 @@
     "opensInNewTab": "(opens in a new tab)",
     "recording": {
       "heartRate": "Heart rate",
-      "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}."
+      "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}.",
+      "power": "Power",
+      "powerSentence": "Power up to {{highest}}, over {{duration}}. Highest at {{highestAt}}.",
+      "cadence": "Cadence",
+      "cadenceSentence": "Cadence up to {{highest}}, over {{duration}}. Highest at {{highestAt}}.",
+      "speed": "Speed",
+      "speedSentence": "Speed up to {{highest}}, over {{duration}}. Highest at {{highestAt}}.",
+      "pace": "Pace",
+      "paceSentence": "Fastest pace {{fastest}}, over {{duration}}, at {{fastestAt}}."
     },
     "labels": {
       "distance": "Distance",
@@ -1121,6 +1129,14 @@
     "steps": "{{value}}",
     "elevationGain": "{{value}} m",
     "heartRate": "{{value}} bpm",
+    "power": "{{value}} W",
+    "cadence": {
+      "bike": "{{value}} rpm",
+      "foot": "{{value}} spm",
+      "neutral": "{{value}} /min"
+    },
+    "speed": "{{value}} km/h",
+    "pace": "{{value}} min/km",
     "calories": "{{value}} kcal"
   },
   "sports": {

@@ -28,7 +28,7 @@
       }
       <app-activity-details [activity]="activity">
         @if (activity.hasRecording) {
-          <app-activity-recording [activityId]="activity.id" />
+          <app-activity-recording [activityId]="activity.id" [sportType]="activity.sportType" />
         }
       </app-activity-details>
     } @else {

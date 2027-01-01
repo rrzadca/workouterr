@@ -1,6 +1,6 @@
 ---
 task: 125
-status: approved
+status: done
 ---
 
 # 125. Power, cadence and speed charts
@@ -128,6 +128,13 @@ Found while reading the code, confirmed with the spec's approval:
 - **Colours**: the heart rate stays red; power is indigo, cadence green and speed light blue (`--chart-square`, `--chart-diamond`, `--chart-triangle`). Worked out with the
   formulas of `e2e/colours.ts` for every set of three that exists: this one has the widest margins (19% above the limits; the other usable sets have 1 to 9%). Its contrast
   with the dialog is at least 3.05:1, over the 3:1 needed. No new colour is needed.
+
+Found while building, for the owner to confirm with the build:
+
+- **The dialog of an activity with a recording is as high as the screen allows, from the start.** It is centred, so growing from one chart's place to
+  four moved the values up by 116 px on an upright iPad, against AC-14. The price is an empty space under few or no charts.
+- **Standing (slower than 20:00 min/km) is left out of the median pace**, or a long stop would stretch the axis, and a run that only stood has no pace chart.
+- **A handcycle and a velomobile count as bikes**, for the cadence in rpm.
 
 The owner's answers, 2027-01-01, all as recommended:
 

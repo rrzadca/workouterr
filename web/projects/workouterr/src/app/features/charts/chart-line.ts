@@ -33,6 +33,8 @@ export interface ValueAxis {
   readonly min: number;
   readonly max: number;
   readonly interval: number;
+  // The lowest value is at the top: for a pace, where less is faster.
+  readonly isInverse?: boolean;
 }
 
 // How a line is drawn and named. A page lists its lines in the order of the legend.

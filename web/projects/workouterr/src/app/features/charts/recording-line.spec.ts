@@ -3,7 +3,9 @@ import {
   formatAxisTime,
   formatMomentTime,
   heartRateAxis,
+  lineWithin,
   nearestMoment,
+  paceAxis,
   recordingLine,
   timeAxis,
 } from './recording-line';
@@ -77,6 +79,56 @@ describe('heartRateAxis', () => {
   ])('goes around $values in round steps, over at least 40', ({ values, axis }) => {
     expect(heartRateAxis(values)).toEqual(axis);
     expect(axis.max - axis.min).toBeGreaterThanOrEqual(40);
+  });
+});
+
+// Task 125, AC-7. Paces are seconds per kilometre, so a higher one is slower.
+describe('paceAxis', () => {
+  const standing = Number.POSITIVE_INFINITY;
+
+  it.each([
+    { run: 'without a stop', paces: [290, 300, 312, 345], axis: { min: 285, max: 360, interval: 15 } },
+    { run: 'with one pace only', paces: [300, 300], axis: { min: 270, max: 330, interval: 10 } },
+  ])('runs around the paces of a run $run, over at least a minute, the faster end at the top', ({ paces, axis }) => {
+    expect(paceAxis(paces)).toEqual({ ...axis, isInverse: true });
+  });
+
+  it.each([
+    { stop: 'standing still', paces: [290, 300, 300, 310, standing] },
+    { stop: 'creeping', paces: [290, 300, 300, 310, 2000, 5000, 9000, 9000, 9000] },
+    { stop: 'walking', paces: [290, 300, 300, 310, 700] },
+  ])('ends at most at 1.5 times the median pace, which leaves out standing: $stop', ({ paces }) => {
+    expect(paceAxis(paces).max).toBe(450);
+  });
+
+  it('has steps a clock has, and few of them', () => {
+    const steps = [5, 10, 15, 30, 60, 120, 300, 600];
+    for (const median of [150, 237, 300, 421, 600, 1100]) {
+      for (const fastest of [20, 0.5 * median, 0.9 * median, median]) {
+        const { min, max, interval } = paceAxis([fastest, median, median, standing]);
+        expect(steps).toContain(interval);
+        expect((max - min) / interval).toBeLessThanOrEqual(6);
+        expect(max).toBeGreaterThan(min);
+        expect(max).toBeLessThanOrEqual(1.5 * median);
+        expect(min % interval).toBe(0);
+        expect(max % interval).toBe(0);
+      }
+    }
+  });
+});
+
+// Task 125, AC-7
+describe('lineWithin', () => {
+  it('draws what is past the end along it, and keeps the true values of the moments', () => {
+    const line = lineOf([point(0, 300), point(10, null), point(20, Number.POSITIVE_INFINITY)]);
+    const within = lineWithin(line, 450);
+
+    expect(within.rows).toEqual([
+      [0, 300],
+      [10, null],
+      [20, 450],
+    ]);
+    expect(within.moments).toBe(line.moments);
   });
 });
 

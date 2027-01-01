@@ -107,7 +107,7 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
       Done when: component tests cover an activity with a recording, one without, one without heart rate and a failed load; and an
       end-to-end test opens an activity and reads a value from the chart.
 
-- [ ] **125. Power, cadence and speed charts.** The three join the heart rate, each only when the activity recorded it, with one
+- [x] **125. Power, cadence and speed charts.** The three join the heart rate, each only when the activity recorded it, with one
       marked moment across all of them.
       Depends on task 124.
       Decide in the spec: one chart or several (recommended: one low chart per value, one under another on the same time axis, as

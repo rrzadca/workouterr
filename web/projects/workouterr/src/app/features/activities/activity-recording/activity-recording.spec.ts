@@ -8,11 +8,17 @@ import { configurePageTests, screenOf } from '../../../core/testing/page.testing
 import { reloadPage } from '../../../layout/new-version-dialog/reload-page';
 import { FakeRecordingLineChart } from '../../charts/charts.testing';
 import { ActivityRecording } from './activity-recording';
-import { recordingWithoutHeartRate, rideRecording, useFakeRecordingLineChart } from './activity-recording.testing';
+import {
+  recordedPoint,
+  recordingOf,
+  recordingWithoutValues,
+  rideRecording,
+  useFakeRecordingLineChart,
+} from './activity-recording.testing';
 
 const activityId = '9e9e9e9e-0000-4000-8000-000000000001';
 
-// Task 124
+// Tasks 124 and 125
 describe('ActivityRecording', () => {
   let httpTesting: HttpTestingController;
 
@@ -30,127 +36,185 @@ describe('ActivityRecording', () => {
   const request = () => httpTesting.expectOne(`/api/activities/${activityId}/recording`);
 
   // With its request still open.
-  async function open() {
+  async function open(sportType: string | null = 'Ride') {
     const fixture = TestBed.createComponent(ActivityRecording);
     fixture.componentRef.setInput('activityId', activityId);
+    fixture.componentRef.setInput('sportType', sportType);
     const screen = screenOf(fixture);
     await screen.untilAsked();
     const element = fixture.nativeElement as HTMLElement;
     const wordsOf = (part: Element | null) => part?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+    const wordsOfAll = (selector: string) => [...element.querySelectorAll(selector)].map(wordsOf);
     return {
       ...screen,
       fixture,
       element,
-      title: () => wordsOf(element.querySelector('h3')),
-      reading: () => wordsOf(element.querySelector('[data-testid="recording-reading"]')),
-      sentence: () => wordsOf(element.querySelector('.sr-only')),
+      titles: () => wordsOfAll('h3'),
+      readings: () => wordsOfAll('[data-testid="recording-reading"]'),
+      sentences: () => wordsOfAll('.sr-only'),
       message: () => wordsOf(element.querySelector('[role="alert"]')),
-      spinner: () => element.querySelector('rad-spinner'),
-      drawing: () =>
-        fixture.debugElement.query(By.directive(FakeRecordingLineChart))?.componentInstance as
-          FakeRecordingLineChart | undefined,
+      spinners: () => element.querySelectorAll('rad-spinner').length,
+      drawings: () =>
+        fixture.debugElement
+          .queryAll(By.directive(FakeRecordingLineChart))
+          .map(({ componentInstance }) => componentInstance as FakeRecordingLineChart),
       async tryAgain() {
-        [...element.querySelectorAll('button')].find((button) => wordsOf(button) === 'Try again')!.click();
+        const buttons = [...element.querySelectorAll('button')].filter((button) => wordsOf(button) === 'Try again');
+        expect(buttons).toHaveLength(1);
+        buttons[0].click();
         await screen.untilAsked();
       },
     };
   }
 
-  async function openWith(recording: ActivityRecordingResponse) {
-    const screen = await open();
+  async function openWith(recording: ActivityRecordingResponse, sportType?: string) {
+    const screen = await open(sportType);
     request().flush(recording);
     await screen.settle();
     return screen;
   }
 
-  // AC-1
-  it('keeps the place with a spinner under the title, then draws the heart rate', async () => {
-    const { title, spinner, drawing, settle } = await open();
-    expect(title()).toBe('Heart rate');
-    expect(spinner()).not.toBeNull();
-    expect(drawing()).toBeUndefined();
+  // Task 125, AC-1 and AC-13
+  it('keeps one place with a spinner and no name of a value, then draws the four values of a ride', async () => {
+    const { element, titles, spinners, drawings, settle } = await open();
+    expect(titles()).toEqual([]);
+    expect(element.textContent!.trim()).toBe('Loading the chart…');
+    expect(spinners()).toBe(1);
+    expect(drawings()).toEqual([]);
 
     request().flush(rideRecording);
     await settle();
 
-    expect(title()).toBe('Heart rate');
-    expect(spinner()).toBeNull();
-    expect(
-      drawing()!
-        .line()
-        .moments.map(({ value }) => value),
-    ).toEqual([100, 92, 142, 171, 120]);
-    expect(drawing()!.line().lastSeconds).toBe(7500);
-    expect(drawing()!.valueAxis()).toEqual({ min: 80, max: 180, interval: 20 });
-    expect(drawing()!.colourToken()).toBe('--chart-red');
-    expect(drawing()!.formatValue()(80)).toBe('80 bpm');
+    expect(titles()).toEqual(['Heart rate', 'Power', 'Cadence', 'Speed']);
+    expect(spinners()).toBe(0);
+    expect(drawings().map((drawing) => drawing.colourToken())).toEqual([
+      '--chart-red',
+      '--chart-square',
+      '--chart-diamond',
+      '--chart-triangle',
+    ]);
+    const [heartRate, power] = drawings();
+    expect(heartRate.line().moments.map(({ value }) => value)).toEqual([100, 92, 142, 171, 120]);
+    expect(heartRate.valueAxis()).toEqual({ min: 80, max: 180, interval: 20 });
+    expect(heartRate.formatValue()(80)).toBe('80 bpm');
+    expect(power.line().moments.map(({ value }) => value)).toEqual([150, 0, 200, 187, 612, 140]);
+    // The same time along the bottom.
+    expect(drawings().map((drawing) => drawing.line().lastSeconds)).toEqual([7500, 7500, 7500, 7500]);
   });
 
-  // AC-3: hidden whole, so it takes no room between its neighbours either.
-  it.each(['without any heart rate', 'that is gone by then'])('shows nothing for a recording %s', async (kind) => {
-    const { element, settle, title, message, sentence } = await open();
+  // Task 125, AC-11
+  it('tells every drawing the side labels of all of them', async () => {
+    const { drawings } = await openWith(rideRecording);
+
+    for (const drawing of drawings()) {
+      expect(drawing.sideLabels()).toEqual(expect.arrayContaining(['180 bpm', '800 W', '100 rpm', '50 km/h']));
+    }
+  });
+
+  // Task 125, AC-2
+  it('draws only what was recorded', async () => {
+    const walk = await openWith(
+      recordingOf(recordedPoint(0, { heartRate: 100, cadence: 54, speed: 1.3 }), recordedPoint(10)),
+      'Walk',
+    );
+    expect(walk.titles()).toEqual(['Heart rate', 'Cadence', 'Speed']);
+    expect(walk.drawings()).toHaveLength(3);
+  });
+
+  it('draws the others without a heart rate', async () => {
+    const ride = await openWith(recordingOf(recordedPoint(0, { power: 150, speed: 6 })));
+
+    expect(ride.titles()).toEqual(['Power', 'Speed']);
+    expect(ride.element.classList).not.toContain('hidden');
+  });
+
+  // Task 125, AC-3: hidden whole, so it takes no room between its neighbours either.
+  it.each(['without any value', 'that is gone by then'])('shows nothing for a recording %s', async (kind) => {
+    const { element, settle, message, spinners } = await open();
     expect(element.classList).not.toContain('hidden');
-    if (kind === 'without any heart rate') {
-      request().flush(recordingWithoutHeartRate);
+    if (kind === 'without any value') {
+      request().flush(recordingWithoutValues);
     } else {
       request().flush(null, { status: 404, statusText: 'Not Found' });
     }
     await settle();
 
     expect(element.classList).toContain('hidden');
-    expect(title()).toBeNull();
+    expect(element.textContent!.trim()).toBe('');
     expect(message()).toBeNull();
-    expect(sentence()).toBeNull();
+    expect(spinners()).toBe(0);
   });
 
-  // AC-4
-  it('says so when the recording fails, and asks for it again', async () => {
-    const { settle, message, title, tryAgain, spinner, drawing } = await open();
+  // Task 125, AC-13. A second request would fail `expectOne`.
+  it('says once that the recording failed, and asks for it again once for every chart', async () => {
+    const { settle, message, titles, tryAgain, spinners, drawings } = await open();
     request().flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
-    expect(title()).toBe('Heart rate');
+    expect(titles()).toEqual([]);
     expect(message()).toBe("Couldn't load the chart.");
-    expect(spinner()).toBeNull();
+    expect(spinners()).toBe(0);
 
     await tryAgain();
     expect(message()).toBeNull();
-    expect(spinner()).not.toBeNull();
+    expect(spinners()).toBe(1);
     request().flush(rideRecording);
     await settle();
     expect(message()).toBeNull();
-    expect(drawing()).toBeDefined();
+    expect(drawings()).toHaveLength(4);
   });
 
-  // AC-9 and AC-16
+  // Task 125, AC-9 and AC-10: the cadence is missing at 1:02:15.
   it.each([
-    {
-      language: 'en',
-      title: 'Heart rate',
-      reading: '1:02:15 · 142 bpm',
-      sentence: 'Heart rate from 92 to 171 bpm, over 2 h 5 min. Lowest at 0:01:10, highest at 1:24:30.',
-    },
-    {
-      language: 'pl',
-      title: 'Tętno',
-      reading: '1:02:15 · 142 ud./min',
-      sentence: 'Tętno od 92 do 171 ud./min w ciągu 2 godz. 5 min. Najniższe po 0:01:10, najwyższe po 1:24:30.',
-    },
-  ] as const)('writes the marked moment and the sentence ($language)', async ({ language, ...texts }) => {
+    { language: 'en', readings: ['142 bpm', '187 W', '–', '27.4 km/h'] },
+    { language: 'pl', readings: ['142 ud./min', '187 W', '–', '27,4 km/h'] },
+  ] as const)('shares the moment marked on any chart ($language)', async ({ language, readings: texts }) => {
     TestBed.inject(TranslocoService).setActiveLang(language);
     await TestBed.inject(LanguageService).use(language);
-    const { fixture, element, title, reading, sentence, drawing } = await openWith(rideRecording);
-    expect(title()).toBe(texts.title);
-    expect(sentence()).toBe(texts.sentence);
-    expect(reading()).toBeNull();
+    const { fixture, readings, drawings } = await openWith(rideRecording);
+    expect(readings()).toEqual([]);
 
-    drawing()!.markedSeconds.set(3735);
-    await fixture.whenStable();
-    expect(reading()).toBe(texts.reading);
-    expect(element.querySelector('[data-testid="recording-reading"]')!.getAttribute('aria-hidden')).toBe('true');
+    for (const [index, marked] of drawings().entries()) {
+      marked.markedSeconds.set(3735);
+      await fixture.whenStable();
+      expect(drawings().map((drawing) => drawing.markedSeconds())).toEqual([3735, 3735, 3735, 3735]);
+      expect(readings()).toEqual(texts.map((text) => `1:02:15 · ${text}`));
 
-    drawing()!.markedSeconds.set(null);
+      drawings()[(index + 1) % 4].markedSeconds.set(null);
+      await fixture.whenStable();
+      expect(drawings().map((drawing) => drawing.markedSeconds())).toEqual([null, null, null, null]);
+      expect(readings()).toEqual([]);
+    }
+  });
+
+  // Task 125, AC-10
+  it('reads no pace where a run stood still', async () => {
+    const { fixture, titles, readings, drawings } = await openWith(
+      recordingOf(recordedPoint(0, { speed: 3.21 }), recordedPoint(10, { speed: 0 })),
+      'Run',
+    );
+    expect(titles()).toEqual(['Pace']);
+
+    drawings()[0].markedSeconds.set(10);
     await fixture.whenStable();
-    expect(reading()).toBeNull();
+    expect(readings()).toEqual(['0:00:10 · –']);
+  });
+
+  // Task 125, AC-17
+  it.each([
+    { language: 'en', titles: ['Heart rate', 'Power', 'Cadence', 'Speed'], start: 'Power up to 612 W' },
+    { language: 'pl', titles: ['Tętno', 'Moc', 'Kadencja', 'Prędkość'], start: 'Moc do 612 W' },
+  ] as const)('gives a screen reader each title and sentence, not the readings ($language)', async (texts) => {
+    TestBed.inject(TranslocoService).setActiveLang(texts.language);
+    await TestBed.inject(LanguageService).use(texts.language);
+    const { fixture, element, titles, sentences, drawings } = await openWith(rideRecording);
+    expect(titles()).toEqual(texts.titles);
+    expect(sentences()).toHaveLength(4);
+    expect(sentences()[1]).toContain(texts.start);
+
+    drawings()[0].markedSeconds.set(3735);
+    await fixture.whenStable();
+    const readings = [...element.querySelectorAll('[data-testid="recording-reading"]')];
+    expect(readings.map((reading) => reading.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
   });
 });
 
@@ -165,6 +229,7 @@ it('offers a reload when the drawing can not be loaded', async () => {
   await useFakeRecordingLineChart();
   const fixture = TestBed.createComponent(ActivityRecording);
   fixture.componentRef.setInput('activityId', activityId);
+  fixture.componentRef.setInput('sportType', 'Ride');
   const screen = screenOf(fixture);
   await screen.untilAsked();
   TestBed.inject(HttpTestingController).expectOne(`/api/activities/${activityId}/recording`).flush(rideRecording);
@@ -172,6 +237,8 @@ it('offers a reload when the drawing can not be loaded', async () => {
   await (await fixture.getDeferBlocks())[0].render(DeferBlockState.Error);
 
   expect(screen.alert()).toBe("Couldn't draw the chart.");
+  // A screen reader doesn't need the drawing.
+  expect((fixture.nativeElement as HTMLElement).textContent).toContain('Power up to 612 W');
   await screen.clickButton('Reload the page');
   expect(reload).toHaveBeenCalledOnce();
   vi.useRealTimers();

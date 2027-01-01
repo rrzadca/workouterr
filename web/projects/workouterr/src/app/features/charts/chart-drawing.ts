@@ -5,7 +5,7 @@ import {
   MarkLineComponent,
   type MarkLineComponentOption,
 } from 'echarts/components';
-import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
+import { type ComposeOption, type ECharts, format, init, use } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 
 // What the app's two drawings share (`LinesChart`, of dates, and `RecordingLineChart`, of an activity's time): the parts of
@@ -34,6 +34,24 @@ export const drawingGrid = {
   outerBoundsContain: 'axisLabel',
 } as const satisfies GridComponentOption;
 
+// The room between the drawing and its labels, in pixels.
+const labelGap = 8;
+
+// The same grid for drawings one under another: each leaves the room of the widest label of them all, where
+// `drawingGrid` would start each where its own labels end. The labels along the bottom have a fixed room, as ECharts only
+// makes room for what it was not told of.
+export function alignedGrid(sideLabels: readonly string[], { axisLabel }: ReturnType<typeof drawingLook>) {
+  const { fontSize, fontFamily } = axisLabel;
+  const widths = sideLabels.map((label) => format.getTextRect(label, `${fontSize}px ${fontFamily}`).width);
+  return {
+    left: drawingGrid.left + Math.ceil(Math.max(0, ...widths)) + labelGap,
+    right: 20,
+    top: drawingGrid.top,
+    bottom: drawingGrid.bottom + fontSize + labelGap,
+    outerBoundsMode: 'none',
+  } as const satisfies GridComponentOption;
+}
+
 export function drawingAnimation() {
   return { animation: !matchMedia('(prefers-reduced-motion: reduce)').matches, animationDuration: 500 };
 }
@@ -44,7 +62,7 @@ export function drawingLook(element: HTMLElement) {
   const colour = (token: string) => styles.getPropertyValue(token).trim();
   return {
     colour,
-    axisLabel: { color: colour('--text-muted'), fontFamily: styles.fontFamily, fontSize: 13 },
+    axisLabel: { color: colour('--text-muted'), fontFamily: styles.fontFamily, fontSize: 13, margin: labelGap },
     // The axis along the bottom has a line and no marks; the one at the side has lines across the chart.
     bottomAxis: {
       axisLine: { onZero: false, lineStyle: { color: colour('--border-strong') } },

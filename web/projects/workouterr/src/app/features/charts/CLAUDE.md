@@ -71,17 +71,26 @@ request, keeps the last answer while another period loads, and gives the lines, 
 - Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs
   ECharts.
 
-## An activity's recording (task 124)
+## An activity's recording (tasks 124 and 125)
 
 - `RecordingLineChart` draws one value over the seconds since the recording's start. Its own component, as `LinesChart` and `ChartCard` are
   built on dates; what it knows is pixels and pointers. `ActivityRecording` (`features/activities/activity-recording/`) makes the request and
-  owns the title, the reading in the header, the messages and the screen readers' sentence, and shares the mark with it (`markedSeconds`, a `model`).
+  owns the titles, the readings in the headers, the messages and the screen readers' sentences. It draws one per value, all sharing its mark
+  (`markedSeconds`, a `model`), so a mark can stand where a chart has no value.
+- Which values, units, axes, colours and texts: `recordedValues` (`features/activities/recording-values.ts`), pure, from the recording and the
+  sport. Another value is one more `ValueShape` there.
+- The charts under one another start and end at the same place: each gets every chart's side labels (`sideLabels`), and `alignedGrid` leaves the
+  room of the widest. ECharts' own layout (`drawingGrid`) would start each where its own labels end.
+- A pace is in seconds per kilometre, so its axis is inverse, and standing still is `Infinity`. `lineWithin` draws what is past the axis's end along
+  it, while the moments keep the true values for the header.
 - `recording-line.ts` has the pure parts: the line with its gaps (a null row between two stretches), the axes, the nearest moment, how times are
-  written. Another value needs its `valueOf`, its axis and a colour; only the heart rate's are here.
+  written.
 - ECharts leaves out a value alone between two gaps when a line has no markers, so the line has them and every other point's is `none`.
 - The lines are straight, unlike the other charts': there is a point for nearly every pixel.
 - Pointers: a mouse hovers; a finger or a pen taps (again within 12 px clears the mark) or slides sideways; up and down scrolls what is around it
   (`touch-pan-y`), and a `pointercancel` puts the mark back as it was. It never listens to `click`. What is drawn lets pointers through, so a
   finger's events stay with the component when a piece of the drawing is replaced under it.
 - Moving the mark sends ECharts only the vertical line.
+- In e2e the 17 px at the right edge of what scrolls are macOS's scrollbar: a tap there misses the drawing. A mouse left over the dialog marks a
+  chart that scrolls under it.
 - A real finger's scroll can't be made in Playwright's WebKit: check it on the iPad after a change of the pointers.

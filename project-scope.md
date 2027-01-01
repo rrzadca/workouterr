@@ -777,10 +777,18 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
     tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
     link. A Garmin activity and a demo's have none
-  - An activity with a recording (Garmin) opens in a wider dialog and has a heart rate chart under its values (task 124, 2027-01-01):
-    over the elapsed time, with gaps at pauses and where the heart rate is missing. Touching it, sliding a finger sideways
-    or hovering gives the value at a moment, in the chart's header; a tap on the mark takes it away. Up and down still scrolls the dialog.
-    Without a heart rate there is no chart; one that can't be loaded has its own "Try again". A screen reader gets a sentence
+  - An activity with a recording (Garmin) opens in a wider dialog, as high as the screen allows, and has up to four
+    charts under its values (tasks 124 and 125, 2027-01-01): heart rate, power, cadence and speed, in that order, one low chart each, over
+    the same elapsed time. A value that wasn't recorded, or is 0 all along, has none. Gaps are at pauses and where the
+    value is missing; zeros while coasting stay zeros
+    - The sport decides the units: cadence in rpm on a bike, in both legs' steps a minute (spm) on foot, and "a minute"
+      otherwise; speed as pace (min/km) for runs (trail and virtual too) and in km/h for everything else
+    - Power, cadence and speed start at 0. Pace has faster at the top and runs around its values, at most to 1.5 times the median
+      pace; a slower one, like a stop, runs along the bottom. Slower than 20:00 min/km is standing: it reads "–", and a run
+      that only stood has no pace chart
+    - Touching a chart, sliding a finger sideways or hovering marks that moment in all of them, each with the time and its own
+      value in its header ("–" without one); a tap on the mark takes it away. Up and down still scrolls the dialog
+    - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
@@ -840,7 +848,8 @@ and analysing one's own data. The same key reads the weights, for their import o
   rate, calories and, for the same sports as the archive's, the number of steps (task 100; an odd one leaves only the
   steps out). Descriptions, place names and the rest are never stored
 - **Recording** (task 123, 2027-01-01): what the device recorded, moment by moment: the time, position, heart rate, power, cadence (in whole
-  turns) and speed, and the times its timer stood still. The activity's details draw its heart rate (task 124); the rest doesn't show yet
+  turns) and speed, and the times its timer stood still. The activity's details draw its heart rate, power, cadence and speed (tasks 124 and 125); the positions don't
+  show yet
   - It comes from the activity's original file (FIT), downloaded in the background after a sync, once: a later change in Garmin Connect
     doesn't download it again. The file itself isn't kept, so a value added later means downloading again. Activities stored
     before the task get theirs too; those from the Strava archive don't
