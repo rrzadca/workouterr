@@ -29,6 +29,13 @@ public static class ActivityEndpoints
             .WithName("GetActivity")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        endpoints.MapGet("/api/activities/{id:guid}/recording", GetActivityRecording)
+            .WithTags("Activities")
+            .RequireAuthorization()
+            .WithName("GetActivityRecording")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     /// <summary>
@@ -112,7 +119,27 @@ public static class ActivityEndpoints
             activity.Calories,
             activity.Commute,
             activity.Steps,
-            StravaActivityId(activity)));
+            StravaActivityId(activity),
+            // Asked apart, so the samples aren't read.
+            await database.ActivityRecordings.AnyAsync(recording => recording.ActivityId == id, cancellationToken)));
+    }
+
+    /// <summary>
+    /// What the device recorded during one of the user's activities, as the points to draw. 404 for an activity without a
+    /// recording too: the details say whether there is one.
+    /// </summary>
+    private static async Task<Results<Ok<ActivityRecordingResponse>, ProblemHttpResult>> GetActivityRecording(
+        Guid id, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
+    {
+        var userId = user.UserId();
+        var recording = await database.ActivityRecordings.AsNoTracking()
+            .SingleOrDefaultAsync(
+                recording => recording.ActivityId == id
+                    && database.Activities.Any(activity => activity.Id == id && activity.UserId == userId),
+                cancellationToken);
+        return recording is null
+            ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Recording not found")
+            : TypedResults.Ok(ActivityRecordingResponse.From(recording));
     }
 
     /// <summary>The sport as the app shows it when it has no sport type: Strava's name as written, Garmin's key in a

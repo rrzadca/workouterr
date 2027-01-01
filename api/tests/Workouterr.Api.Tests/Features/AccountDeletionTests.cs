@@ -50,12 +50,14 @@ public class AccountDeletionTests(ApiFactory factory)
         await AddUploadAsync(user.Id);
         await StravaArchiveRequests.ImportAsync(laptop, ArchiveSamples.Polish);
         await AddGarminConnectionAsync(user.Id);
+        await AddRecordingAsync(user.Id);
         await AddBodyEntriesAsync(laptop);
         // Someone else's data stays.
         var bystander = await factory.CreateUserAsync("delete-account-bystander@example.com");
         using var bystanderClient = await factory.LogInAsync("delete-account-bystander@example.com");
         await AddGymAsync(bystanderClient);
         await StravaArchiveRequests.ImportAsync(bystanderClient, ArchiveSamples.Polish);
+        await AddRecordingAsync(bystander.Id);
         await AddBodyEntriesAsync(bystanderClient);
         var rows = await FindRowsAsync(user.Id);
         var bystanderRows = await FindRowsAsync(bystander.Id);
@@ -115,7 +117,7 @@ public class AccountDeletionTests(ApiFactory factory)
             }
         } while (added);
 
-        var counted = await CountAsync(new UserRows(Guid.NewGuid(), [], [], [], []));
+        var counted = await CountAsync(new UserRows(Guid.NewGuid(), [], [], [], [], []));
 
         Assert.Equal(
             linked.Select(entityType => entityType.GetTableName()!).Order(),
@@ -190,7 +192,8 @@ public class AccountDeletionTests(ApiFactory factory)
     /// <summary>The keys of the user's rows in the tables without a user ID column, read before the deletion: after
     /// it, their parents are gone, so only their own keys can show whether they went too.</summary>
     private sealed record UserRows(
-        Guid UserId, Guid[] RoutineEntryIds, Guid[] PlanEntryIds, Guid[] SessionExerciseIds, Guid[] ExerciseSetIds);
+        Guid UserId, Guid[] RoutineEntryIds, Guid[] PlanEntryIds, Guid[] SessionExerciseIds, Guid[] ExerciseSetIds,
+        Guid[] ActivityIds);
 
     private async Task<UserRows> FindRowsAsync(Guid userId)
     {
@@ -211,7 +214,9 @@ public class AccountDeletionTests(ApiFactory factory)
                 .Select(entry => entry.Id).ToArrayAsync(CancellationToken),
             sessionExerciseIds,
             await database.ExerciseSets.Where(set => sessionExerciseIds.Contains(set.SessionExerciseId))
-                .Select(set => set.Id).ToArrayAsync(CancellationToken));
+                .Select(set => set.Id).ToArrayAsync(CancellationToken),
+            await database.Activities.Where(activity => activity.UserId == userId)
+                .Select(activity => activity.Id).ToArrayAsync(CancellationToken));
     }
 
     // The user's rows in every table that holds them, by table name.
@@ -254,6 +259,10 @@ public class AccountDeletionTests(ApiFactory factory)
                 await database.StravaUploads.CountAsync(upload => upload.UserId == userId, CancellationToken),
             [Table<Activity>()] =
                 await database.Activities.CountAsync(activity => activity.UserId == userId, CancellationToken),
+            [Table<ActivityRecording>()] = await database.ActivityRecordings.CountAsync(
+                recording => rows.ActivityIds.Contains(recording.ActivityId), CancellationToken),
+            [Table<GarminRecordingFailure>()] = await database.GarminRecordingFailures.CountAsync(
+                failure => rows.ActivityIds.Contains(failure.ActivityId), CancellationToken),
             [Table<StravaArchiveImport>()] = await database.StravaArchiveImports.CountAsync(
                 import => import.UserId == userId, CancellationToken),
             [Table<GarminConnection>()] = await database.GarminConnections.CountAsync(
@@ -322,6 +331,25 @@ public class AccountDeletionTests(ApiFactory factory)
             ConnectedAt = StartedAt,
             NextSyncAt = DateTimeOffset.MaxValue.ToStored(),
         });
+        await database.SaveChangesAsync(CancellationToken);
+    }
+
+    // One activity with a recording and another whose file never came.
+    private async Task AddRecordingAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var activityIds = await database.Activities.Where(activity => activity.UserId == userId)
+            .OrderBy(activity => activity.StartedAt).Select(activity => activity.Id).Take(2).ToListAsync(CancellationToken);
+        database.ActivityRecordings.Add(new ActivityRecording
+        {
+            ActivityId = activityIds[0],
+            StartedAt = StartedAt,
+            Seconds = [0],
+            PauseStarts = [],
+            PauseEnds = [],
+        });
+        database.GarminRecordingFailures.Add(new GarminRecordingFailure { ActivityId = activityIds[1], Tries = 5 });
         await database.SaveChangesAsync(CancellationToken);
     }
 

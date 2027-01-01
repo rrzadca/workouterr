@@ -125,9 +125,10 @@ public class ExportEndpointTests(ApiFactory factory)
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var walkId = Guid.NewGuid();
             database.Activities.Add(new Activity
             {
-                Id = Guid.NewGuid(),
+                Id = walkId,
                 UserId = user.Id,
                 Source = ActivitySource.Garmin,
                 SourceId = "20123456789",
@@ -137,6 +138,17 @@ public class ExportEndpointTests(ApiFactory factory)
                 StartedAt = new DateTimeOffset(2026, 12, 21, 16, 0, 0, TimeSpan.Zero),
                 TimeZone = "+01:00",
                 LocalStartedAt = new DateTime(2026, 12, 21, 17, 0, 0),
+            });
+            // Task 123, AC-17
+            database.ActivityRecordings.Add(new ActivityRecording
+            {
+                ActivityId = walkId,
+                StartedAt = new DateTimeOffset(2026, 12, 21, 16, 0, 0, TimeSpan.Zero),
+                Seconds = [0],
+                Latitudes = [536_870_912],
+                Longitudes = [268_435_456],
+                PauseStarts = [],
+                PauseEnds = [],
             });
             database.GarminConnections.Add(new GarminConnection
             {
@@ -169,6 +181,11 @@ public class ExportEndpointTests(ApiFactory factory)
         Assert.Equal("Evening walk", activities.Single(activity => activity.Source == ActivitySource.Garmin).Name);
         Assert.Contains("\"source\":\"GARMIN\"", json);
         Assert.DoesNotContain("the-encrypted-key", json);
+        Assert.Equal(
+            [ExportEndpoints.JsonEntryName, ExportEndpoints.CsvEntryName],
+            archive.Entries.Select(entry => entry.FullName));
+        Assert.DoesNotContain("recording", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("latitude", json, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(activities.OrderBy(activity => activity.StartedAt), activities);
         var ride = activities.Single(activity => activity.SourceId == "1000000001");
         Assert.Equal(("Aktywność 1", "Jazda", "Ride", 34709.0m), (ride.Name, ride.Sport, ride.SportType, ride.DistanceMeters));

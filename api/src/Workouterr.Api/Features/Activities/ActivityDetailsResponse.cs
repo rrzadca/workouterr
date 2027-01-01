@@ -11,6 +11,8 @@ namespace Workouterr.Api.Features.Activities;
 /// added later (task 100).</param>
 /// <param name="StravaActivityId">The activity's ID on Strava, for a link to it; null when there is none to link to: a
 /// Garmin activity, or a demo's. Optional in the document, as it was added later (task 128).</param>
+/// <param name="HasRecording">Whether <c>GET /api/activities/{id}/recording</c> has an answer. Optional in the document, as it
+/// was added later (task 123).</param>
 public record ActivityDetailsResponse(
     Guid Id,
     string Name,
@@ -28,4 +30,5 @@ public record ActivityDetailsResponse(
     decimal? Calories,
     bool Commute,
     int? Steps = null,
-    long? StravaActivityId = null);
+    long? StravaActivityId = null,
+    bool? HasRecording = null);

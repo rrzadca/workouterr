@@ -11,7 +11,7 @@ namespace Workouterr.Api.Tests;
 
 /// <summary>
 /// Garmin's Personal API in memory, behind the API's <c>GarminClient</c>: the key's exchange, the activity list with
-/// its date filter, order and pages, and the weights of a range of dates. Each API key has its own <see cref="Account"/>, so tests never see each other's; a
+/// its date filter, order and pages, the activities' original files, and the weights of a range of dates. Each API key has its own <see cref="Account"/>, so tests never see each other's; a
 /// key no test made is refused (401), like a made-up one is by Garmin.
 /// </summary>
 public class FakeGarmin : HttpMessageHandler
@@ -26,12 +26,13 @@ public class FakeGarmin : HttpMessageHandler
         return account;
     }
 
+    private const string FilePath = "/download-service/files/activity/";
     private const string WeightRangePath = "/weight-service/weight/range/";
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var parameter = request.Headers.Authorization?.Parameter ?? "";
-        return Task.FromResult(request.RequestUri!.AbsolutePath switch
+        return request.RequestUri!.AbsolutePath switch
         {
             "/personalapitoken-service/personal-api/personal-api-key/token"
                 when request.Method == HttpMethod.Post && request.Headers.Authorization?.Scheme == "ApiKey" =>
@@ -41,8 +42,13 @@ public class FakeGarmin : HttpMessageHandler
             "/activitylist-service/activities/search/activities"
                 when request.Method == HttpMethod.Get && request.Headers.Authorization?.Scheme == "Bearer" =>
                 accountsByKey.Values.SingleOrDefault(account => account.CurrentToken == parameter) is { } owner
-                    ? owner.List(QueryHelpers.ParseQuery(request.RequestUri.Query)
+                    ? await owner.ListAsync(QueryHelpers.ParseQuery(request.RequestUri.Query)
                         .ToDictionary(pair => pair.Key, pair => pair.Value.ToString()))
+                    : new HttpResponseMessage(HttpStatusCode.Unauthorized),
+            var path when path.StartsWith(FilePath, StringComparison.Ordinal)
+                && request.Method == HttpMethod.Get && request.Headers.Authorization?.Scheme == "Bearer" =>
+                accountsByKey.Values.SingleOrDefault(account => account.CurrentToken == parameter) is { } owner
+                    ? await owner.FileAsync(long.Parse(path[FilePath.Length..], CultureInfo.InvariantCulture))
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized),
             var path when path.StartsWith(WeightRangePath, StringComparison.Ordinal)
                 && request.Method == HttpMethod.Get && request.Headers.Authorization?.Scheme == "Bearer" =>
@@ -50,7 +56,7 @@ public class FakeGarmin : HttpMessageHandler
                     ? owner.WeightRange(path[WeightRangePath.Length..].Split('/'), request.RequestUri.Query)
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
-        });
+        };
     }
 
     // HttpClientFactory disposes the handler when it rotates it; this one is shared for the whole run, so it stays.
@@ -84,6 +90,25 @@ public class FakeGarmin : HttpMessageHandler
         /// <summary>The query of every list request.</summary>
         public List<Dictionary<string, string>> ListQueries { get; } = [];
 
+        /// <summary>Runs while a list request waits for its answer.</summary>
+        public Func<Task>? WhileListing { get; set; }
+
+        /// <summary>The original file (a ZIP) of the activities that have one; any other is 404.</summary>
+        public Dictionary<long, byte[]> Files { get; } = [];
+
+        /// <summary>The answers of the next file requests, before the real ones, like <see
+        /// cref="ListStatuses"/>.</summary>
+        public Queue<HttpStatusCode?> FileStatuses { get; } = new();
+
+        /// <summary>The next file request gets no answer in time.</summary>
+        public bool NextFileTimesOut { get; set; }
+
+        /// <summary>Runs while a file request waits for its answer.</summary>
+        public Func<Task>? WhileDownloading { get; set; }
+
+        /// <summary>The activity of every file request.</summary>
+        public List<long> FileRequests { get; } = [];
+
         /// <summary>The weighings, in no order.</summary>
         public List<JsonObject> Weighings { get; } = [];
 
@@ -98,7 +123,7 @@ public class FakeGarmin : HttpMessageHandler
 
         public int WeightRequests { get; private set; }
 
-        public int Requests => KeyExchanges + ListQueries.Count + WeightRequests;
+        public int Requests => KeyExchanges + ListQueries.Count + FileRequests.Count + WeightRequests;
 
         public void RevokeToken() => CurrentToken = null;
 
@@ -204,9 +229,34 @@ public class FakeGarmin : HttpMessageHandler
 
         public DateTimeOffset TokenExpiresAt { get; set; } = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-        internal HttpResponseMessage List(Dictionary<string, string> query)
+        internal async Task<HttpResponseMessage> FileAsync(long id)
+        {
+            FileRequests.Add(id);
+            if (WhileDownloading is not null)
+            {
+                await WhileDownloading();
+            }
+            if (NextFileTimesOut)
+            {
+                NextFileTimesOut = false;
+                throw new TaskCanceledException("The request timed out.");
+            }
+            if (FileStatuses.TryDequeue(out var scripted) && scripted is { } status)
+            {
+                return new HttpResponseMessage(status);
+            }
+            return Files.TryGetValue(id, out var file)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(file) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        internal async Task<HttpResponseMessage> ListAsync(Dictionary<string, string> query)
         {
             ListQueries.Add(query);
+            if (WhileListing is not null)
+            {
+                await WhileListing();
+            }
             if (ListStatuses.TryDequeue(out var scripted) && scripted is { } status)
             {
                 return new HttpResponseMessage(status);

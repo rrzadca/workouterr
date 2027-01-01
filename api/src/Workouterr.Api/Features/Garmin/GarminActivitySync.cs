@@ -13,8 +13,8 @@ namespace Workouterr.Api.Features.Garmin;
 /// sync that fails changes no activity, and running one twice changes nothing more.
 /// </summary>
 public partial class GarminActivitySync(
-    AppDbContext database, GarminClient client, GarminAccessTokens accessTokens, GarminKeyProtector keyProtector,
-    GarminSportTypes sportTypes, GarminSyncGate gate, TimeProvider timeProvider, ILogger<GarminActivitySync> logger)
+    AppDbContext database, GarminClient client, GarminTokenSource tokens, GarminSportTypes sportTypes,
+    GarminSyncGate gate, TimeProvider timeProvider, ILogger<GarminActivitySync> logger)
 {
     /// <summary>How far back each sync looks.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(14);
@@ -92,22 +92,8 @@ public partial class GarminActivitySync(
     {
         // Garmin filters by the local date, which can be the day before UTC's.
         var fromDate = DateOnly.FromDateTime(readFrom.UtcDateTime).AddDays(-1);
-        if (accessTokens.Find(connection) is { } heldToken)
-        {
-            try
-            {
-                return await client.ListActivitiesAsync(heldToken, fromDate, cancellationToken);
-            }
-            catch (GarminTokenRefusedException)
-            {
-                // Revoked before it expired: one new token, below.
-                accessTokens.Forget(connection.UserId);
-            }
-        }
-
-        var token = await client.ExchangeKeyAsync(keyProtector.Unprotect(connection.EncryptedApiKey), cancellationToken);
-        accessTokens.Keep(connection, token);
-        return await client.ListActivitiesAsync(token.Token, fromDate, cancellationToken);
+        return await tokens.WithTokenAsync(
+            connection, token => client.ListActivitiesAsync(token, fromDate, cancellationToken), cancellationToken);
     }
 
     private async Task StoreAsync(
@@ -185,9 +171,13 @@ public partial class GarminActivitySync(
         }
 
         connection.LastSyncedAt = now;
-        connection.NextSyncAt = now + Interval;
-        connection.PausedUntil = null;
         connection.LastSyncFailed = false;
+        // A recording's download may have been throttled while this sync ran: its pause stays.
+        if (!(connection.PausedUntil > now))
+        {
+            connection.NextSyncAt = now + Interval;
+            connection.PausedUntil = null;
+        }
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (added + updated + removed > 0)

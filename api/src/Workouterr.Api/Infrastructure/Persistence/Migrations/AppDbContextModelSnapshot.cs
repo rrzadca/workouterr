@@ -286,6 +286,61 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("activities", (string)null);
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.ActivityRecording", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.PrimitiveCollection<short?[]>("Cadences")
+                        .HasColumnType("smallint[]")
+                        .HasColumnName("cadences");
+
+                    b.PrimitiveCollection<short?[]>("HeartRates")
+                        .HasColumnType("smallint[]")
+                        .HasColumnName("heart_rates");
+
+                    b.PrimitiveCollection<int?[]>("Latitudes")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("latitudes");
+
+                    b.PrimitiveCollection<int?[]>("Longitudes")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("longitudes");
+
+                    b.PrimitiveCollection<int[]>("PauseEnds")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("pause_ends");
+
+                    b.PrimitiveCollection<int[]>("PauseStarts")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("pause_starts");
+
+                    b.PrimitiveCollection<short?[]>("Powers")
+                        .HasColumnType("smallint[]")
+                        .HasColumnName("powers");
+
+                    b.PrimitiveCollection<int[]>("Seconds")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("seconds");
+
+                    b.PrimitiveCollection<int?[]>("Speeds")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("speeds");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("ActivityId")
+                        .HasName("pk_activity_recordings");
+
+                    b.ToTable("activity_recordings", (string)null);
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Activities.StravaArchiveImport", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -609,6 +664,26 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasName("pk_garmin_connections");
 
                     b.ToTable("garmin_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminRecordingFailure", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset?>("NextTryAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_try_at");
+
+                    b.Property<int>("Tries")
+                        .HasColumnType("integer")
+                        .HasColumnName("tries");
+
+                    b.HasKey("ActivityId")
+                        .HasName("pk_garmin_recording_failures");
+
+                    b.ToTable("garmin_recording_failures", (string)null);
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>
@@ -1281,6 +1356,16 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_activities_users_user_id");
                 });
 
+            modelBuilder.Entity("Workouterr.Api.Features.Activities.ActivityRecording", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Activities.Activity", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Activities.ActivityRecording", "ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_activity_recordings_activities_activity_id");
+                });
+
             modelBuilder.Entity("Workouterr.Api.Features.Activities.StravaArchiveImport", b =>
                 {
                     b.HasOne("Workouterr.Api.Features.Users.User", null)
@@ -1349,6 +1434,16 @@ namespace Workouterr.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_garmin_connections_users_user_id");
+                });
+
+            modelBuilder.Entity("Workouterr.Api.Features.Garmin.GarminRecordingFailure", b =>
+                {
+                    b.HasOne("Workouterr.Api.Features.Activities.Activity", null)
+                        .WithOne()
+                        .HasForeignKey("Workouterr.Api.Features.Garmin.GarminRecordingFailure", "ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_garmin_recording_failures_activities_activity_id");
                 });
 
             modelBuilder.Entity("Workouterr.Api.Features.Plans.Plan", b =>

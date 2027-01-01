@@ -84,6 +84,7 @@ the app with a demo account.
     `activities`, each with its source (added 2026-12-21, task 63; the format version stays 1).
     Body weights and measures are in `bodyWeights` and `bodyMeasures` (added 2026-12-22, task 71; still version 1),
     and FTP results in `ftpResults` (added 2026-12-23, task 78; still version 1)
+  - Left out: the recordings of Garmin activities (task 123), as the original files are in Garmin Connect
   - `sets.csv`: one row per logged set, the session in progress's too (session ID, start, routine, plan, exercise,
     set number, values, per side, target, note, logged at), UTF-8 without a BOM
   - Neutral formats regardless of language: English column names, `.` decimals, ISO 8601 dates with time zone (in
@@ -825,12 +826,23 @@ and analysing one's own data. The same key reads the weights, for their import o
   days (or back to the last good sync, when that is longer ago): new activities are added, changed ones updated, and
   ones deleted in Garmin Connect removed. A change to an older one isn't noticed
   - Only activities that start after connecting; no history of activities. A newer Strava archive fills the days before
-  - When Garmin fails, nothing stored changes and the next sync tries again; when it throttles, syncs pause for an hour;
+  - When Garmin fails, nothing stored changes and the next sync tries again; when it throttles, syncs pause for an hour
+    (a throttled download of a recording pauses them too);
     when it refuses the key, they stop until the key is replaced
 - **Kept per activity**: Garmin's ID, name, type, start (UTC and local, with the UTC offset, as Garmin names no time
   zone), distance, moving time (the timer's when Garmin gives none), elapsed time, elevation gain, average and max heart
   rate, calories and, for the same sports as the archive's, the number of steps (task 100; an odd one leaves only the
-  steps out). Descriptions, places, power and the rest are never stored
+  steps out). Descriptions, place names and the rest are never stored
+- **Recording** (task 123, 2027-01-01): what the device recorded, moment by moment: the time, position, heart rate, power, cadence (in whole
+  turns) and speed, and the times its timer stood still. Nothing shows it yet
+  - It comes from the activity's original file (FIT), downloaded in the background after a sync, once: a later change in Garmin Connect
+    doesn't download it again. The file itself isn't kept, so a value added later means downloading again. Activities stored
+    before the task get theirs too; those from the Strava archive don't
+  - Three files every 10 minutes, newest first. A file that doesn't come is asked for five times over about 31 hours; one that can't be read,
+    or is over 5 MB (20 MB unpacked), once. None of it makes a sync fail
+  - A value that is missing or invalid is absent, never 0, and a heart rate of 0 is a missing one
+  - The API answers it thinned out for the screen: at most about 1,000 points, averaged, with the pauses as gaps. Every sample stays stored
+  - It goes with its activity
 - **Sport**: Garmin's types show as the app's sports, by a table; a type without a match takes its parent's (cyclocross
   shows as a ride), and one with neither shows as a readable form of Garmin's key, in English. The app's sport also
   decides the activity's line on the distance charts (Progress); one without a match is on none. Every activity counts on the
@@ -923,6 +935,8 @@ and analysing one's own data. The same key reads the weights, for their import o
     - It doesn't mention Garmin: only the owner's own account can be connected, and the owner is the controller, so no
       other user's data is involved (decided 2026-12-22, task 65). Opening Garmin to others needs a new version of the
       policy, and Garmin's business programme
+    - Garmin's recordings hold positions (task 123). They are only the owner's, so the policy doesn't change, and they are never
+      in the logs
     - It names the height, the gender, the year of birth and the two heart rates, and what they are used for (tasks 88
       and 91)
     - Public pages `/privacy` and `/terms` (no login needed), in English and Polish, in the language on screen, linked
@@ -976,6 +990,9 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
   charts (tasks 75 and 87) use the same component
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
+- Garmin's recordings are read with Garmin's own FIT SDK (`Garmin.FIT.Sdk`). The owner accepted its licence on 2027-01-01 (task 123): the
+  library isn't passed on, so the container images that hold it stay private, and none of its source or documentation goes into
+  this repository. An update accepts that version's terms
 - Domain rules live in C# in the API (source of truth): progression, prefill, pre-select, rotation, personal
   records, chart values. Progression and prefill were also in TypeScript for offline sessions; with the offline
   support gone they are C# only (decided 2026-12-19)

@@ -14,9 +14,12 @@ public static class GarminServices
                 client.BaseAddress = GarminClient.BaseAddress;
                 client.Timeout = GarminClient.Timeout;
             })
-            // The key and the tokens travel in this header: never in a log, whatever its level.
-            .RedactLoggedHeaders(["Authorization"]);
+            // The client's own log lines name every address, and a file's holds the activity's ID. They would hold the key and
+            // the tokens too, at Trace. The sync, the downloads and the import log how each ended themselves.
+            .RemoveAllLoggers();
+        services.AddScoped<GarminTokenSource>();
         services.AddScoped<GarminActivitySync>();
+        services.AddScoped<GarminRecordingDownloads>();
         services.AddScoped<GarminConnectionService>();
         services.AddScoped<GarminWeightImport>();
         services.AddHostedService<GarminSyncWorker>();

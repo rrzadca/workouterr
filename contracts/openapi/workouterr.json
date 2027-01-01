@@ -407,6 +407,70 @@
         }
       }
     },
+    "/api/activities/{id}/recording": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "GetActivityRecording",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ClientVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityRecordingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Upgrade Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/client-errors": {
       "post": {
         "tags": [
@@ -6145,6 +6209,26 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "hasRecording": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ActivityRecordingResponse": {
+        "required": [
+          "stretches"
+        ],
+        "type": "object",
+        "properties": {
+          "stretches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingStretchResponse"
+            }
           }
         }
       },
@@ -8640,6 +8724,80 @@
           "loggedSets": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "RecordingPointResponse": {
+        "required": [
+          "seconds",
+          "latitude",
+          "longitude",
+          "heartRate",
+          "power",
+          "cadence",
+          "speed"
+        ],
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "heartRate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "power": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "cadence": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "speed": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecordingStretchResponse": {
+        "required": [
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingPointResponse"
+            }
           }
         }
       },

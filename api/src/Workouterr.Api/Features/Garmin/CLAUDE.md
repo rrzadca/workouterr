@@ -8,19 +8,29 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
   the database. `GarminConnection` (key: the user's ID) holds the key encrypted (`GarminKeyProtector`, Data Protection)
   and the sync's state; a replaced key keeps `ConnectedAt`.
 - `GarminClient`: a typed `HttpClient` for the key's exchange (the answer is a bare JWT; only its `exp` is read) and the
-  activity list (100 a page, oldest first). Checked against the real API on 2026-12-22: a bad key and a bad token are
+  activity list (100 a page, oldest first) and an activity's original file. Checked against the real API on 2026-12-22: a bad key and a bad token are
   both a plain 401 (`GarminKeyRefusedException`, `GarminTokenRefusedException`). `GarminActivity` reads only the
-  fields that are stored. `Authorization` is redacted from the HTTP logs. `Steps` is a `JsonElement?`: a number type would
+  fields that are stored. Its own HTTP logs are removed (`RemoveAllLoggers`): they name every address, and a file's holds the activity's ID. `Steps` is a `JsonElement?`: a number type would
   throw on an odd value and fail the sync (task 100).
 - Garmin accepts only TLS 1.3. The Linux image has it; .NET on macOS needs
   `DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK=1` (`api/CLAUDE.md`, Commands). Both checked with a made-up key.
 - `GarminAccessTokens` (singleton): the 24-hour access tokens, in memory only, replaced an hour before they expire.
-  There is no refresh token; a token refused early is replaced once per sync.
+  There is no refresh token; `GarminTokenSource` replaces a token refused early once per request.
 - `GarminActivitySync.SyncAsync`: reads every page, then reconciles in one transaction under the user's lock
   (`ActivityWrites.LockAsync`, shared with the archive's import), so a failed sync changes no activity. It asks from
   the day before its first moment, because Garmin filters by local date. Stored rows are found by window and by ID, as a
   start can be edited. A connection replaced or deleted while Garmin was answering stores nothing. `GarminSyncGate` lets
   one sync run at a time. An unreadable activity fails the whole sync, so a changed format never removes anything.
+- **Recordings** (task 123; `specs/123-activity-recordings/`): after each good sync the worker runs a round of `GarminRecordingDownloads`, three
+  files, newest first. "Sync now" runs none. Waiting means a Garmin activity without an `ActivityRecording` (`Features/Activities/`) and without a
+  `GarminRecordingFailure` that is given up or not due yet, so nothing is queued. What may pass (404, no FIT file, 5xx, a timeout) is tried five times
+  (`RetryDelays`); an `UnreadableRecordingException` gives up at once. A 429 sets `PausedUntil` and `NextSyncAt` but not `LastSyncFailed`, and a sync that ends
+  during the pause keeps it.
+  - `GarminRecordingFile` unpacks the ZIP (size counted, not believed), `FitRecordingReader` reads the FIT file; both pure. Garmin's SDK (namespace
+    `Dynastream.Fit`) answers the format's marks for "invalid" (255, 65535, …) instead of null, and throws several exception types for a damaged file.
+    Only the reader and the tests' `FitFiles` import it: its `DateTime` and `File` clash with .NET's.
+  - The SDK's licence: none of its source or documentation in this public repository, and the images stay private.
+  - Seen in the owner's files: a watch leaves up to 31 s between samples, so only a timer stop is a pause; MyWhoosh writes no timer events.
 - `GarminWeightImport` (tasks 111 and 112, `POST /api/garmin/weights/import`): Garmin's weights take the place of the user's on the
   same dates; other dates keep theirs. `GarminWeights.From`
   is the pure part (grams to one decimal, the limits after rounding, the last of the day); the service deletes and adds in one
@@ -37,5 +47,5 @@ activities are `Features/Activities/`. Product rules: `project-scope.md`, Garmin
   of Garmin's list (reading it again needs a key).
 - Rolling the API back past this feature: the older one can't read `GARMIN` rows, so its export fails until they are
   deleted (`garmin disconnect <email> --delete-activities` first).
-- Tests (`tests/…/Features/Garmin/`): `FakeGarmin` keeps an account per key. The classes share one collection, as a
+- Tests (`tests/…/Features/Garmin/`): `FakeGarmin` keeps an account per key; `FitFiles` makes FIT files and their ZIPs (never commit a real one). The classes share one collection, as a
   worker round takes every due connection; a test elsewhere that stores a connection sets `NextSyncAt` far ahead.

@@ -211,7 +211,7 @@ public class DemoAccountTests(ApiFactory factory)
                     ActivitySource.StravaArchive, listed.LocalDate, expected.StartTime, expected.DistanceMeters,
                     expected.MovingTimeSeconds, expected.ElapsedTimeSeconds, expected.ElevationGainMeters,
                     expected.AverageHeartRate, expected.MaxHeartRate, expected.Calories, expected.Commute,
-                    expected.Steps, StravaActivityId: null),
+                    expected.Steps, StravaActivityId: null, HasRecording: false),
                 details);
         }
 

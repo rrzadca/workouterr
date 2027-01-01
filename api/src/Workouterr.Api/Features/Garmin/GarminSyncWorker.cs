@@ -5,7 +5,8 @@ using Workouterr.Api.Infrastructure.Persistence;
 namespace Workouterr.Api.Features.Garmin;
 
 /// <summary>
-/// Syncs every connection that is due (<see cref="GarminActivitySync"/>), looking for one each <see
+/// Syncs every connection that is due (<see cref="GarminActivitySync"/>) and then downloads a few recordings (<see
+/// cref="GarminRecordingDownloads"/>), looking for one each <see
 /// cref="PollInterval"/>: the CLI connects accounts from another process, so nothing can wake it. Not a
 /// <c>ScheduledJob</c>: those are daily cleanups.
 /// </summary>
@@ -40,7 +41,22 @@ public sealed partial class GarminSyncWorker(
             using var logScope = logger.BeginScope(
                 new Dictionary<string, object> { [UserLogScope.UserIdKey] = userId.ToString() });
             await using var scope = scopeFactory.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<GarminActivitySync>().SyncAsync(userId, cancellationToken);
+            var connection = await scope.ServiceProvider.GetRequiredService<GarminActivitySync>()
+                .SyncAsync(userId, cancellationToken);
+            // After a failed sync Garmin is likely to fail again, which would only use up the files' tries.
+            if (connection is { LastSyncFailed: false })
+            {
+                try
+                {
+                    await scope.ServiceProvider.GetRequiredService<GarminRecordingDownloads>()
+                        .RunAsync(userId, cancellationToken);
+                }
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // The other connections still sync. The type only, as a message could quote a value.
+                    LogDownloadsFailed(logger, exception.GetType().Name);
+                }
+            }
         }
     }
 
@@ -53,6 +69,9 @@ public sealed partial class GarminSyncWorker(
             .Select(connection => connection.UserId)
             .ToListAsync(cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The Garmin recordings' round failed ({Failure})")]
+    private static partial void LogDownloadsFailed(ILogger logger, string failure);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The Garmin sync round failed")]
     private static partial void LogRoundFailed(ILogger logger, Exception exception);

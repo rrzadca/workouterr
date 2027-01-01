@@ -1,6 +1,6 @@
 ---
 task: 123
-status: approved
+status: done
 ---
 
 # 123. Recordings from Garmin

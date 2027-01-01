@@ -70,7 +70,7 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
 `Garmin.FIT.Sdk` on NuGet reads FIT files. Strava's API stays ruled out (its policy forbids storing its data), and its
 `activities.csv` has no samples.
 
-- [ ] **123. Recordings from Garmin.** The API downloads the original file of each stored Garmin activity, once, and keeps its
+- [x] **123. Recordings from Garmin.** The API downloads the original file of each stored Garmin activity, once, and keeps its
       samples: time, position, heart rate, power, cadence and speed. Nothing shows yet. The Garmin activities already stored get
       theirs too. `GET /api/activities/{id}/recording` answers them, thinned out for the screen.
       First, with the owner's key, before the spec is approved: download an outdoor ride (Edge, with power), a walk (watch) and a
