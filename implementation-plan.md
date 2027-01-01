@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 129). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 130). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -58,3 +58,31 @@ Next training details, Link to Strava, and Activity recordings) are in `docs/his
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
+
+## Training volume chart
+
+Asked for by the owner on 2027-01-01: see how much weight each training session lifted, over time.
+
+- [ ] **129. Sessions volume chart.** The Progress page's "Volume" chart is renamed to "Exercises volume" ("Objętość ćwiczeń"),
+      with nothing else about it changed. A new chart beside it, "Sessions volume" ("Objętość treningów"), shows the weight
+      lifted in each finished training session: Σ weight × reps of all its logged sets, in kg, on an axis from 0. It counts every
+      exercise, also those without "Show in progress", so it isn't the sum of the other chart's lines.
+      The number is the one the history and the details dialog already show as "Weight lifted" (task 121): one rule for all.
+      Decide in the spec: lines or bars, and whether routines are told apart (recommended: a line for each routine, as a leg day
+      and an arm day lift very different weights and one line would jump between them); a point (recommended: one session, two
+      on the same day being two points, if the shared chart can draw them; otherwise the day's sum for a routine); the periods
+      (recommended: as on the exercises chart: 3 months at first, 1 year and a picked year); the box of a marked date
+      (recommended: the routine, the weight lifted and the change since the first point shown); and its place
+      (recommended: right above "Exercises volume", the whole before its parts).
+      Watch for: a session that lifted nothing (only TIME, REPS or WEIGHT + TIME sets), which has no point; a session in
+      progress, left out; renamed, archived and deleted routines; more routines than the chart has colours; the session's own
+      local date; weights computed exactly, in C#; another user's sessions; the new endpoint being an addition, with
+      `/api/progress/volumes` unchanged; and the tests that find the card by its old title (`progress.spec.ts`, and
+      `progress.spec.ts` and `demo.spec.ts` in `web/e2e/`).
+      Scope: Progress → Volume chart, Picking a year. Updated by this task.
+      Design: `docs/design/README.md` (Progress page); the chart isn't in the mockups: built from the exercises chart's card.
+      Spec: `specs/129-sessions-volume-chart/`.
+      Done when: the old chart has its new name in both languages; domain cases and API tests cover several routines, two sessions
+      on one day, a session without weight, one in progress, a picked year and another user's sessions; component tests cover the
+      chart, its box, no sessions and a failed load; and an end-to-end test finishes a session and sees the same weight on the
+      chart as in its details.
