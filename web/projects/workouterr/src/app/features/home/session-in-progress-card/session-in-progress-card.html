@@ -1,0 +1,21 @@
+<section
+  *transloco="let t"
+  class="rounded-xl border border-border-hairline bg-surface-hero p-6 shadow-card"
+  [attr.aria-label]="t('home.inProgress')"
+>
+  <span class="text-caption font-semibold tracking-caps text-text-muted uppercase">
+    {{ t('home.inProgress') }}
+  </span>
+  <h2 class="mt-2 mb-1 text-title-1 font-semibold tracking-title text-text-strong">
+    {{ session().routineName }}
+  </h2>
+  <p class="text-text-muted">
+    {{ t('home.progress', { startedAt: session().startedAt, logged: session().logged, total: session().total }) }}
+  </p>
+  @if (starter.inProgressNotice(); as notice) {
+    <p role="alert" class="mt-2 text-text-default">{{ t('sessionStart.' + notice) }}</p>
+  }
+  <rad-button #resumeButton class="mt-4" variant="highlight" size="sm" icon="play" (click)="starter.resume()">
+    {{ t('sessionStart.resume') }}
+  </rad-button>
+</section>

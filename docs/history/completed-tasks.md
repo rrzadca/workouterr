@@ -1849,3 +1849,32 @@ fit, with more on scrolling, and on both a session or an activity opens in a dia
       in it); component tests cover the first weeks filling the card, more weeks on scrolling, the end of the history, the
       filter, an empty history and one list failing; an end-to-end test scrolls to an earlier month, opens an entry, closes it
       and is still at that week; and the owner has scrolled the whole history on the iPad.
+
+## Next training details
+
+Asked for by the owner on 2027-01-01: see what the upcoming training holds before starting it.
+
+- [x] **122. Next training's exercises in a dialog.** The start page's card with the plan's suggestion gets a button that opens
+      the next training in a dialog: its exercises in order, each with its number of sets and its target (weight × reps, or
+      what its metrics have). Nothing is started or saved by looking.
+      First, without any change for the user, the start page's two sections become components of their own, beside the week
+      and "This year" cards: the session in progress, and the next training (the plan's suggestion).
+      The targets are those the session would start with: `GET /api/sessions/start/{routineId}` already answers them
+      (progression and prefill stay in C#), so no API change is expected.
+      Decide in the spec: what opens the dialog (recommended: a "Details" button beside Start, not a tap on the whole card);
+      what "volume" shows (recommended: sets and target for each exercise, and the training's planned weight, Σ sets ×
+      weight × reps, at the top, left out when no exercise has weight and reps); whether the last time's numbers are shown
+      too (recommended: no, the session screen has them); whether the dialog has its own Start (recommended: yes, the same
+      start as the card's); and whether the session in progress gets a dialog too (recommended: no, Resume shows it).
+      Watch for: an exercise never done before, with no target yet; exercises without weight or reps (TIME, WEIGHT + TIME,
+      REPS); weights computed exactly, never as plain numbers; the dialog showing the same targets as the session started
+      from it; a failed load with "Try again"; a start that fails, or finds a session in progress, from inside the dialog; a
+      long routine scrolling with the buttons in reach, on the iPad and on a phone; focus returning to the button; and the
+      card following the rotation after an edit or a delete in the week card, as now.
+      Scope: Training plans; Session tracking (the start page; Prefill). Updated by this task.
+      Design: `docs/design/screens/StartScreen.jsx` (the card); the dialog isn't in the mockups: built from task 120's
+      details dialog.
+      Spec: `specs/122-next-training-details/`.
+      Done when: the start page's existing tests pass after the split; component tests cover the exercises with their targets,
+      one without a target, each kind of metrics, a failed load and starting from the dialog; and an end-to-end test opens
+      the dialog from the start page, sees the targets, starts the training and finds the same ones in the session.

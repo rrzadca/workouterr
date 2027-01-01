@@ -117,10 +117,28 @@
     "nextInPlan": "Next in plan · {{plan}}",
     "rotation": "Rotation",
     "startSuggested": "Start session",
+    "details": "Details",
     "changePlan": "Change plan",
     "noPlan": "No active plan",
     "noPlanHint": "Start a routine from the Routines page, or set a plan and the app will suggest your next session.",
     "setPlan": "Set a plan",
+    "nextTraining": {
+      "loading": "Loading the exercises…",
+      "loadFailed": "Couldn't load the exercises.",
+      "tryAgain": "Try again",
+      "plannedWeight": "Planned weight: {{value}} kg",
+      "exercises": "Exercises",
+      "noTarget": "{{sets}} · no target yet",
+      "sets": {
+        "zero": "{{count}} sets",
+        "one": "{{count}} set",
+        "two": "{{count}} sets",
+        "few": "{{count}} sets",
+        "many": "{{count}} sets",
+        "other": "{{count}} sets"
+      },
+      "close": "Close"
+    },
     "week": {
       "title": "This week",
       "sessionFinished": "{{date}}: session finished",

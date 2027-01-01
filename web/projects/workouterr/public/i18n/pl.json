@@ -117,10 +117,28 @@
     "nextInPlan": "Następny w planie · {{plan}}",
     "rotation": "Rotacja",
     "startSuggested": "Rozpocznij trening",
+    "details": "Szczegóły",
     "changePlan": "Zmień plan",
     "noPlan": "Brak aktywnego planu",
     "noPlanHint": "Zacznij dowolną rutynę na stronie Rutyny albo ustaw plan, a aplikacja będzie podpowiadać kolejny trening.",
     "setPlan": "Ustaw plan",
+    "nextTraining": {
+      "loading": "Wczytuję ćwiczenia…",
+      "loadFailed": "Nie udało się wczytać ćwiczeń.",
+      "tryAgain": "Spróbuj ponownie",
+      "plannedWeight": "Planowany ciężar: {{value}} kg",
+      "exercises": "Ćwiczenia",
+      "noTarget": "{{sets}} · jeszcze bez celu",
+      "sets": {
+        "zero": "{{count}} serii",
+        "one": "{{count}} seria",
+        "two": "{{count}} serie",
+        "few": "{{count}} serie",
+        "many": "{{count}} serii",
+        "other": "{{count}} serii"
+      },
+      "close": "Zamknij"
+    },
     "week": {
       "title": "Ten tydzień",
       "sessionFinished": "{{date}}: trening ukończony",
