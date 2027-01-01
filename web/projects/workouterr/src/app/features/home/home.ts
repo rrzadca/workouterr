@@ -17,11 +17,7 @@ import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { ListRoutinesResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
 import { PageDate } from '../../core/utils/page-date';
-import {
-  EntryDetailsDialog,
-  type EntryDetailsDialogData,
-  type EntryToShow,
-} from '../history/entry-details-dialog/entry-details-dialog';
+import { openEntryDetails, type EntryToShow } from '../history/entry-details-dialog/entry-details-dialog';
 import { ActivePlanService } from '../plans/active-plan';
 import { rotationSteps } from '../plans/rotation-chips/rotation-chips';
 import { LiveSession } from '../session/services/live-session';
@@ -163,20 +159,18 @@ export class Home {
     inject(DestroyRef).onDestroy(() => this.openDetails?.close());
   }
 
-  protected openEntry({ kind, id, title }: EntryToShow) {
+  protected openEntry({ kind, id, title, hasRecording }: EntryToShow) {
     let isGone = false;
     let isWeekStale = false;
-    const dialogRef = this.dialog.open<unknown, EntryDetailsDialogData>(EntryDetailsDialog, {
-      data: {
-        entry: { kind, id, title },
-        onChange: (change) => {
-          isGone = change !== 'changed';
-          if (change === 'notFound') {
-            isWeekStale = true;
-          } else {
-            this.reloadAfterChange();
-          }
-        },
+    const dialogRef = openEntryDetails(this.dialog, {
+      entry: { kind, id, title, hasRecording },
+      onChange: (change) => {
+        isGone = change !== 'changed';
+        if (change === 'notFound') {
+          isWeekStale = true;
+        } else {
+          this.reloadAfterChange();
+        }
       },
     });
     this.openDetails = dialogRef;

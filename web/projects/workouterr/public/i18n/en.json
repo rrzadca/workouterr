@@ -1103,6 +1103,10 @@
     },
     "viewOnStrava": "View on Strava",
     "opensInNewTab": "(opens in a new tab)",
+    "recording": {
+      "heartRate": "Heart rate",
+      "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}."
+    },
     "labels": {
       "distance": "Distance",
       "movingTime": "Moving time",

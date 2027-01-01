@@ -49,6 +49,7 @@ export class WeekRow {
       entries: day.entries.map((entry) => ({
         kind: entry.kind,
         id: entry.record.id,
+        hasRecording: entry.kind === 'activity' && entry.record.hasRecording === true,
         ...entryView(entry, format),
       })),
     }));

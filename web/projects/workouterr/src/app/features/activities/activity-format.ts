@@ -34,6 +34,11 @@ export function formatMovingTime(seconds: number | null, format: ExerciseViewFor
   return seconds === null || Math.round(seconds / 60) === 0 ? null : formatDurationSeconds(seconds, format);
 }
 
+// `142 bpm`, of a whole heart rate.
+export function formatHeartRate(heartRate: number, format: Pick<ExerciseViewFormat, 'language' | 'translate'>) {
+  return format.translate('activities.heartRate', { value: formatDecimal(heartRate, format.language) });
+}
+
 // A whole number with its unit, if it has one (`235 m`, `8438` steps). Null without a value, or with one that would read 0.
 function formatWhole(key: string, value: number | null | undefined, format: ExerciseViewFormat) {
   const whole = Math.round(value ?? 0);

@@ -9,26 +9,22 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { BarChart, type BarSeriesOption, LineChart, type LineSeriesOption } from 'echarts/charts';
-import {
-  GridComponent,
-  type GridComponentOption,
-  MarkLineComponent,
-  type MarkLineComponentOption,
-} from 'echarts/components';
-import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
-import { SVGRenderer } from 'echarts/renderers';
+import type { BarSeriesOption, LineSeriesOption } from 'echarts/charts';
+import type { ECharts } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import { dayMs } from '../../../core/utils/week';
 import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend, PointSpan } from '../chart-line';
+import {
+  type DrawingOption,
+  drawingAnimation,
+  drawingGrid,
+  drawingLook,
+  fitDrawing,
+  markedSeries,
+  startDrawing,
+} from '../chart-drawing';
 import { boxLeft, chartDates, dateAxis, formatAxisDate, nearestDate } from '../chart-format';
 import { lineStrokes } from '../line-looks';
-
-// Only the parts the chart uses, not the whole library: a fraction of its size, and nothing the production
-// Content-Security-Policy blocks.
-use([BarChart, LineChart, GridComponent, MarkLineComponent, SVGRenderer]);
-
-type LinesOption = ComposeOption<BarSeriesOption | LineSeriesOption | GridComponentOption | MarkLineComponentOption>;
 
 // Between two labels of the date axis: with months or years, the shortest one, or it would be named more than once.
 const leastLabelStep: Readonly<Record<PointSpan, number>> = {
@@ -51,8 +47,8 @@ const mostBarWidth = 40;
 // value that wasn't measured. `smoothMonotone` isn't needed for that, and would make a steady rise look like stairs.
 const smoothing = 0.5;
 
-// The drawing of a chart of lines: the only file that imports ECharts, so `ChartCard` loads it in a `@defer` block,
-// apart from the app. It draws what it is given and turns a tap or a hover into a date; the texts are the card's. Its
+// The drawing of a chart of lines over dates. It imports ECharts (`chart-drawing.ts`), so `ChartCard` loads it in a `@defer`
+// block, apart from the app. It draws what it is given and turns a tap or a hover into a date; the texts are the card's. Its
 // content is the box at the marked date, which it only places, as it alone knows where a date is in pixels. Hidden from
 // screen readers, which get the card's table.
 @Component({
@@ -103,7 +99,7 @@ export class LinesChart<Point extends ChartPoint> {
     // could still read the old theme's colours.
     afterRenderEffect(() => {
       this.themes.theme();
-      this.drawing ??= init(this.drawnLines().nativeElement, null, { renderer: 'svg' });
+      this.drawing ??= startDrawing(this.drawnLines().nativeElement);
       // A line that is gone goes; the others keep their drawing, so a change of theirs is animated.
       this.drawing.setOption(this.option(), { replaceMerge: ['series'] });
       this.placeBox();
@@ -148,11 +144,8 @@ export class LinesChart<Point extends ChartPoint> {
     return time === undefined ? null : nearestDate(this.dates(), Number(time));
   }
 
-  // The observer also reports the first size, which the drawing already has: resizing to it would end the animation.
   private fitToElement() {
-    const { clientWidth, clientHeight } = this.element;
-    if (this.drawing && (this.drawing.getWidth() !== clientWidth || this.drawing.getHeight() !== clientHeight)) {
-      this.drawing.resize();
+    if (fitDrawing(this.drawing, this.element)) {
       this.placeBox();
     }
   }
@@ -176,7 +169,7 @@ export class LinesChart<Point extends ChartPoint> {
     return hasBars ? { showMinLabel: false, showMaxLabel: false } : {};
   }
 
-  private option(): LinesOption {
+  private option(): DrawingOption {
     const chart = this.chart();
     const dates = this.dates();
     const language = this.language();
@@ -187,39 +180,34 @@ export class LinesChart<Point extends ChartPoint> {
     const hasBars = this.lines().some(({ isBars }) => isBars);
     const { min, max, isLong } = dateAxis(dates, hasBars ? halfSpan[pointSpan] : 0);
     const named = pointSpan === 'year' ? 'year' : isLong || pointSpan === 'month' ? 'month' : 'day';
-    const styles = getComputedStyle(this.element);
-    const colour = (token: string) => styles.getPropertyValue(token).trim();
-    const axisLabel = { color: colour('--text-muted'), fontFamily: styles.fontFamily, fontSize: 13 };
+    const look = drawingLook(this.element);
+    const { colour, axisLabel } = look;
 
     return {
-      animation: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-      animationDuration: 500,
+      ...drawingAnimation(),
       // The dates are midnight UTC.
       useUTC: true,
-      // The axes' labels stay inside, whatever their length.
-      grid: { left: 4, right: 16, top: 12, bottom: 4, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
+      grid: drawingGrid,
       xAxis: {
+        ...look.bottomAxis,
         type: 'time',
         min,
         max,
         // The room for the bars is `dateAxis`'s: ECharts would add its own to it.
         containShape: false,
         minInterval: leastLabelStep[pointSpan],
-        axisLine: { onZero: false, lineStyle: { color: colour('--border-strong') } },
-        axisTick: { show: false },
         axisLabel: {
           ...axisLabel,
           hideOverlap: true,
           ...this.namedDates(dates, hasBars),
           formatter: (time: number) => formatAxisDate(time, named, language),
         },
-        splitLine: { show: false },
       },
       yAxis: {
+        ...look.sideAxis,
         type: 'value',
         ...scale.axis(chart, trend ? [trend.from.height, trend.to.height] : []),
         axisLabel: { ...axisLabel, formatter: (height: number) => scale.formatAxisLabel(height, language) },
-        splitLine: { lineStyle: { color: colour('--border-hairline') } },
       },
       // Every line each time, one without points too, so `setOption` empties a line that had some.
       series: [
@@ -263,20 +251,7 @@ export class LinesChart<Point extends ChartPoint> {
           };
         }),
         ...(trend ? [this.trendSeries(trend, colour(trend.look.token))] : []),
-        {
-          id: 'marked',
-          type: 'line',
-          data: [],
-          silent: true,
-          clip: false,
-          markLine: {
-            animation: false,
-            symbol: 'none',
-            label: { show: false },
-            lineStyle: { color: colour('--text-muted'), type: 'solid', width: 1 },
-            data: markedDate === null ? [] : [{ xAxis: Date.parse(markedDate) }],
-          },
-        },
+        markedSeries(markedDate === null ? null : Date.parse(markedDate), look),
       ],
     };
   }

@@ -27,7 +27,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   focus returns to the entry, else to the heading of the week it was tapped in, else to the list, also when the answer comes
   after the dialog closed (`focusedEntry`).
 - `SessionDetails` (`session-details/`, an attribute on the dialog's own `<section>`) and `ActivityDetails`
-  (`activity-details/`) load nothing; the dialog shows them. `history-format.ts` holds what the session's part writes (dates in the
+  (`activity-details/`) load nothing; the dialog shows them, with `ActivityRecording` (`features/activities/`, the chart; `features/charts/CLAUDE.md`) in the activity's slot
+  between the values and the source when the details say `hasRecording` (task 124). It loads and fails alone. `history-format.ts` holds what the session's part writes (dates in the
   session's own time zone, durations, the weight lifted, mark badges, each exercise's logged sets against its target). An
   activity's values come from `features/activities/`, which leaves out what is missing or would read 0; so does its link to
   Strava (`StravaActivityLink`), shown only with a `stravaActivityId`.
@@ -38,6 +39,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   change the page calls `ActivePlanService.reload()` (the rotation).
 - `SessionChangesDialogs` opens both with their messages and tells the caller `changed` (with the session) or `deleted`.
   Provide it in the component that shows the session: the dialog it opened closes with that component.
+- `openEntryDetails` opens the dialog, for both pages: `lg` for an activity the list says has a recording, else `md`.
 - `EntryDetailsDialog` (`entry-details-dialog/`, task 120): a session or an activity over the page it was tapped on (this one or the
   start page). It takes the ID, the kind and the name (the title while it loads), loads the rest itself (`loadExerciseLists`) and reports `changed`, `deleted` or `notFound` through `onChange` while it is open. Its host is at
   most as high as radinf-ui's dialog box allows, so the box never scrolls: only `[data-part="details"]` does, between the

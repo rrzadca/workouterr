@@ -121,7 +121,10 @@ export function loadAxis(chart: ChartPoints<string, LoadPoint>, trendHeights: re
 }
 
 // A narrower range than the least shown is widened evenly on both sides; both ends are whole steps.
-function axisAround(heights: readonly number[], { unitsInOne, leastShown, smallestStep }: AxisAroundValues): ValueAxis {
+export function axisAround(
+  heights: readonly number[],
+  { unitsInOne, leastShown, smallestStep }: AxisAroundValues,
+): ValueAxis {
   const units = heights.map((height) => Math.round(height * unitsInOne));
   const lowest = Math.min(...units);
   const highest = Math.max(...units);

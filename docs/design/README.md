@@ -50,7 +50,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
 - **Not in the mockups** (designed from the existing components when built): the start page's week card and
   "This year" card (its header with previous / next is the week card's, task 110), the dialog with
   a session's or an activity's details over the start page and History (task 120: the mockup's history card's content, with the title and the
-  buttons in place while it scrolls), the dialog with the next training's exercises and targets, which the suggestion's
+  buttons in place while it scrolls; an activity's heart rate chart in it, task 124, has the look of the Progress page's charts, with the
+  value at the touched moment in its header instead of a box), the dialog with the next training's exercises and targets, which the suggestion's
   "Details" button opens (task 122: the same frame, each row an exercise's name over its target),
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
   footer (task 89), the

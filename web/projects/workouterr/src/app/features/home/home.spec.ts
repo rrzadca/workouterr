@@ -986,6 +986,19 @@ describe('Home', () => {
       await fixture.whenStable();
     }
 
+    // Task 124, AC-12
+    it.each([
+      { name: 'Legs', hasRecording: true, size: 'md' },
+      { name: 'Morning loop', hasRecording: true, size: 'lg' },
+      { name: 'Morning loop', hasRecording: false, size: 'md' },
+      { name: 'Morning loop', hasRecording: undefined, size: 'md' },
+    ] as const)('opens $name (recorded: $hasRecording) in the size $size', async ({ name, hasRecording, size }) => {
+      const page = await render(null, { sessions: [summaryOf(legs)], activities: [{ ...loop, hasRecording }] });
+      await openEntry(page, name);
+
+      expect(dialogs()[0].classList).toContain(`rad-dialog-container--${size}`);
+    });
+
     // AC-6
     it('follows an edit under the dialog, without anything leaving the page meanwhile', async () => {
       const page = await renderWeek();

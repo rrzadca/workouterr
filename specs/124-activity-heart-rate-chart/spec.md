@@ -1,6 +1,6 @@
 ---
 task: 124
-status: approved
+status: done
 ---
 
 # 124. Heart rate chart in the activity's details

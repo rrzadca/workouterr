@@ -2,15 +2,17 @@
 
 Loaded when you work on this folder. The conventions every feature shares are in `web/CLAUDE.md`.
 
-The chart of lines over a period, shared by the Measures (task 72) and Progress (tasks 74, 75 and 91) pages. A page makes the
+Two drawings: the chart of lines over a period, shared by the Measures (task 72) and Progress (tasks 74, 75 and 91) pages, and the
+chart of an activity's recording over its time (task 124; the last section). For the first, a page makes the
 request, keeps the last answer while another period loads, and gives the lines, their scale and the texts of a point.
 
 - `ChartCard` is the whole card: the period's switch, the legend, the messages (an empty period's can be the
   page's own, `emptyPeriod`), the screen readers' table and the box at the marked date, tapped or hovered. What a page projects into it shows when there is no line at all (`hasLines`), except an element marked `chartHint`, under the subtitle. `describeDay` adds rows under the lines in the box, and `isInTable` picks the dates of the table, whose caption is then the page's (`texts.table`): the fitness chart has a point a day (task 91). It forgets the marked
   date when another period or a year is picked, and opens no box while its points load. `isTall` makes room for seven rows in the
   box: check the box stays inside the drawing on a phone (`expectBoxInsideCard`, `e2e/charts.ts`) before adding more.
-- `LinesChart`, in the card's `@defer` block, is the only file of the app that imports ECharts (from `echarts/core`,
-  only the parts used), so the library stays out of the first load. It draws the lines and places the box (content
+- `chart-drawing.ts` is the only file that imports ECharts' code (from `echarts/core`, only the parts used), with the look both drawings
+  share. Only the two drawings import it, each in a `@defer` block, so the library stays out of the first load.
+- `LinesChart`, in the card's `@defer` block, draws the lines and places the box (content
   projection, `boxLeft`). Its lines can change while it is on screen, so it replaces the series (`replaceMerge`): merged,
   a line taken away would stay drawn.
 - A mouse or a trackpad opens the box by hovering, a finger or a pen by tapping (task 79). `LinesChart` tells them apart by
@@ -68,3 +70,18 @@ request, keeps the last answer while another period loads, and gives the lines, 
 - The legend is the one place with every name whole, so a long one wraps there; in the box it is cut.
 - Specs of a card keep the deferred block a placeholder and put a fake drawing in it (`charts.testing.ts`); only `lines-chart.spec.ts` runs
   ECharts.
+
+## An activity's recording (task 124)
+
+- `RecordingLineChart` draws one value over the seconds since the recording's start. Its own component, as `LinesChart` and `ChartCard` are
+  built on dates; what it knows is pixels and pointers. `ActivityRecording` (`features/activities/activity-recording/`) makes the request and
+  owns the title, the reading in the header, the messages and the screen readers' sentence, and shares the mark with it (`markedSeconds`, a `model`).
+- `recording-line.ts` has the pure parts: the line with its gaps (a null row between two stretches), the axes, the nearest moment, how times are
+  written. Another value needs its `valueOf`, its axis and a colour; only the heart rate's are here.
+- ECharts leaves out a value alone between two gaps when a line has no markers, so the line has them and every other point's is `none`.
+- The lines are straight, unlike the other charts': there is a point for nearly every pixel.
+- Pointers: a mouse hovers; a finger or a pen taps (again within 12 px clears the mark) or slides sideways; up and down scrolls what is around it
+  (`touch-pan-y`), and a `pointercancel` puts the mark back as it was. It never listens to `click`. What is drawn lets pointers through, so a
+  finger's events stay with the component when a piece of the drawing is replaced under it.
+- Moving the mark sends ECharts only the vertical line.
+- A real finger's scroll can't be made in Playwright's WebKit: check it on the iPad after a change of the pointers.

@@ -668,7 +668,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     ago. An entry after the current week's Sunday waits for its own week
   - The date axis runs from the first point to the last, spaced by real time
   - The lines are smooth curves through the points, on every chart of the app (task 86, 2026-12-24). A curve never goes
-    above or below the two points it joins, so it shows no value that wasn't measured; the bars of all rides stay bars
+    above or below the two points it joins, so it shows no value that wasn't measured; the bars of all rides stay bars. The
+    exception is an activity's recording (task 124): straight lines, as its points are too close for a curve to be seen
   - The weight is a thicker rose line; the measures are thinner: the chest indigo, the arm light blue, the waist orange
     (task 109, 2026-12-27; green before) and the leg dark green. Each has its own marker, so colour is never the only
     difference
@@ -676,7 +677,8 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
     73). After the weight comes its trend, while there is one
   - A tap marks the nearest date with a point with a vertical line and opens a box beside it: each line's last real
     value up to that date, its change, and its own date when earlier. No box until a tap or a hover; a tap on the marked
-    date, another period or a delete that takes the date away closes it (task 73)
+    date, another period or a delete that takes the date away closes it (task 73). An activity's recording writes the
+    value in the chart's header instead, and a finger can slide along it (task 124)
   - A mouse or a trackpad opens the box by hovering (task 79, 2026-12-23): it follows to the nearest date with a point and
     closes when the pointer leaves the drawing. A mouse click does nothing. What is used at that moment decides, not the
     device; an Apple Pencil counts as a finger, so it taps, and hovering with it does nothing. A chart has only ever one
@@ -775,6 +777,10 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
   - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
     tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
     link. A Garmin activity and a demo's have none
+  - An activity with a recording (Garmin) opens in a wider dialog and has a heart rate chart under its values (task 124, 2027-01-01):
+    over the elapsed time, with gaps at pauses and where the heart rate is missing. Touching it, sliding a finger sideways
+    or hovering gives the value at a moment, in the chart's header; a tap on the mark takes it away. Up and down still scrolls the dialog.
+    Without a heart rate there is no chart; one that can't be loaded has its own "Try again". A screen reader gets a sentence
   - The sport also decides the activity's line on the distance charts (Progress), and every activity counts on the
     fitness chart (Progress, task 91)
 - **Archive import** (decided 2026-12-21; task 63): every past activity comes from the archive Strava sends on
@@ -834,7 +840,7 @@ and analysing one's own data. The same key reads the weights, for their import o
   rate, calories and, for the same sports as the archive's, the number of steps (task 100; an odd one leaves only the
   steps out). Descriptions, place names and the rest are never stored
 - **Recording** (task 123, 2027-01-01): what the device recorded, moment by moment: the time, position, heart rate, power, cadence (in whole
-  turns) and speed, and the times its timer stood still. Nothing shows it yet
+  turns) and speed, and the times its timer stood still. The activity's details draw its heart rate (task 124); the rest doesn't show yet
   - It comes from the activity's original file (FIT), downloaded in the background after a sync, once: a later change in Garmin Connect
     doesn't download it again. The file itself isn't kept, so a value added later means downloading again. Activities stored
     before the task get theirs too; those from the Strava archive don't
@@ -987,7 +993,7 @@ The project is also a learning path for building REST APIs with .NET and ASP.NET
 - Charts: the Measures chart is drawn with Apache ECharts (task 72), in a component of the app's own. Only the parts it
   uses are imported, in a file loaded apart from the first load: the whole library is more than twice the size and holds
   code the Content-Security-Policy blocks. The Progress page's fitness chart (task 91), volume chart (task 74) and distance
-  charts (tasks 75 and 87) use the same component
+  charts (tasks 75 and 87) use the same component. The chart of an activity's recording (task 124) is a second one, loaded apart too
 - Database: PostgreSQL (Entity Framework Core 10 with the Npgsql provider, EF Core migrations). Moving to a new
   EF Core major version is a deliberate upgrade
 - Garmin's recordings are read with Garmin's own FIT SDK (`Garmin.FIT.Sdk`). The owner accepted its licence on 2027-01-01 (task 123): the

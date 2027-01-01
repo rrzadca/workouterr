@@ -7,10 +7,10 @@ import { activityValues } from '../../activities/activity-format';
 import { sportOf } from '../../activities/sports';
 import { StravaActivityLink } from '../../activities/strava-activity-link/strava-activity-link';
 
-// A stored activity's start, sport, values and source, with a link to Strava when it is there, read only. It loads nothing. The details dialog
-// shows it under its title.
+// A stored activity's start, sport, values and source, with a link to Strava when it is there, read only. It loads nothing: what the
+// dialog puts in it, between the values and the source, loads itself. The values are in four columns where it is wide enough.
 @Component({
-  host: { class: 'block' },
+  host: { class: '@container block' },
   imports: [RadIcon, StravaActivityLink, TranslocoDirective],
   selector: 'app-activity-details',
   templateUrl: './activity-details.html',

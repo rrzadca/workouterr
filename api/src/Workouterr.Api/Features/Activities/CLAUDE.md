@@ -11,7 +11,8 @@ Loaded when you work on this folder. The conventions every feature shares are in
   (`Features/Demo/`) and doesn't get 403:
   - `GET /api/activities` (`ListActivities`): the activities, earliest first, filtered wholly in SQL. `from` and `to`
     are optional: the start page's week sends both (the stored local start falls on the dates, both included), the
-    history neither, so it gets every one (`ActivitySummaryResponse`).
+    history neither, so it gets every one (`ActivitySummaryResponse`). Its `hasRecording` (task 124), an `EXISTS` as the
+    details', is for the size of the details dialog, which opens before its details have loaded.
   - `GET /api/activities/{id}` (`GetActivity`): one with everything the details dialog shows
     (`ActivityDetailsResponse`), its local start as a date and a time of its own. `stravaActivityId` (task 128), for the
     link to Strava, is the archive's `source_id` read as a number, else null: for Garmin's, and for a demo's `demo-1`.

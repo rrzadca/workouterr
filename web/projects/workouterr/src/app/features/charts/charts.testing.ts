@@ -1,10 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, model, output } from '@angular/core';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { RadFormInputSelectHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-select/testing';
 import { LinesChart } from './lines-chart/lines-chart';
 import { ChartCard } from './chart-card/chart-card';
-import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend } from './chart-line';
+import type { ChartLine, ChartPoint, ChartPoints, ChartScale, ChartTrend, ValueAxis } from './chart-line';
+import type { RecordingLine } from './recording-line';
 
 // What the specs of the cards on `ChartCard` share.
 
@@ -19,6 +20,16 @@ export class FakeLinesChart {
   readonly language = input<string>();
   readonly datePicked = output<string>();
   readonly dateHovered = output<string | null>();
+}
+
+// Stands in for the drawing of a recording, which has its own spec. Override the component that shows it, as `useFakeLinesChart` does.
+@Component({ selector: 'app-recording-line-chart', templateUrl: './charts.testing.html' })
+export class FakeRecordingLineChart {
+  readonly line = input.required<RecordingLine>();
+  readonly colourToken = input.required<string>();
+  readonly valueAxis = input.required<ValueAxis>();
+  readonly formatValue = input.required<(value: number) => string>();
+  readonly markedSeconds = model.required<number | null>();
 }
 
 // The drawing's deferred block stays a placeholder until the spec renders it, and then holds the fake.
