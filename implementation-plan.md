@@ -142,7 +142,7 @@ file in a ZIP. For a device's recording that is a FIT file, which holds both. It
 
 - [ ] **127. Recordings of earlier activities.** The activities from the Strava archive that Garmin also has get their recording
       from Garmin, matched by their start (within 60 seconds, the rule for one activity in two sources). The owner starts it once,
-      with a CLI command.
+      with a CLI command or a button in Settings, which shows the progress (asked for by the owner on 2027-01-01).
       Depends on task 123; worth doing once the charts and the map have shown their value.
       Decide in the spec: how far back (recommended: all Garmin has; on 2026-12-22 its list went back to April 2024); and older
       activities (recommended: left out; the files in Strava's whole archive, 449 MB, would be a task of their own).
