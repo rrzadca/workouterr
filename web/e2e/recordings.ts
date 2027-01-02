@@ -42,6 +42,10 @@ const pointsBetween = (from: number, to: number): RecordingPointResponse[] =>
 /** A ride of 2:05:30 with a pause of ten minutes. */
 export const madeUpRecording: ActivityRecordingResponse = {
   stretches: [{ points: pointsBetween(0, 3600) }, { points: pointsBetween(4200, 7530) }],
+  averageHeartRate: 136,
+  averagePower: 192,
+  averageCadence: 86.25,
+  averageSpeed: 7.61,
 };
 /** What the charts' headers read at the recording's last moment, in their order. */
 export const lastReadings = [
@@ -59,6 +63,7 @@ const positionAt = (seconds: number) => {
 };
 /** The same ride with positions: a loop in two pieces, as it was paused. */
 export const recordingWithTrack: ActivityRecordingResponse = {
+  ...madeUpRecording,
   stretches: madeUpRecording.stretches.map(({ points }) => ({
     points: points.map((point) => ({ ...point, ...positionAt(point.seconds) })),
   })),
@@ -88,8 +93,20 @@ export async function giveTiles(page: Page, { fails = false } = {}) {
   return requests;
 }
 
-/** Gives every activity the recording, by default one without positions. The answer with it waits for `release` when `isHeld`. */
-export async function giveRecording(page: Page, { isHeld = false, recording = madeUpRecording } = {}) {
+interface GivenRecording {
+  readonly isHeld?: boolean;
+  readonly recording?: ActivityRecordingResponse;
+  readonly sportType?: string;
+}
+
+/**
+ * Gives every activity the recording, by default one without positions, and the sport type, if any. The answer with the
+ * recording waits for `release` when `isHeld`.
+ */
+export async function giveRecording(
+  page: Page,
+  { isHeld = false, recording = madeUpRecording, sportType }: GivenRecording = {},
+) {
   let release: (() => void) | undefined;
   const released = new Promise<void>((resolve) => (release = resolve));
   if (!isHeld) {
@@ -105,9 +122,10 @@ export async function giveRecording(page: Page, { isHeld = false, recording = ma
   });
   await page.route(/\/api\/activities\/[\da-f-]{36}$/, async (route) => {
     const response = await route.fetch();
+    const activity = GetActivityResponse.parse(await response.json());
     await route.fulfill({
       response,
-      json: { ...GetActivityResponse.parse(await response.json()), hasRecording: true },
+      json: { ...activity, sportType: sportType ?? activity.sportType, hasRecording: true },
     });
   });
   await page.route(/\/api\/activities\/[\da-f-]{36}\/recording$/, async (route) => {

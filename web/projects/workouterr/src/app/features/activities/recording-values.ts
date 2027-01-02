@@ -34,6 +34,8 @@ export type RecordedValueName = 'heartRate' | 'power' | 'cadence' | 'speed';
 export interface RecordedValue {
   readonly name: RecordedValueName;
   readonly title: string;
+  // The title with the average, or the title alone without one.
+  readonly header: string;
   readonly colourToken: string;
   // In the unit on screen.
   readonly line: RecordingLine;
@@ -54,6 +56,10 @@ interface ValueShape {
   readonly textKey: string;
   readonly colour: LineColour;
   readonly valueOf: (point: RecordingPointResponse) => number | null;
+  // Undefined from an API older than the averages (task 135).
+  readonly averageOf: (recording: ActivityRecordingResponse) => number | null | undefined;
+  // From the API's unit, which a point and the average share, to the one on screen.
+  readonly toShown: (value: number) => number;
   // Whether a value is worth a chart: one without any such has none.
   readonly counts: (value: number) => boolean;
   readonly axis: (values: readonly number[]) => ValueAxis;
@@ -89,22 +95,34 @@ const movements: Readonly<Record<string, Movement>> = {
 
 // The charts of a recording, in their order: only the values it has, without those that are 0 all along.
 export function recordedValues(
-  { stretches }: ActivityRecordingResponse,
+  recording: ActivityRecordingResponse,
   sportType: string | null,
   format: TextFormat,
 ): RecordedValue[] {
   return shapesOf(sportType).flatMap((shape) => {
-    const line = recordingLine(stretches, shape.valueOf);
+    const line = recordingLine(recording.stretches, (point) => {
+      const value = shape.valueOf(point);
+      return value === null ? null : shape.toShown(value);
+    });
     const values = line.moments.map(({ value }) => value);
     if (!values.some(shape.counts)) {
       return [];
     }
     const valueAxis = shape.axis(values);
     const write = (value: number) => shape.format(value, format);
+    const title = format.translate(`activities.recording.${shape.textKey}`, {});
+    const average = shape.averageOf(recording);
     return [
       {
         name: shape.name,
-        title: format.translate(`activities.recording.${shape.textKey}`, {}),
+        title,
+        // Not through `formatReading`, which reads a slow pace as standing: this one is of the whole run.
+        header: average
+          ? format.translate('activities.recording.withAverage', {
+              title,
+              value: write(shownAverage(shape, average)),
+            })
+          : title,
         colourToken: shape.colour.token,
         line: lineWithin(line, valueAxis.max),
         valueAxis,
@@ -128,6 +146,13 @@ function shapesOf(sportType: string | null): ValueShape[] {
   return [heartRateShape, powerShape, cadenceShape(cadenceKind), movement === 'run' ? paceShape : speedShape];
 }
 
+// Whole, but for the speed and the pace, whose formats round them. Rounded last, as on foot a cadence is doubled first.
+function shownAverage({ name, toShown }: ValueShape, average: number) {
+  const shown = toShown(average);
+  return name === 'speed' ? shown : Math.round(shown);
+}
+
+const asRecorded = (value: number) => value;
 const isAboveZero = (value: number) => value > 0;
 
 const heartRateShape: ValueShape = {
@@ -135,6 +160,8 @@ const heartRateShape: ValueShape = {
   textKey: 'heartRate',
   colour: lineColours.red,
   valueOf: ({ heartRate }) => heartRate,
+  averageOf: ({ averageHeartRate }) => averageHeartRate,
+  toShown: asRecorded,
   counts: isAboveZero,
   axis: heartRateAxis,
   format: formatHeartRate,
@@ -154,6 +181,8 @@ const powerShape: ValueShape = {
   textKey: 'power',
   colour: lineLooks.square,
   valueOf: ({ power }) => power,
+  averageOf: ({ averagePower }) => averagePower,
+  toShown: asRecorded,
   ...fromZero(formatPower),
 };
 
@@ -163,16 +192,24 @@ function cadenceShape(kind: CadenceKind): ValueShape {
     name: 'cadence',
     textKey: 'cadence',
     colour: lineLooks.diamond,
-    valueOf: ({ cadence }) => (cadence !== null && kind === 'foot' ? cadence * feet : cadence),
+    valueOf: ({ cadence }) => cadence,
+    averageOf: ({ averageCadence }) => averageCadence,
+    toShown: kind === 'foot' ? (cadence) => cadence * feet : asRecorded,
     ...fromZero((cadence, format) => formatCadence(cadence, kind, format)),
   };
 }
+
+const recordedSpeed: Pick<ValueShape, 'valueOf' | 'averageOf'> = {
+  valueOf: ({ speed }) => speed,
+  averageOf: ({ averageSpeed }) => averageSpeed,
+};
 
 const speedShape: ValueShape = {
   name: 'speed',
   textKey: 'speed',
   colour: lineLooks.triangle,
-  valueOf: ({ speed }) => (speed === null ? null : speed * metersPerSecondToKilometersPerHour),
+  ...recordedSpeed,
+  toShown: (speed) => speed * metersPerSecondToKilometersPerHour,
   ...fromZero(formatSpeed),
 };
 
@@ -181,7 +218,8 @@ const paceShape: ValueShape = {
   name: 'speed',
   textKey: 'pace',
   colour: lineLooks.triangle,
-  valueOf: ({ speed }) => (speed === null ? null : 1000 / speed),
+  ...recordedSpeed,
+  toShown: (speed) => 1000 / speed,
   counts: isRunningPace,
   axis: paceAxis,
   format: formatPace,

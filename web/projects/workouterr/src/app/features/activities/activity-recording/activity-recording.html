@@ -21,36 +21,58 @@
           @defer (when charts().length > 0; prefetch on immediate) {
             <div class="flex flex-col gap-4">
               @for (chart of charts(); track chart.name) {
-                <div data-testid="recorded-value">
-                  <!-- One line with or without the reading, so nothing moves as the mark comes and goes. -->
-                  <div class="flex h-6 items-center justify-between gap-3">
-                    <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">{{ chart.title }}</h3>
-                    @if (chart.reading; as reading) {
-                      <span
-                        aria-hidden="true"
-                        data-testid="recording-reading"
-                        class="shrink-0 font-mono text-label font-semibold whitespace-nowrap text-text-strong"
-                      >
-                        {{ reading }}
-                      </span>
-                    }
+                <div data-testid="recorded-value" class="@container">
+                  <!-- Always as high as the button, so nothing moves as the mark comes and goes: in a narrow dialog the reading
+                       has the second of two rows, which is there without it too. -->
+                  <div data-testid="recording-header" class="flex h-11 items-center gap-3">
+                    <div
+                      class="grid h-full min-w-0 flex-1 grid-rows-2 items-center gap-x-3 @min-[600px]:flex @min-[600px]:justify-between"
+                    >
+                      <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">{{ chart.header }}</h3>
+                      @if (chart.reading; as reading) {
+                        <span
+                          aria-hidden="true"
+                          data-testid="recording-reading"
+                          class="min-w-0 shrink-0 truncate font-mono text-label font-semibold text-text-strong"
+                        >
+                          {{ reading }}
+                        </span>
+                      }
+                    </div>
+                    <!-- Not a `rad-button`, which can't tell whether it is expanded. In the look of the cards' in Settings. -->
+                    <button
+                      type="button"
+                      [attr.aria-label]="t('activities.recording.chart', { title: chart.title })"
+                      [attr.aria-expanded]="chart.isExpanded"
+                      class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-muted [transition:var(--transition-control)] hover:bg-surface-hover focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-none"
+                      (click)="toggle(chart)"
+                    >
+                      <rad-icon
+                        name="chevron-down"
+                        class="[--rad-icon-size:20px] motion-safe:transition-transform"
+                        [class.rotate-180]="chart.isExpanded"
+                      />
+                    </button>
                   </div>
                   <p class="sr-only">{{ chart.sentence }}</p>
-                  <div class="mt-2 h-36">
-                    <app-recording-line-chart
-                      [line]="chart.line"
-                      [colourToken]="chart.colourToken"
-                      [valueAxis]="chart.valueAxis"
-                      [formatValue]="chart.formatAxisLabel"
-                      [sideLabels]="sideLabels()"
-                      [(markedSeconds)]="markedSeconds"
-                    />
-                  </div>
+                  <!-- Made anew each time, not hidden, so it measures its real width and has the mark from the start. -->
+                  @if (chart.isExpanded) {
+                    <div class="mt-2 h-36">
+                      <app-recording-line-chart
+                        [line]="chart.line"
+                        [colourToken]="chart.colourToken"
+                        [valueAxis]="chart.valueAxis"
+                        [formatValue]="chart.formatAxisLabel"
+                        [sideLabels]="sideLabels()"
+                        [(markedSeconds)]="markedSeconds"
+                      />
+                    </div>
+                  }
                 </div>
               }
             </div>
           } @placeholder {
-            <!-- Where the first chart's drawing will be, under its title. -->
+            <!-- Where the first chart's drawing will be, under its header. -->
             <div [class]="onePlace">
               <div data-testid="recording-loading" class="flex h-36 items-center justify-center">
                 <rad-spinner [label]="t('charts.loading')" />

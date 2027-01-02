@@ -2,6 +2,7 @@ import { httpResource, HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { GetActivityRecordingResponse } from '@workouterr/api-client';
 import { isStatus } from '../../../core/api/request-error';
@@ -11,16 +12,16 @@ import { formatMomentTime } from '../../charts/recording-line';
 import { RecordingLineChart } from '../../charts/recording-line-chart/recording-line-chart';
 import { ActivityMap } from '../activity-map/activity-map';
 import { recordedTrack } from '../activity-track';
-import { noReading, type RecordedValue, recordedValues } from '../recording-values';
+import { noReading, type RecordedValue, type RecordedValueName, recordedValues } from '../recording-values';
 
 // What the device recorded during an activity: its track on a map, and a chart per value over the same time, with one marked
-// moment in them all (project scope, Strava → Activities in the history). It asks for the recording itself, so what is around it never waits,
+// moment in them all (project scope, Strava → Activities in the history). Each chart collapses to its header. It asks for the recording itself, so what is around it never waits,
 // and fails and tries again alone. Until the recording is there it keeps the place of one chart, as it can't know how many
 // come. It is not on the page at all once the recording turns out to be gone, or to have nothing to draw. Show it only for
 // an activity that has a recording.
 @Component({
   host: { '[class]': "isShown() ? 'block' : 'hidden'" },
-  imports: [ActivityMap, RadButton, RadSpinner, RecordingLineChart, TranslocoDirective],
+  imports: [ActivityMap, RadButton, RadIcon, RadSpinner, RecordingLineChart, TranslocoDirective],
   selector: 'app-activity-recording',
   templateUrl: './activity-recording.html',
 })
@@ -29,8 +30,8 @@ export class ActivityRecording {
   private readonly transloco = inject(TranslocoService);
   protected readonly reloadPage = inject(reloadPage);
 
-  // As high as one chart: its title's line (24 px), the space under it (8 px) and its drawing (144 px).
-  protected readonly onePlace = 'h-44 pt-8';
+  // As high as one chart: its header (44 px), the space under it (8 px) and its drawing (144 px).
+  protected readonly onePlace = 'h-49 pt-13';
 
   readonly activityId = input.required<string>();
   // Strava's sport type, which decides the units; null for a sport without one.
@@ -38,6 +39,8 @@ export class ActivityRecording {
 
   // The moment a finger or the mouse is at, on any of the charts.
   protected readonly markedSeconds = signal<number | null>(null);
+  // The charts the user expanded (true) or collapsed (false). Gone with the component, so each opened activity starts the same.
+  private readonly choices = signal<Partial<Record<RecordedValueName, boolean>>>({});
 
   private readonly recording = httpResource(() => `/api/activities/${this.activityId()}/recording`, {
     parse: GetActivityRecordingResponse.parse,
@@ -70,12 +73,21 @@ export class ActivityRecording {
   // Empty until the recording is there.
   protected readonly charts = computed(() => {
     const marked = this.markedSeconds();
-    return (this.values() ?? []).map((value) => ({
+    const choices = this.choices();
+    const hasMap = !!this.track();
+    return (this.values() ?? []).map((value, index) => ({
       ...value,
+      // Under a map only the first is, or the details would be long to scroll.
+      isExpanded: choices[value.name] ?? (!hasMap || index === 0),
       reading: marked === null ? null : readingAt(value, marked),
     }));
   });
+  // The collapsed charts' too, so expanding one never moves the others' lines.
   protected readonly sideLabels = computed(() => (this.values() ?? []).flatMap(({ axisLabels }) => axisLabels));
+
+  protected toggle({ name, isExpanded }: { name: RecordedValueName; isExpanded: boolean }) {
+    this.choices.update((choices) => ({ ...choices, [name]: !isExpanded }));
+  }
 
   protected retry() {
     this.recording.reload();

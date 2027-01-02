@@ -180,4 +180,62 @@ describe('recordedValues', () => {
       'Najszybsze tempo 4:42 min/km w ciągu 45 min, po 0:31:10.',
     );
   });
+
+  // Task 135
+  describe('has its average in its header', () => {
+    const recording = recordingOf(recordedPoint(0, { heartRate: 100, power: 100, cadence: 50, speed: 5 }));
+    const headers = (
+      averages: Partial<Omit<ActivityRecordingResponse, 'stretches'>>,
+      sportType: string | null = 'Ride',
+      format = english,
+    ) => recordedValues({ ...recording, ...averages }, sportType, format).map(({ header }) => header);
+    const averages = { averageHeartRate: 139.6, averagePower: 187, averageCadence: 86.25, averageSpeed: 3.2051 };
+
+    // AC-9, and AC-10's steps of both legs: doubled before they are rounded.
+    it.each([
+      {
+        sportType: 'Ride',
+        inEnglish: ['Cadence: avg 86 rpm', 'Speed: avg 11.5 km/h'],
+        inPolish: ['Kadencja: śr. 86 obr./min', 'Prędkość: śr. 11,5 km/h'],
+      },
+      {
+        sportType: 'Run',
+        inEnglish: ['Cadence: avg 173 spm', 'Pace: avg 5:12 min/km'],
+        inPolish: ['Kadencja: śr. 173 kroków/min', 'Tempo: śr. 5:12 min/km'],
+      },
+      {
+        sportType: 'Walk',
+        inEnglish: ['Cadence: avg 173 spm', 'Speed: avg 11.5 km/h'],
+        inPolish: ['Kadencja: śr. 173 kroków/min', 'Prędkość: śr. 11,5 km/h'],
+      },
+      ...['Rowing', null].map((sportType) => ({
+        sportType,
+        inEnglish: ['Cadence: avg 86 /min', 'Speed: avg 11.5 km/h'],
+        inPolish: ['Kadencja: śr. 86 /min', 'Prędkość: śr. 11,5 km/h'],
+      })),
+    ])('of $sportType', ({ sportType, inEnglish, inPolish }) => {
+      expect(headers(averages, sportType)).toEqual(['Heart rate: avg 140 bpm', 'Power: avg 187 W', ...inEnglish]);
+      expect(headers(averages, sportType, polish)).toEqual(['Tętno: śr. 140 ud./min', 'Moc: śr. 187 W', ...inPolish]);
+    });
+
+    // AC-10. A single moment as slow as the last one reads no pace, as it is standing.
+    it.each([
+      { averageSpeed: 1000 / 299.7, pace: '5:00' },
+      { averageSpeed: 0.8, pace: '20:50' },
+    ])('as a pace in whole seconds ($pace)', ({ averageSpeed, pace }) => {
+      expect(headers({ averageSpeed }, 'Run').at(-1)).toBe(`Pace: avg ${pace} min/km`);
+    });
+
+    // AC-11
+    it('or only its name without one', () => {
+      expect(headers({})).toEqual(['Heart rate', 'Power', 'Cadence', 'Speed']);
+      expect(headers({ ...averages, averagePower: null })).toEqual([
+        'Heart rate: avg 140 bpm',
+        'Power',
+        'Cadence: avg 86 rpm',
+        'Speed: avg 11.5 km/h',
+      ]);
+      expect(headers({ averageSpeed: 0 }, 'Run').at(-1)).toBe('Pace');
+    });
+  });
 });

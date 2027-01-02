@@ -204,9 +204,9 @@ describe('EntryDetailsDialog', () => {
   describe('of an activity with a recording', () => {
     const recordingRequest = () => httpTesting.expectOne(`/api/activities/${rideDetails.id}/recording`);
 
-    async function openRecorded() {
+    async function openRecorded(details: Partial<typeof rideDetails> = {}) {
       const screen = await open('activity');
-      activityRequest().flush({ ...rideDetails, hasRecording: true });
+      activityRequest().flush({ ...rideDetails, ...details, hasRecording: true });
       await screen.untilAsked();
       const recording = () => screen.dialog()!.querySelector('app-activity-recording')!;
       return { ...screen, recording, chart: () => recording().querySelector('app-recording-line-chart') };
@@ -233,6 +233,37 @@ describe('EntryDetailsDialog', () => {
         !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
       expect(isBefore(dialog()!.querySelector('dl')!, recording())).toBe(true);
       expect(isBefore(recording(), source)).toBe(true);
+    });
+
+    // Task 135, AC-12
+    it("has the source's average heart rate in the chart's header as among the values", async () => {
+      const { dialog, recording, settle } = await openRecorded({ averageHeartRate: 142.5 });
+      recordingRequest().flush({ ...rideRecording, averageHeartRate: 142.5 });
+      await settle();
+
+      const values = [...dialog()!.querySelectorAll('dl > div')].map((line) => line.textContent);
+      expect(values).toContain('Average heart rate143 bpm');
+      expect(recording().querySelector('h3')!.textContent!.trim()).toBe('Heart rate: avg 143 bpm');
+    });
+
+    // Task 135, AC-16
+    it('has its charts open again after the activity was closed', async () => {
+      const expanded = (recording: Element) =>
+        [...recording.querySelectorAll('[aria-expanded]')].map((button) => button.getAttribute('aria-expanded'));
+      const first = await openRecorded();
+      recordingRequest().flush(rideRecording);
+      await first.settle();
+      first.recording().querySelector<HTMLButtonElement>('[aria-expanded]')!.click();
+      await first.settle();
+      expect(expanded(first.recording())).toEqual(['false', 'true', 'true', 'true']);
+
+      await first.clickButton('Close');
+      await first.settle();
+      expect(first.dialog()).toBeNull();
+      const second = await openRecorded();
+      recordingRequest().flush(rideRecording);
+      await second.settle();
+      expect(expanded(second.recording())).toEqual(['true', 'true', 'true', 'true']);
     });
 
     // AC-3

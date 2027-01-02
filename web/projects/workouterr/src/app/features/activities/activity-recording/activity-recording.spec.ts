@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { TranslocoService } from '@jsverse/transloco';
+import { provideTranslocoConfig, TranslocoService } from '@jsverse/transloco';
 import type { ActivityRecordingResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../../core/i18n/language';
 import { configurePageTests, screenOf } from '../../../core/testing/page.testing';
@@ -25,6 +25,12 @@ describe('ActivityRecording', () => {
 
   beforeEach(async () => {
     configurePageTests();
+    TestBed.configureTestingModule({
+      providers: [
+        // The language can change while the activity is open, as in the app.
+        provideTranslocoConfig({ availableLangs: ['en', 'pl'], defaultLang: 'en', reRenderOnLangChange: true }),
+      ],
+    });
     await useFakeDrawings();
     httpTesting = TestBed.inject(HttpTestingController);
   });
@@ -55,6 +61,18 @@ describe('ActivityRecording', () => {
       sentences: () => wordsOfAll('.sr-only'),
       message: () => wordsOf(element.querySelector('[role="alert"]')),
       spinners: () => element.querySelectorAll('rad-spinner').length,
+      // The buttons that collapse the charts, by their names, each with whether its chart is expanded.
+      arrows: () =>
+        Object.fromEntries(
+          [...element.querySelectorAll('[data-testid="recorded-value"] button')].map((button) => [
+            button.getAttribute('aria-label'),
+            button.getAttribute('aria-expanded'),
+          ]),
+        ),
+      async tapArrow(name: string) {
+        element.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click();
+        await fixture.whenStable();
+      },
       drawings: () =>
         fixture.debugElement
           .queryAll(By.directive(FakeRecordingLineChart))
@@ -222,6 +240,120 @@ describe('ActivityRecording', () => {
     expect(readings.map((reading) => reading.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
   });
 
+  // Task 135
+  describe('collapses and expands each chart', () => {
+    const averages = { averageHeartRate: 124, averagePower: 258, averageCadence: 88, averageSpeed: 7.5 };
+    const track = [
+      { latitude: 50.06, longitude: 19.94 },
+      { latitude: 49.99, longitude: 20.06 },
+    ];
+    const rideWithTrack: ActivityRecordingResponse = {
+      stretches: rideRecording.stretches.map(({ points }, index) => ({
+        points: points.map((point) => ({ ...point, ...track[index] })),
+      })),
+      ...averages,
+    };
+    const colours = {
+      heartRate: '--chart-red',
+      power: '--chart-square',
+      cadence: '--chart-diamond',
+      speed: '--chart-triangle',
+    };
+    const coloursOf = (drawings: FakeRecordingLineChart[]) => drawings.map((drawing) => drawing.colourToken());
+
+    // AC-13
+    it('has only the first one open under a map', async () => {
+      const { arrows, drawings } = await openWith(rideWithTrack);
+
+      expect(arrows()).toEqual({
+        'Chart: Heart rate': 'true',
+        'Chart: Power': 'false',
+        'Chart: Cadence': 'false',
+        'Chart: Speed': 'false',
+      });
+      expect(coloursOf(drawings())).toEqual([colours.heartRate]);
+    });
+
+    // AC-13
+    it('has the next one open when there is no heart rate', async () => {
+      const { arrows } = await openWith(
+        recordingOf(
+          recordedPoint(0, { ...track[0], power: 150, speed: 6 }),
+          recordedPoint(10, { ...track[1], power: 160, speed: 6 }),
+        ),
+      );
+
+      expect(arrows()).toEqual({ 'Chart: Power': 'true', 'Chart: Speed': 'false' });
+    });
+
+    // AC-13
+    it.each([
+      { name: 'without a track', recording: rideRecording, sport: 'Ride' },
+      { name: 'of a virtual ride', recording: rideWithTrack, sport: 'VirtualRide' },
+    ])('has all of them open $name', async ({ recording, sport }) => {
+      const { arrows, drawings } = await openWith(recording, sport);
+
+      expect(Object.values(arrows())).toEqual(['true', 'true', 'true', 'true']);
+      expect(drawings()).toHaveLength(4);
+    });
+
+    // AC-14
+    it('takes away the drawing alone, and brings it back', async () => {
+      const { titles, sentences, drawings, arrows, tapArrow } = await openWith({ ...rideRecording, ...averages });
+      const headers = ['Heart rate: avg 124 bpm', 'Power: avg 258 W', 'Cadence: avg 88 rpm', 'Speed: avg 27 km/h'];
+      expect(titles()).toEqual(headers);
+      const [heartRate, , cadence, speed] = drawings();
+
+      await tapArrow('Chart: Power');
+      expect(arrows()['Chart: Power']).toBe('false');
+      // The others are the same ones, not new.
+      expect(drawings()).toEqual([heartRate, cadence, speed]);
+      expect(titles()).toEqual(headers);
+      expect(sentences()).toHaveLength(4);
+      // Opening it can't move the others: they have its labels already.
+      expect(heartRate.sideLabels()).toContain('800 W');
+
+      await tapArrow('Chart: Power');
+      expect(arrows()['Chart: Power']).toBe('true');
+      expect(coloursOf(drawings())).toEqual(Object.values(colours));
+    });
+
+    // AC-15
+    it('reads the marked moment in every header, and marks a chart opened later', async () => {
+      const { fixture, readings, drawings, tapArrow } = await openWith(rideWithTrack);
+      drawings()[0].markedSeconds.set(3735);
+      await fixture.whenStable();
+      const texts = ['142 bpm', '187 W', '–', '27.4 km/h'].map((text) => `1:02:15 · ${text}`);
+      expect(readings()).toEqual(texts);
+
+      await tapArrow('Chart: Power');
+      expect(drawings().map((drawing) => drawing.markedSeconds())).toEqual([3735, 3735]);
+
+      // The one it was marked on.
+      await tapArrow('Chart: Heart rate');
+      expect(readings()).toEqual(texts);
+      expect(drawings().map((drawing) => drawing.markedSeconds())).toEqual([3735]);
+    });
+
+    // AC-16 and AC-17
+    it('keeps what the user opened in another language, which the buttons are named in', async () => {
+      const { settle, arrows, tapArrow } = await openWith(rideWithTrack);
+      await tapArrow('Chart: Heart rate');
+      await tapArrow('Chart: Cadence');
+
+      TestBed.inject(TranslocoService).setActiveLang('pl');
+      await TestBed.inject(LanguageService).use('pl');
+      await settle();
+
+      expect(arrows()).toEqual({
+        'Wykres: Tętno': 'false',
+        'Wykres: Moc': 'false',
+        'Wykres: Kadencja': 'true',
+        'Wykres: Prędkość': 'false',
+      });
+    });
+  });
+
   // Task 126
   describe('with positions', () => {
     const krakow = { latitude: 50.06, longitude: 19.94 };
@@ -300,12 +432,13 @@ it('still draws the charts when the map can not be loaded', async () => {
   const screen = screenOf(fixture);
   await screen.untilAsked();
   const element = fixture.nativeElement as HTMLElement;
+  // Two values. Task 135, AC-13: the first alone is open, as with the map.
   TestBed.inject(HttpTestingController)
     .expectOne(`/api/activities/${activityId}/recording`)
     .flush(
       recordingOf(
-        recordedPoint(0, { latitude: 50, longitude: 19, heartRate: 100 }),
-        recordedPoint(10, { latitude: 51, longitude: 19, heartRate: 100 }),
+        recordedPoint(0, { latitude: 50, longitude: 19, heartRate: 100, power: 150 }),
+        recordedPoint(10, { latitude: 51, longitude: 19, heartRate: 100, power: 150 }),
       ),
     );
   await screen.settle();
@@ -317,6 +450,7 @@ it('still draws the charts when the map can not be loaded', async () => {
 
   expect(element.querySelector('[data-testid="map-place"]')).toBeNull();
   expect(screen.alert()).toBeUndefined();
+  expect(element.querySelectorAll('[data-testid="recorded-value"]')).toHaveLength(2);
   expect(element.querySelectorAll('app-recording-line-chart')).toHaveLength(1);
   vi.useRealTimers();
 });

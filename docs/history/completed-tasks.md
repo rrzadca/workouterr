@@ -2127,3 +2127,31 @@ Asked for by the owner on 2027-01-02: a shorter settings page, where each card o
       Spec: `specs/134-expandable-settings-cards/`. Small: one side, no API change.
       Done when: component tests cover each card's first state, Delete account without the button, and the cards that open by
       themselves; and an end-to-end test opens Settings, sees only Preferences open, expands Body details and saves a height.
+
+## Expandable activity charts with averages
+
+Asked for by the owner on 2027-01-02: less to scroll under a map, and each chart's average at a glance.
+
+- [x] **135. Expandable activity charts with averages.** In an activity's details, each chart of its recording (heart rate, power,
+      cadence, speed or pace) can be collapsed to its header and expanded again. With a map only the first chart there is starts
+      expanded; without one all do. Right after its name, each chart has its average, collapsed or not: "Heart rate: avg 140 bpm",
+      in the units of its readings and in the app's language.
+      Decide in the spec: where the averages are worked out (recommended: the API, from every stored sample, in new optional fields of
+      the recording, as the browser has only thinned out points); whether zeros count (recommended: in the power, as coasting is
+      part of a ride, but not in the cadence, as Garmin does); how the average speed and pace are made (recommended: the
+      activity's distance over its moving time, so they agree with the values above the charts; never the mean of the
+      paces, which standing still makes endless); which heart rate is shown when the details have one from the source
+      (recommended: that one, so two different averages are never on screen, else the recording's); and what a collapsed
+      chart's header shows at the marked moment (recommended: its reading, as when expanded).
+      Watch for: the name, the average and the reading on one line on a phone, where the header mustn't change its height as the mark
+      comes and goes; samples that aren't a second apart, and pauses; a chart expanded later, drawn at its full width and lined
+      up with the others, with the mark already there; the place kept while the recording loads, when it isn't known yet whether there is a
+      map; a map that fails to load, which changes nothing; the steps of both legs on foot; an old API without the averages, where the
+      header has only the name; and the screen readers' sentences, which stay for a collapsed chart.
+      Scope: Strava → Activities in the history (the charts), Garmin → Recording. Updated by this task.
+      Design: `docs/design/README.md` (the charts of a recording); not in the mockups.
+      Spec: `specs/135-expandable-activity-charts/`.
+      Done when: domain cases cover the averages with zeros, missing values, pauses and uneven samples; API tests cover the new fields and
+      a recording without a value; component tests cover the charts open at first with and without a map, without a heart rate,
+      collapsing and expanding, and the header's average in each unit and both languages; and an end-to-end test opens an activity
+      with a map, sees one chart open, expands another and marks a moment in both.

@@ -37,7 +37,9 @@ the Features section below.
   per date with its watts and the W/kg of that date's weight), `BmiRules.Of` (the week's rounded average and the height → the
   BMI, its range and the normal weights at that height, or null), `Gender` and `BodyWeek` (the week's edges and rounded average, shared with the API's Weight
   card). `Recordings/`: `RecordingPointRules.Of` (a recording's
-  samples, its pauses and the most points → the points to draw, per stretch between pauses; averaged above that many). `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
+  samples, its pauses and the most points → the points to draw, per stretch between pauses; averaged above that many) and
+  `RecordingAverageRules.Of` (the samples and the pauses → the average heart rate, power and cadence, each sample weighted by its
+  time, zeros left out; task 135). `RecordedStretches` cuts the samples at the pauses for both. `Load/`: `TrainingLoadRules.Of` (one session or activity and the user's details → its load, a whole number) and
   `FitnessRules.Points` (the first and last day shown and the whole history's dated loads → a point per day with the load, fitness,
   fatigue and form). The TypeScript `domain` library repeats
   pre-select (the session screen marks each exercise as it is logged), so that rule changes in both; progression,

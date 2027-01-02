@@ -133,21 +133,24 @@ public static class ActivityEndpoints
     }
 
     /// <summary>
-    /// What the device recorded during one of the user's activities, as the points to draw. 404 for an activity without a
-    /// recording too: the details say whether there is one.
+    /// What the device recorded during one of the user's activities, as the points to draw and the averages of every
+    /// sample. 404 for an activity without a recording too: the details say whether there is one.
     /// </summary>
     private static async Task<Results<Ok<ActivityRecordingResponse>, ProblemHttpResult>> GetActivityRecording(
         Guid id, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        var recording = await database.ActivityRecordings.AsNoTracking()
-            .SingleOrDefaultAsync(
-                recording => recording.ActivityId == id
-                    && database.Activities.Any(activity => activity.Id == id && activity.UserId == userId),
-                cancellationToken);
-        return recording is null
+        var recorded = await database.ActivityRecordings.AsNoTracking()
+            .Where(recording => recording.ActivityId == id)
+            .Join(
+                database.Activities.Where(activity => activity.UserId == userId),
+                recording => recording.ActivityId,
+                activity => activity.Id,
+                (recording, activity) => new { Recording = recording, Activity = activity })
+            .SingleOrDefaultAsync(cancellationToken);
+        return recorded is null
             ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Recording not found")
-            : TypedResults.Ok(ActivityRecordingResponse.From(recording));
+            : TypedResults.Ok(ActivityRecordingResponse.From(recorded.Recording, recorded.Activity));
     }
 
     /// <summary>

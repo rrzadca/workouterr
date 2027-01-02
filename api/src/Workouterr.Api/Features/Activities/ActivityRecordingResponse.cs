@@ -5,15 +5,43 @@ namespace Workouterr.Api.Features.Activities;
 /// <summary>An activity's recording, thinned out for the screen (<see cref="RecordingPointRules"/>).</summary>
 /// <param name="Stretches">The times between its pauses, earliest first: a line or a track is unbroken within one, and has
 /// a gap between two.</param>
-public record ActivityRecordingResponse(IReadOnlyList<RecordingStretchResponse> Stretches)
+/// <param name="AverageHeartRate">The source's, as in the activity's details, else the recording's. The averages are of every
+/// stored sample, not of the points, and null when there is nothing to make one from. They are optional in the document, as
+/// they were added later (task 135).</param>
+/// <param name="AveragePower">In watts, over the time it was above 0.</param>
+/// <param name="AverageCadence">Turns a minute, over the time it was above 0; on foot, the steps of one leg.</param>
+/// <param name="AverageSpeed">In metres a second: the activity's distance over its moving time.</param>
+public record ActivityRecordingResponse(
+    IReadOnlyList<RecordingStretchResponse> Stretches,
+    decimal? AverageHeartRate = null,
+    int? AveragePower = null,
+    decimal? AverageCadence = null,
+    decimal? AverageSpeed = null)
 {
     /// <summary>About one for each pixel of a chart. Every sample stays stored.</summary>
     public const int MaxPoints = 1000;
 
-    public static ActivityRecordingResponse From(ActivityRecording recording) =>
-        new([.. RecordingPointRules.Of(recording.ToSamples(), recording.ToPauses(), MaxPoints)
-            .Select(stretch => new RecordingStretchResponse(
-                [.. stretch.Points.Select(RecordingPointResponse.From)]))]);
+    /// <param name="activity">The one the recording is of.</param>
+    public static ActivityRecordingResponse From(ActivityRecording recording, Activity activity)
+    {
+        var samples = recording.ToSamples();
+        var pauses = recording.ToPauses();
+        var averages = RecordingAverageRules.Of(samples, pauses);
+        return new ActivityRecordingResponse(
+            [.. RecordingPointRules.Of(samples, pauses, MaxPoints)
+                .Select(stretch => new RecordingStretchResponse(
+                    [.. stretch.Points.Select(RecordingPointResponse.From)]))],
+            activity.AverageHeartRate is > 0 ? activity.AverageHeartRate : averages.HeartRate,
+            averages.Power,
+            averages.Cadence,
+            AverageSpeedOf(activity));
+    }
+
+    // To 4 decimals: fewer could make a pace a second off.
+    private static decimal? AverageSpeedOf(Activity activity) =>
+        activity is { DistanceMeters: > 0 and var meters, MovingTimeSeconds: > 0 and var seconds }
+            ? Math.Round(meters / seconds, 4, MidpointRounding.AwayFromZero)
+            : null;
 }
 
 /// <param name="Points">Earliest first, at least one.</param>
