@@ -347,6 +347,8 @@ test('Tab goes on to the next entry beyond a long gap', async ({ page, user }) =
   const entry = (name: string) => weeksOn(page).getByRole('button', { name });
   await entry('Latest ride').focus();
   for (const name of ['Before the gap', 'Beyond the gap', 'First ride']) {
+    // The focus on the entry before scrolled to it, which draws the next weeks a moment later: a test can press Tab sooner.
+    await expect(entry(name)).toBeAttached();
     // Safari's Tab goes to buttons only with Option (or a setting).
     await page.keyboard.press('Alt+Tab');
     await expect(entry(name)).toBeFocused();
