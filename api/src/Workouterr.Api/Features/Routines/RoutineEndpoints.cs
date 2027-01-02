@@ -242,6 +242,7 @@ public static class RoutineEndpoints
 
         routine.Name = request.Name.Trim();
         routine.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        routine.SendToStrava = request.SendToStrava ?? routine.SendToStrava;
         for (var index = 0; index < request.Entries.Count; index++)
         {
             var entry = request.Entries[index];

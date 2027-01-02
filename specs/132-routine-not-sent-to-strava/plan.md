@@ -1,6 +1,6 @@
 ---
 spec: spec.md
-status: approved
+status: done
 ---
 
 # Plan: 132. "Send to Strava" on a routine
@@ -19,7 +19,8 @@ and a separate endpoint for the switch (it wouldn't be saved or cancelled with t
 ## Changes
 
 - **Database**: `Routine.SendToStrava`, a `bool` that starts as `true`, mapped with `HasDefaultValue(true).HasSentinel(true)`, like `User.RestTimerSound`. The
-  sentinel is the value EF Core takes as "not set": without it that would be `false`, and a new routine with the switch off could be stored as on. Migration
+  sentinel is the value EF Core takes as "not set": were it `false`, a new routine with the switch off would be stored as on. (Found in the build: EF Core
+  already picks `true` for a `bool` with that default, so the line only says it openly.) Migration
   `AddRoutineSendToStrava`: the routines there are get `true` from the column's default.
 - **API, routines** (`RoutineContracts.cs`, `RoutineEndpoints.cs`): `bool? SendToStrava = null`, last in `RoutineRequest` and in `RoutineResponse`, so it is
   optional in both. `ValidateAndApplyAsync` sets `request.SendToStrava ?? routine.SendToStrava`, which also gives a new routine its `true`.

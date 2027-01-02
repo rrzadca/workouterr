@@ -128,6 +128,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             routineEntity.Property(routine => routine.Name).HasMaxLength(Routine.NameMaxLength);
             routineEntity.Property(routine => routine.Description).HasMaxLength(Routine.DescriptionMaxLength);
+            // On for the routines there were before the column. The sentinel as for the user's RestTimerSound: a new
+            // routine with it off is written as off.
+            routineEntity.Property(routine => routine.SendToStrava).HasDefaultValue(true).HasSentinel(true);
             // Deleting a user deletes their routines, and with them the entries.
             routineEntity.HasOne<User>()
                 .WithMany()

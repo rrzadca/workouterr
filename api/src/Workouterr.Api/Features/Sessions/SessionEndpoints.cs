@@ -110,11 +110,13 @@ public static class SessionEndpoints
             return Conflict(SessionConflictReason.AnotherInProgress, SessionResponse.From(other));
         }
 
-        // The save that finishes the session (a first save of a finished one included) queues its Strava upload, stored
-        // in the same transaction. Later saves of a finished session are history edits: they don't upload again.
+        // The save that finishes the session (a first save of a finished one included) queues its Strava upload,
+        // unless the connection or the routine keeps it off Strava, stored in the same transaction. Later saves of a
+        // finished session are history edits: they don't upload again.
         if (stored?.FinishedAt is null && session.FinishedAt is not null)
         {
-            await StravaUploadOutbox.AddAsync(database, userId, id, timeProvider.GetUtcNow(), CancellationToken.None);
+            await StravaUploadOutbox.AddAsync(
+                database, userId, session.RoutineId, id, timeProvider.GetUtcNow(), CancellationToken.None);
         }
 
         // The concurrency token: the UPDATE matches the row only if it still has the version this save read.

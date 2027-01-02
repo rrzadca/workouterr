@@ -1,11 +1,12 @@
 import { HttpStatusCode } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, type Signal, signal } from '@angular/core';
 import { form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadBadge } from '@rrzadca/radinf-ui/badge';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RAD_DIALOG_DATA, RadDialog, RadDialogFooter, RadDialogRef, RadDialogTitle } from '@rrzadca/radinf-ui/dialog';
 import { RadFormField } from '@rrzadca/radinf-ui/form-field';
+import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadFormInputText } from '@rrzadca/radinf-ui/form-inputs/form-input-text';
 import { RadFormInputTextarea } from '@rrzadca/radinf-ui/form-inputs/form-input-textarea';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
@@ -51,10 +52,11 @@ import {
 import { LadderEditor } from '../ladder-editor/ladder-editor';
 import { Stepper } from '../stepper/stepper';
 
-// What the form edits: the name and description as typed.
+// What the form edits: the name and description as typed, and the "Send to Strava" switch.
 interface RoutineDraft {
   name: string;
   description: string;
+  sendToStrava: boolean;
 }
 
 // One entry as the editor holds it. `id` is the stored entry's (null for one added here), so a save keeps its
@@ -85,11 +87,15 @@ export interface RoutineEditorDialogData {
   readonly routine: RoutineResponse | null;
   // Every exercise of the account, archived ones included, by ID: an archived routine may hold archived exercises.
   readonly exercises: ReadonlyMap<string, ExerciseResponse>;
+  // Whether the account has a Strava connection: "Send to Strava" is shown, and sent, only then. A signal, as the
+  // answer may arrive with the editor already open.
+  readonly stravaConnected: Signal<boolean>;
 }
 
-// The routine form, in a dialog over the list (project scope, Routines): name, description and the entries in their
-// order, each with its sets, rest time and progression. Archive or restore for a saved routine. The dialog closes with
-// the routine as the API answered a save, archive or restore; Cancel, Escape or the backdrop close it with nothing.
+// The routine form, in a dialog over the list (project scope, Routines): name, description, "Send to Strava" and the
+// entries in their order, each with its sets, rest time and progression. Archive or restore for a saved routine. The
+// dialog closes with the routine as the API answered a save, archive or restore; Cancel, Escape or the backdrop close it
+// with nothing.
 @Component({
   imports: [
     FormField,
@@ -99,6 +105,7 @@ export interface RoutineEditorDialogData {
     RadDialogFooter,
     RadDialogTitle,
     RadFormField,
+    RadFormInputSwitch,
     RadFormInputText,
     RadFormInputTextarea,
     RadIcon,
@@ -119,6 +126,7 @@ export class RoutineEditorDialog {
 
   private readonly data = inject<RoutineEditorDialogData>(RAD_DIALOG_DATA);
   protected readonly routine = this.data.routine;
+  protected readonly stravaConnected = this.data.stravaConnected;
   private newEntryCount = 0;
   protected readonly limits = {
     nameMax: routineRequestNameMax,
@@ -137,6 +145,8 @@ export class RoutineEditorDialog {
   protected readonly draft = signal<RoutineDraft>({
     name: this.routine?.name ?? '',
     description: this.routine?.description ?? '',
+    // On for a new routine, and for one from an API that doesn't have the field yet.
+    sendToStrava: this.routine?.sendToStrava ?? true,
   });
   protected readonly routineForm = form(
     this.draft,
@@ -181,8 +191,8 @@ export class RoutineEditorDialog {
 
   // What a save would send now, against what it would have sent on opening: any difference is an unsaved change, so
   // Cancel, Escape and the backdrop ask before throwing it away (moving an entry back where it was is no change).
-  private readonly openedWith = JSON.stringify(this.request());
-  private readonly requestClose = closeAskingAboutChanges(() => JSON.stringify(this.request()) !== this.openedWith);
+  private readonly openedWith = this.edited();
+  private readonly requestClose = closeAskingAboutChanges(() => this.edited() !== this.openedWith);
 
   protected exercise(entry: EntryDraft) {
     return this.data.exercises.get(entry.exerciseId) ?? null;
@@ -338,10 +348,17 @@ export class RoutineEditorDialog {
     return undefined;
   }
 
+  // Everything the editor holds, to compare. "Send to Strava" is always in it, unlike in the request: a connection that
+  // arrives with the editor open adds the field to what is sent, and that is no change of the user's.
+  private edited() {
+    return JSON.stringify({ ...this.request(), sendToStrava: this.draft().sendToStrava });
+  }
+
   // What is sent: trimmed texts (an empty description is none), the entries in their order, each with its ID when it
-  // is a stored one, and only the ladder its exercise needs (sorted already).
+  // is a stored one, and only the ladder its exercise needs (sorted already). "Send to Strava" only while its switch is
+  // shown: left out, the API keeps what is stored.
   private request(): RoutineRequest {
-    const { name, description } = this.draft();
+    const { name, description, sendToStrava } = this.draft();
     return {
       name: name.trim(),
       description: description.trim() === '' ? null : description.trim(),
@@ -352,6 +369,7 @@ export class RoutineEditorDialog {
         restSeconds: entry.restSeconds,
         ...ladderFields(entry.ladder),
       })),
+      ...(this.stravaConnected() ? { sendToStrava } : {}),
     };
   }
 

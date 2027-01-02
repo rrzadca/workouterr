@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpStatusCode, httpResource } from '@angular/common/http';
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import {
   AuthorizeStravaResponse,
   type ConnectStravaRequest,
@@ -42,7 +42,8 @@ const noticeByReason = {
 } as const satisfies Record<StravaConnectProblem['reason'], StravaNotice>;
 
 // The account's Strava connection (`project-scope.md`, Strava → Connection). Loaded when someone is logged in; the
-// Settings card reads it, and `/settings/strava` (where Strava sends the browser back) completes a connection.
+// Settings card reads it, the Routines page asks whether there is one (`connected`), and `/settings/strava` (where Strava
+// sends the browser back) completes a connection.
 @Injectable({ providedIn: 'root' })
 export class StravaConnectionService {
   private readonly auth = inject(AuthService);
@@ -53,6 +54,9 @@ export class StravaConnectionService {
   readonly status = httpResource(() => (this.auth.currentUser() ? '/api/strava/connection' : undefined), {
     parse: GetStravaStatusResponse.parse,
   });
+
+  // Whether there is a connection, whatever its auto-upload or `needsReconnect`; false while that isn't known.
+  readonly connected = computed(() => this.status.hasValue() && !!this.status.value().connection);
 
   // Set by the callback (shown once by the card when Settings opens) and by the card's own actions.
   readonly notice = signal<StravaNotice | null>(null);

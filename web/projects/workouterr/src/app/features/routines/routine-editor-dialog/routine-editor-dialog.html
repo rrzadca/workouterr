@@ -25,6 +25,12 @@
       </rad-form-field>
     </div>
 
+    @if (stravaConnected()) {
+      <rad-form-input-switch size="lg" [formField]="routineForm.sendToStrava">
+        {{ t('routines.sendToStrava') }}
+      </rad-form-input-switch>
+    }
+
     <p class="flex items-start gap-1.5 text-caption text-text-muted">
       <rad-icon name="info" class="mt-0.5 [--rad-icon-size:14px]" />
       {{ t('routines.historyNote') }}

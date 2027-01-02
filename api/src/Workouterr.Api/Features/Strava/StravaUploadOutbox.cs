@@ -9,15 +9,18 @@ namespace Workouterr.Api.Features.Strava;
 /// </summary>
 public static class StravaUploadOutbox
 {
-    /// <summary>Adds the session's upload to the context when the user has a connection with auto upload on. Call it
-    /// only for the save that finishes the session (including a first save of a finished one): history edits of a
-    /// finished session never upload again.</summary>
+    /// <summary>Adds the session's upload to the context when the user has a connection with auto upload on and the
+    /// session's routine has "Send to Strava" on, both as they are now (an archived routine counts too). Call it only
+    /// for the save that finishes the session (including a first save of a finished one): history edits of a finished
+    /// session never upload again.</summary>
     public static async Task AddAsync(
-        AppDbContext database, Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken)
+        AppDbContext database, Guid userId, Guid routineId, Guid sessionId, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
-        var autoUpload = await database.StravaConnections
-            .AnyAsync(connection => connection.UserId == userId && connection.AutoUpload, cancellationToken);
-        if (!autoUpload)
+        var isSent = await database.StravaConnections
+            .AnyAsync(connection => connection.UserId == userId && connection.AutoUpload
+                && database.Routines.Any(routine => routine.Id == routineId && routine.SendToStrava), cancellationToken);
+        if (!isSent)
         {
             return;
         }

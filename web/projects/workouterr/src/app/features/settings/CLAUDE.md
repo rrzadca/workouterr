@@ -27,7 +27,9 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   API's 204 it shows the login page, where a toast says the account is gone. A wrong password shows on the
   field (`isFieldRejected`), a 429 as too many attempts.
 - Strava connection (`src/app/features/settings/`): `StravaConnectionService` (root) loads `/api/strava/connection`
-  whenever someone is logged in; `StravaCard` (under the password card, hidden when the server has no Strava)
+  whenever someone is logged in (the request goes out when something first uses the service). `connected` says whether
+  there is a connection, false while unknown; the Routines page reads it for the editor's "Send to Strava". `StravaCard`
+  (under the password card, hidden when the server has no Strava)
   connects (`POST /api/strava/authorize`, then `navigateAway`, a token specs replace), switches auto-upload and
   disconnects. It shows the last upload's status (with a "View on Strava" link, `StravaActivityLink` of `features/activities/`, once uploaded), reloads the status
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says

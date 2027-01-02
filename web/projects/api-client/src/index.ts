@@ -578,6 +578,7 @@ export const RoutineResponse = zod.object({
   description: zod.string().nullable(),
   entries: zod.array(RoutineEntryResponse),
   isArchived: zod.boolean(),
+  sendToStrava: zod.boolean().nullish(),
 });
 
 export type RoutineResponse = zod.input<typeof RoutineResponse>;
@@ -1347,6 +1348,7 @@ export const RoutineRequest = zod.object({
   name: zod.string().min(routineRequestNameMin).max(routineRequestNameMax).regex(routineRequestNameRegExp),
   entries: zod.array(RoutineEntryRequest).max(routineRequestEntriesMax),
   description: zod.string().max(routineRequestDescriptionMax).nullish(),
+  sendToStrava: zod.boolean().nullish(),
 });
 
 export type RoutineRequest = zod.input<typeof RoutineRequest>;

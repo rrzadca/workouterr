@@ -132,7 +132,8 @@ the Features section below.
   Both ladders have the same request limits (1–10 rungs, strictly ascending). Which values a set and a target hold
   per metric combination is `TrackedMetricsExtensions` (`TracksWeight`, `TracksReps`, `TracksTime`, in the domain; `WeightPairedValue`: the reps or time a weight goes with). The rule that an active routine never holds an archived exercise (`project-scope.md`,
   Routines) answers 409 `ExerciseInRoutinesProblem` to archiving an exercise and 409
-  `RoutineWithArchivedExercisesProblem` to restoring a routine.
+  `RoutineWithArchivedExercisesProblem` to restoring a routine. `SendToStrava` (task 132) is optional in the request and
+  the answer; null or missing keeps what is stored. Only `StravaUploadOutbox` reads it, when a session is finished.
 - Training plans (`Features/Plans/`): `Plan` → `PlanEntry`, like a routine: create and update send the whole plan (at
   least one routine, a routine may be there twice), an entry with an ID keeps its row, one left out is soft-deleted;
   `PlanEndpoints.ValidateAndApplyAsync` checks the entry belongs to the plan, its routine is the user's, unchanged, and

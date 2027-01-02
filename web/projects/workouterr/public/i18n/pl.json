@@ -295,6 +295,7 @@
     "nameTooLong": "Użyj najwyżej {{max}} znaków.",
     "description": "Opis",
     "descriptionTooLong": "Użyj najwyżej {{max}} znaków.",
+    "sendToStrava": "Wysyłaj do Stravy",
     "historyNote": "Zmiany obowiązują od następnego treningu. Pozycje zachowują historię, gdy zmieniasz ich kolejność, serie, przerwę lub progresję; ćwiczenia pozycji nie można zmienić.",
     "entries": "Ćwiczenia w rutynie",
     "empty": "Rutyna jest pusta. Dodaj pierwsze ćwiczenie.",
@@ -763,7 +764,7 @@
       "connectedAs": "Połączono jako {{name}}",
       "disconnect": "Rozłącz",
       "autoUpload": "Wysyłaj zakończone treningi",
-      "autoUploadDescription": "Każdy trening trafia do Stravy, gdy go zakończysz.",
+      "autoUploadDescription": "Każdy trening trafia do Stravy, gdy go zakończysz, oprócz treningów z rutyn z wyłączoną opcją „Wysyłaj do Stravy”.",
       "needsReconnect": "Strava nie przyjmuje już treningów z Workouterr. Połącz ponownie, żeby je wysyłać.",
       "reconnect": "Połącz ponownie",
       "lastUpload": {

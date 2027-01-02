@@ -1,6 +1,6 @@
 ---
 task: 132
-status: approved
+status: done
 ---
 
 # 132. "Send to Strava" on a routine

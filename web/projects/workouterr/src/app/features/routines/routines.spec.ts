@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -8,6 +8,7 @@ import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
 import { RadFormInputCheckboxHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-checkbox/testing';
+import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
 import { RadFormInputTextHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-text/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
@@ -17,11 +18,13 @@ import type {
   RoutineResponse,
   SessionRequest,
   SessionStartResponse,
+  StravaStatusResponse,
 } from '@workouterr/api-client';
 import english from '../../../../public/i18n/en.json';
 import { AuthService } from '../../core/auth/auth';
 import { appIcons } from '../../core/icons';
 import { startSession } from '../session/services/session-changes';
+import { StravaConnectionService } from '../settings/strava-connection';
 import { Routines } from './routines';
 
 const benchPress: ExerciseResponse = {
@@ -104,6 +107,18 @@ const legDay: RoutineResponse = {
   entries: [
     { id: '7a1c2b3d-0000-4000-8000-0000000000e3', exerciseId: squat.id, sets: 5, restSeconds: 180, repLadder: [5] },
   ],
+};
+
+const notConnected: StravaStatusResponse = { available: true, connection: null };
+const connected: StravaStatusResponse = {
+  available: true,
+  connection: {
+    athleteName: 'Rad R.',
+    autoUpload: true,
+    connectedAt: '2026-12-14T09:00:00Z',
+    needsReconnect: false,
+    lastUpload: null,
+  },
 };
 
 describe('Routines', () => {
@@ -235,6 +250,62 @@ describe('Routines', () => {
       entryInputs,
       addExercise,
     };
+  }
+
+  const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
+  // Leg day alone, so Push day is outside the plan.
+  const legPlan: ActivePlanResponse = {
+    plan: {
+      id: '5c1d0a2e-0000-4000-8000-000000000001',
+      name: 'Legs only',
+      description: null,
+      isActive: true,
+      isArchived: false,
+      entries: [{ id: '5c1d0a2e-0000-4000-8000-0000000000b1', routineId: legDay.id }],
+    },
+    rotation: {
+      planId: '5c1d0a2e-0000-4000-8000-000000000001',
+      nextEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1',
+      choices: [{ routineId: legDay.id, planEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1' }],
+      lastSession: null,
+    },
+  };
+
+  // Each request goes out a few promises after the one before it is answered: waits for it in short steps.
+  async function nextRequest(method: string, url: string | RegExp) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const [found] = httpTesting.match(
+        (request) =>
+          request.method === method && (typeof url === 'string' ? request.url === url : url.test(request.url)),
+      );
+      if (found) {
+        return found;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(`No ${method} ${String(url)}.`);
+  }
+
+  async function logIn() {
+    const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
+    httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
+    await loggingIn;
+  }
+
+  async function answerSettings() {
+    (await nextRequest('GET', '/api/settings')).flush({
+      displayName: null,
+      theme: null,
+      restTimerSound: true,
+      language: 'en',
+    });
+  }
+
+  // Logged in, the page also loads the account's settings, the Strava connection and the active plan.
+  async function answerLoggedIn() {
+    await answerSettings();
+    (await nextRequest('GET', '/api/strava/connection')).flush(notConnected);
+    (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
   }
 
   it('lists the routines with their exercise count and description', async () => {
@@ -597,26 +668,136 @@ describe('Routines', () => {
     expect(editorElement()?.querySelector('[role="alert"]')?.textContent).toContain("You've reached the most routines");
   });
 
+  // Task 132
+  describe('"Send to Strava"', () => {
+    const keptOff: RoutineResponse = { ...pushDay, sendToStrava: false };
+
+    // Logged in, with the Strava connection's request answered by `answerStrava`.
+    async function renderWith(
+      answerStrava: (request: TestRequest) => void,
+      routines: RoutineResponse[] = [legDay, pushDay],
+    ) {
+      await logIn();
+      const page = await render(routines, async () => {
+        await answerSettings();
+        answerStrava(await nextRequest('GET', '/api/strava/connection'));
+        (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
+      });
+      const sendToStrava = () =>
+        page.documentLoader.getHarnessOrNull(
+          RadFormInputSwitchHarness.with({ label: 'Send to Strava', ancestor: 'app-routine-editor-dialog' }),
+        );
+      return { ...page, sendToStrava };
+    }
+
+    // AC-14
+    it('is on for a new routine, and off when it is saved off and opened again', async () => {
+      const page = await renderWith((request) => request.flush(connected));
+
+      await page.clickButton('New routine');
+      await (await page.nameInput()).setValue('Testing');
+      expect(await (await page.sendToStrava())!.isChecked()).toBe(true);
+      await (await page.sendToStrava())!.uncheck();
+      await page.clickButton('Save');
+
+      const create = httpTesting.expectOne({ method: 'POST', url: '/api/routines' });
+      expect(create.request.body).toEqual({ name: 'Testing', description: null, entries: [], sendToStrava: false });
+      create.flush({
+        id: '7a1c2b3d-0000-4000-8000-000000000003',
+        name: 'Testing',
+        description: null,
+        isArchived: false,
+        entries: [],
+        sendToStrava: false,
+      });
+      await page.settle();
+
+      await page.openRow('Testing');
+      expect(await (await page.sendToStrava())!.isChecked()).toBe(false);
+    });
+
+    // AC-15
+    it('is switched on for a routine that has it off', async () => {
+      const page = await renderWith((request) => request.flush(connected), [keptOff]);
+
+      await page.openRow('Push day');
+      expect(await (await page.sendToStrava())!.isChecked()).toBe(false);
+      await (await page.sendToStrava())!.check();
+      await page.clickButton('Save');
+
+      const update = httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${pushDay.id}` });
+      expect(update.request.body.sendToStrava).toBe(true);
+    });
+
+    // AC-16
+    it.each<{ state: string; answer: (request: TestRequest) => void }>([
+      { state: 'there is no connection', answer: (request) => request.flush(notConnected) },
+      {
+        state: 'the server has no Strava',
+        answer: (request) => request.flush({ available: false, connection: null }),
+      },
+      {
+        state: 'the connection failed to load',
+        answer: (request) => request.flush(null, { status: 500, statusText: 'Internal Server Error' }),
+      },
+    ])('is neither shown nor sent when $state', async ({ answer }) => {
+      const page = await renderWith(answer, [keptOff]);
+
+      await page.openRow('Push day');
+      expect(page.editorElement()).not.toBeNull();
+      expect(await page.sendToStrava()).toBeNull();
+      await page.clickButton('Save');
+
+      const update = httpTesting.expectOne({ method: 'PUT', url: `/api/routines/${pushDay.id}` });
+      expect(update.request.body).not.toHaveProperty('sendToStrava');
+    });
+
+    // AC-17
+    it.each([
+      { state: 'auto-upload is off', change: { autoUpload: false } },
+      { state: 'Strava must be connected again', change: { needsReconnect: true } },
+    ])('is shown when $state', async ({ change }) => {
+      const page = await renderWith((request) =>
+        request.flush({ available: true, connection: { ...connected.connection!, ...change } }),
+      );
+
+      await page.openRow('Push day');
+
+      expect(await page.sendToStrava()).not.toBeNull();
+    });
+
+    // AC-18
+    it('asks before Cancel throws away a switch', async () => {
+      const page = await renderWith((request) => request.flush(connected));
+
+      await page.openRow('Push day');
+      await (await page.sendToStrava())!.uncheck();
+      await page.clickButton('Cancel');
+      await page.settle();
+
+      expect(document.querySelector('app-discard-changes-dialog')).not.toBeNull();
+      expect(page.editorElement()).not.toBeNull();
+    });
+
+    // AC-18
+    it('closes at once when only the connection arrived after the editor opened', async () => {
+      const page = await renderWith((request) => request.flush(notConnected), [keptOff]);
+
+      await page.openRow('Push day');
+      expect(await page.sendToStrava()).toBeNull();
+      TestBed.inject(StravaConnectionService).status.set(connected);
+      await page.settle();
+      expect(await page.sendToStrava()).not.toBeNull();
+      await page.clickButton('Cancel');
+      await page.settle();
+
+      expect(page.editorElement()).toBeNull();
+      expect(document.querySelector('app-discard-changes-dialog')).toBeNull();
+    });
+  });
+
   // Logged in, unlike above: starting asks for the session in progress, the active plan and the start data.
   describe('starting a routine', () => {
-    const userId = '0b5f6c1e-6d3a-4f43-9c56-2f1c6f1d8e01';
-    // Leg day alone, so Push day is outside the plan.
-    const legPlan: ActivePlanResponse = {
-      plan: {
-        id: '5c1d0a2e-0000-4000-8000-000000000001',
-        name: 'Legs only',
-        description: null,
-        isActive: true,
-        isArchived: false,
-        entries: [{ id: '5c1d0a2e-0000-4000-8000-0000000000b1', routineId: legDay.id }],
-      },
-      rotation: {
-        planId: '5c1d0a2e-0000-4000-8000-000000000001',
-        nextEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1',
-        choices: [{ routineId: legDay.id, planEntryId: '5c1d0a2e-0000-4000-8000-0000000000b1' }],
-        lastSession: null,
-      },
-    };
     // The API's start data for the routine, with no history.
     const startOf = (routine: RoutineResponse): SessionStartResponse => ({
       routineId: routine.id,
@@ -638,36 +819,6 @@ describe('Routines', () => {
       }),
     });
 
-    // Each request goes out a few promises after the one before it is answered: waits for it in short steps.
-    async function nextRequest(method: string, url: string | RegExp) {
-      for (let attempt = 0; attempt < 50; attempt++) {
-        const [found] = httpTesting.match(
-          (request) =>
-            request.method === method && (typeof url === 'string' ? request.url === url : url.test(request.url)),
-        );
-        if (found) {
-          return found;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-      throw new Error(`No ${method} ${String(url)}.`);
-    }
-
-    async function logIn() {
-      const loggingIn = TestBed.inject(AuthService).loadCurrentUser();
-      httpTesting.expectOne('/api/auth/me').flush({ id: userId, email: 'me@example.com' });
-      await loggingIn;
-    }
-
-    async function answerSettings() {
-      (await nextRequest('GET', '/api/settings')).flush({
-        displayName: null,
-        theme: null,
-        restTimerSound: true,
-        language: 'en',
-      });
-    }
-
     function start(page: Awaited<ReturnType<typeof render>>, name: string) {
       const row = [...page.element.querySelectorAll('li')].find((item) => item.textContent?.includes(name))!;
       row.querySelector<HTMLButtonElement>('rad-button button')!.click();
@@ -675,12 +826,6 @@ describe('Routines', () => {
 
     async function answerNoSessionInProgress() {
       (await nextRequest('GET', '/api/sessions/in-progress')).flush(null, { status: 204, statusText: 'No Content' });
-    }
-
-    // Logged in, the page also loads the account's settings and the active plan.
-    async function answerLoggedIn() {
-      await answerSettings();
-      (await nextRequest('GET', '/api/plans/active')).flush(legPlan);
     }
 
     it('starts any routine from its start data, for the entry the rotation gives it', async () => {

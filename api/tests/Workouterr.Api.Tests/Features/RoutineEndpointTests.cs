@@ -60,6 +60,46 @@ public class RoutineEndpointTests(ApiFactory factory)
         Assert.Empty((await ReadAsync<RoutineResponse>(response)).Entries);
     }
 
+    // Task 132, AC-9
+    [Fact]
+    public async Task SendToStrava_IsOnByDefault_AndAnsweredByEveryEndpoint()
+    {
+        var (client, _) = await LoggedInWithExercisesAsync("routine-strava@example.com");
+        var byDefault = await CreateRoutineAsync(client, new RoutineRequest("Default", []));
+        var off = await CreateRoutineAsync(client, new RoutineRequest("Off", [], SendToStrava: false));
+        Assert.Equal((true, false), (byDefault.SendToStrava, off.SendToStrava));
+
+        using var update = await UpdateAsync(client, byDefault.Id, new RoutineRequest("Default", [], SendToStrava: false));
+        Assert.False((await ReadAsync<RoutineResponse>(update)).SendToStrava);
+        using var updateBack = await UpdateAsync(client, off.Id, new RoutineRequest("Off", [], SendToStrava: true));
+        Assert.True((await ReadAsync<RoutineResponse>(updateBack)).SendToStrava);
+
+        Assert.Equal([("Default", false), ("Off", true)],
+            (await ListAsync(client)).Select(routine => (routine.Name, routine.SendToStrava!.Value)));
+        Assert.False((await GetAsync(client, byDefault.Id)).SendToStrava);
+        using var archive = await PostAsync(client, $"/api/routines/{byDefault.Id}/archive");
+        Assert.False((await ReadAsync<RoutineResponse>(archive)).SendToStrava);
+        using var restore = await PostAsync(client, $"/api/routines/{byDefault.Id}/restore");
+        Assert.False((await ReadAsync<RoutineResponse>(restore)).SendToStrava);
+    }
+
+    // Task 132, AC-10: as an older client saves it, and with an explicit null.
+    [Theory]
+    [InlineData(false, """{"name":"Renamed","entries":[]}""")]
+    [InlineData(true, """{"name":"Renamed","entries":[]}""")]
+    [InlineData(false, """{"name":"Renamed","entries":[],"sendToStrava":null}""")]
+    public async Task Update_WithoutSendToStrava_KeepsWhatIsStored(bool stored, string body)
+    {
+        var (client, _) = await LoggedInWithExercisesAsync($"routine-strava-{Guid.NewGuid()}@example.com");
+        var routine = await CreateRoutineAsync(client, new RoutineRequest("Legs", [], SendToStrava: stored));
+
+        using var update = await SendAsync(client, HttpMethod.Put, $"/api/routines/{routine.Id}", body);
+
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var kept = await GetAsync(client, routine.Id);
+        Assert.Equal(("Renamed", stored), (kept.Name, kept.SendToStrava));
+    }
+
     // The limits that need no database, keyed as request validation keys them.
     public static TheoryData<string, string> InvalidBodies => new()
     {
@@ -529,7 +569,8 @@ public class RoutineEndpointTests(ApiFactory factory)
 
         public bool Equals(RoutineResponse? x, RoutineResponse? y) =>
             x is not null && y is not null && x.Id == y.Id && x.Name == y.Name && x.Description == y.Description
-            && x.IsArchived == y.IsArchived && x.Entries.SequenceEqual(y.Entries, RoutineEntryComparer.Instance);
+            && x.IsArchived == y.IsArchived && x.SendToStrava == y.SendToStrava
+            && x.Entries.SequenceEqual(y.Entries, RoutineEntryComparer.Instance);
 
         public int GetHashCode(RoutineResponse routine) => routine.Id.GetHashCode();
     }
