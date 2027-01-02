@@ -47,7 +47,7 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   exercise's note and mark move from its card into a dialog that opens after its last set. The card's target is text
   only, with no steppers: without history the first set sets it (until a set is logged), and every set changes on its
   own otherwise.
-- **Not in the mockups** (designed from the existing components when built): the start page's week card and
+- **Not in the mockups** (designed from the existing components when built): the start page's week card (its days' marks: a tick on `--highlight` for a session, on `--accent` for only activities, task 133) and
   "This year" card (its header with previous / next is the week card's, task 110), the dialog with
   a session's or an activity's details over the start page and History (task 120: the mockup's history card's content, with the title and the
   buttons in place while it scrolls; an activity's charts in it, up to four low ones of heart rate, power, cadence and speed, tasks 124 and 125, have the look of the Progress page's charts, with the

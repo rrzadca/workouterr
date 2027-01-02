@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import {
   createRoutine,
   expect,
@@ -5,6 +6,7 @@ import {
   importActivityArchive,
   logIn,
   openFromSidebar,
+  replaceActivityArchive,
   saveFinishedSession,
   test,
 } from './fixtures';
@@ -97,17 +99,16 @@ test('shows a session and an imported activity in last week, on an iPad and on a
   }
 });
 
-// Plan task 69's "done when": a past week marks a day with a session, one with only a run and one with a session and a
-// walk, and leaves the other days their numbers, on an iPad and on a phone, in both themes.
-test('marks the days with a session and those with only an activity, in both themes', async ({ page, user }) => {
-  await logIn(page, user);
-  // Midday on last week's Monday (0) to Sunday (6), on this machine's clock.
-  const middayLastWeek = (daysAfterMonday: number) => {
-    const day = new Date();
-    day.setDate(day.getDate() - ((day.getDay() + 6) % 7) - 7 + daysAfterMonday);
-    day.setHours(12, 0, 0, 0);
-    return day;
-  };
+// Midday on last week's Monday (0) to Sunday (6), on this machine's clock.
+function middayLastWeek(daysAfterMonday: number) {
+  const day = new Date();
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7) - 7 + daysAfterMonday);
+  day.setHours(12, 0, 0, 0);
+  return day;
+}
+
+// Last week with a session on Monday, a run on Wednesday, and a session and a walk on Friday.
+async function saveMarkedWeek(page: Page) {
   const benchPress = await findExercise(page, 'Bench press');
   const routine = await createRoutine(page, {
     name: 'Push day',
@@ -115,30 +116,79 @@ test('marks the days with a session and those with only an activity, in both the
   });
   await saveFinishedSession(page, routine.id, middayLastWeek(0));
   await saveFinishedSession(page, routine.id, middayLastWeek(4));
-  await importActivityArchive(page, [
+  await replaceActivityArchive(page, [
     { name: 'Riverside run', sport: 'Run', startedAt: middayLastWeek(2) },
     { name: 'Evening walk', sport: 'Walk', startedAt: new Date(middayLastWeek(4).getTime() + 6 * 3_600_000) },
   ]);
+}
 
-  await openFromSidebar(page, 'Home');
-  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+// That week's row in the history.
+function lastWeekInHistory(page: Page) {
+  const monday = middayLastWeek(0);
+  return page.locator(`[data-week="${Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate())}"]`);
+}
 
-  const lastWeek = page.getByRole('region', { name: /^\w{3} \d+/ });
-  const days = lastWeek.getByRole('list').first().locator('> li');
-  // Hidden from screen readers, which hear the day's text instead.
-  const circles = days.locator('.rounded-pill');
-  const { width, height } = page.viewportSize()!;
-  for (const viewport of [
-    { width, height },
-    { width: 375, height: 667 },
-  ]) {
+const daysOf = (week: Locator) => week.getByRole('list').first().locator('> li');
+// Hidden from screen readers, which hear the day's text instead.
+const circlesOf = (week: Locator) => daysOf(week).locator('.rounded-pill');
+
+// The colours a day's circle can have, as the browser draws the theme's tokens.
+function markColours(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('span'));
+    const coloursOf = (background: string, content: string) => {
+      probe.style.background = `var(${background})`;
+      probe.style.color = `var(${content})`;
+      const { backgroundColor, color } = getComputedStyle(probe);
+      return { background: backgroundColor, content: color };
+    };
+    const colours = {
+      session: coloursOf('--highlight', '--text-on-amber'),
+      activity: coloursOf('--accent', '--text-on-accent'),
+      none: coloursOf('--surface-sunken', '--text-muted'),
+    };
+    probe.remove();
+    return colours;
+  });
+}
+
+// Each circle's background, and the colour of the tick or the number in it.
+function drawnColours(circles: Locator) {
+  return circles.evaluateAll((elements) =>
+    elements.map((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      content: getComputedStyle(element.querySelector('rad-icon') ?? element).color,
+    })),
+  );
+}
+
+// An iPad as the project holds it, and a phone, each in both themes. An account that never chose a theme follows the
+// system's.
+async function inEveryLook(page: Page, check: (look: string) => Promise<void>) {
+  const iPad = page.viewportSize()!;
+  for (const [device, viewport] of [
+    ['ipad', iPad],
+    ['phone', { width: 375, height: 667 }],
+  ] as const) {
     await page.setViewportSize(viewport);
     for (const colorScheme of ['light', 'dark'] as const) {
-      // An account that never chose a theme follows the system's.
       await page.emulateMedia({ colorScheme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+      await check(`${device}-${colorScheme}`);
+    }
+  }
+  await page.setViewportSize(iPad);
+}
 
-      await expect(days).toContainText([
+// Plan task 69's "done when", with task 133's colours (AC-7): a past week marks a day with a session, one with only a run
+// and one with a session and a walk, and leaves the other days their numbers, on the start page and in the history.
+test('marks the days with a session and those with only an activity, in both themes', async ({ page, user }) => {
+  await logIn(page, user);
+  await saveMarkedWeek(page);
+
+  const expectMarks = (week: Locator) =>
+    inEveryLook(page, async () => {
+      await expect(daysOf(week)).toContainText([
         ': session finished',
         '',
         ': activity recorded',
@@ -147,22 +197,65 @@ test('marks the days with a session and those with only an activity, in both the
         '',
         '',
       ]);
-      await expect(lastWeek.getByText('session finished')).toHaveCount(2);
-      await expect(lastWeek.getByText('activity recorded')).toHaveCount(1);
+      await expect(week.getByText('session finished')).toHaveCount(2);
+      await expect(week.getByText('activity recorded')).toHaveCount(1);
       // A marked day has a tick in place of its number.
-      await expect(circles).toHaveText(
+      await expect(circlesOf(week)).toHaveText(
         [0, 1, 2, 3, 4, 5, 6].map((day) => ([0, 2, 4].includes(day) ? '' : String(middayLastWeek(day).getDate()))),
       );
-      await expect(circles.locator('rad-icon')).toHaveCount(3);
-      const [session, empty, activity, , both] = await circles.evaluateAll((elements) =>
-        elements.map((element) => getComputedStyle(element).backgroundColor),
-      );
-      expect(both).toBe(session);
-      expect(new Set([session, activity, empty]).size).toBe(3);
+      await expect(circlesOf(week).locator('rad-icon')).toHaveCount(3);
+      const { session, activity, none } = await markColours(page);
+      expect(new Set([session.background, activity.background, none.background]).size).toBe(3);
+      expect(await drawnColours(circlesOf(week))).toEqual([session, none, activity, none, session, none, none]);
       for (const name of ['Run', 'Walk']) {
-        await expect(lastWeek.getByRole('img', { name, exact: true })).toBeVisible();
+        await expect(week.getByRole('img', { name, exact: true })).toBeVisible();
       }
-      await expect(lastWeek.getByRole('img', { name: 'Gym session', exact: true })).toHaveCount(2);
+      await expect(week.getByRole('img', { name: 'Gym session', exact: true })).toHaveCount(2);
+    });
+
+  await page.reload();
+  await page.getByRole('region', { name: 'This week' }).getByRole('button', { name: 'Previous week' }).click();
+  await expectMarks(page.getByRole('region', { name: /^\w{3} \d+/ }));
+
+  await openFromSidebar(page, 'History');
+  const week = lastWeekInHistory(page);
+  await expectMarks(week);
+
+  // The marks follow the filter: without the sessions, the day with both has only its walk.
+  await page.getByRole('radio', { name: 'Activities', exact: true }).click();
+  await expect(week.getByText('session finished')).toHaveCount(0);
+  const { activity, none } = await markColours(page);
+  expect(await drawnColours(circlesOf(week))).toEqual([none, none, activity, none, activity, none, none]);
+});
+
+// Task 133, AC-8: today's outline around a yellow circle and around a teal one. How well it shows is for the eye, on the
+// screenshots in `test-results/`.
+test("keeps today's outline apart from a session's and an activity's colour", async ({ page, user }) => {
+  await logIn(page, user);
+  await saveMarkedWeek(page);
+
+  for (const { mark, dayOfWeek } of [
+    { mark: 'session', dayOfWeek: 0 },
+    { mark: 'activity', dayOfWeek: 2 },
+  ] as const) {
+    await page.clock.setFixedTime(middayLastWeek(dayOfWeek));
+    for (const { name, path, week } of [
+      { name: 'home', path: '/', week: page.getByRole('region', { name: 'This week' }) },
+      { name: 'history', path: '/history', week: lastWeekInHistory(page) },
+    ]) {
+      await page.goto(path);
+      await inEveryLook(page, async (look) => {
+        const today = week.locator('[aria-current="date"]');
+        await expect(today).toContainText(mark === 'session' ? ': session finished' : ': activity recorded');
+        const circle = today.locator('.rounded-pill');
+        const colours = await markColours(page);
+        expect(await drawnColours(circle)).toEqual([colours[mark]]);
+        await expect(circle).toHaveCSS('outline-color', colours.activity.background);
+        await expect(circle).toHaveCSS('outline-style', 'solid');
+        await expect(circle).toHaveCSS('outline-width', '2px');
+        await expect(circle).toHaveCSS('outline-offset', '2px');
+        await week.screenshot({ path: test.info().outputPath(`${name}-${mark}-${look}.png`) });
+      });
     }
   }
 });

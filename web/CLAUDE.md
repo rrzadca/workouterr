@@ -224,8 +224,8 @@ other pages' notes are in the Pages section below.
   reloads a failed week too. `features/week/` (no page of its own) is a
   week as this card and History's rows show it: `week.ts` holds the pure parts: `weekDays` (each day's `entries`, sessions
   and activities by start, a session on its own local date and an activity on its `localDate`; `mark` is its circle:
-  `'session'` with a session, whatever else was done, `'activity'` with only activities, a softer tick, else null, the
-  day's number); `core/utils/week.ts`, shared with Measures, `mondayOf` and `weekTitle` (null on the current week, "This
+  `'session'` with a session, whatever else was done, a tick on `--highlight`, `'activity'` with only activities, a tick on
+  `--accent` (task 133), else null, the day's number); `core/utils/week.ts`, shared with Measures, `mondayOf` and `weekTitle` (null on the current week, "This
   week"; else `Intl`'s `formatRange`, with the year outside today's; English puts thin spaces round the dash).
   `WeekRow` (`week-row/`) turns every entry into one shape (icon and its accessible name, title, one detail or none), so the template
   has no branch per kind: a session's `dumbbell` (weight training's too: its name, "Gym session", tells them apart) and

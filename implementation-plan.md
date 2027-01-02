@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–132 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114 and 120–133 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -55,27 +55,10 @@ Measures chart without its button, BMI ranges in a dialog, Total on the bike dis
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
 distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
 Next training details, Link to Strava, Activity recordings, Training volume chart, Trend and filter on the
-sessions volume chart, Delete an activity, and Routines not sent to Strava) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+sessions volume chart, Delete an activity, Routines not sent to Strava, and Colours of the marked days) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Colours of the marked days
-
-Asked for by the owner on 2027-01-02: tell a day with a session from one with only activities at a glance.
-
-- [ ] **133. Colours of the marked days.** In a week, a day with a finished session is marked in the yellow of the "Start session"
-      button (`--highlight`, its tick in `--text-on-amber`), and a day with only activities in the colour a session's day has today
-      (`--accent`, its tick in `--text-on-accent`), in place of the soft one. A day with both is yellow. A day without a mark
-      stays as it is, and so do the tick and the words for screen readers. The start page's week card and the
-      history's weeks change together, as they share the week's row.
-      Watch for: both themes; and today's outline, in the accent colour, which must still show around a yellow and an
-      accent circle.
-      Scope: Session tracking (the week card's marks). Updated by this task, as it names today's colours.
-      Design: `docs/design/README.md`, `docs/design/tokens.css`; the marks aren't in the mockups.
-      Spec: `specs/133-marked-day-colours/`. Small: one side, no API change.
-      Done when: component tests cover the colours of a day with a session, with only activities, with both and with neither; and
-      the start page and the history are checked in both themes, on today and on another day.
 
 ## Expandable settings cards
 
