@@ -36,6 +36,12 @@ public static class ActivityEndpoints
             .WithName("GetActivityRecording")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        endpoints.MapDelete("/api/activities/{id:guid}", DeleteActivity)
+            .WithTags("Activities")
+            .RequireAuthorization()
+            .WithName("DeleteActivity")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
     /// <summary>
@@ -142,6 +148,25 @@ public static class ActivityEndpoints
         return recording is null
             ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Recording not found")
             : TypedResults.Ok(ActivityRecordingResponse.From(recording));
+    }
+
+    /// <summary>
+    /// Deletes one of the user's stored activities with its recording. Nothing of it is remembered, so a later sync or
+    /// import that still lists it stores it again. One that is gone already, or is another user's, is a 204 too.
+    /// </summary>
+    private static async Task<NoContent> DeleteActivity(
+        Guid id, ClaimsPrincipal user, AppDbContext database, CancellationToken cancellationToken)
+    {
+        var userId = user.UserId();
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        // A sync, an import or a recording's download that has just read the activity would fail to write it.
+        await ActivityWrites.LockAsync(database, userId, cancellationToken);
+        // The database cascades to the recording and what is stored about its download.
+        await database.Activities
+            .Where(activity => activity.Id == id && activity.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 
     /// <summary>The sport as the app shows it when it has no sport type: Strava's name as written, Garmin's key in a

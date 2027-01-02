@@ -217,11 +217,12 @@ describe('History', () => {
     await page.untilAsked();
   }
 
-  async function deleteOpen(page: Page, id: string) {
+  async function deleteOpen(page: Page, id: string, kind: 'session' | 'activity' = 'session') {
     await page.press(page.dialog()!, 'Delete');
-    await page.press(document.querySelector('app-delete-session-dialog')!, 'Delete');
+    await page.press(document.querySelector(`app-delete-${kind}-dialog`)!, 'Delete');
+    const path = kind === 'session' ? '/api/sessions' : '/api/activities';
     httpTesting
-      .expectOne((request) => request.method === 'DELETE' && request.url === `/api/sessions/${id}`)
+      .expectOne((request) => request.method === 'DELETE' && request.url === `${path}/${id}`)
       .flush(null, { status: 204, statusText: 'No Content' });
     await page.untilAsked();
   }
@@ -517,6 +518,43 @@ describe('History', () => {
       expect(page.address()).toBe('/history');
       expect(page.messages()).toEqual([]);
       expect(document.activeElement).toBe(heading(page, 'This week'));
+    });
+
+    async function openRide(page: Page) {
+      await page.tap('Morning loop');
+      httpTesting.expectOne(`/api/activities/${ride.id}`).flush(rideDetails);
+      await page.settle();
+    }
+
+    // Task 131, AC-12: asking for the sessions or the plan too would fail.
+    it("drops a deleted activity, with the focus on its week's heading, and asks only for the activities", async () => {
+      const other = activityOn('2026-12-01');
+      const page = await open({ sessions: [legsSummary], activities: [ride, other] });
+      await openRide(page);
+      await deleteOpen(page, ride.id, 'activity');
+
+      expect(page.dialog()).toBeNull();
+      expect(page.entryButton('Morning loop')).toBeUndefined();
+      expect(document.activeElement).toBe(heading(page, 'This week'));
+      answerActivities([other]);
+      await page.settle();
+      expect(page.address()).toBe('/history');
+      expect(page.entries()).toHaveLength(2);
+      expect(reloadActivePlan).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(heading(page, 'This week'));
+    });
+
+    // Task 131, AC-12
+    it('shows the sessions, without the filter, once the last activity is deleted', async () => {
+      const page = await open({ sessions: [legsSummary], activities: [ride] });
+      await page.filterBy('Activities');
+      await openRide(page);
+      await deleteOpen(page, ride.id, 'activity');
+      answerActivities([]);
+      await page.settle();
+
+      expect(page.hasFilter()).toBe(false);
+      expect(page.entries()).toEqual(['Legs1 h 12 min']);
     });
 
     // AC-21

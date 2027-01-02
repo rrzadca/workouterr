@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workouterr.Api.Features.Activities;
 using Workouterr.Api.Features.Users;
@@ -311,6 +312,67 @@ public class ActivityEndpointTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // Task 131, AC-1
+    [Fact]
+    public async Task Delete_RemovesTheActivityWithItsRecording_AndNothingElse()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-delete@example.com");
+        var deleted = NewActivity(user, "deleted", "2026-12-16T10:00:00", hoursFromUtc: 1);
+        var kept = NewActivity(user, "kept", "2026-12-16T10:00:30", hoursFromUtc: 1);
+        await StoreAsync(deleted, kept);
+        await StoreRecordingAsync(deleted);
+        await StoreRecordingAsync(kept);
+
+        await DeleteAsync(client, deleted.Id);
+
+        await AssertNotFoundAsync(client, deleted.Id);
+        Assert.True((await GetAsync(client, kept.Id)).HasRecording);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await database.ActivityRecordings.AnyAsync(
+            recording => recording.ActivityId == deleted.Id, CancellationToken));
+    }
+
+    // Task 131, AC-2: as for a session, a retry whose first answer was lost succeeds.
+    [Fact]
+    public async Task Delete_OfAnUnknownOrAnotherUsersActivity_Answers204_AndDeletesNothing()
+    {
+        var (user, client) = await LogInNewUserAsync("activity-delete-own@example.com");
+        var (otherUser, otherClient) = await LogInNewUserAsync("activity-delete-other@example.com");
+        var own = NewActivity(user, "own", "2026-12-16T10:00:00", hoursFromUtc: 1);
+        var theirs = NewActivity(otherUser, "theirs", "2026-12-16T11:00:00", hoursFromUtc: 1);
+        await StoreAsync(own, theirs);
+
+        await DeleteAsync(client, Guid.NewGuid());
+        await DeleteAsync(client, theirs.Id);
+
+        Assert.Equal("own", (await GetAsync(client, own.Id)).Name);
+        Assert.Equal("theirs", (await GetAsync(otherClient, theirs.Id)).Name);
+    }
+
+    // Task 131, AC-3
+    [Fact]
+    public async Task Delete_NeedsALogin()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.DeleteAsync($"/api/activities/{Guid.NewGuid()}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Task 131, AC-4: unlike the archive's endpoints, which answer a demo 403.
+    [Fact]
+    public async Task Delete_ForADemoUser_RemovesAnActivityOfItsTemplate()
+    {
+        using var client = await StartDemoAsync("203.0.113.131");
+        var activities = await ListAsync(client, "/api/activities");
+
+        await DeleteAsync(client, activities[0].Id);
+
+        Assert.Equal(activities.Skip(1), await ListAsync(client, "/api/activities"));
+    }
+
     private async Task<HttpClient> StartDemoAsync(string address)
     {
         var client = factory.CreateClient();
@@ -326,6 +388,12 @@ public class ActivityEndpointTests(ApiFactory factory)
         using var response = await client.GetAsync($"/api/activities/{id}", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ActivityDetailsResponse>(CancellationToken))!;
+    }
+
+    private static async Task DeleteAsync(HttpClient client, Guid id)
+    {
+        using var response = await client.DeleteAsync($"/api/activities/{id}", CancellationToken);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     private static async Task AssertNotFoundAsync(HttpClient client, Guid id)

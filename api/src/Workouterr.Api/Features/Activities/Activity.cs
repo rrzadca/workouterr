@@ -3,7 +3,7 @@ namespace Workouterr.Api.Features.Activities;
 /// <summary>
 /// One activity done outside the gym (a ride, a walk, a swim), from a source outside the app: the Strava archive the
 /// user imports, or Garmin Connect. Source-neutral, so a new source adds rows, not a table. Kept until the user deletes
-/// the source's activities or the account; never tied to a connection.
+/// it, the source's activities or the account; never tied to a connection.
 /// </summary>
 public class Activity
 {

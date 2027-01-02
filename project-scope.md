@@ -267,9 +267,9 @@ the app with a demo account.
     activity, opens its details in a dialog over the start page (task 120; History before that, task 68)
     - The dialog is the same on the start page and in History. A session's has its start on its own clock, its plan, the
       weight lifted (Σ weight × reps of the logged sets, left out without any; task 121), and each exercise with its target,
-      logged sets, mark and note; it has Edit and Delete, which open over it. An activity's is read only (Strava →
-      Activities in the history). The title and the buttons stay in place while the details scroll (task 120)
-    - After an edit or a delete the week, the "This year" card and the plan's suggestion follow, on the week and the year
+      logged sets, mark and note; it has Edit and Delete, which open over it. An activity's has Delete, without Edit (task 131;
+      Strava → Activities in the history). The title and the buttons stay in place while the details scroll (task 120)
+    - After an edit or a delete, also of an activity, the week, the "This year" card and the plan's suggestion follow, on the week and the year
       shown, with nothing leaving the page meanwhile (task 120)
     - An entry that no longer exists says so in the dialog, and leaves the week once it is closed. Here the dialog
       has no address: a reload closes it, and Back leaves the start page (task 120)
@@ -793,7 +793,7 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     unknown sport as the archive wrote it, or a readable form of Garmin's key, with a general icon); runs have a sport
     shoe, walks footprints (task 69)
   - It stands under its day like a session (in the list under the week on a phone), in start order with the day's
-    sessions (task 64), and counts on its stored local start date. Tapping one opens its details, read only, in a
+    sessions (task 64), and counts on its stored local start date. Tapping one opens its details in a
     dialog (task 120)
   - Strava's API terms: the data is shown only to the athlete it belongs to, and never sent elsewhere
   - A demo account has example activities from its template, marked as imported from the Strava archive, though it can't
@@ -802,12 +802,15 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     (Session tracking, task 99)
 - **Activities in the history** (decided 2026-12-22; task 66): the History page shows every stored activity in its week,
   by its local start date, with its icon, name and distance, or its moving time without one (task 121). Tapping one opens
-  its details in a dialog, read only: start date and
+  its details in a dialog: start date and
   local time, sport, distance, moving and elapsed time, the steps of an activity on foot (task 100), elevation gain, average and max heart rate, calories, a commute badge, and the source. A value that is missing
   or 0 is left out
   - An activity from the Strava archive has a "View on Strava" link beside its source, which opens it on Strava in a new
     tab (task 128). The address is made from the stored ID: Strava isn't asked, so an activity deleted there keeps its
     link. A Garmin activity and a demo's have none
+  - An activity of either source, also a demo's, can be deleted from its details, after a confirmation (task 131, 2027-01-02): completely, with
+    its recording, and it can't be restored. Only Workouterr's copy goes, and nothing of it is remembered, so a later sync or
+    import that still lists it stores it again; the confirmation says so
   - An activity with a recording (Garmin; also one from the Strava archive that got its recording there, task 127) opens in a wider dialog, 80% of the screen's width (95% up to 900 px, as on an
     upright iPad or a phone; task 126) and as high as the screen allows, and has up to four
     charts under its values (tasks 124 and 125, 2027-01-01): heart rate, power, cadence and speed, in that order, one low chart each, over

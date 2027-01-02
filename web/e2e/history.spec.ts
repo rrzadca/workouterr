@@ -132,7 +132,7 @@ test('a weight and time set is logged and edited in history', async ({ page, use
   ).toBeVisible();
 });
 
-// Plan task 66's "done when": an imported activity's details are read only, and a session works as before.
+// Plan task 66's "done when": an imported activity shows its details, and a session works as before.
 test('an imported activity shows its details, and a session can still be edited', async ({ page, user }) => {
   await logIn(page, user);
   const benchPress = await findExercise(page, 'Bench press');
@@ -158,7 +158,7 @@ test('an imported activity shows its details, and a session can still be edited'
   }
   await expect(ride.getByText('Imported from the Strava archive')).toBeVisible();
   await expect(ride.getByText('Steps', { exact: true })).toBeHidden();
-  await expect(ride.getByRole('button')).toHaveText(['Close']);
+  await expect(ride.getByRole('button')).toHaveText(['Delete', 'Close']);
   // Task 128, AC-7: the link to Strava, never followed here.
   const ipad = page.viewportSize()!;
   for (const viewport of [ipad, { width: 375, height: 667 }]) {
@@ -191,6 +191,33 @@ test('an imported activity shows its details, and a session can still be edited'
   await entries.click();
   await page.getByRole('dialog', { name: 'Push day' }).getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('dialog', { name: 'Edit session' })).toBeVisible();
+});
+
+// Task 131, AC-13.
+test('an imported activity is deleted from its details, and stays gone after a reload', async ({ page, user }) => {
+  await logIn(page, user);
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+  await importActivityArchive(page, [
+    { name: 'Morning loop', startedAt: daysAgo(2) },
+    { name: 'Forest walk', startedAt: daysAgo(4), sport: 'Walk' },
+  ]);
+  await openFromSidebar(page, 'History');
+  const entries = weeksOn(page).getByRole('button');
+  await expect(entries).toHaveCount(2);
+
+  await entries.filter({ hasText: 'Morning loop' }).click();
+  await page.getByRole('dialog', { name: 'Morning loop' }).getByRole('button', { name: 'Delete' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Delete the activity?' });
+  await expect(question).toContainText('It is deleted only from Workouterr');
+  await question.getByRole('button', { name: 'Delete' }).click();
+
+  await expect(page.getByText('Activity deleted.')).toBeVisible();
+  await expect(page.locator('rad-dialog-container')).toHaveCount(0);
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toContainText('Forest walk');
+  await page.reload();
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toContainText('Forest walk');
 });
 
 // Task 121: History as weeks.

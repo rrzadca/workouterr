@@ -41,10 +41,14 @@
     @if (failed() && !isGone()) {
       <rad-button size="sm" icon="refresh-cw" (click)="retry()">{{ t('history.tryAgain') }}</rad-button>
     } @else if (session) {
-      <rad-button variant="ghost" size="sm" icon="trash-2" (click)="delete(session)">
+      <rad-button variant="ghost" size="sm" icon="trash-2" (click)="deleteSession(session)">
         {{ t('history.delete') }}
       </rad-button>
-      <rad-button size="sm" icon="pencil" (click)="edit(session)">{{ t('history.edit') }}</rad-button>
+      <rad-button size="sm" icon="pencil" (click)="editSession(session)">{{ t('history.edit') }}</rad-button>
+    } @else if (activity) {
+      <rad-button variant="ghost" size="sm" icon="trash-2" (click)="deleteActivity(activity)">
+        {{ t('history.delete') }}
+      </rad-button>
     }
     <rad-button size="sm" (click)="close()">{{ t('history.close') }}</rad-button>
   </rad-dialog-footer>

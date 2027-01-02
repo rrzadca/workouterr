@@ -2047,3 +2047,21 @@ Asked for by the owner on 2027-01-01: see which way the weight lifted goes, for 
       a year; component tests cover the select of a training plan (the owner's choice in the spec, not a routine), none picked,
       nothing to show and the trends with their sentences; and an end-to-end test picks a plan, sees only its line, and goes back to
       all.
+
+## Delete an activity
+
+Asked for by the owner on 2027-01-02: an activity from the Strava archive or Garmin can be deleted by itself, as a session can.
+
+- [x] **131. Delete an activity.** An activity's details, on the start page and in History, get a Delete button with a
+      confirmation, like a session's. It deletes the activity completely, with its recording. The week, the history, the "This
+      year" card and the distance and fitness charts follow. Only Workouterr's copy goes: nothing is deleted on Strava or in
+      Garmin Connect. Nothing is remembered (decided 2027-01-02), so a later sync or import that still lists the activity
+      stores it again, and the confirmation says so.
+      Watch for: an activity deleted already in another tab; another user's activity; and the last activity deleted while the
+      history's filter shows activities.
+      Scope: Session tracking (the details dialog, Session history), Strava → Activities in the history. Updated by this task,
+      as an activity's details are read only today.
+      Design: `docs/design/README.md` (History, Start page); not in the mockups: built from the session's Delete and its confirmation.
+      Spec: `specs/131-delete-activity/`.
+      Done when: API tests cover the delete with its recording, and another user's and a missing activity; component tests cover
+      the button, the confirmation, a cancel and a failed delete; and an end-to-end test deletes an imported activity in History.

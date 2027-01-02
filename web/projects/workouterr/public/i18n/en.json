@@ -1137,6 +1137,17 @@
     },
     "viewOnStrava": "View on Strava",
     "opensInNewTab": "(opens in a new tab)",
+    "deleteDialog": {
+      "title": "Delete the activity?",
+      "description": "{{name}}, {{date}}. It is deleted only from Workouterr, not from Strava or Garmin Connect. A later sync or import can bring it back.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleted": "Activity deleted.",
+      "errors": {
+        "unreachable": "Couldn't reach the server. Check the connection and try again.",
+        "serverError": "Something went wrong. Try again later."
+      }
+    },
     "map": {
       "description": "Map of the track, with its start and finish.",
       "tapToMove": "Tap the map to move it",
