@@ -53,7 +53,7 @@ test('the demo is created in the language chosen in its dialog', async ({ page }
   await expect(suggestion.getByRole('heading', { name: 'Całe ciało A' })).toBeVisible();
 });
 
-// Plan task 70's "done when": the template's activities are in the demo's history, read only, beside its sessions.
+// Plan task 70's "done when": the template's activities are in the demo's history, beside its sessions.
 test('the demo has example rides and runs in its history', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('button', { name: 'Try the demo' }).click();
@@ -75,7 +75,7 @@ test('the demo has example rides and runs in its history', async ({ page }) => {
   for (const text of ['Ride', '35.8 km', '165 m', '134 bpm', '158 bpm', '830 kcal']) {
     await expect(ride.getByText(text, { exact: true })).toBeVisible();
   }
-  await expect(ride.getByRole('button')).toHaveText(['Close']);
+  await expect(ride.getByRole('button')).toHaveText(['Delete', 'Close']);
   await ride.getByRole('button', { name: 'Close' }).click();
 
   // Task 78, AC-29: from the months before the sessions too. Scrolled to the end, all of them.

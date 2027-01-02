@@ -346,6 +346,15 @@ for (const look of looks) {
     await expectHeading(page, t('history.deleteDialog.title'));
     await expectLowControls(page, 'dialog-delete-session');
 
+    // Task 131, AC-14: the latest activity.
+    await page.goto('/history');
+    await page.locator('app-history').getByRole('button', { name: /Ride/ }).first().click();
+    await expect(button('history.delete')).toBeVisible();
+    await expectLowControls(page, 'dialog-activity-details');
+    await button('history.delete').click();
+    await expectHeading(page, t('activities.deleteDialog.title'));
+    await expectLowControls(page, 'dialog-delete-activity');
+
     // The week card's session is yesterday's: on a Monday, in the week before.
     await page.goto('/');
     if (new Date().getDay() === 1) {

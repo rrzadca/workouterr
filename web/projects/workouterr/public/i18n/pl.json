@@ -1137,6 +1137,17 @@
     },
     "viewOnStrava": "Zobacz w Stravie",
     "opensInNewTab": "(otwiera się w nowej karcie)",
+    "deleteDialog": {
+      "title": "Usunąć aktywność?",
+      "description": "{{name}}, {{date}}. Zniknie tylko z Workouterr, a nie ze Stravy ani z Garmin Connect. Późniejsza synchronizacja lub import może ją przywrócić.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń",
+      "deleted": "Aktywność usunięta.",
+      "errors": {
+        "unreachable": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+        "serverError": "Coś poszło nie tak. Spróbuj ponownie później."
+      }
+    },
     "map": {
       "description": "Mapa śladu z początkiem i końcem.",
       "tapToMove": "Dotknij mapy, aby ją przesuwać",

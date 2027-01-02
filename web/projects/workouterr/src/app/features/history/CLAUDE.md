@@ -23,7 +23,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
 - The address names the entry whose dialog is open (`askedId`, set at once, then `navigate` with `replaceUrl`). An entry that
   wasn't tapped is opened from it once the lists have it, and scrolled to. On Back the dialog closes before the router
   follows, so the page must not navigate then (`location.path()` already differs from `router.url`).
-- After a change the sessions and the active plan are asked for again under the dialog; a deleted session leaves at once. The
+- After a session's change the sessions and the active plan are asked for again under the dialog; a deleted entry leaves at once. The
   focus returns to the entry, else to the heading of the week it was tapped in, else to the list, also when the answer comes
   after the dialog closed (`focusedEntry`).
 - `SessionDetails` (`session-details/`, an attribute on the dialog's own `<section>`) and `ActivityDetails`
@@ -37,8 +37,10 @@ Loaded when you work on this folder. The conventions every feature shares are in
   exact moment); it saves with `SessionApi.save` on the shown version, and a 409 offers to save over the other version or
   to show it. `DeleteSessionDialog` deletes with `SessionApi.discard`; its 409 shows the other version. After every
   change the page calls `ActivePlanService.reload()` (the rotation).
-- `SessionChangesDialogs` opens both with their messages and tells the caller `changed` (with the session) or `deleted`.
-  Provide it in the component that shows the session: the dialog it opened closes with that component.
+- `DeleteActivityDialog` (task 131) deletes an activity with `ActivityApi.delete` (`features/activities/`): no version, so no
+  409, and one that was gone already counts as deleted. The page then asks only for the activities.
+- `EntryChangesDialogs` opens all three with their messages and tells the caller `changed` (with the session) or `deleted`.
+  Provide it in the component that shows the entry: the dialog it opened closes with that component.
 - `openEntryDetails` opens the dialog, for both pages: `lg` for an activity the list says has a recording, else `md`. With a recording
   the dialog's width is a share of the screen's, by the class `with-recording` and a rule in `styles/rad-theme.css` on radinf-ui's own box (task 126: the one
   exception to its tokens; `e2e/activity-map.spec.ts` measures it), and it is also always as high as the screen allows (`h-dvh`): it is centred, so growing when the charts come would move the values.
@@ -51,4 +53,4 @@ Loaded when you work on this folder. The conventions every feature shares are in
   for the request that tap sends.
 - `e2e/history.spec.ts`: a mark edited here changes the next session's target; a weight and time set logged in a session
   is edited here (with its target, so the next session's target shows the edit was saved); an imported activity shows its
-  details with no Edit or Delete, and a session beside it still opens its editor.
+  details with Delete but no Edit, a session beside it still opens its editor, and a deleted activity stays gone after a reload.

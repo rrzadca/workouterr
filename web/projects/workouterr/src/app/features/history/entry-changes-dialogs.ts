@@ -2,8 +2,14 @@ import { inject, Injectable, type OnDestroy } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { RadDialog, type RadDialogRef } from '@rrzadca/radinf-ui/dialog';
 import { RadToast } from '@rrzadca/radinf-ui/toast';
-import type { ExerciseResponse, SessionResponse } from '@workouterr/api-client';
+import type { ActivityDetailsResponse, ExerciseResponse, SessionResponse } from '@workouterr/api-client';
 import { LanguageService } from '../../core/i18n/language';
+import { activityDate } from '../activities/activity-format';
+import {
+  DeleteActivityDialog,
+  deleteActivityDescriptionId,
+  type DeleteActivityDialogData,
+} from './delete-activity-dialog/delete-activity-dialog';
 import {
   DeleteSessionDialog,
   deleteSessionDescriptionId,
@@ -22,11 +28,11 @@ import {
 export type SessionChange =
   { readonly kind: 'changed'; readonly session: SessionResponse } | { readonly kind: 'deleted' };
 
-// Opens the editor or the delete question of a finished session and says in a message what came of it. The caller is
-// told only of a change, not of a cancelled dialog. Provided by the component that shows the session: the dialog it
-// opened closes with it.
+// Opens the editor or the delete question of a finished session, or the delete question of a stored activity, and says in a
+// message what came of it. The caller is told only of a change, not of a cancelled dialog. Provided by the component that
+// shows the entry: the dialog it opened closes with it.
 @Injectable()
-export class SessionChangesDialogs implements OnDestroy {
+export class EntryChangesDialogs implements OnDestroy {
   private readonly dialog = inject(RadDialog);
   private readonly toast = inject(RadToast);
   private readonly languages = inject(LanguageService);
@@ -38,7 +44,7 @@ export class SessionChangesDialogs implements OnDestroy {
     this.openDialog?.close();
   }
 
-  edit(
+  editSession(
     session: SessionResponse,
     exercises: ReadonlyMap<string, ExerciseResponse>,
     onChange: (change: SessionChange) => void,
@@ -63,7 +69,7 @@ export class SessionChangesDialogs implements OnDestroy {
     });
   }
 
-  delete(session: SessionResponse, onChange: (change: SessionChange) => void) {
+  deleteSession(session: SessionResponse, onChange: (change: SessionChange) => void) {
     const dialogRef = this.dialog.open<DeleteSessionResult, DeleteSessionDialogData>(DeleteSessionDialog, {
       data: { session, date: sessionDate(session, this.languages.language(), { dateStyle: 'medium' }) },
       role: 'alertdialog',
@@ -79,6 +85,23 @@ export class SessionChangesDialogs implements OnDestroy {
       } else if (result?.kind === 'other') {
         this.showMessage('history.deleteDialog.errors.conflict', 'warning');
         onChange({ kind: 'changed', session: result.session });
+      }
+    });
+  }
+
+  deleteActivity(activity: ActivityDetailsResponse, onDeleted: () => void) {
+    const dialogRef = this.dialog.open<boolean, DeleteActivityDialogData>(DeleteActivityDialog, {
+      data: { activity, date: activityDate(activity, this.languages.language(), { dateStyle: 'medium' }) },
+      role: 'alertdialog',
+      size: 'sm',
+      ariaDescribedby: deleteActivityDescriptionId,
+    });
+    this.openDialog = dialogRef;
+    dialogRef.closed.subscribe((isDeleted) => {
+      this.openDialog = null;
+      if (isDeleted) {
+        this.showMessage('activities.deleteDialog.deleted', 'neutral');
+        onDeleted();
       }
     });
   }

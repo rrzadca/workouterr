@@ -127,15 +127,17 @@ describe('EntryDetailsDialog', () => {
       expect(text()).toContain('środa, 16 grudnia 2026 · 07:00');
       expect(text()).toContain('Dojazd');
       expect(text()).toContain(polish.activities.source.STRAVA_ARCHIVE);
-      expect(buttons()).toEqual(['Zamknij']);
+      expect(buttons()).toEqual(['Usuń', 'Zamknij']);
     }
   });
 
   // AC-3
-  it("shows an activity under its name, with its card's values and nothing but Close", async () => {
+  it("shows an activity under its name, with its card's values, and with Delete and Close", async () => {
     const { dialog, title, text, buttons, settle } = await open('activity');
     expect(title()).toBe('Morning loop');
     expect(dialog()!.querySelector('rad-spinner')).not.toBeNull();
+    // Task 131, AC-6
+    expect(buttons()).toEqual(['Close']);
     activityRequest().flush(rideDetails);
     await settle();
 
@@ -150,7 +152,7 @@ describe('EntryDetailsDialog', () => {
       ['Moving time', '1 h 32 min'],
     ]);
     expect(text()).toContain('Imported from the Strava archive');
-    expect(buttons()).toEqual(['Close']);
+    expect(buttons()).toEqual(['Delete', 'Close']);
   });
 
   // AC-4
@@ -244,7 +246,7 @@ describe('EntryDetailsDialog', () => {
     });
 
     // AC-4: any other request would fail `verify`.
-    it('tries a failed recording again alone, in its place, with only Close under the details', async () => {
+    it('tries a failed recording again alone, in its place, with the same buttons under the details', async () => {
       const { dialog, text, recording, chart, settle, tryAgain } = await openRecorded();
       recordingRequest().flush(null, serverError);
       await settle();
@@ -253,7 +255,7 @@ describe('EntryDetailsDialog', () => {
       expect(recording().textContent).toContain("Couldn't load the chart.");
       expect(
         [...dialog()!.querySelectorAll('rad-dialog-footer button')].map((button) => button.textContent!.trim()),
-      ).toEqual(['Close']);
+      ).toEqual(['Delete', 'Close']);
 
       await tryAgain();
       recordingRequest().flush(rideRecording);
@@ -428,5 +430,97 @@ describe('EntryDetailsDialog', () => {
     expect(document.querySelector('rad-dialog-container')).toBeNull();
     expect(document.body.textContent).toContain(english.history.deletedElsewhere);
     expect(screen.onChange.mock.calls).toEqual([['deleted']]);
+  });
+
+  // Task 131
+  describe('deleting an activity', () => {
+    const question = () => document.querySelector('app-delete-activity-dialog');
+    const wordsOf = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const activityDeletion = () =>
+      httpTesting.expectOne({ method: 'DELETE', url: `/api/activities/${rideDetails.id}` });
+
+    async function askToDelete(label = 'Delete') {
+      const screen = await open('activity');
+      activityRequest().flush(rideDetails);
+      await screen.settle();
+      await screen.clickButton(label);
+      return {
+        ...screen,
+        // The element itself: a harness would wait for the request the tap sends.
+        async confirm() {
+          question()!.querySelector<HTMLButtonElement>('rad-button:last-of-type button')!.click();
+          await screen.untilAsked();
+        },
+      };
+    }
+
+    // AC-7
+    it.each([
+      [
+        'en',
+        'Delete',
+        'Delete the activity?',
+        'Morning loop, Dec 16, 2026. It is deleted only from Workouterr, not from Strava or Garmin Connect. ' +
+          'A later sync or import can bring it back.',
+      ],
+      [
+        'pl',
+        'Usuń',
+        'Usunąć aktywność?',
+        'Morning loop, 16 gru 2026. Zniknie tylko z Workouterr, a nie ze Stravy ani z Garmin Connect. ' +
+          'Późniejsza synchronizacja lub import może ją przywrócić.',
+      ],
+    ] as const)('asks first, with its name and date (%s)', async (language, label, title, description) => {
+      TestBed.inject(TranslocoService).setActiveLang(language);
+      await TestBed.inject(LanguageService).use(language);
+      await askToDelete(label);
+
+      expect(wordsOf(question()!.querySelector('h2'))).toBe(title);
+      const box = question()!.closest('rad-dialog-container')!;
+      expect(box.getAttribute('role')).toBe('alertdialog');
+      expect(wordsOf(document.getElementById(box.getAttribute('aria-describedby')!))).toBe(description);
+    });
+
+    // AC-8: a request would fail `verify`.
+    it('returns to the details when cancelled', async () => {
+      const { clickButton, settle, text, onChange } = await askToDelete();
+      await clickButton('Cancel');
+      await settle();
+
+      expect(question()).toBeNull();
+      expect(text()).toContain('34.7 km');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    // AC-9
+    it('closes both dialogs once it is deleted, says so and tells the page', async () => {
+      const { confirm, settle, onChange } = await askToDelete();
+      await confirm();
+      activityDeletion().flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(document.querySelector('rad-dialog-container')).toBeNull();
+      expect(document.body.textContent).toContain('Activity deleted.');
+      expect(onChange.mock.calls).toEqual([['deleted']]);
+    });
+
+    // AC-10
+    it.each([
+      ['unreachable', { status: 0, statusText: 'Unknown Error' }],
+      ['serverError', serverError],
+    ] as const)('says why it failed (%s), and can be tried again', async (reason, failure) => {
+      const { confirm, settle, onChange } = await askToDelete();
+      await confirm();
+      activityDeletion().flush(null, failure);
+      await settle();
+      expect(wordsOf(question()!.querySelector('[role="alert"]'))).toBe(english.activities.deleteDialog.errors[reason]);
+      expect(onChange).not.toHaveBeenCalled();
+
+      await confirm();
+      activityDeletion().flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      expect(document.querySelector('rad-dialog-container')).toBeNull();
+      expect(onChange.mock.calls).toEqual([['deleted']]);
+    });
   });
 });

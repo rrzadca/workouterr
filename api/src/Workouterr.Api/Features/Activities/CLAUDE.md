@@ -19,6 +19,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
   - `GET /api/activities/{id}/recording` (`GetActivityRecording`, task 123): the recording as stretches of points, a stretch being the time between
     two pauses; 404 without one. `RecordingPointRules` (domain) thins it out to about `ActivityRecordingResponse.MaxPoints`. The details'
     `hasRecording` is an `EXISTS`, so the samples aren't read.
+  - `DELETE /api/activities/{id}` (`DeleteActivity`, task 131), beside them, so a demo may too: always 204, as a session's. It takes the
+    user's lock (`ActivityWrites`), as a writer that has just read the row would fail to update it. Nothing is remembered: a
+    sync or an import that still lists the activity adds it again.
   - Neither of the first two answers the export's `ActivityResponse`: its `localStartedAt` has no offset, which the generated zod schema
     for `date-time` refuses, so every answer with an activity would fail to parse.
 - `ActivityRecording` (`activity_recordings`, task 123): one row per activity, an array per value, in the device's exact units (positions: 2³¹ are 180

@@ -11,15 +11,15 @@ import {
   RadDialogTitle,
 } from '@rrzadca/radinf-ui/dialog';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
-import { GetActivityResponse, GetSessionResponse } from '@workouterr/api-client';
+import { type ActivityDetailsResponse, GetActivityResponse, GetSessionResponse } from '@workouterr/api-client';
 import { loadState } from '../../../core/api/load-state';
 import { isStatus } from '../../../core/api/request-error';
 import { LanguageService } from '../../../core/i18n/language';
 import { ActivityRecording } from '../../activities/activity-recording/activity-recording';
 import { ActivityDetails } from '../activity-details/activity-details';
+import { EntryChangesDialogs, type SessionChange } from '../entry-changes-dialogs';
 import { loadExerciseLists } from '../exercise-lists';
 import { formatWeightLifted, sessionSubtitle } from '../history-format';
-import { SessionChangesDialogs, type SessionChange } from '../session-changes-dialogs';
 import { SessionDetails } from '../session-details/session-details';
 
 // The session or activity to show; its name is the dialog's title while the rest loads.
@@ -31,7 +31,7 @@ export interface EntryToShow {
   readonly hasRecording: boolean;
 }
 
-// What the page under the dialog has to know: the session was changed or deleted, or the entry was already gone when the
+// What the page under the dialog has to know: the session was changed, the entry was deleted, or it was already gone when the
 // dialog asked for it.
 export type EntryDetailsChange = 'changed' | 'deleted' | 'notFound';
 
@@ -52,8 +52,8 @@ export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData
 
 // A finished session's or a stored activity's details over the page it was tapped on (project scope, Session tracking →
 // the week card). It loads the entry itself, and an activity's recording after it, in its place
-// under the values. A session has Edit and Delete, whose dialogs open over this one; an
-// activity is read only. The title and the buttons stay in place while what is between them scrolls: the dialog's own
+// under the values. A session has Edit and Delete, an activity only Delete; their dialogs
+// open over this one. The title and the buttons stay in place while what is between them scrolls: the dialog's own
 // box never does, as this fits in it.
 @Component({
   imports: [
@@ -75,13 +75,13 @@ export function openEntryDetails(dialog: RadDialog, data: EntryDetailsDialogData
     '[class.with-recording]': 'hasRecording',
     class: 'flex max-h-[calc(100dvh-2*var(--rad-space-4)-2*var(--rad-space-6)-2px)] flex-col',
   },
-  providers: [SessionChangesDialogs],
+  providers: [EntryChangesDialogs],
   selector: 'app-entry-details-dialog',
   templateUrl: './entry-details-dialog.html',
 })
 export class EntryDetailsDialog {
   private readonly dialogRef = inject(RadDialogRef);
-  private readonly sessionChanges = inject(SessionChangesDialogs);
+  private readonly entryChanges = inject(EntryChangesDialogs);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
 
@@ -149,12 +149,19 @@ export class EntryDetailsDialog {
     }
   }
 
-  protected edit({ session, exercises }: NonNullable<ReturnType<typeof this.loadedSession>>) {
-    this.sessionChanges.edit(session, exercises, (change) => this.onSessionChange(change));
+  protected editSession({ session, exercises }: NonNullable<ReturnType<typeof this.loadedSession>>) {
+    this.entryChanges.editSession(session, exercises, (change) => this.onSessionChange(change));
   }
 
-  protected delete({ session }: NonNullable<ReturnType<typeof this.loadedSession>>) {
-    this.sessionChanges.delete(session, (change) => this.onSessionChange(change));
+  protected deleteSession({ session }: NonNullable<ReturnType<typeof this.loadedSession>>) {
+    this.entryChanges.deleteSession(session, (change) => this.onSessionChange(change));
+  }
+
+  protected deleteActivity(activity: ActivityDetailsResponse) {
+    this.entryChanges.deleteActivity(activity, () => {
+      this.data.onChange('deleted');
+      this.close();
+    });
   }
 
   private onSessionChange(change: SessionChange) {

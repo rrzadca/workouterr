@@ -7,6 +7,16 @@ import { formatDurationSeconds, type ExerciseViewFormat } from '../history/histo
 
 export type TextFormat = Pick<ExerciseViewFormat, 'language' | 'translate'>;
 
+// The start on the activity's own clock, which has no zone to show: read and written in UTC, it stays as it is.
+export function activityDate(
+  { localDate, localStartTime }: Pick<ActivityDetailsResponse, 'localDate' | 'localStartTime'>,
+  language: string,
+  style: Intl.DateTimeFormatOptions,
+) {
+  const start = Date.parse(`${localDate}T${localStartTime.slice(0, 8)}Z`);
+  return new Intl.DateTimeFormat(language, { ...style, timeZone: 'UTC' }).format(start);
+}
+
 // `34.7 km`: at most one decimal, and at least 0.1, so a short walk never reads "0 km". Null without a distance; the
 // archive writes 0 for a sport that has none (weight training).
 export function formatDistance(meters: number | null, format: ExerciseViewFormat) {

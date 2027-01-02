@@ -1812,6 +1812,19 @@ export const GetActivityHeader = zod.object({
 
 export const GetActivityResponse = ActivityDetailsResponse;
 
+export const DeleteActivityParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteActivityHeader = zod.object({
+  'X-Client-Version': zod
+    .string()
+    .optional()
+    .describe("The app's build version. A build older than the API accepts gets 426 Upgrade Required."),
+});
+
+export const DeleteActivityResponse = zod.void();
+
 export const GetActivityRecordingParams = zod.object({
   id: zod.uuid(),
 });

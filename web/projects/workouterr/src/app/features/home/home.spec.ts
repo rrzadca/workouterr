@@ -960,10 +960,10 @@ describe('Home', () => {
       await settle();
     }
 
-    async function confirmDelete() {
+    async function confirmDelete(kind: 'session' | 'activity' = 'session') {
       pressIn(details(), 'Delete');
       await settle();
-      pressIn(document.querySelector('app-delete-session-dialog'), 'Delete');
+      pressIn(document.querySelector(`app-delete-${kind}-dialog`), 'Delete');
       (await nextRequest((request) => request.method === 'DELETE')).flush(null, {
         status: 204,
         statusText: 'No Content',
@@ -1093,6 +1093,28 @@ describe('Home', () => {
       expect(dayMark(element, 'December 16')).toMatchObject(activityMark);
       expect(yearCard(element).textContent).toContain('142');
       expect(suggested(element)).toBe('Push day');
+      expect(document.activeElement?.id).toBe('home-week');
+    });
+
+    // Task 131, AC-11
+    it('drops a deleted activity from the week and its share from the year, on those shown', async () => {
+      const page = await renderWeek();
+      const { element } = page;
+      await moveYear(page, previousYear, '2026-12-17', 2025);
+      await openEntry(page, 'Morning loop');
+      await confirmDelete('activity');
+      expect(dialogs()).toHaveLength(0);
+
+      const requests = await reloads(thisWeek, 2025);
+      requests.sessions.flush([summaryOf(legs)]);
+      requests.activities.flush([]);
+      requests.year.flush({ ...someYear, weightTrainings: 142 });
+      requests.plan.flush(pushPull);
+      await done(page);
+
+      expect(names(element)).toEqual(['Legs']);
+      expect(yearTitle(element)).toBe('2025');
+      expect(yearCard(element).textContent).toContain('142');
       expect(document.activeElement?.id).toBe('home-week');
     });
 

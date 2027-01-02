@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–130 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114 and 120–131 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -54,39 +54,11 @@ Year summary, Steps of activities on foot, Gym trainings stored once, Fitness ch
 Measures chart without its button, BMI ranges in a dialog, Total on the bike distances chart, Weight and
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
 distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
-Next training details, Link to Strava, Activity recordings, Training volume chart, and Trend and filter on the
-sessions volume chart) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+Next training details, Link to Strava, Activity recordings, Training volume chart, Trend and filter on the
+sessions volume chart, and Delete an activity) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Delete an activity
-
-Asked for by the owner on 2027-01-02: an activity from the Strava archive or Garmin can be deleted by itself, as a session can.
-
-- [ ] **131. Delete an activity.** An activity's details, on the start page and in History, get a Delete button with a
-      confirmation, like a session's. It deletes the activity with its recording, and it stays deleted: neither the next Garmin
-      sync nor a newer Strava archive brings it back. The week, the history, the "This year" card and the distance and fitness
-      charts follow. Only Workouterr's copy goes: nothing is deleted on Strava or in Garmin Connect, and the confirmation says so.
-      Decide in the spec: how a deleted activity is remembered (recommended: a small table with its source, its ID there and its
-      start, and none of its values, rather than a hidden activity that every query must leave out); whether its copy from the other
-      source stays out too (recommended: yes, by the 60 seconds' rule of today); whether it can be restored (recommended: no,
-      as with a session); what "Delete imported activities" and `garmin disconnect --delete-activities` do with what is remembered
-      (recommended: forget that source's, so a new import starts afresh); and whether a demo user can delete (recommended: yes,
-      as with sessions).
-      Watch for: a sync, an import or a recording's download running during the delete; the archive's counts (new, updated,
-      removed), where a deleted activity is none of them; the earlier recordings, which must not count or ask for a deleted one; the
-      oldest activity, which sets the charts' first year and the last week of the history; an activity deleted already in
-      another tab; another user's activity; the account's deletion, which takes what is remembered too; and the privacy
-      policy, if remembering needs a word there.
-      Scope: Session tracking (the details dialog, Session history), Strava → Activities in the history, Archive import, Garmin →
-      Sync, Earlier recordings. Updated by this task, as an activity's details are read only today.
-      Design: `docs/design/README.md` (History, Start page); not in the mockups: built from the session's Delete and its confirmation.
-      Spec: `specs/131-delete-activity/`.
-      Done when: API tests cover the delete with its recording, another user's and a missing activity, a Garmin sync and an archive
-      import that don't bring it back, and the same activity from the other source; component tests cover the button, the
-      confirmation, a cancel and a failed delete; and an end-to-end test deletes an imported activity in History, imports the same
-      archive again and doesn't see it.
 
 ## Routines not sent to Strava
 

@@ -50,7 +50,7 @@ interface PlacedEntry {
 // on the start page), the current one on top, by month, back to the first entry. Both lists, the finished sessions and
 // the stored activities, load whole; scrolling only draws more weeks, and those drawn stay. When only one of the two
 // loads, the page shows it, with a notice. Tapping an entry opens its details in a dialog, which the address names
-// (`?entry=<id>`), so a reload opens it again. A session changed there is asked for again under the dialog, with the
+// (`?entry=<id>`), so a reload opens it again. What is changed or deleted there is asked for again under it, with the
 // weeks staying where they are. Online only.
 @Component({
   host: { '(document:visibilitychange)': 'pageDate.readAgain()' },
@@ -269,7 +269,11 @@ export class History {
         if (change === 'notFound') {
           isListStale = true;
         } else {
-          this.reloadAfterChange(id, change);
+          if (kind === 'activity') {
+            this.reloadWithoutActivity(id);
+          } else {
+            this.reloadAfterSessionChange(id, change);
+          }
         }
       },
     });
@@ -298,12 +302,20 @@ export class History {
 
   // The sessions follow the change, and so does the plan's rotation, which is worked out from them (its failing doesn't
   // matter here: the start page asks for the plan again).
-  private reloadAfterChange(id: string, change: Exclude<EntryDetailsChange, 'notFound'>) {
+  private reloadAfterSessionChange(id: string, change: Exclude<EntryDetailsChange, 'notFound'>) {
     if (change === 'deleted' && this.sessions.hasValue()) {
       this.sessions.set(this.sessions.value().filter((session) => session.id !== id));
     }
     this.sessions.reload();
     this.activePlans.reload();
+  }
+
+  // Only the activities follow: a session, and so the rotation, never depends on one.
+  private reloadWithoutActivity(id: string) {
+    if (this.activities.hasValue()) {
+      this.activities.set(this.activities.value().filter((activity) => activity.id !== id));
+    }
+    this.activities.reload();
   }
 
   // In place of the address before, so Back still leaves the page in one step.
