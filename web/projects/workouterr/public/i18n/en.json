@@ -1157,6 +1157,8 @@
       "attribution": "© OpenStreetMap contributors"
     },
     "recording": {
+      "withAverage": "{{title}}: avg {{value}}",
+      "chart": "Chart: {{title}}",
       "heartRate": "Heart rate",
       "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}.",
       "power": "Power",

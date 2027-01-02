@@ -1,7 +1,14 @@
 import { phone } from './charts';
 import { expectColoursApart } from './colours';
-import { expect, test, type TestUser } from './fixtures';
-import { giveRecording, lastReadings, openImportedActivity, placesOf } from './recordings';
+import { chooseLanguage, expect, test, type TestUser } from './fixtures';
+import {
+  giveRecording,
+  giveTiles,
+  lastReadings,
+  openImportedActivity,
+  placesOf,
+  recordingWithTrack,
+} from './recordings';
 import type { Locator, Page } from '@playwright/test';
 
 const values = ['Heart rate', 'Power', 'Cadence', 'Speed'];
@@ -25,6 +32,7 @@ async function openRide(page: Page, user: TestUser) {
       ]),
     ),
     readings: charts.getByTestId('recording-reading'),
+    arrowOf: (value: string) => charts.getByRole('button', { name: `Chart: ${value}` }),
     source: dialog.getByText('Imported from the Strava archive'),
   };
 }
@@ -46,54 +54,184 @@ async function linesOf(drawing: Locator) {
   };
 }
 
-// Tasks 124 and 125: task 125's AC-9, AC-11, AC-12 and AC-14
-test('marks one moment in every chart of an activity, with nothing moving around it', async ({ page, user }) => {
-  const { release } = await giveRecording(page, { isHeld: true });
-  const { dialog, details, loading, drawings, drawingOf, parts, readings, source } = await openRide(page, user);
+// How many pixels are hidden sideways in the part or in anything it is in.
+async function sidewaysScroll(part: Locator) {
+  return part.evaluate((element) => {
+    const widths: number[] = [];
+    for (let parent: Element | null = element; parent; parent = parent.parentElement) {
+      widths.push(parent.scrollWidth - parent.clientWidth);
+    }
+    return Math.max(...widths);
+  });
+}
 
-  await expect(dialog.getByText('34.7 km')).toBeVisible();
-  await expect(dialog.getByText('Loading the chart…')).toBeAttached();
-  const whileWaiting = await placesOf({ details, drawing: loading });
+// Tasks 124 and 125: task 125's AC-9, AC-11, AC-12 and AC-14. Task 135, AC-19: on a phone too, and with a chart collapsed.
+for (const device of ['iPad', 'phone']) {
+  test(`marks one moment in every chart of an activity, with nothing moving around it: ${device}`, async ({
+    page,
+    user,
+  }) => {
+    const { release } = await giveRecording(page, { isHeld: true });
+    const { dialog, details, loading, drawings, drawingOf, arrowOf, parts, readings, source } = await openRide(
+      page,
+      user,
+    );
+    if (device === 'phone') {
+      await page.setViewportSize(phone);
+    }
 
-  release();
-  await expect(drawings.locator('svg')).toHaveCount(4);
-  expect(await placesOf({ details, drawing: drawingOf('Heart rate') })).toEqual(whileWaiting);
-  await expect(readings).toHaveCount(0);
+    await expect(dialog.getByText('34.7 km')).toBeVisible();
+    await expect(dialog.getByText('Loading the chart…')).toBeAttached();
+    const whileWaiting = await placesOf({ details, drawing: loading });
 
-  const lines = await Promise.all(values.map((value) => linesOf(drawingOf(value))));
-  for (const { start, end, marks } of lines) {
-    expect(start).toBe(lines[0].start);
-    expect(end).toBe(lines[0].end);
-    expect(end).toBeGreaterThan(start);
-    expect(marks).toEqual([]);
+    release();
+    await expect(drawings.locator('svg')).toHaveCount(4);
+    expect(await placesOf({ details, drawing: drawingOf('Heart rate') })).toEqual(whileWaiting);
+    await expect(readings).toHaveCount(0);
+
+    const lines = await Promise.all(values.map((value) => linesOf(drawingOf(value))));
+    for (const { start, end, marks } of lines) {
+      expect(start).toBe(lines[0].start);
+      expect(end).toBe(lines[0].end);
+      expect(end).toBeGreaterThan(start);
+      expect(marks).toEqual([]);
+    }
+
+    // Marked on the last one and taken away on the one over it, both on screen once scrolled to. The mouse, which opened the
+    // dialog, goes away first: it would mark a chart that scrolls under it.
+    await page.mouse.move(0, 0);
+    await source.scrollIntoViewIfNeeded();
+    const everything = { ...parts, details, source };
+    const drawn = await placesOf(everything);
+    // At a place on the screen, as `Locator.tap` may scroll first: just past the axis's end, where the last moment is the
+    // nearest. The 17 pixels at the edge are the scrollbar's, which macOS lays over what scrolls.
+    const tapNearTheEnd = async (value: string) => {
+      const { x, y, width, height } = (await drawingOf(value).boundingBox())!;
+      await page.touchscreen.tap(x + width - 18, y + height / 3);
+    };
+    await tapNearTheEnd('Speed');
+    await expect(readings).toHaveText(lastReadings);
+    expect(await placesOf(everything)).toEqual(drawn);
+    const marksNow = async () =>
+      (await Promise.all(values.map((value) => linesOf(drawingOf(value))))).flatMap(({ marks }) => marks);
+    await expect.poll(async () => (await marksNow()).length).toBe(values.length);
+    const marks = await marksNow();
+    expect(new Set(marks).size).toBe(1);
+    // A line of one pixel is drawn on the half pixel.
+    expect(Math.abs(marks[0] - lines[0].end)).toBeLessThan(1);
+
+    await tapNearTheEnd('Cadence');
+    await expect(readings).toHaveCount(0);
+    expect(await placesOf(everything)).toEqual(drawn);
+
+    // Collapsed, only what is under its drawing moves up, by the drawing and the space over it. Measured from the values, as
+    // the dialog scrolls by itself when what it shows gets shorter.
+    const heightsFromTheValues = async (shown: Record<string, Locator>) => {
+      const { details: top, ...others } = (await placesOf({ details, ...shown })) as Record<string, number[]>;
+      return Object.fromEntries(Object.entries(others).map(([name, [, y]]) => [name, y - top[1]]));
+    };
+    const whenExpanded = await heightsFromTheValues(everything);
+    await arrowOf('Cadence').tap();
+    await expect(drawings).toHaveCount(3);
+    const left = Object.entries(everything).filter(([name]) => name !== 'Cadence, drawing');
+    const whenCollapsed = await heightsFromTheValues(Object.fromEntries(left));
+    for (const [name, y] of Object.entries(whenCollapsed)) {
+      const isUnder = name.startsWith('Speed') || name === 'source';
+      expect(y, name).toBe(whenExpanded[name] - (isUnder ? 152 : 0));
+    }
+    await arrowOf('Cadence').tap();
+    await expect(drawings.locator('svg')).toHaveCount(4);
+    expect(await heightsFromTheValues(everything)).toEqual(whenExpanded);
+  });
+}
+
+// Task 135, AC-18
+test('draws a chart expanded later in line with the first one, with the mark on it', async ({ page, user }) => {
+  await giveTiles(page);
+  await giveRecording(page, { recording: recordingWithTrack });
+  const { drawings, drawingOf, arrowOf, readings } = await openRide(page, user);
+  await expect(drawings.locator('svg')).toHaveCount(1);
+  await expect(drawingOf('Heart rate').locator('svg')).toBeVisible();
+
+  const { width } = (await drawingOf('Heart rate').boundingBox())!;
+  await drawingOf('Heart rate').tap({ position: { x: width / 2, y: 60 } });
+  await expect(readings).toHaveCount(4);
+  await arrowOf('Power').tap();
+  await expect(drawings.locator('svg')).toHaveCount(2);
+
+  const [heartRate, power] = [await linesOf(drawingOf('Heart rate')), await linesOf(drawingOf('Power'))];
+  expect(heartRate.marks).toHaveLength(1);
+  expect(power).toEqual(heartRate);
+  const drawnWidth = async (value: string) => (await drawingOf(value).locator('svg').boundingBox())!.width;
+  expect(await drawnWidth('Power')).toBe(await drawnWidth('Heart rate'));
+});
+
+// Task 135, AC-20: a run in Polish, whose texts are the longest. The pictures, for the owner to look at, are in
+// `test-results/`.
+test('has room for every header in Polish, on an iPad and a phone', async ({ page, user }) => {
+  await giveTiles(page);
+  await giveRecording(page, { recording: recordingWithTrack, sportType: 'Run' });
+  await openImportedActivity(page, user);
+  await chooseLanguage(page, 'Polski', 'Ustawienia');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Poprzedni tydzień' }).click();
+  await page.getByRole('button', { name: /Morning loop/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Morning loop' });
+  const drawing = dialog.locator('app-recording-line-chart');
+  await expect(drawing.locator('svg')).toBeVisible();
+  const headers = dialog.getByTestId('recording-header');
+  await expect(headers).toHaveCount(4);
+  const ipad = page.viewportSize()!;
+
+  for (const [device, viewport] of Object.entries({ ipad, phone })) {
+    await page.setViewportSize(viewport);
+    const readings = dialog.getByTestId('recording-reading');
+    // Marked anew on each screen: after a tap WebKit has a mouse there too, which leaves the chart, and takes the mark away,
+    // as the screen changes its size.
+    await page.mouse.move(0, 0);
+    await expect(readings).toHaveCount(0);
+    const { width } = (await drawing.boundingBox())!;
+    await drawing.tap({ position: { x: width / 2, y: 60 } });
+    await expect(readings).toHaveCount(4);
+
+    for (const header of await headers.all()) {
+      const [title, reading, arrow] = [
+        header.getByRole('heading'),
+        header.getByTestId('recording-reading'),
+        header.getByRole('button'),
+      ];
+      await expect(title).toContainText(': śr. ');
+      for (const text of [title, reading]) {
+        expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      }
+      const [frame, ...boxes] = await Promise.all(
+        [header, title, reading, arrow].map(async (part) => (await part.boundingBox())!),
+      );
+      expect(frame.height).toBe(44);
+      expect([boxes[2].width, boxes[2].height]).toEqual([44, 44]);
+      for (const [index, box] of boxes.entries()) {
+        expect(box.x).toBeGreaterThanOrEqual(frame.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+        expect(box.y).toBeGreaterThanOrEqual(frame.y - 0.5);
+        expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height + 0.5);
+        for (const other of boxes.slice(index + 1)) {
+          const isApart =
+            box.x + box.width <= other.x ||
+            other.x + other.width <= box.x ||
+            box.y + box.height <= other.y ||
+            other.y + other.height <= box.y;
+          expect(isApart).toBe(true);
+        }
+      }
+    }
+    expect(await sidewaysScroll(headers.first())).toBe(0);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+      await headers.last().scrollIntoViewIfNeeded();
+      await page.screenshot({ path: test.info().outputPath(`${device}-${colorScheme}.png`) });
+    }
   }
-
-  // Marked on the last one and taken away on the one over it, both on screen once scrolled to. The mouse, which opened the
-  // dialog, goes away first: it would mark a chart that scrolls under it.
-  await page.mouse.move(0, 0);
-  await source.scrollIntoViewIfNeeded();
-  const everything = { ...parts, details, source };
-  const drawn = await placesOf(everything);
-  // At a place on the screen, as `Locator.tap` may scroll first: just past the axis's end, where the last moment is the
-  // nearest. The 17 pixels at the edge are the scrollbar's, which macOS lays over what scrolls.
-  const tapNearTheEnd = async (value: string) => {
-    const { x, y, width, height } = (await drawingOf(value).boundingBox())!;
-    await page.touchscreen.tap(x + width - 18, y + height / 3);
-  };
-  await tapNearTheEnd('Speed');
-  await expect(readings).toHaveText(lastReadings);
-  expect(await placesOf(everything)).toEqual(drawn);
-  const marksNow = async () =>
-    (await Promise.all(values.map((value) => linesOf(drawingOf(value))))).flatMap(({ marks }) => marks);
-  await expect.poll(async () => (await marksNow()).length).toBe(values.length);
-  const marks = await marksNow();
-  expect(new Set(marks).size).toBe(1);
-  // A line of one pixel is drawn on the half pixel.
-  expect(Math.abs(marks[0] - lines[0].end)).toBeLessThan(1);
-
-  await tapNearTheEnd('Cadence');
-  await expect(readings).toHaveCount(0);
-  expect(await placesOf(everything)).toEqual(drawn);
 });
 
 // Task 125, AC-15 and AC-16. The pictures, for the owner to look at, are in `test-results/`.
@@ -119,14 +257,7 @@ test('fits its dialog on an iPad and a phone, and stands out in both themes', as
           })
           .toBeLessThan(1);
         expect((await drawing.boundingBox())!.width).toBeCloseTo((await details.boundingBox())!.width, 0);
-        const hidden = await drawing.evaluate((element) => {
-          const widths: number[] = [];
-          for (let parent: Element | null = element; parent; parent = parent.parentElement) {
-            widths.push(parent.scrollWidth - parent.clientWidth);
-          }
-          return Math.max(...widths);
-        });
-        expect(hidden).toBe(0);
+        expect(await sidewaysScroll(drawing)).toBe(0);
         lines[value] = await drawing
           .locator('svg path[stroke-width="2"]')
           .first()

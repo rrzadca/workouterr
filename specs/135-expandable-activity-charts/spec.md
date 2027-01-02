@@ -1,6 +1,6 @@
 ---
 task: 135
-status: approved
+status: done
 ---
 
 # 135. Expandable activity charts with averages

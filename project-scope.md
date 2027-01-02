@@ -831,7 +831,12 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
       pace; a slower one, like a stop, runs along the bottom. Slower than 20:00 min/km is standing: it reads "–", and a run
       that only stood has no pace chart
     - Touching a chart, sliding a finger sideways or hovering marks that moment in all of them, each with the time and its own
-      value in its header ("–" without one); a tap on the mark takes it away. Up and down still scrolls the dialog
+      value in its header ("–" without one), collapsed charts too; a tap on the mark takes it away. Up and down still scrolls the dialog
+    - Each can be collapsed to its header and expanded again (task 135, 2027-01-02). With a map only the first starts expanded,
+      without one all do, on every opening; what was open isn't remembered
+    - Its header has the average after the name, collapsed or not ("Heart rate: avg 140 bpm"): the heart rate's is the source's,
+      else the recording's; the power's and the cadence's leave zeros out, so a ride with coasting reads a higher power than in
+      Garmin; the speed's and the pace's are the distance over the moving time. Without an average there is only the name
     - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
   - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most, and is 500 px high on every screen
     - No map with fewer than two positions, or for a virtual ride, run or row, whose positions are made up. A recording
@@ -913,6 +918,8 @@ and analysing one's own data. The same key reads the weights, for their import o
     or is over 5 MB (20 MB unpacked), once. None of it makes a sync fail
   - A value that is missing or invalid is absent, never 0, and a heart rate of 0 is a missing one
   - The API answers it thinned out for the screen: at most about 1,000 points, averaged, with the pauses as gaps. Every sample stays stored
+  - With it come the averages of every sample (task 135): over the recorded time, without pauses, missing values and zeros, each
+    sample counting until the next one, and the last one before a pause or the end for a second
   - It goes with its activity
 - **Earlier recordings** (task 127, 2027-01-01): the activities from the Strava archive that Garmin has too get their recording from
   Garmin. The owner starts it with a button on the Garmin card, or with `garmin earlier-recordings <email>` on the server, whose

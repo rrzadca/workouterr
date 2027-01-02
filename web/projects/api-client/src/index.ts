@@ -126,6 +126,10 @@ export type RecordingStretchResponseOutput = zod.output<typeof RecordingStretchR
 
 export const ActivityRecordingResponse = zod.object({
   stretches: zod.array(RecordingStretchResponse),
+  averageHeartRate: zod.number().nullish(),
+  averagePower: zod.int().nullish(),
+  averageCadence: zod.number().nullish(),
+  averageSpeed: zod.number().nullish(),
 });
 
 export type ActivityRecordingResponse = zod.input<typeof ActivityRecordingResponse>;

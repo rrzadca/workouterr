@@ -49,7 +49,7 @@ public static class RecordingPointRules
     public static IReadOnlyList<RecordingStretch> Of(
         IReadOnlyList<RecordingSample> samples, IReadOnlyList<RecordingPause> pauses, int maxPoints)
     {
-        var stretches = Split(samples, pauses);
+        var stretches = RecordedStretches.Of(samples, pauses);
         if (samples.Count <= maxPoints)
         {
             return [.. stretches.Select(stretch => new RecordingStretch([.. stretch.Select(sample => Average([sample]))]))];
@@ -61,33 +61,6 @@ public static class RecordingPointRules
         return [.. stretches.Select(stretch => new RecordingStretch([.. stretch
             .GroupBy(sample => (sample.Seconds - stretch[0].Seconds) / partSeconds)
             .Select(part => Average([.. part]))]))];
-    }
-
-    // The samples between the pauses. A sample at the second a pause starts or ends is outside it.
-    private static List<List<RecordingSample>> Split(
-        IReadOnlyList<RecordingSample> samples, IReadOnlyList<RecordingPause> pauses)
-    {
-        var stretches = new List<List<RecordingSample>>();
-        var nextPause = 0;
-        List<RecordingSample>? stretch = null;
-        foreach (var sample in samples)
-        {
-            while (nextPause < pauses.Count && sample.Seconds >= pauses[nextPause].To)
-            {
-                nextPause++;
-                stretch = null;
-            }
-            if (nextPause < pauses.Count && sample.Seconds > pauses[nextPause].From)
-            {
-                continue;
-            }
-            if (stretch is null)
-            {
-                stretches.Add(stretch = []);
-            }
-            stretch.Add(sample);
-        }
-        return stretches;
     }
 
     private static RecordingPoint Average(List<RecordingSample> part)

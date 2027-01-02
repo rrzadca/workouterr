@@ -83,7 +83,14 @@ request, keeps the last answer while another period loads, and gives the lines, 
   owns the titles, the readings in the headers, the messages and the screen readers' sentences. It draws one per value, all sharing its mark
   (`markedSeconds`, a `model`), so a mark can stand where a chart has no value. The mark also gives the map its dot (`features/activities/CLAUDE.md`).
 - Which values, units, axes, colours and texts: `recordedValues` (`features/activities/recording-values.ts`), pure, from the recording and the
-  sport. Another value is one more `ValueShape` there.
+  sport. Another value is one more `ValueShape` there; its `toShown` turns the API's unit into the one on screen, for the points
+  and for the average alike.
+- The header (task 135): the name with its average (`header`), the reading and the arrow, always 44 px high, so a mark or a collapse
+  moves nothing. From 600 px of its own width they are on one line; narrower, also on an upright iPad, the reading has the second of two
+  rows, whose place is kept. `onePlace` in `ActivityRecording` is as high as a header and a drawing: change them together.
+- Collapsing (task 135): which charts are open is worked out, not stored: the user's choice (`choices`, gone with the component), else
+  all without a map and the first with one. A collapsed chart's drawing isn't on the page (`@if`), as ECharts would measure a width of
+  0 in a hidden one; `sideLabels` still has every chart's labels, so expanding one doesn't move the others' lines.
 - The charts under one another start and end at the same place: each gets every chart's side labels (`sideLabels`), and `alignedGrid` leaves the
   room of the widest. ECharts' own layout (`drawingGrid`) would start each where its own labels end.
 - A pace is in seconds per kilometre, so its axis is inverse, and standing still is `Infinity`. `lineWithin` draws what is past the axis's end along
@@ -97,5 +104,6 @@ request, keeps the last answer while another period loads, and gives the lines, 
   finger's events stay with the component when a piece of the drawing is replaced under it.
 - Moving the mark sends ECharts only the vertical line.
 - In e2e the 17 px at the right edge of what scrolls are macOS's scrollbar: a tap there misses the drawing. A mouse left over the dialog marks a
-  chart that scrolls under it.
+  chart that scrolls under it. WebKit has a mouse at the place of a tap too, which takes the mark away when the viewport is
+  resized: mark again after `setViewportSize`.
 - A real finger's scroll can't be made in Playwright's WebKit: check it on the iPad after a change of the pointers.

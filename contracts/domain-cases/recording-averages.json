@@ -1,0 +1,110 @@
+{
+  "description": "The averages of an activity's recording (project-scope.md, Garmin, Recording). input.samples are what the device recorded, earliest first, seconds counted from the first one; a value left out wasn't recorded. input.pauses are the times its timer stood still; a sample within one is left out. Each sample counts for the seconds until the next one of its stretch, the time between two pauses; the last one of a stretch counts for one. An average is over the samples whose value is above 0, and is left out without any. Heart rate and power are rounded to whole numbers, cadence to two decimals, halves away from zero. C# only.",
+  "cases": [
+    {
+      "description": "samples a second apart: the plain mean",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 120, "power": 200, "cadence": 80 },
+          { "seconds": 1, "heartRate": 121, "power": 201, "cadence": 81 },
+          { "seconds": 2, "heartRate": 130, "power": 203, "cadence": 83 }
+        ],
+        "pauses": []
+      },
+      "expected": { "heartRate": 124, "power": 201, "cadence": 81.33 }
+    },
+    {
+      "description": "zeros count in neither the power nor the cadence",
+      "input": {
+        "samples": [
+          { "seconds": 0, "power": 200, "cadence": 90 },
+          { "seconds": 1, "power": 0, "cadence": 0 },
+          { "seconds": 2, "power": 100, "cadence": 80 }
+        ],
+        "pauses": []
+      },
+      "expected": { "power": 150, "cadence": 85 }
+    },
+    {
+      "description": "a missing value's time counts in no average of it",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 120, "power": 100 },
+          { "seconds": 10, "power": 200 },
+          { "seconds": 50, "heartRate": 142, "power": 300 }
+        ],
+        "pauses": []
+      },
+      "expected": { "heartRate": 122, "power": 182 }
+    },
+    {
+      "description": "no value, or only zeros: no average",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100, "cadence": 0 },
+          { "seconds": 1, "heartRate": 100, "cadence": 0 }
+        ],
+        "pauses": []
+      },
+      "expected": { "heartRate": 100 }
+    },
+    {
+      "description": "no samples: no averages",
+      "input": {
+        "samples": [],
+        "pauses": []
+      },
+      "expected": {}
+    },
+    {
+      "description": "neither a pause nor a sample within it counts",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100 },
+          { "seconds": 1, "heartRate": 100 },
+          { "seconds": 30, "heartRate": 200 },
+          { "seconds": 60, "heartRate": 130 }
+        ],
+        "pauses": [{ "from": 1, "to": 60 }]
+      },
+      "expected": { "heartRate": 110 }
+    },
+    {
+      "description": "a sample alone between two pauses counts for a second",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100 },
+          { "seconds": 1, "heartRate": 100 },
+          { "seconds": 20, "heartRate": 160 },
+          { "seconds": 40, "heartRate": 120 }
+        ],
+        "pauses": [{ "from": 1, "to": 20 }, { "from": 20, "to": 40 }]
+      },
+      "expected": { "heartRate": 120 }
+    },
+    {
+      "description": "samples not a second apart: each counts until the next one",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 100, "power": 100, "cadence": 80 },
+          { "seconds": 10, "heartRate": 130, "power": 200, "cadence": 90 },
+          { "seconds": 12, "heartRate": 160, "power": 300, "cadence": 100 }
+        ],
+        "pauses": []
+      },
+      "expected": { "heartRate": 109, "power": 131, "cadence": 83.08 }
+    },
+    {
+      "description": "halves are rounded away from zero",
+      "input": {
+        "samples": [
+          { "seconds": 0, "heartRate": 120, "power": 200, "cadence": 80 },
+          { "seconds": 7, "heartRate": 121, "power": 201, "cadence": 81 },
+          { "seconds": 14, "cadence": 0 }
+        ],
+        "pauses": []
+      },
+      "expected": { "heartRate": 121, "power": 201, "cadence": 80.5 }
+    }
+  ]
+}

@@ -17,7 +17,10 @@ Loaded when you work on this folder. The conventions every feature shares are in
     (`ActivityDetailsResponse`), its local start as a date and a time of its own. `stravaActivityId` (task 128), for the
     link to Strava, is the archive's `source_id` read as a number, else null: for Garmin's, and for a demo's `demo-1`.
   - `GET /api/activities/{id}/recording` (`GetActivityRecording`, task 123): the recording as stretches of points, a stretch being the time between
-    two pauses; 404 without one. `RecordingPointRules` (domain) thins it out to about `ActivityRecordingResponse.MaxPoints`. The details'
+    two pauses; 404 without one. `RecordingPointRules` (domain) thins it out to about `ActivityRecordingResponse.MaxPoints`. Its averages
+    (task 135) are worked out on every read, never stored: `RecordingAverageRules` over every sample, but the heart rate is the
+    activity's own when it has one, and the speed is its distance over its moving time. In the points' units; the browser only
+    converts and writes them. Optional in the document. The details'
     `hasRecording` is an `EXISTS`, so the samples aren't read.
   - `DELETE /api/activities/{id}` (`DeleteActivity`, task 131), beside them, so a demo may too: always 204, as a session's. It takes the
     user's lock (`ActivityWrites`), as a writer that has just read the row would fail to update it. Nothing is remembered: a
