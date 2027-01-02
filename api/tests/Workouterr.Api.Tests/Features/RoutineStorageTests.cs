@@ -90,6 +90,22 @@ public class RoutineStorageTests(ApiFactory factory)
         Assert.Equal([false, true], entries.Select(entry => entry.IsRemoved));
     }
 
+    // Task 132, AC-9: with a database default of true, EF Core must still write a false on insert.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SendToStrava_IsStoredOnAndOff(bool sendToStrava)
+    {
+        var user = await factory.CreateUserWithoutExercisesAsync($"routine-strava-{sendToStrava}@example.com");
+        var stored = await StoreRoutineAsync(
+            new Routine { UserId = user.Id, Name = "Legs", SendToStrava = sendToStrava });
+
+        var loaded = await QueryAsync(routines => routines.SingleAsync(
+            routine => routine.Id == stored.Id, TestContext.Current.CancellationToken));
+
+        Assert.Equal(sendToStrava, loaded.SendToStrava);
+    }
+
     [Fact]
     public async Task DeletingTheUser_DeletesTheirRoutinesAndEntries()
     {

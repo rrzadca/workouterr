@@ -275,6 +275,127 @@ public class StravaUploadTests(ApiFactory factory)
         Assert.Null((await GetStatusAsync(gym.Client)).Connection?.LastUpload);
     }
 
+    // Task 132, AC-1
+    [Fact]
+    public async Task RoutineNotSentToStrava_QueuesNothing_AndTheSessionIsFinished()
+    {
+        await using var application = WithTime(NewClock());
+        var gym = await GymAsync(application, "upload-routine-off@example.com", "Legs", athleteId: 2014,
+            sendToStrava: false);
+
+        await SaveAsync(gym, gym.Session(version: 0, finished: false));
+        await SaveAsync(gym, gym.Session(version: 1, finished: true));
+
+        Assert.Equal(0, await CountUploadsAsync(application, gym.UserId));
+        Assert.Null((await GetStatusAsync(gym.Client)).Connection?.LastUpload);
+        var session = await gym.Client.GetFromJsonAsync<SessionResponse>(
+            $"/api/sessions/{gym.SessionId}", CancellationToken);
+        Assert.Equal(StartedAt.AddHours(1), session?.FinishedAt);
+    }
+
+    // Task 132, AC-3
+    [Fact]
+    public async Task SessionSavedFinished_OfARoutineNotSentToStrava_QueuesNothing()
+    {
+        await using var application = WithTime(NewClock());
+        var gym = await GymAsync(application, "upload-routine-off-finished@example.com", "Legs", athleteId: 2015,
+            sendToStrava: false);
+
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+
+        Assert.Equal(0, await CountUploadsAsync(application, gym.UserId));
+    }
+
+    // Task 132, AC-4
+    [Theory]
+    [InlineData(false, 2016)]
+    [InlineData(true, 2017)]
+    public async Task RoutineSwitchedDuringTheSession_CountsAsItIsAtTheFinish(bool atTheFinish, long athleteId)
+    {
+        await using var application = WithTime(NewClock());
+        var gym = await GymAsync(application, $"upload-routine-switched-{athleteId}@example.com", "Legs", athleteId,
+            sendToStrava: !atTheFinish);
+        await SaveAsync(gym, gym.Session(version: 0, finished: false));
+
+        await SetSendToStravaAsync(gym, atTheFinish);
+        await SaveAsync(gym, gym.Session(version: 1, finished: true));
+
+        Assert.Equal(atTheFinish ? 1 : 0, await CountUploadsAsync(application, gym.UserId));
+        await RunDueAsync(application);
+    }
+
+    // Task 132, AC-5
+    [Fact]
+    public async Task RoutineSwitchedOnAfterTheFinish_DoesNotSendThePastSession()
+    {
+        await using var application = WithTime(NewClock());
+        var gym = await GymAsync(application, "upload-routine-on-later@example.com", "Legs", athleteId: 2018,
+            sendToStrava: false);
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+
+        await SetSendToStravaAsync(gym, true);
+        await SaveAsync(gym, gym.Session(version: 1, finished: true, reps: 6));
+
+        Assert.Equal(0, await CountUploadsAsync(application, gym.UserId));
+    }
+
+    // Task 132, AC-6
+    [Fact]
+    public async Task RoutineSwitchedOffAfterTheFinish_StillSendsTheUploadWaiting()
+    {
+        var time = NewClock();
+        await using var application = WithTime(time);
+        var gym = await GymAsync(application, "upload-routine-off-later@example.com", "Legs", athleteId: 2019);
+        await SaveAsync(gym, gym.Session(version: 0, finished: true));
+
+        await SetSendToStravaAsync(gym, false);
+        await RunDueAsync(application);
+        time.Advance(StravaUploader.PollInterval);
+        await RunDueAsync(application);
+
+        Assert.Equal(StravaUploadStatus.Uploaded, (await FindUploadAsync(application, gym.SessionId)).Status);
+    }
+
+    // Task 132, AC-7
+    [Fact]
+    public async Task RoutineNotSentToStrava_ArchivedDuringTheSession_QueuesNothing()
+    {
+        await using var application = WithTime(NewClock());
+        var gym = await GymAsync(application, "upload-routine-archived@example.com", "Legs", athleteId: 2020,
+            sendToStrava: false);
+        await SaveAsync(gym, gym.Session(version: 0, finished: false));
+
+        using var archive = await gym.Client.PostAsync(
+            $"/api/routines/{gym.Routine.Id}/archive", null, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, archive.StatusCode);
+        await SaveAsync(gym, gym.Session(version: 1, finished: true));
+
+        Assert.Equal(0, await CountUploadsAsync(application, gym.UserId));
+    }
+
+    // Task 132, AC-8
+    [Fact]
+    public async Task LastUpload_StaysTheLastOneSent_AfterASessionKeptOffStrava()
+    {
+        var time = NewClock();
+        await using var application = WithTime(time);
+        var sent = await GymAsync(application, "upload-routine-last@example.com", "Sent day", athleteId: 2021);
+        await SaveAsync(sent, sent.Session(version: 0, finished: true));
+        await RunDueAsync(application);
+        time.Advance(StravaUploader.PollInterval);
+        await RunDueAsync(application);
+
+        using var created = await sent.Client.PostAsJsonAsync("/api/routines",
+            new RoutineRequest("Kept day", [new(sent.ExerciseId, 2, RepLadder: [5, 6, 7])], SendToStrava: false),
+            CancellationToken);
+        var kept = new Gym(
+            sent.Client, sent.UserId, sent.ExerciseId, await ReadAsync<RoutineResponse>(created), sent.AccessToken);
+        await SaveAsync(kept, kept.Session(version: 0, finished: true));
+
+        var lastUpload = (await GetStatusAsync(sent.Client)).Connection?.LastUpload;
+        Assert.Equal(("Sent day", StravaUploadStatus.Uploaded), (lastUpload?.RoutineName, lastUpload?.Status));
+    }
+
     [Fact]
     public async Task SessionWithoutALinkedSet_SendsNothing()
     {
@@ -376,7 +497,7 @@ public class StravaUploadTests(ApiFactory factory)
     /// <paramref name="stravaExerciseType"/>) in a routine named <paramref name="routineName"/>.</summary>
     private static async Task<Gym> GymAsync(
         WebApplicationFactory<Program> application, string email, string routineName, long athleteId,
-        string? stravaExerciseType = "BARBELL_BENCH_PRESS", string codeSuffix = "")
+        string? stravaExerciseType = "BARBELL_BENCH_PRESS", string codeSuffix = "", bool? sendToStrava = null)
     {
         var user = await application.CreateUserWithoutExercisesAsync(email);
         var client = await application.LogInAsync(email);
@@ -388,7 +509,8 @@ public class StravaUploadTests(ApiFactory factory)
             }, CancellationToken);
         var exercise = await ReadAsync<ExerciseResponse>(exerciseResponse);
         using var routineResponse = await client.PostAsJsonAsync("/api/routines",
-            new RoutineRequest(routineName, [new(exercise.Id, 2, RepLadder: [5, 6, 7])]), CancellationToken);
+            new RoutineRequest(routineName, [new(exercise.Id, 2, RepLadder: [5, 6, 7])], SendToStrava: sendToStrava),
+            CancellationToken);
         var routine = await ReadAsync<RoutineResponse>(routineResponse);
 
         var code = FakeStrava.CodeFor(athleteId, codeSuffix);
@@ -404,6 +526,17 @@ public class StravaUploadTests(ApiFactory factory)
         using var connect = await client.PostAsJsonAsync(
             "/api/strava/connection", new ConnectStravaRequest(code, state, "read,activity:write"), CancellationToken);
         Assert.Equal(HttpStatusCode.OK, connect.StatusCode);
+    }
+
+    /// <summary>Saves the routine as it is with its "Send to Strava" switched, as its editor does.</summary>
+    private static async Task SetSendToStravaAsync(Gym gym, bool sendToStrava)
+    {
+        var entry = gym.Routine.Entries[0];
+        using var response = await gym.Client.PutAsJsonAsync($"/api/routines/{gym.Routine.Id}",
+            new RoutineRequest(gym.Routine.Name,
+                [new(entry.ExerciseId, entry.Sets, entry.Id, entry.RestSeconds, entry.RepLadder)],
+                SendToStrava: sendToStrava), CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     private static async Task SaveAsync(Gym gym, SessionRequest request)

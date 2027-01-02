@@ -8,9 +8,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
 import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import type { StravaStatusResponse } from '@workouterr/api-client';
 import english from '../../../../../public/i18n/en.json';
+import polish from '../../../../../public/i18n/pl.json';
 import { AuthService } from '../../../core/auth/auth';
 import { appIcons } from '../../../core/icons';
 import { StravaArchiveSection } from '../strava-archive-section/strava-archive-section';
@@ -51,8 +52,8 @@ describe('Strava connection', () => {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: english },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: english, pl: polish },
+          translocoConfig: { availableLangs: ['en', 'pl'], defaultLang: 'en', reRenderOnLangChange: true },
           preloadLangs: true,
         }),
       ],
@@ -160,6 +161,28 @@ describe('Strava connection', () => {
       await settle(fixture);
 
       expect(await autoUpload.isChecked()).toBe(false);
+    });
+
+    // Task 132, AC-20
+    it.each([
+      {
+        language: 'en',
+        text: 'Each session is sent to Strava when you finish it, except for routines with "Send to Strava" off.',
+        switchLabel: english.routines.sendToStrava,
+      },
+      {
+        language: 'pl',
+        text: 'Każdy trening trafia do Stravy, gdy go zakończysz, oprócz treningów z rutyn z wyłączoną opcją „Wysyłaj do Stravy”.',
+        switchLabel: polish.routines.sendToStrava,
+      },
+    ])('names the exception under the auto-upload switch ($language)', async ({ language, text, switchLabel }) => {
+      const { fixture, element } = await renderCard(connected);
+      TestBed.inject(TranslocoService).setActiveLang(language);
+      await settle(fixture);
+
+      expect(element.querySelector('#strava-auto-upload-description')?.textContent?.trim()).toBe(text);
+      // It names the routine editor's switch as the editor does.
+      expect(text).toContain(switchLabel);
     });
 
     it('disconnects', async () => {

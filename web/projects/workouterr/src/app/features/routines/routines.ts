@@ -14,6 +14,7 @@ import {
 import { LanguageService } from '../../core/i18n/language';
 import { pluralKey } from '../../core/utils/plural';
 import { SessionStarter } from '../session/services/session-starter';
+import { StravaConnectionService } from '../settings/strava-connection';
 import { RoutineEditorDialog, type RoutineEditorDialogData } from './routine-editor-dialog/routine-editor-dialog';
 import { PageLayout } from '../../layout/page-layout/page-layout';
 
@@ -34,6 +35,9 @@ export class Routines {
   private readonly dialog = inject(RadDialog);
   private readonly languages = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  // Here rather than in the editor: the service asks for the connection when it is first used, so by the time the editor
+  // opens it is normally known whether to show "Send to Strava".
+  private readonly strava = inject(StravaConnectionService);
   protected readonly starter = inject(SessionStarter);
 
   protected readonly views: readonly RoutineView[] = ['active', 'archived'];
@@ -97,7 +101,7 @@ export class Routines {
     }
     this.dialog
       .open<RoutineResponse, RoutineEditorDialogData>(RoutineEditorDialog, {
-        data: { routine, exercises },
+        data: { routine, exercises, stravaConnected: this.strava.connected },
         size: 'lg',
       })
       .closed.subscribe((changed) => {

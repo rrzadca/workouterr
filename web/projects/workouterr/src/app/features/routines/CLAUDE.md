@@ -22,3 +22,8 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   (`ActivePlanService.fetch()`: the rotation as it is now, whichever device moved it) and then `LiveSession.begin`,
   which asks for the routine's start data (`GET /api/sessions/start/{routineId}`); any failure shows under the page's
   title and starts nothing.
+- "Send to Strava" (task 132): the editor shows the switch, and sends the field, only while `stravaConnected` (a signal
+  in the dialog's data) is true; left out, the API keeps what is stored. What is compared for unsaved changes
+  (`edited()`) always holds it, so a connection that arrives with the editor open is no change. The page injects
+  `StravaConnectionService`, not the editor: the service asks when it is first used, and the answer should be there
+  before the editor opens.

@@ -9531,6 +9531,12 @@
               "null",
               "string"
             ]
+          },
+          "sendToStrava": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -9565,6 +9571,12 @@
           },
           "isArchived": {
             "type": "boolean"
+          },
+          "sendToStrava": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

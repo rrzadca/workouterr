@@ -34,8 +34,9 @@ Loaded when you work on this folder. The conventions every feature shares are in
   known devices, so every environment must send the same. Unit tests only (`StravaActivityBuilderTests`), no database.
 - Strava upload (`Features/Strava/`): an outbox. The session save that finishes a session (a first save of a
   finished one included; never a history edit) adds a `StravaUpload` row (key: the session's ID) in its own
-  transaction when the user's connection has auto upload on (`StravaUploadOutbox`), and wakes the worker
-  (`StravaUploadSignal`).
+  transaction when the user's connection has auto upload on and the session's routine has `SendToStrava` on
+  (`StravaUploadOutbox`; task 132), and wakes the worker (`StravaUploadSignal`). Both are read only there, so an upload
+  already queued goes whatever they become, and a session kept off leaves no row.
   `StravaUploadWorker` (hosted service, idle without Strava configured) runs rounds: `RunDueAsync` takes each due row
   in its own scope, then sleeps until the next is due, a wake, or 5 minutes. `StravaUploader` claims a row with one
   `UPDATE … FOR UPDATE SKIP LOCKED` that leases it (moves `next_attempt_at` 10 minutes on), so two API instances never

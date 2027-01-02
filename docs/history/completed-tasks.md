@@ -2065,3 +2065,26 @@ Asked for by the owner on 2027-01-02: an activity from the Strava archive or Gar
       Spec: `specs/131-delete-activity/`.
       Done when: API tests cover the delete with its recording, and another user's and a missing activity; component tests cover
       the button, the confirmation, a cancel and a failed delete; and an end-to-end test deletes an imported activity in History.
+
+## Routines not sent to Strava
+
+Asked for by the owner on 2027-01-02: sessions of some routines, such as the ones for testing, shouldn't reach Strava.
+
+- [x] **132. "Send to Strava" on a routine.** The routine editor gets a "Send to Strava" switch, on by
+      default and on every routine there is. A finished session of a routine with it off isn't uploaded; everything else about it stays
+      the same: the history, the charts, the records and the progression. The card's auto-upload switch still turns off all uploads.
+      Decide in the spec: when the switch counts (recommended: as it is when the session is finished, like the auto-upload switch;
+      changing it later neither sends past sessions nor takes any back, and an upload already waiting still goes); who sees
+      the switch (recommended: only a user with Strava connected, while what was set earlier stays stored); and whether the routines'
+      list shows it (recommended: no, only the editor).
+      Watch for: an old client or an open tab that saves a routine without the new field, which must keep what is stored, not reset it;
+      a first save of a session already finished, which queues an upload too; a routine edited or archived during its
+      session; the card's last upload, which stays the last one sent; the data export, whose routines get the field; and the
+      migration, with true for the routines there are.
+      Scope: Routines, Strava → Upload. Updated by this task.
+      Design: `docs/design/README.md`, `docs/design/screens/RoutinesScreen.jsx`; the switch isn't in the mockups.
+      Spec: `specs/132-routine-not-sent-to-strava/`.
+      Done when: API tests cover the finished session of a routine with it on and off, a first save of a finished one, a change
+      after the finish, and a routine saved without the field keeping what is stored; component tests cover the switch, on for a
+      new routine, saved and read back, and hidden without Strava; and the owner finishes a session of a routine with it off and doesn't
+      see it on Strava.

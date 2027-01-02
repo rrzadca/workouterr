@@ -22,5 +22,9 @@ public class Routine
     /// <see cref="RoutineEntry.Position"/>.</summary>
     public List<RoutineEntry> Entries { get; set; } = [];
 
+    /// <summary>"Send to Strava" (<c>project-scope.md</c>, Routines): off, its finished sessions aren't uploaded. It counts
+    /// as it is when the session is finished.</summary>
+    public bool SendToStrava { get; set; } = true;
+
     public bool IsArchived { get; set; }
 }

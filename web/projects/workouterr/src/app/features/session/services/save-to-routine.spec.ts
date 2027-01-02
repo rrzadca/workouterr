@@ -165,6 +165,17 @@ describe('routineWithSaved', () => {
     });
   });
 
+  // Task 132, AC-19: left out, which the API takes as "keep what is stored".
+  it('leaves out whether the routine is sent to Strava', () => {
+    const request = routineWithSaved(
+      { ...routine, sendToStrava: false },
+      [{ exercise: exercise({ exerciseId: 'dips' }), sets: 3, restSeconds: 90, ladder: null }],
+      [],
+    );
+
+    expect(request).not.toHaveProperty('sendToStrava');
+  });
+
   it('saves a weight + time extra with its time ladder', () => {
     const farmersWalk = exercise({
       exerciseId: 'farmers-walk',

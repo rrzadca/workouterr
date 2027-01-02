@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–131 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114 and 120–132 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -55,33 +55,10 @@ Measures chart without its button, BMI ranges in a dialog, Total on the bike dis
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
 distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
 Next training details, Link to Strava, Activity recordings, Training volume chart, Trend and filter on the
-sessions volume chart, and Delete an activity) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+sessions volume chart, Delete an activity, and Routines not sent to Strava) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Routines not sent to Strava
-
-Asked for by the owner on 2027-01-02: sessions of some routines, such as the ones for testing, shouldn't reach Strava.
-
-- [ ] **132. "Do not send to Strava" on a routine.** The routine editor gets a "Do not send to Strava" checkbox, unmarked by
-      default and on every routine there is. A finished session of a marked routine isn't uploaded; everything else about it stays
-      the same: the history, the charts, the records and the progression. The card's auto-upload switch still turns off all uploads.
-      Decide in the spec: when the mark counts (recommended: as it is when the session is finished, like the auto-upload switch;
-      changing it later neither sends past sessions nor takes any back, and an upload already waiting still goes); who sees
-      the checkbox (recommended: only a user with Strava connected, while a mark set earlier stays stored); and whether the routines'
-      list shows the mark (recommended: no, only the editor).
-      Watch for: an old client or an open tab that saves a routine without the new field, which must keep the mark, not clear it;
-      a first save of a session already finished, which queues an upload too; a routine edited or archived during its
-      session; the card's last upload, which stays the last one sent; the data export, whose routines get the field; and the
-      migration, with false for the routines there are.
-      Scope: Routines, Strava → Upload. Updated by this task.
-      Design: `docs/design/README.md`, `docs/design/screens/RoutinesScreen.jsx`; the checkbox isn't in the mockups.
-      Spec: `specs/132-routine-not-sent-to-strava/`.
-      Done when: API tests cover a marked and an unmarked routine's finished session, a first save of a finished one, a mark changed
-      after the finish, and a routine saved without the field keeping its mark; component tests cover the checkbox, unmarked on a
-      new routine, saved and read back, and hidden without Strava; and the owner finishes a session of a marked routine and doesn't
-      see it on Strava.
 
 ## Colours of the marked days
 

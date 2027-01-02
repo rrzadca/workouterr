@@ -275,6 +275,33 @@ public class ExportEndpointTests(ApiFactory factory)
             (settings.GetProperty("restingHeartRate").GetRawText(), settings.GetProperty("maxHeartRate").GetRawText()));
     }
 
+    // Task 132, AC-11
+    [Fact]
+    public async Task ExportData_CarriesSendToStrava_OfEachRoutine()
+    {
+        await factory.CreateUserWithoutExercisesAsync("export-routines@example.com");
+        using var client = await factory.LogInAsync("export-routines@example.com");
+        await PostAsync<RoutineResponse>(client, "/api/routines", new RoutineRequest("Sent", []));
+        await PostAsync<RoutineResponse>(client, "/api/routines", new RoutineRequest("Kept", [], SendToStrava: false));
+
+        using var response = await client.GetAsync("/api/export", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var archive = new ZipArchive(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        await using var json = await archive.GetEntry(ExportEndpoints.JsonEntryName)!.OpenAsync(
+            TestContext.Current.CancellationToken);
+        using var export = await JsonDocument.ParseAsync(
+            json, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(1, export.RootElement.GetProperty("formatVersion").GetInt32());
+        Assert.Equal(
+            [("Kept", "false"), ("Sent", "true")],
+            export.RootElement.GetProperty("routines").EnumerateArray()
+                .Select(routine => (routine.GetProperty("name").GetString()!,
+                    routine.GetProperty("sendToStrava").GetRawText()))
+                .Order());
+    }
+
     [Fact]
     public async Task ExportData_WithATimeZoneTheHostDoesNotKnow_FailsBeforeTheZipStarts()
     {

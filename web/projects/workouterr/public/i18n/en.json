@@ -295,6 +295,7 @@
     "nameTooLong": "Use at most {{max}} characters.",
     "description": "Description",
     "descriptionTooLong": "Use at most {{max}} characters.",
+    "sendToStrava": "Send to Strava",
     "historyNote": "Changes apply from the next session. Entries keep their history when you change their order, sets, rest or progression; an entry's exercise can't be changed.",
     "entries": "Exercises in the routine",
     "empty": "The routine is empty. Add its first exercise.",
@@ -763,7 +764,7 @@
       "connectedAs": "Connected as {{name}}",
       "disconnect": "Disconnect",
       "autoUpload": "Upload finished sessions",
-      "autoUploadDescription": "Each session is sent to Strava when you finish it.",
+      "autoUploadDescription": "Each session is sent to Strava when you finish it, except for routines with \"Send to Strava\" off.",
       "needsReconnect": "Strava no longer accepts uploads from Workouterr. Connect again to send your sessions.",
       "reconnect": "Connect again",
       "lastUpload": {

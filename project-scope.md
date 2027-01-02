@@ -149,6 +149,8 @@ the app with a demo account.
 ### Routines
 
 - Name, description, ordered list of exercises
+- "Send to Strava" (task 132, 2027-01-02): a switch, on by default. The finished sessions of a routine with it off aren't
+  uploaded (Strava → Upload). Only a user with Strava connected sees it, in the editor; otherwise it is kept as it was
 - The same exercise can appear more than once (e.g. heavy squats first, light squats last). Each **routine entry**
   has a stable identity that survives edits to the routine; prefill and progression follow the routine entry, not
   just the exercise
@@ -755,9 +757,11 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     family (farmer's walk, suitcase carry, …) defaults to WEIGHT + TIME (decided 2026-12-19; a dead hang is
     switched to TIME by hand)
   - The starter set comes linked; exercises that existed before are linked by hand
-- **Upload**: automatic when a session is finished, unless the card's auto-upload switch is off (when the session is
-  finished). Sent from the API in the background, retried on failure; the card shows the last upload's status, and a
-  revoked connection asks to reconnect
+- **Upload**: automatic when a session is finished, unless the card's auto-upload switch or its routine's "Send to
+  Strava" is off (both as they are when the session is finished). Sent from the API in the background, retried on failure;
+  the card shows the last upload's status, and a revoked connection asks to reconnect
+  - Changing the routine's switch later sends no past session and takes none back, and an upload already waiting still
+    goes. A session kept off Strava doesn't show as the card's last upload (task 132, 2027-01-02)
   - Retries back off for about a day (Strava down, rate limited), then the upload fails; a file Strava turns down
     fails at once. Strava answering that it already has the session counts as uploaded
   - While a revoked connection waits to be reconnected, its uploads wait too and go once it is; disconnecting drops

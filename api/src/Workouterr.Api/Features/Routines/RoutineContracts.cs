@@ -17,7 +17,9 @@ public record RoutineRequest(
     string Name,
     // May be empty: a new routine is saved before its exercises are added.
     [property: Required, MaxLength(RoutineRequest.MaxEntries)] List<RoutineEntryRequest> Entries,
-    [property: MaxLength(Routine.DescriptionMaxLength)] string? Description = null) : IValidatableObject
+    [property: MaxLength(Routine.DescriptionMaxLength)] string? Description = null,
+    // Added later: null or missing keeps what is stored (on, for a new routine), so an older client never changes it.
+    bool? SendToStrava = null) : IValidatableObject
 {
     public const int MaxEntries = 30;
 
@@ -74,7 +76,13 @@ public record RoutineEntryRequest(
 }
 
 public record RoutineResponse(
-    Guid Id, string Name, string? Description, List<RoutineEntryResponse> Entries, bool IsArchived)
+    Guid Id,
+    string Name,
+    string? Description,
+    List<RoutineEntryResponse> Entries,
+    bool IsArchived,
+    // Optional, so the field could be added without breaking a client that doesn't know it; always set.
+    bool? SendToStrava = null)
 {
     /// <summary>The routine with its entries in order, removed ones left out.</summary>
     public static RoutineResponse From(Routine routine) => new(
@@ -84,7 +92,8 @@ public record RoutineResponse(
             .Select(entry => new RoutineEntryResponse(
                 entry.Id, entry.ExerciseId, entry.Sets, entry.RestSeconds, entry.RepLadder, entry.TimeLadder))
             .ToList(),
-        routine.IsArchived);
+        routine.IsArchived,
+        routine.SendToStrava);
 }
 
 public record RoutineEntryResponse(
