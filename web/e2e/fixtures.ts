@@ -267,6 +267,26 @@ export async function chooseLanguage(page: Page, language: 'English' | 'Polski',
   await expect(page.getByRole('heading', { name: settingsTitle })).toBeVisible();
 }
 
+/** Expands a collapsed card of Settings, found by its element. */
+export async function expandSettingsCard(card: Locator) {
+  await card.getByRole('button', { expanded: false }).click();
+}
+
+/**
+ * Checks that Settings opened for its body details (task 134): that card is expanded and in view, its title focused, and the
+ * page's top bar is still in place.
+ */
+export async function expectOpenedForBodyDetails(page: Page, title: string) {
+  await expect(page).toHaveURL(/\/settings#body-details$/);
+  const card = page.locator('app-body-details-card');
+  const heading = card.getByRole('heading', { name: title });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(card.getByRole('button', { expanded: true })).toBeVisible();
+  await expect(card.getByRole('textbox').first()).toBeInViewport({ ratio: 1 });
+  expect((await page.locator('h1').locator('..').boundingBox())!.y).toBe(0);
+}
+
 /** Imports a Strava archive with these activities (at least one) through Settings, and waits for its result. */
 export async function importActivityArchive(page: Page, activities: ArchiveActivity[]) {
   await openFromSidebar(page, 'Settings');

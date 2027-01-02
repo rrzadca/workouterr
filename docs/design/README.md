@@ -34,7 +34,8 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   mockups have no footer.
 - **Settings in one column.** The mockup puts the settings cards in two columns; the app stacks them in one, at every
   screen size and no wider than the Home page's column: preferences (which also hold the display name and
-  the email), body details, password, Strava, export, delete account.
+  the email), body details, password, Strava, Garmin, export, delete account. All but the last expand and collapse, which
+  the mockup's don't; only the preferences are expanded at first (task 134).
 - **Theme toggle** moves from the title bar to the sidebar footer (sun / moon).
 - **Routines start from the Routines page.** The mockup's start page lists every routine under the suggestion
   ("Inna rutyna"); the app leaves that card out and puts a Start button on each row of the Routines list.

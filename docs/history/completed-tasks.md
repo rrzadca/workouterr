@@ -2105,3 +2105,25 @@ Asked for by the owner on 2027-01-02: tell a day with a session from one with on
       Spec: `specs/133-marked-day-colours/`. Small: one side, no API change.
       Done when: component tests cover the colours of a day with a session, with only activities, with both and with neither; and
       the start page and the history are checked in both themes, on today and on another day.
+
+## Expandable settings cards
+
+Asked for by the owner on 2027-01-02: a shorter settings page, where each card opens when it is needed.
+
+- [x] **134. Expandable settings cards.** Every card in Settings can be expanded and collapsed, except "Delete account", which stays as
+      it is. Preferences is expanded at first and the others are collapsed. The password, Strava and export cards work this way
+      already, so this changes three: Preferences (expandable, open), Body details and Garmin (expandable, collapsed), with
+      `rad-card`'s own `expandable`.
+      Decide in the spec: how a collapsed Garmin card shows that its key must be replaced or a sync failed, as it is always open today
+      for that reason (recommended: it opens by itself then, and the Strava card too when it must be reconnected or has just come
+      back from Strava's page); where the links to Settings for a missing height or heart rate lead, from the BMI and the fitness
+      chart (recommended: to Body details, opened); and whether the page remembers what was open (recommended: no, each visit
+      starts the same).
+      Watch for: a card that opened by itself, which the user can still collapse; what is typed in a card, kept when it is collapsed; demo
+      accounts, without the password and delete cards; and the end-to-end tests that use the fields of a card now collapsed.
+      Scope: Accounts → Body details, Garmin → Garmin card, Strava → Connection, Non-functional requirements (the settings page). Updated by this
+      task.
+      Design: `docs/design/README.md`, `docs/design/screens/SettingsScreen.jsx`; the mockup's cards don't expand.
+      Spec: `specs/134-expandable-settings-cards/`. Small: one side, no API change.
+      Done when: component tests cover each card's first state, Delete account without the button, and the cards that open by
+      themselves; and an end-to-end test opens Settings, sees only Preferences open, expands Body details and saves a height.

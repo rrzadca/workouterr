@@ -45,7 +45,7 @@ docs/                         design reference (`docs/design/`), server setup, i
 
 ## Completed
 
-Tasks 1–79, 81–114 and 120–133 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
+Tasks 1–79, 81–114 and 120–134 (Milestones 0 to 3, Removing registration, Start page, Strava activities, Body measures, Measures
 page, Progress charts, Chart improvements, FTP, Chart details on hover, Security headers, Measures chart periods, FTP
 with weight, FTP chart in W/kg, Smoothed chart lines, Strava recording app, Yearly ride distances, Latest card: FTP, weight and
 BMI, Footer, Top bar, Fitness, fatigue and form, Year on the Progress charts, Trends on the charts, Chart
@@ -55,32 +55,10 @@ Measures chart without its button, BMI ranges in a dialog, Total on the bike dis
 measures on separate charts, Total in the middle of the bike distances chart, Colours of the measures and bike
 distances charts, Earlier years on the start page, Weights from Garmin, Progression, Routine changes from a session, History by week,
 Next training details, Link to Strava, Activity recordings, Training volume chart, Trend and filter on the
-sessions volume chart, Delete an activity, Routines not sent to Strava, and Colours of the marked days) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
+sessions volume chart, Delete an activity, Routines not sent to Strava, Colours of the marked days, and Expandable settings cards) are in `docs/history/completed-tasks.md`; task 80 was removed, and so were tasks 115–119, the Garmin watch app (2026-12-30:
 the owner won't use it). When every task of a milestone is ticked, move the milestone there.
 
 New tasks go below, under the milestone they build.
-
-## Expandable settings cards
-
-Asked for by the owner on 2027-01-02: a shorter settings page, where each card opens when it is needed.
-
-- [ ] **134. Expandable settings cards.** Every card in Settings can be expanded and collapsed, except "Delete account", which stays as
-      it is. Preferences is expanded at first and the others are collapsed. The password, Strava and export cards work this way
-      already, so this changes three: Preferences (expandable, open), Body details and Garmin (expandable, collapsed), with
-      `rad-card`'s own `expandable`.
-      Decide in the spec: how a collapsed Garmin card shows that its key must be replaced or a sync failed, as it is always open today
-      for that reason (recommended: it opens by itself then, and the Strava card too when it must be reconnected or has just come
-      back from Strava's page); where the links to Settings for a missing height or heart rate lead, from the BMI and the fitness
-      chart (recommended: to Body details, opened); and whether the page remembers what was open (recommended: no, each visit
-      starts the same).
-      Watch for: a card that opened by itself, which the user can still collapse; what is typed in a card, kept when it is collapsed; demo
-      accounts, without the password and delete cards; and the end-to-end tests that use the fields of a card now collapsed.
-      Scope: Accounts → Body details, Garmin → Garmin card, Strava → Connection, Non-functional requirements (the settings page). Updated by this
-      task.
-      Design: `docs/design/README.md`, `docs/design/screens/SettingsScreen.jsx`; the mockup's cards don't expand.
-      Spec: `specs/134-expandable-settings-cards/`. Small: one side, no API change.
-      Done when: component tests cover each card's first state, Delete account without the button, and the cards that open by
-      themselves; and an end-to-end test opens Settings, sees only Preferences open, expands Body details and saves a height.
 
 ## Expandable activity charts with averages
 

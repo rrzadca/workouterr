@@ -16,7 +16,15 @@ import {
   leaveChart,
   tapChart,
 } from './charts';
-import { chooseLanguage, expect, logIn, openFromSidebar, test } from './fixtures';
+import {
+  chooseLanguage,
+  expandSettingsCard,
+  expect,
+  expectOpenedForBodyDetails,
+  logIn,
+  openFromSidebar,
+  test,
+} from './fixtures';
 
 // Plan task 71's "done when": a new user opens Measures from the sidebar, adds two weights and a set of measures, and
 // sees the average of the two and the measures. Once in English and the light theme, once in Polish and the dark one.
@@ -884,8 +892,8 @@ for (const words of [
       await expect(bmiTile).toContainText(words.hint);
       await bmiTile.click();
 
-      await expect(page).toHaveURL(/\/settings$/);
-      await expect(details.getByRole('heading', { name: words.details })).toBeVisible();
+      // Task 134, AC-12
+      await expectOpenedForBodyDetails(page, words.details);
       await height.fill(words.typed);
       const saved = page.waitForResponse(/body-details/);
       await save.click();
@@ -921,6 +929,7 @@ for (const words of [
       await expect(bmiTile).toBeFocused();
 
       await page.goto('/settings');
+      await expandSettingsCard(details);
       await expect(height).toHaveValue(words.typed);
       await height.fill('');
       const cleared = page.waitForResponse(/body-details/);

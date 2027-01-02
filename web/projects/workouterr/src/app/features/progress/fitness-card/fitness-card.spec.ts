@@ -227,7 +227,7 @@ describe('FitnessCard', () => {
     expect(text()).toContain(texts.sentence);
     expect(legend()).toEqual(texts.lines);
     expect(link()?.textContent?.trim()).toBe(texts.hint);
-    expect(link()?.getAttribute('href')).toBe('/settings');
+    expect(link()?.getAttribute('href')).toBe('/settings#body-details');
   });
 
   // AC-29

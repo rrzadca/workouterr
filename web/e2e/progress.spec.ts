@@ -23,7 +23,9 @@ import {
   createExercise,
   createPlan,
   createRoutine,
+  expandSettingsCard,
   expect,
+  expectOpenedForBodyDetails,
   findExercise,
   importActivityArchive,
   logIn,
@@ -635,6 +637,7 @@ for (const words of [
     card: 'Fitness and form',
     lines: ['Fitness', 'Form'],
     hint: 'Add your resting heart rate in Settings for a better estimate.',
+    details: 'Body details',
     restingHeartRate: 'Resting heart rate (bpm)',
     save: 'Save',
   },
@@ -646,6 +649,7 @@ for (const words of [
     card: 'Kondycja i forma',
     lines: ['Kondycja', 'Forma'],
     hint: 'Dodaj tętno spoczynkowe w Ustawieniach, żeby szacunek był dokładniejszy.',
+    details: 'Dane o ciele',
     restingHeartRate: 'Tętno spoczynkowe (ud./min)',
     save: 'Zapisz',
   },
@@ -711,7 +715,8 @@ for (const words of [
       );
 
       await hint.click();
-      await expect(page).toHaveURL(/\/settings$/);
+      // Task 134, AC-12
+      await expectOpenedForBodyDetails(page, words.details);
       await saveRestingHeartRate('50');
       await page.goto('/progress');
       await resizeTo(page, viewport, card);
@@ -725,6 +730,7 @@ for (const words of [
       );
 
       await page.goto('/settings');
+      await expandSettingsCard(details);
       await expect(restingHeartRate).toHaveValue('50');
       await saveRestingHeartRate('');
     }

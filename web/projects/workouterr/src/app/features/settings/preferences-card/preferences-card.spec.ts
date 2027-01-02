@@ -4,6 +4,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadCardHarness } from '@rrzadca/radinf-ui/card/testing';
 import { RadFormFieldHarness } from '@rrzadca/radinf-ui/form-field/testing';
 import { RadFormInputRadioHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
@@ -73,6 +74,7 @@ describe('PreferencesCard', () => {
     }
 
     return {
+      card: await loader.getHarness(RadCardHarness),
       element: fixture.nativeElement as HTMLElement,
       displayNameField,
       displayName,
@@ -90,6 +92,20 @@ describe('PreferencesCard', () => {
     expect(await displayName.getValue()).toBe('Rad');
     expect(await soundSwitch.isChecked()).toBe(true);
     expect(await englishOption.isChecked()).toBe(true);
+  });
+
+  // Task 134, AC-4
+  it('is expanded at first, and keeps what was typed when collapsed and expanded again', async () => {
+    const { card, displayName } = await render();
+    expect(await card.isExpanded()).toBe(true);
+
+    await displayName.setValue('Radek');
+    await card.toggle();
+    expect(await card.isExpanded()).toBe(false);
+    await card.toggle();
+
+    expect(await card.isExpanded()).toBe(true);
+    expect(await displayName.getValue()).toBe('Radek');
   });
 
   it('saves the display name and shows what the API kept', async () => {

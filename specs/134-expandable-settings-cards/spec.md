@@ -1,6 +1,6 @@
 ---
 task: 134
-status: approved
+status: done
 ---
 
 # 134. Expandable settings cards

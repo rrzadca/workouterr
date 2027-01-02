@@ -48,6 +48,7 @@ module.exports = defineConfig([
             'data-testid',
             'data-tile',
             'detailKind',
+            'fragment',
             'icon',
             'iconEnd',
             'inputMode',

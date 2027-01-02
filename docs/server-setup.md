@@ -509,7 +509,8 @@ the database, encrypted, through the API's CLI.
    ssh -t workouterr 'cd ~/workouterr && docker compose run --rm api garmin connect <email>'
    ```
 
-The API syncs within a minute, then every 10 minutes; Settings shows a Garmin card with the last sync.
+The API syncs within a minute, then every 10 minutes; Settings shows a Garmin card, whose last sync is
+seen once the card is expanded; it opens by itself when a sync failed or the key must be replaced.
 
 After each sync it downloads up to three recordings (task 123), which needs no step.
 

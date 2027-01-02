@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { RadCardHarness } from '@rrzadca/radinf-ui/card/testing';
 import { RadFormInputRadioGroupHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-radio/testing';
 import type { SettingsResponse } from '@workouterr/api-client';
 import { AuthService } from '../../../core/auth/auth';
@@ -54,6 +55,7 @@ describe('BodyDetailsCard', () => {
     const genders = () => TestbedHarnessEnvironment.loader(fixture).getHarness(RadFormInputRadioGroupHarness);
     return {
       ...screen,
+      card: await TestbedHarnessEnvironment.loader(fixture).getHarness(RadCardHarness),
       element: fixture.nativeElement as HTMLElement,
       gender: async () => (await (await genders()).getCheckedRadio())?.getLabel(),
       genderOptions: async () => Promise.all((await (await genders()).getRadios()).map((radio) => radio.getLabel())),
@@ -80,6 +82,21 @@ describe('BodyDetailsCard', () => {
     // Task 102, AC-7
     expect(element.textContent).toContain('to estimate your fitness and form on the Progress page');
     expect(element.textContent).not.toContain('Nothing uses');
+  });
+
+  // Task 134, AC-4
+  it('is collapsed at first, and keeps what was typed when collapsed again', async () => {
+    const { card, type, typed } = await render(withDetails);
+    expect(await card.isExpanded()).toBe(false);
+
+    await card.toggle();
+    expect(await card.isExpanded()).toBe(true);
+    await type('Height (cm)', '181');
+    await card.toggle();
+    expect(await card.isExpanded()).toBe(false);
+    await card.toggle();
+
+    expect(await typed('Height (cm)')).toBe('181');
   });
 
   // Task 102, AC-7

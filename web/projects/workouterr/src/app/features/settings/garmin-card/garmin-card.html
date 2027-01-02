@@ -1,5 +1,5 @@
 @if (connection(); as connection) {
-  <rad-card *transloco="let t; prefix: 'settings'" class="shadow-card">
+  <rad-card *transloco="let t; prefix: 'settings'" class="shadow-card" [expandable]="true" [(expanded)]="expanded">
     <rad-card-header>
       <div class="flex flex-col gap-1">
         <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('garmin.title') }}</h2>
