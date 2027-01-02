@@ -837,6 +837,9 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     - Its header has the average after the name, collapsed or not ("Heart rate: avg 140 bpm"): the heart rate's is the source's,
       else the recording's; the power's and the cadence's leave zeros out, so a ride with coasting reads a higher power than in
       Garmin; the speed's and the pace's are the distance over the moving time. Without an average there is only the name
+    - The average is a dashed grey line across the chart too (task 136, 2027-01-02), along the axis's end when it is past it. A
+      "Show average value" toggle in the header, on at every opening, hides the line of its own chart; the average in the header
+      stays. A collapsed chart has no toggle, and a chart without an average has neither
     - The recording loads and fails as one, with one "Try again". A screen reader gets a sentence for each chart
   - Its track is on a map above the charts (task 126, 2027-01-01), which opens showing all of it, at street level at most, and is 500 px high on every screen
     - No map with fewer than two positions, or for a virtual ride, run or row, whose positions are made up. A recording

@@ -7,6 +7,7 @@ import {
 } from 'echarts/components';
 import { type ComposeOption, type ECharts, format, init, use } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
+import { barTrendLook, lineStrokes } from './line-looks';
 
 // What the app's two drawings share (`LinesChart`, of dates, and `RecordingLineChart`, of an activity's time): the parts of
 // ECharts, and the look of the grid, the axes and the vertical line. Only they may import it: each is in a `@defer` block,
@@ -92,6 +93,26 @@ export function markedSeries(place: number | null, { colour }: ReturnType<typeof
       label: { show: false },
       lineStyle: { color: colour('--text-muted'), type: 'solid', width: 1 },
       data: place === null ? [] : [{ xAxis: place }],
+    },
+  };
+}
+
+// The dashed line across at a height of the side axis, which must be on it; null for none. In the grey of a trend over bars,
+// which can be seen over a line that jumps around its average.
+export function averageSeries(height: number | null, { colour }: ReturnType<typeof drawingLook>): LineSeriesOption {
+  const { width, dashes } = lineStrokes.dashed;
+  return {
+    id: 'average',
+    type: 'line',
+    data: [],
+    silent: true,
+    clip: false,
+    markLine: {
+      animation: false,
+      symbol: 'none',
+      label: { show: false },
+      lineStyle: { color: colour(barTrendLook.token), type: [...dashes!], width },
+      data: height === null ? [] : [{ yAxis: height }],
     },
   };
 }

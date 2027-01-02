@@ -2,6 +2,7 @@ import { httpResource, HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
+import { RadFormInputSwitch } from '@rrzadca/radinf-ui/form-inputs/form-input-switch';
 import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
 import { GetActivityRecordingResponse } from '@workouterr/api-client';
@@ -21,7 +22,7 @@ import { noReading, type RecordedValue, type RecordedValueName, recordedValues }
 // an activity that has a recording.
 @Component({
   host: { '[class]': "isShown() ? 'block' : 'hidden'" },
-  imports: [ActivityMap, RadButton, RadIcon, RadSpinner, RecordingLineChart, TranslocoDirective],
+  imports: [ActivityMap, RadButton, RadFormInputSwitch, RadIcon, RadSpinner, RecordingLineChart, TranslocoDirective],
   selector: 'app-activity-recording',
   templateUrl: './activity-recording.html',
 })
@@ -41,6 +42,9 @@ export class ActivityRecording {
   protected readonly markedSeconds = signal<number | null>(null);
   // The charts the user expanded (true) or collapsed (false). Gone with the component, so each opened activity starts the same.
   private readonly choices = signal<Partial<Record<RecordedValueName, boolean>>>({});
+
+  // The charts whose average line the user turned off. Gone with the component too.
+  private readonly hiddenAverages = signal<ReadonlySet<RecordedValueName>>(new Set());
 
   private readonly recording = httpResource(() => `/api/activities/${this.activityId()}/recording`, {
     parse: GetActivityRecordingResponse.parse,
@@ -74,11 +78,13 @@ export class ActivityRecording {
   protected readonly charts = computed(() => {
     const marked = this.markedSeconds();
     const choices = this.choices();
+    const hiddenAverages = this.hiddenAverages();
     const hasMap = !!this.track();
     return (this.values() ?? []).map((value, index) => ({
       ...value,
       // Under a map only the first is, or the details would be long to scroll.
       isExpanded: choices[value.name] ?? (!hasMap || index === 0),
+      averageHeight: hiddenAverages.has(value.name) ? null : value.average,
       reading: marked === null ? null : readingAt(value, marked),
     }));
   });
@@ -87,6 +93,13 @@ export class ActivityRecording {
 
   protected toggle({ name, isExpanded }: { name: RecordedValueName; isExpanded: boolean }) {
     this.choices.update((choices) => ({ ...choices, [name]: !isExpanded }));
+  }
+
+  protected showAverage(name: RecordedValueName, isShown: boolean) {
+    this.hiddenAverages.update((hidden) => {
+      const others = [...hidden].filter((other) => other !== name);
+      return new Set(isShown ? others : [...others, name]);
+    });
   }
 
   protected retry() {

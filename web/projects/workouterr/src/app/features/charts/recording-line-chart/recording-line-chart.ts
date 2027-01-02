@@ -14,6 +14,7 @@ import type { ECharts } from 'echarts/core';
 import { ThemeService } from '../../../core/theme/theme';
 import {
   alignedGrid,
+  averageSeries,
   type DrawingOption,
   drawingAnimation,
   drawingLook,
@@ -22,7 +23,7 @@ import {
   startDrawing,
 } from '../chart-drawing';
 import type { ValueAxis } from '../chart-line';
-import { formatAxisTime, nearestMoment, type RecordingLine, timeAxis } from '../recording-line';
+import { formatAxisTime, heightWithin, nearestMoment, type RecordingLine, timeAxis } from '../recording-line';
 
 // All in pixels.
 const lineWidth = 2;
@@ -41,7 +42,8 @@ interface Press {
   readonly isSliding: boolean;
 }
 
-// The drawing of one value of an activity's recording over its time, with a vertical line at the marked moment. Loaded in a
+// The drawing of one value of an activity's recording over its time, with a vertical line at the marked moment and, when
+// it is given one, a dashed line across at the average. Loaded in a
 // `@defer` block, as it imports ECharts. It knows pixels and pointers, not what the value is: the texts, the reading too,
 // are its parent's, which shares the mark. Hidden from screen readers.
 // A mouse marks by hovering. A finger or a pen marks by a tap, or by sliding sideways; up and down stay the browser's
@@ -76,6 +78,8 @@ export class RecordingLineChart {
   // The line's colour, one of the charts' (`line-looks.ts`).
   readonly colourToken = input.required<string>();
   readonly valueAxis = input.required<ValueAxis>();
+  // The height of the dashed line across, in the line's unit; null for none. Past the axis's end it is drawn along that end.
+  readonly averageHeight = input<number | null>(null);
   // A label of the axis at the side, in the language on screen.
   readonly formatValue = input.required<(value: number) => string>();
   // The labels at the side of every chart drawn with this one, its own too: all leave the room of the widest, so a moment is
@@ -190,7 +194,9 @@ export class RecordingLineChart {
     const { max, labelled } = this.timeAxis();
     const look = drawingLook(this.element);
     const formatValue = this.formatValue();
-    const { min: lowest, max: highest, interval, isInverse = false } = this.valueAxis();
+    const valueAxis = this.valueAxis();
+    const { min: lowest, max: highest, interval, isInverse = false } = valueAxis;
+    const average = this.averageHeight();
 
     return {
       ...drawingAnimation(),
@@ -235,6 +241,8 @@ export class RecordingLineChart {
           symbolSize: loneDotSize,
           clip: false,
         },
+        // Before the mark, which is drawn over it.
+        averageSeries(average === null ? null : heightWithin(average, valueAxis), look),
         markedSeries(mark, look),
       ],
     };

@@ -1,6 +1,6 @@
 ---
 task: 136
-status: approved
+status: done
 ---
 
 # 136. Average line on the activity charts

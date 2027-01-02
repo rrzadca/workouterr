@@ -266,6 +266,27 @@ describe('EntryDetailsDialog', () => {
       expect(expanded(second.recording())).toEqual(['true', 'true', 'true', 'true']);
     });
 
+    // Task 136, AC-11
+    it('has its average lines on again after the activity was closed', async () => {
+      const ride = { ...rideRecording, averageHeartRate: 124, averagePower: 258 };
+      const areOn = (recording: Element) =>
+        [...recording.querySelectorAll<HTMLInputElement>('input[role="switch"]')].map(({ checked }) => checked);
+      const first = await openRecorded();
+      recordingRequest().flush(ride);
+      await first.settle();
+      expect(areOn(first.recording())).toEqual([true, true]);
+      first.recording().querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+      await first.settle();
+      expect(areOn(first.recording())).toEqual([false, true]);
+
+      await first.clickButton('Close');
+      await first.settle();
+      const second = await openRecorded();
+      recordingRequest().flush(ride);
+      await second.settle();
+      expect(areOn(second.recording())).toEqual([true, true]);
+    });
+
     // AC-3
     it('keeps the values of one without any recorded value, with nothing under them', async () => {
       const { text, recording, settle } = await openRecorded();

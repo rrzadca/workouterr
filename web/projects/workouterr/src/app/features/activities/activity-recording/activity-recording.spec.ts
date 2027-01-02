@@ -73,6 +73,18 @@ describe('ActivityRecording', () => {
         element.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click();
         await fixture.whenStable();
       },
+      // The switches of the average lines, by their names, each with whether it is on.
+      toggles: () =>
+        Object.fromEntries(
+          [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')].map((toggle) => [
+            toggle.getAttribute('aria-label'),
+            toggle.checked,
+          ]),
+        ),
+      async tapToggle(name: string) {
+        element.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`)!.click();
+        await fixture.whenStable();
+      },
       drawings: () =>
         fixture.debugElement
           .queryAll(By.directive(FakeRecordingLineChart))
@@ -350,6 +362,90 @@ describe('ActivityRecording', () => {
         'Wykres: Moc': 'false',
         'Wykres: Kadencja': 'true',
         'Wykres: Prędkość': 'false',
+      });
+    });
+  });
+
+  // Task 136
+  describe('has a toggle for the average line of each chart', () => {
+    const averages = { averageHeartRate: 124, averagePower: 258, averageCadence: 88, averageSpeed: 7.5 };
+    const ride = { ...rideRecording, ...averages };
+    const allOn = {
+      'Show average value: Heart rate': true,
+      'Show average value: Power': true,
+      'Show average value: Cadence': true,
+      'Show average value: Speed': true,
+    };
+    const heightsOf = (drawings: FakeRecordingLineChart[]) => drawings.map((drawing) => drawing.averageHeight());
+
+    // AC-7
+    it('on at first, with its line', async () => {
+      const { toggles, drawings } = await openWith(ride);
+
+      expect(toggles()).toEqual(allOn);
+      expect(heightsOf(drawings())).toEqual([124, 258, 88, 27]);
+    });
+
+    // AC-8
+    it('that hides and shows its own line alone', async () => {
+      const { toggles, drawings, titles, tapToggle } = await openWith(ride);
+      const headers = titles();
+      const before = drawings();
+
+      await tapToggle('Show average value: Power');
+      expect(toggles()).toEqual({ ...allOn, 'Show average value: Power': false });
+      expect(heightsOf(drawings())).toEqual([124, null, 88, 27]);
+      expect(titles()).toEqual(headers);
+      expect(titles()[1]).toBe('Power: avg 258 W');
+      expect(drawings()).toEqual(before);
+
+      await tapToggle('Show average value: Power');
+      expect(toggles()).toEqual(allOn);
+      expect(heightsOf(drawings())).toEqual([124, 258, 88, 27]);
+    });
+
+    // AC-9
+    it('only while it is expanded, and as it was left', async () => {
+      const { toggles, drawings, tapArrow, tapToggle } = await openWith(ride);
+      await tapToggle('Show average value: Power');
+
+      await tapArrow('Chart: Power');
+      expect(Object.keys(toggles())).toEqual(Object.keys(allOn).filter((name) => !name.endsWith('Power')));
+
+      await tapArrow('Chart: Power');
+      expect(toggles()['Show average value: Power']).toBe(false);
+      expect(heightsOf(drawings())).toEqual([124, null, 88, 27]);
+    });
+
+    // AC-10
+    it('but not for a chart without an average', async () => {
+      const old = await openWith(rideRecording);
+      expect(old.toggles()).toEqual({});
+      expect(old.element.textContent).not.toContain('Show average value');
+      expect(heightsOf(old.drawings())).toEqual([null, null, null, null]);
+
+      const some = await openWith({ ...ride, averagePower: null });
+      expect(Object.keys(some.toggles())).toEqual(Object.keys(allOn).filter((name) => !name.endsWith('Power')));
+      expect(heightsOf(some.drawings())).toEqual([124, null, 88, 27]);
+    });
+
+    // AC-11 and AC-12
+    it('that stays off in another language, which it is named in', async () => {
+      const { settle, element, toggles, tapToggle } = await openWith(ride);
+      const textOnScreen = () => element.querySelector('rad-form-input-switch')!.textContent!.trim();
+      expect(textOnScreen()).toBe('Show average value');
+      await tapToggle('Show average value: Cadence');
+
+      TestBed.inject(TranslocoService).setActiveLang('pl');
+      await TestBed.inject(LanguageService).use('pl');
+      await settle();
+
+      expect(textOnScreen()).toBe('Pokaż średnią');
+      expect(toggles()).toEqual({
+        'Pokaż średnią: Tętno': true,
+        'Pokaż średnią: Moc': true,
+        'Pokaż średnią: Kadencja': false,
+        'Pokaż średnią: Prędkość': true,
       });
     });
   });

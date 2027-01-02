@@ -8,6 +8,7 @@ import { RecordingLineChart } from './recording-line-chart';
 
 const size = { width: 600, height: 192 };
 const colours = { light: '#bd0b37', dark: '#d71908' };
+const averageColours = { light: '#576269', dark: '#93a6ae' };
 
 // jsdom has neither a layout nor a ResizeObserver.
 class FakeResizeObserver {
@@ -39,8 +40,11 @@ describe('RecordingLineChart', () => {
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => size.height);
     size.width = 600;
     style = document.createElement('style');
-    style.textContent = Object.entries(colours)
-      .map(([theme, colour]) => `[data-theme='${theme}'] { --chart-red: ${colour}; }`)
+    style.textContent = (['light', 'dark'] as const)
+      .map(
+        (theme) =>
+          `[data-theme='${theme}'] { --chart-red: ${colours[theme]}; --chart-total-trend: ${averageColours[theme]}; }`,
+      )
       .join('\n');
     document.head.append(style);
   });
@@ -56,7 +60,11 @@ describe('RecordingLineChart', () => {
   async function render(
     stretches = steady,
     reducedMotion = true,
-    { valueAxis, sideLabels = ['180 bpm'] }: { valueAxis?: ValueAxis; sideLabels?: string[] } = {},
+    {
+      valueAxis,
+      sideLabels = ['180 bpm'],
+      averageHeight = null,
+    }: { valueAxis?: ValueAxis; sideLabels?: string[]; averageHeight?: number | null } = {},
   ) {
     window.matchMedia = vi.fn((query: string) => ({
       matches: reducedMotion && query.includes('prefers-reduced-motion'),
@@ -74,6 +82,7 @@ describe('RecordingLineChart', () => {
     fixture.componentRef.setInput('line', line);
     fixture.componentRef.setInput('colourToken', '--chart-red');
     fixture.componentRef.setInput('valueAxis', axis);
+    fixture.componentRef.setInput('averageHeight', averageHeight);
     fixture.componentRef.setInput('sideLabels', sideLabels);
     fixture.componentRef.setInput('formatValue', (value: number) => `${value} bpm`);
     fixture.componentRef.setInput('markedSeconds', null);
@@ -116,6 +125,17 @@ describe('RecordingLineChart', () => {
           .map((piece) => piece.match(/-?\d+(\.\d+)?/g)!.map(Number))
           .filter((numbers) => new Set(numbers.filter((_, index) => index % 2 === 0)).size > 1)
           .map((numbers) => [numbers[0], numbers.at(-2)!]),
+      // The dashed lines, each with its ends and its height in pixels.
+      dashedLines: () =>
+        paths()
+          .filter((path) => (path.getAttribute('stroke-dasharray') ?? 'none') !== 'none')
+          .map((path) => {
+            const [startX, startY, endX, endY] = path
+              .getAttribute('d')!
+              .match(/-?\d+(\.\d+)?/g)!
+              .map(Number);
+            return { startX, startY, endX, endY, colour: path.getAttribute('stroke') };
+          }),
       // A marker is moved to its place by a `transform`.
       dots: () =>
         paths()
@@ -248,6 +268,97 @@ describe('RecordingLineChart', () => {
     const { drawing } = await render(steady, reducedMotion);
 
     expect(drawing.getOption()['animation']).toBe(!reducedMotion);
+  });
+
+  // Task 136
+  describe('with an average', () => {
+    const paceAxisShape: ValueAxis = { min: 270, max: 450, interval: 30, isInverse: true };
+    const pace = [[point(0, 300), point(60, 310), point(120, 290)]];
+
+    // AC-1
+    it('draws a dashed grey line across at its height', async () => {
+      const { dashedLines, xOf, yOf } = await render(steady, true, { averageHeight: 127 });
+
+      expect(dashedLines()).toHaveLength(1);
+      const [line] = dashedLines();
+      expect(line.colour).toBe(averageColours.light);
+      expect(line.startY).toBe(line.endY);
+      // A line is drawn on whole or half pixels.
+      expect(Math.abs(line.startY - yOf(127))).toBeLessThanOrEqual(1);
+      expect(Math.abs(line.startX - xOf(0))).toBeLessThanOrEqual(1);
+      expect(Math.abs(line.endX - xOf(3000))).toBeLessThanOrEqual(1);
+    });
+
+    // AC-2
+    it('draws it with what is faster over it on an inverse axis', async () => {
+      const { dashedLines, yOf } = await render(pace, true, { valueAxis: paceAxisShape, averageHeight: 330 });
+
+      expect(dashedLines()).toHaveLength(1);
+      const [{ startY }] = dashedLines();
+      expect(Math.abs(startY - yOf(330))).toBeLessThanOrEqual(1);
+      expect(yOf(300)).toBeLessThan(startY);
+      expect(yOf(360)).toBeGreaterThan(startY);
+    });
+
+    // AC-3
+    it.each([
+      { averageHeight: 900, end: 450 },
+      { averageHeight: 200, end: 270 },
+    ])('draws $averageHeight along the end of the axis ($end)', async ({ averageHeight, end }) => {
+      const { dashedLines, yOf } = await render(pace, true, { valueAxis: paceAxisShape, averageHeight });
+
+      expect(dashedLines()).toHaveLength(1);
+      expect(Math.abs(dashedLines()[0].startY - yOf(end))).toBeLessThanOrEqual(1);
+    });
+
+    // AC-4. A mark's line is solid.
+    it('draws none without one, and takes it away and brings it back', async () => {
+      const { fixture, dashedLines, pieces } = await render();
+      fixture.componentRef.setInput('markedSeconds', 1000);
+      await fixture.whenStable();
+      expect(dashedLines()).toEqual([]);
+      const drawn = pieces();
+
+      fixture.componentRef.setInput('averageHeight', 127);
+      await fixture.whenStable();
+      expect(dashedLines()).toHaveLength(1);
+
+      fixture.componentRef.setInput('averageHeight', null);
+      await fixture.whenStable();
+      expect(dashedLines()).toEqual([]);
+      expect(pieces()).toEqual(drawn);
+    });
+
+    // AC-5
+    it('keeps it under the mark as the mark comes, moves and goes', async () => {
+      const { fixture, dashedLines, paths, xOf } = await render(steady, true, { averageHeight: 127 });
+      const before = dashedLines();
+      expect(before).toHaveLength(1);
+
+      for (const seconds of [1000, 2000, null]) {
+        fixture.componentRef.setInput('markedSeconds', seconds);
+        await fixture.whenStable();
+        expect(dashedLines()).toEqual(before);
+        if (seconds !== null) {
+          const places = paths().map((path) => (path.getAttribute('d')!.match(/-?\d+(\.\d+)?/g) ?? []).map(Number));
+          const markPlace = places.findIndex(([x, , otherX]) => Math.abs(x - xOf(seconds)) <= 1 && x === otherX);
+          const averagePlace = paths().findIndex((path) => path.getAttribute('stroke') === averageColours.light);
+          const linePlace = paths().findIndex((path) => path.getAttribute('stroke') === colours.light);
+          expect(markPlace).toBeGreaterThan(averagePlace);
+          expect(averagePlace).toBeGreaterThan(linePlace);
+        }
+      }
+    });
+
+    // AC-5
+    it("is drawn again in the new theme's grey", async () => {
+      const { fixture, theme, dashedLines } = await render(steady, true, { averageHeight: 127 });
+
+      theme.toggle();
+      await fixture.whenStable();
+
+      expect(dashedLines().map(({ colour }) => colour)).toEqual([averageColours.dark]);
+    });
   });
 
   describe('with a pointer', () => {

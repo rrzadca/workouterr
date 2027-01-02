@@ -1158,6 +1158,8 @@
     },
     "recording": {
       "withAverage": "{{title}}: śr. {{value}}",
+      "showAverage": "Pokaż średnią",
+      "showAverageOf": "Pokaż średnią: {{title}}",
       "chart": "Wykres: {{title}}",
       "heartRate": "Tętno",
       "heartRateSentence": "Tętno od {{lowest}} do {{highest}} w ciągu {{duration}}. Najniższe po {{lowestAt}}, najwyższe po {{highestAt}}.",
