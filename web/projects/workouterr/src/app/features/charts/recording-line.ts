@@ -110,6 +110,11 @@ export function lineWithin(line: RecordingLine, max: number): RecordingLine {
   };
 }
 
+// Where a value is drawn: its own height, or the axis's nearer end when it is past it.
+export function heightWithin(value: number, { min, max }: ValueAxis) {
+  return Math.min(Math.max(value, min), max);
+}
+
 // From the start to the end of the recording, so the labels are the round times in it, not its end.
 export function timeAxis(lastSeconds: number): TimeAxis {
   // A single moment has no span of its own.

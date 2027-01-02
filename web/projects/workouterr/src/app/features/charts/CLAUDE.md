@@ -65,7 +65,7 @@ request, keeps the last answer while another period loads, and gives the lines, 
   (`clip`; ECharts then keeps the slope of one that goes below 0 km). `ChartScale.axis` takes its ends' heights, so every axis
   has room for it. The page gives both ends on the chart's scale, and the sentence for screen readers in its own words.
   `trendLook` dashes a line's look; `barTrendLook` is another grey, as the bars' own can't be seen on them. No line of a
-  chart is dashed itself, so dashes always mean a trend (form was, until task 102).
+  chart is dashed itself, so dashes always mean a trend (form was, until task 102); on an activity's recording, which has no trend, they mean the average (task 136).
   The input takes one or several (`ChartTrends`, task 130: one for each plan of the sessions volume); read it through `trendsOf`. Give
   each of several an `id`, its line's, or ECharts takes one that is gone for the next.
 - `filter` (`ChartFilter`, task 130; the sessions volume alone) is a select first in the header, beside the periods. `ChartCard` only
@@ -85,12 +85,17 @@ request, keeps the last answer while another period loads, and gives the lines, 
 - Which values, units, axes, colours and texts: `recordedValues` (`features/activities/recording-values.ts`), pure, from the recording and the
   sport. Another value is one more `ValueShape` there; its `toShown` turns the API's unit into the one on screen, for the points
   and for the average alike.
-- The header (task 135): the name with its average (`header`), the reading and the arrow, always 44 px high, so a mark or a collapse
-  moves nothing. From 600 px of its own width they are on one line; narrower, also on an upright iPad, the reading has the second of two
-  rows, whose place is kept. `onePlace` in `ActivityRecording` is as high as a header and a drawing: change them together.
+- The header (tasks 135 and 136): the name with its average (`header`), the reading, the average line's toggle and the arrow, always 44 px
+  high, so a mark or a collapse moves nothing. From 680 px of its own width they are on one line; narrower, also on an upright iPad, the
+  reading has the second of two rows, whose place is kept; under 480 px the toggle has no text. On one line a collapsed chart keeps the
+  toggle's place empty, so the readings stay under one another: that place repeats the switch's width and gap (52 px). `onePlace` in `ActivityRecording` is as high as a header and a drawing: change them together.
 - Collapsing (task 135): which charts are open is worked out, not stored: the user's choice (`choices`, gone with the component), else
   all without a map and the first with one. A collapsed chart's drawing isn't on the page (`@if`), as ECharts would measure a width of
   0 in a hidden one; `sideLabels` still has every chart's labels, so expanding one doesn't move the others' lines.
+- The average line (task 136): `RecordedValue.average` is the number the header reads, and `averageHeight` what the drawing gets, null for no line;
+  the drawing knows nothing of the toggle. It is an ECharts `markLine` of an empty series (`averageSeries`), like the mark, which is drawn over it.
+  ECharts leaves out a `markLine` past the axis, so `heightWithin` keeps it on the end. `hiddenAverages` in `ActivityRecording` has
+  the charts turned off, gone with the component. The switch gets its 44 px of height from `--rad-line-height`, set on it alone.
 - The charts under one another start and end at the same place: each gets every chart's side labels (`sideLabels`), and `alignedGrid` leaves the
   room of the widest. ECharts' own layout (`drawingGrid`) would start each where its own labels end.
 - A pace is in seconds per kilometre, so its axis is inverse, and standing still is `Infinity`. `lineWithin` draws what is past the axis's end along

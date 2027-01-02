@@ -237,5 +237,29 @@ describe('recordedValues', () => {
       ]);
       expect(headers({ averageSpeed: 0 }, 'Run').at(-1)).toBe('Pace');
     });
+
+    // Task 136, AC-6: the height of its line.
+    it.each([
+      { sportType: 'Ride', shown: [140, 187, 86, 11.53836] },
+      { sportType: 'Run', shown: [140, 187, 173, 312.00274] },
+      { sportType: 'Walk', shown: [140, 187, 173, 11.53836] },
+    ])('as the number the header reads, of $sportType', ({ sportType, shown }) => {
+      const charts = recordedValues({ ...recording, ...averages }, sportType, english);
+
+      for (const [index, { average, header, formatReading }] of charts.entries()) {
+        expect(average).toBeCloseTo(shown[index], 4);
+        expect(header).toContain(`: avg ${formatReading(average!)}`);
+      }
+    });
+
+    // Task 136, AC-10
+    it('as no number without one', () => {
+      const numbers = (given: Partial<Omit<ActivityRecordingResponse, 'stretches'>>, sportType = 'Ride') =>
+        recordedValues({ ...recording, ...given }, sportType, english).map(({ average }) => average);
+
+      expect(numbers({})).toEqual([null, null, null, null]);
+      expect(numbers({ averageHeartRate: 139.6, averagePower: null })).toEqual([140, null, null, null]);
+      expect(numbers({ averageSpeed: 0 }, 'Run').at(-1)).toBeNull();
+    });
   });
 });

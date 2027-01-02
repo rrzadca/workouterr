@@ -3,6 +3,7 @@ import {
   formatAxisTime,
   formatMomentTime,
   heartRateAxis,
+  heightWithin,
   lineWithin,
   nearestMoment,
   paceAxis,
@@ -129,6 +130,18 @@ describe('lineWithin', () => {
       [20, 450],
     ]);
     expect(within.moments).toBe(line.moments);
+  });
+});
+
+// Task 136, AC-3
+describe('heightWithin', () => {
+  it.each([
+    { value: 330, height: 330 },
+    { value: 270, height: 270 },
+    { value: 200, height: 270 },
+    { value: 900, height: 450 },
+  ])('keeps $value between the ends of the axis', ({ value, height }) => {
+    expect(heightWithin(value, { min: 270, max: 450, interval: 30, isInverse: true })).toBe(height);
   });
 });
 

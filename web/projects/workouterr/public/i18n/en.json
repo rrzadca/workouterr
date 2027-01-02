@@ -1158,6 +1158,8 @@
     },
     "recording": {
       "withAverage": "{{title}}: avg {{value}}",
+      "showAverage": "Show average value",
+      "showAverageOf": "Show average value: {{title}}",
       "chart": "Chart: {{title}}",
       "heartRate": "Heart rate",
       "heartRateSentence": "Heart rate from {{lowest}} to {{highest}}, over {{duration}}. Lowest at {{lowestAt}}, highest at {{highestAt}}.",

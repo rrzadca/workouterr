@@ -2155,3 +2155,28 @@ Asked for by the owner on 2027-01-02: less to scroll under a map, and each chart
       a recording without a value; component tests cover the charts open at first with and without a map, without a heart rate,
       collapsing and expanding, and the header's average in each unit and both languages; and an end-to-end test opens an activity
       with a map, sees one chart open, expands another and marks a moment in both.
+
+## Average line on the activity charts
+
+Asked for by the owner on 2027-01-02: see on the chart itself where the values are above or below the average.
+
+- [x] **136. Average line on the activity charts.** Each chart of an activity's recording gets a horizontal line at its average, dashed
+      and grey, the same average as in its header (task 135, which comes first). A "Show average value" toggle, on by default, is in
+      the chart's header line, on the right, and shows or hides the line.
+      Decide in the spec: where the marked moment's reading goes, as it is on the right of the header today (recommended: left of the
+      toggle, and on a phone on a line of its own whose place is always kept, so nothing moves as the mark comes and goes);
+      whether a toggle is for its own chart or for all (recommended: its own, as it is in each header); whether the choice is
+      remembered (recommended: no, each opened activity starts with the lines on); whether the average in the header stays
+      with the toggle off (recommended: yes, it is only for the line); and whether a collapsed chart shows its toggle
+      (recommended: no, as there is no line to hide).
+      Watch for: a toggle tall enough for a finger in a header of 24 px today, and the place kept while the recording loads, which follows
+      the header's height; a header with the name, the average, the reading, the toggle and the chevron on a phone and in Polish; the
+      grey against the grid's lines and the marked moment's line in both themes; dashes, which mean a trend on every other chart;
+      the pace's axis, with faster at the top; an average outside the axis, which must not draw over the edge; a chart without
+      an average (an old API), with neither line nor toggle; and the toggle's name for screen readers, which says which chart it is for.
+      Scope: Strava → Activities in the history (the charts). Updated by this task.
+      Design: `docs/design/README.md` (the charts of a recording), `docs/design/tokens.css`; not in the mockups.
+      Spec: `specs/136-activity-average-line/`. Small: one side, no API change (task 135 brings the averages).
+      Done when: component tests cover the line's height, dashes and colour, a pace's line, the toggle on at first, off and on again for
+      its own chart alone, and a chart without an average; and an end-to-end test opens an activity with a recording, hides one
+      chart's line and still reads a marked moment, on an iPad and on a phone.

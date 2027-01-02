@@ -36,6 +36,8 @@ export interface RecordedValue {
   readonly title: string;
   // The title with the average, or the title alone without one.
   readonly header: string;
+  // The number the header reads, in the unit on screen; null without one.
+  readonly average: number | null;
   readonly colourToken: string;
   // In the unit on screen.
   readonly line: RecordingLine;
@@ -111,18 +113,18 @@ export function recordedValues(
     const valueAxis = shape.axis(values);
     const write = (value: number) => shape.format(value, format);
     const title = format.translate(`activities.recording.${shape.textKey}`, {});
-    const average = shape.averageOf(recording);
+    const recordedAverage = shape.averageOf(recording);
+    const average = recordedAverage ? shownAverage(shape, recordedAverage) : null;
     return [
       {
         name: shape.name,
         title,
         // Not through `formatReading`, which reads a slow pace as standing: this one is of the whole run.
-        header: average
-          ? format.translate('activities.recording.withAverage', {
-              title,
-              value: write(shownAverage(shape, average)),
-            })
-          : title,
+        header:
+          average === null
+            ? title
+            : format.translate('activities.recording.withAverage', { title, value: write(average) }),
+        average,
         colourToken: shape.colour.token,
         line: lineWithin(line, valueAxis.max),
         valueAxis,

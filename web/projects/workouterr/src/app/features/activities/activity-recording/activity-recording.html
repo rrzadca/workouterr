@@ -23,10 +23,10 @@
               @for (chart of charts(); track chart.name) {
                 <div data-testid="recorded-value" class="@container">
                   <!-- Always as high as the button, so nothing moves as the mark comes and goes: in a narrow dialog the reading
-                       has the second of two rows, which is there without it too. -->
-                  <div data-testid="recording-header" class="flex h-11 items-center gap-3">
+                       has the second of two rows, which is there without it too. Narrower still, the toggle has no text. -->
+                  <div data-testid="recording-header" class="flex h-11 items-center gap-2 @min-[480px]:gap-3">
                     <div
-                      class="grid h-full min-w-0 flex-1 grid-rows-2 items-center gap-x-3 @min-[600px]:flex @min-[600px]:justify-between"
+                      class="grid h-full min-w-0 flex-1 grid-rows-2 items-center gap-x-3 @min-[680px]:flex @min-[680px]:justify-between"
                     >
                       <h3 class="min-w-0 truncate text-label font-semibold text-text-strong">{{ chart.header }}</h3>
                       @if (chart.reading; as reading) {
@@ -39,6 +39,29 @@
                         </span>
                       }
                     </div>
+                    @if (chart.average !== null) {
+                      @if (chart.isExpanded) {
+                        <!-- 44 px high by its line height, as the library makes it one line high. -->
+                        <rad-form-input-switch
+                          size="lg"
+                          class="shrink-0 whitespace-nowrap [--rad-font-size-md:var(--text-label)] [--rad-line-height:var(--spacing-control-sm)] [--rad-space-2:0px] @min-[480px]:[--rad-space-2:8px]"
+                          [ariaLabel]="t('activities.recording.showAverageOf', { title: chart.title })"
+                          [checked]="chart.averageHeight !== null"
+                          (checkedChange)="showAverage(chart.name, $event)"
+                        >
+                          <span class="hidden @min-[480px]:inline">{{ t('activities.recording.showAverage') }}</span>
+                        </rad-form-input-switch>
+                      } @else {
+                        <!-- The toggle's place (its 44 px switch, a gap and the text), so on one line the readings of open and
+                             collapsed charts stay under one another. -->
+                        <span
+                          aria-hidden="true"
+                          class="invisible hidden shrink-0 pl-[52px] text-label whitespace-nowrap @min-[680px]:block"
+                        >
+                          {{ t('activities.recording.showAverage') }}
+                        </span>
+                      }
+                    }
                     <!-- Not a `rad-button`, which can't tell whether it is expanded. In the look of the cards' in Settings. -->
                     <button
                       type="button"
@@ -62,6 +85,7 @@
                         [line]="chart.line"
                         [colourToken]="chart.colourToken"
                         [valueAxis]="chart.valueAxis"
+                        [averageHeight]="chart.averageHeight"
                         [formatValue]="chart.formatAxisLabel"
                         [sideLabels]="sideLabels()"
                         [(markedSeconds)]="markedSeconds"

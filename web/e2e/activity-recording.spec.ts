@@ -33,6 +33,7 @@ async function openRide(page: Page, user: TestUser) {
     ),
     readings: charts.getByTestId('recording-reading'),
     arrowOf: (value: string) => charts.getByRole('button', { name: `Chart: ${value}` }),
+    toggleOf: (value: string) => charts.getByRole('switch', { name: `Show average value: ${value}` }),
     source: dialog.getByText('Imported from the Strava archive'),
   };
 }
@@ -54,6 +55,10 @@ async function linesOf(drawing: Locator) {
   };
 }
 
+// The average's line: the only dashed one in a drawing.
+const averageLineOf = (drawing: Locator) =>
+  drawing.locator('svg path[stroke-dasharray]:not([stroke-dasharray="none"])');
+
 // How many pixels are hidden sideways in the part or in anything it is in.
 async function sidewaysScroll(part: Locator) {
   return part.evaluate((element) => {
@@ -66,16 +71,15 @@ async function sidewaysScroll(part: Locator) {
 }
 
 // Tasks 124 and 125: task 125's AC-9, AC-11, AC-12 and AC-14. Task 135, AC-19: on a phone too, and with a chart collapsed.
+// Task 136, AC-13: with the average line of one chart turned off.
 for (const device of ['iPad', 'phone']) {
   test(`marks one moment in every chart of an activity, with nothing moving around it: ${device}`, async ({
     page,
     user,
   }) => {
     const { release } = await giveRecording(page, { isHeld: true });
-    const { dialog, details, loading, drawings, drawingOf, arrowOf, parts, readings, source } = await openRide(
-      page,
-      user,
-    );
+    const { dialog, details, loading, drawings, drawingOf, arrowOf, toggleOf, parts, readings, source } =
+      await openRide(page, user);
     if (device === 'phone') {
       await page.setViewportSize(phone);
     }
@@ -103,6 +107,12 @@ for (const device of ['iPad', 'phone']) {
     await source.scrollIntoViewIfNeeded();
     const everything = { ...parts, details, source };
     const drawn = await placesOf(everything);
+    const averageLines = () => Promise.all(values.map((value) => averageLineOf(drawingOf(value)).count()));
+    expect(await averageLines()).toEqual([1, 1, 1, 1]);
+    await toggleOf('Speed').tap();
+    await expect(toggleOf('Speed')).not.toBeChecked();
+    await expect.poll(averageLines).toEqual([1, 1, 1, 0]);
+    expect(await placesOf(everything)).toEqual(drawn);
     // At a place on the screen, as `Locator.tap` may scroll first: just past the axis's end, where the last moment is the
     // nearest. The 17 pixels at the edge are the scrollbar's, which macOS lays over what scrolls.
     const tapNearTheEnd = async (value: string) => {
@@ -166,7 +176,7 @@ test('draws a chart expanded later in line with the first one, with the mark on 
   expect(await drawnWidth('Power')).toBe(await drawnWidth('Heart rate'));
 });
 
-// Task 135, AC-20: a run in Polish, whose texts are the longest. The pictures, for the owner to look at, are in
+// Task 135, AC-20, and task 136, AC-14: a run in Polish, whose texts are the longest. The pictures, for the owner to look at, are in
 // `test-results/`.
 test('has room for every header in Polish, on an iPad and a phone', async ({ page, user }) => {
   await giveTiles(page);
@@ -178,9 +188,12 @@ test('has room for every header in Polish, on an iPad and a phone', async ({ pag
   await page.getByRole('button', { name: /Morning loop/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Morning loop' });
   const drawing = dialog.locator('app-recording-line-chart');
-  await expect(drawing.locator('svg')).toBeVisible();
+  await expect(drawing.locator('svg')).toHaveCount(1);
   const headers = dialog.getByTestId('recording-header');
   await expect(headers).toHaveCount(4);
+  // Two open and two collapsed.
+  await dialog.getByRole('button', { name: 'Wykres: Kadencja' }).tap();
+  await expect(drawing.locator('svg')).toHaveCount(2);
   const ipad = page.viewportSize()!;
 
   for (const [device, viewport] of Object.entries({ ipad, phone })) {
@@ -190,11 +203,14 @@ test('has room for every header in Polish, on an iPad and a phone', async ({ pag
     // as the screen changes its size.
     await page.mouse.move(0, 0);
     await expect(readings).toHaveCount(0);
-    const { width } = (await drawing.boundingBox())!;
-    await drawing.tap({ position: { x: width / 2, y: 60 } });
+    const { width } = (await drawing.first().boundingBox())!;
+    await drawing.first().tap({ position: { x: width / 2, y: 60 } });
     await expect(readings).toHaveCount(4);
 
+    const readingEdges: { left: number; right: number }[] = [];
     for (const header of await headers.all()) {
+      const toggle = header.locator('rad-form-input-switch');
+      const toggles = await toggle.all();
       const [title, reading, arrow] = [
         header.getByRole('heading'),
         header.getByTestId('recording-reading'),
@@ -205,10 +221,19 @@ test('has room for every header in Polish, on an iPad and a phone', async ({ pag
         expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
       }
       const [frame, ...boxes] = await Promise.all(
-        [header, title, reading, arrow].map(async (part) => (await part.boundingBox())!),
+        [header, title, reading, arrow, ...toggles].map(async (part) => (await part.boundingBox())!),
       );
       expect(frame.height).toBe(44);
       expect([boxes[2].width, boxes[2].height]).toEqual([44, 44]);
+      const isOpen = (await arrow.getAttribute('aria-expanded')) === 'true';
+      expect(toggles).toHaveLength(isOpen ? 1 : 0);
+      if (isOpen) {
+        expect(boxes[3].width).toBeGreaterThanOrEqual(44);
+        expect(boxes[3].height).toBeGreaterThanOrEqual(44);
+        // Its text only where there is room.
+        await expect(toggle.getByText('Pokaż średnią')).toBeVisible({ visible: device === 'ipad' });
+      }
+      readingEdges.push({ left: boxes[1].x, right: boxes[1].x + boxes[1].width });
       for (const [index, box] of boxes.entries()) {
         expect(box.x).toBeGreaterThanOrEqual(frame.x);
         expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
@@ -224,6 +249,10 @@ test('has room for every header in Polish, on an iPad and a phone', async ({ pag
         }
       }
     }
+    // Under one another: at the right on one line, at the left on a second one. Those of collapsed charts too.
+    const spread = (edges: number[]) => Math.max(...edges) - Math.min(...edges);
+    const isInLine = (['left', 'right'] as const).some((side) => spread(readingEdges.map((edges) => edges[side])) < 1);
+    expect(isInLine).toBe(true);
     expect(await sidewaysScroll(headers.first())).toBe(0);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
@@ -267,6 +296,9 @@ test('fits its dialog on an iPad and a phone, and stands out in both themes', as
         .locator('rad-dialog-container')
         .evaluate((element) => getComputedStyle(element).backgroundColor);
       expectColoursApart(lines, behind);
+      // Task 136, AC-15
+      const average = await averageLineOf(drawingOf('Power')).evaluate((path) => getComputedStyle(path).stroke);
+      expectColoursApart({ average }, behind);
 
       if ((await readings.count()) === 0) {
         const { width } = (await drawingOf('Heart rate').boundingBox())!;

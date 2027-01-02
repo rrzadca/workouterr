@@ -28,6 +28,7 @@ export class FakeRecordingLineChart {
   readonly line = input.required<RecordingLine>();
   readonly colourToken = input.required<string>();
   readonly valueAxis = input.required<ValueAxis>();
+  readonly averageHeight = input<number | null>(null);
   readonly formatValue = input.required<(value: number) => string>();
   readonly sideLabels = input.required<readonly string[]>();
   readonly markedSeconds = model.required<number | null>();

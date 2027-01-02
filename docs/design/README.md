@@ -52,7 +52,7 @@ Transloco keys, the app's own state). `project-scope.md` wins wherever the two d
   "This year" card (its header with previous / next is the week card's, task 110), the dialog with
   a session's or an activity's details over the start page and History (task 120: the mockup's history card's content, with the title and the
   buttons in place while it scrolls; an activity's charts in it, up to four low ones of heart rate, power, cadence and speed, tasks 124 and 125, have the look of the Progress page's charts, with the
-  value at the touched moment in each header instead of a box, the average after the name, and an arrow, like the cards' in Settings, that collapses the chart, task 135), the question before an activity is deleted (task 131: the session's), the dialog with the next training's exercises and targets, which the suggestion's
+  value at the touched moment in each header instead of a box, the average after the name, and an arrow, like the cards' in Settings, that collapses the chart, task 135; the average is a dashed line too, in the grey of the trend over bars, with radinf-ui's switch left of the arrow to hide it, without its text on a phone, task 136), the question before an activity is deleted (task 131: the session's), the dialog with the next training's exercises and targets, which the suggestion's
   "Details" button opens (task 122: the same frame, each row an exercise's name over its target),
   forgotten-session prompt, session summary, "new version" prompt, "check your inbox" and password reset screens, plan archive, editing marks and times in history, legal pages, the
   footer (task 89), the
