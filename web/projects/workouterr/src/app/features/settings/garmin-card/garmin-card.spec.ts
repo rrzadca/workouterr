@@ -4,6 +4,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadCardHarness } from '@rrzadca/radinf-ui/card/testing';
 import { RadDialogHarness } from '@rrzadca/radinf-ui/dialog/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { RadToastHarness } from '@rrzadca/radinf-ui/toast/testing';
@@ -11,6 +12,7 @@ import type { GarminConnectionResponse, GarminWeightImportFailure } from '@worko
 import english from '../../../../../public/i18n/en.json';
 import { AuthService } from '../../../core/auth/auth';
 import { appIcons } from '../../../core/icons';
+import { GarminService } from '../garmin';
 import { GarminCard } from './garmin-card';
 
 describe('GarminCard', () => {
@@ -54,6 +56,7 @@ describe('GarminCard', () => {
     const documentLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
     const importButtons = () => loader.getAllHarnesses(RadButtonHarness.with({ text: 'Import weights' }));
     return {
+      card: () => loader.getHarness(RadCardHarness),
       documentLoader,
       importButtons,
       // Opens the dialog and answers it with the button of that name.
@@ -229,6 +232,117 @@ describe('GarminCard', () => {
     const { importButtons } = await render({ ...synced, needsNewKey: true });
 
     expect(await importButtons()).toEqual([]);
+  });
+
+  describe('expanded or collapsed (task 134)', () => {
+    const syncFailed: GarminConnectionResponse = { ...synced, lastSyncFailed: true };
+    const needsNewKey: GarminConnectionResponse = { ...synced, needsNewKey: true };
+
+    async function refreshWith(connection: GarminConnectionResponse) {
+      const refreshed = TestBed.inject(GarminService).refresh();
+      httpTesting.expectOne('/api/garmin/connection').flush({ connection });
+      await refreshed;
+    }
+
+    it('is collapsed when nothing is wrong, and its button expands it', async () => {
+      const card = await (await render(synced)).card();
+      expect(await card.isExpanded()).toBe(false);
+
+      await card.toggle();
+
+      expect(await card.isExpanded()).toBe(true);
+    });
+
+    // AC-5
+    it.each([
+      ['the key must be replaced', needsNewKey, 'garmin connect'],
+      ['the last sync failed', syncFailed, "The last sync with Garmin didn't work."],
+    ])('opens by itself when %s', async (_, connection, message) => {
+      const { card, alert } = await render(connection);
+
+      expect(await (await card()).isExpanded()).toBe(true);
+      expect(alert()).toContain(message);
+    });
+
+    // AC-6, also after an earlier failure, which the API keeps until a sync succeeds.
+    it.each([
+      ['a first', synced],
+      ['another', syncFailed],
+    ])('opens when %s sync fails while it is collapsed', async (_, connection) => {
+      const { card, alert, syncButtons, settle } = await render(connection);
+      await (await card()).expand();
+      await (await syncButtons())[0].click();
+      await (await card()).collapse();
+      expect(await (await card()).isExpanded()).toBe(false);
+
+      httpTesting.expectOne(syncRequest).flush({ connection: syncFailed });
+      await settle();
+
+      expect(await (await card()).isExpanded()).toBe(true);
+      expect(alert()).toContain("The last sync with Garmin didn't work.");
+    });
+
+    // AC-6
+    it('opens when a sync cannot reach Workouterr while it is collapsed', async () => {
+      const { card, alert, syncButtons, settle } = await render(synced);
+      await (await card()).expand();
+      await (await syncButtons())[0].click();
+      await (await card()).collapse();
+
+      httpTesting.expectOne(syncRequest).error(new ProgressEvent('error'));
+      await settle();
+
+      expect(await (await card()).isExpanded()).toBe(true);
+      expect(alert()).toBe(english.settings.unreachable);
+    });
+
+    // AC-6
+    it('opens when an import fails while it is collapsed, and stays collapsed when one succeeds', async () => {
+      const { card, alert, answerDialog, settle } = await render(synced);
+      await (await card()).expand();
+      await answerDialog('Import');
+      await (await card()).collapse();
+      httpTesting.expectOne(importRequest).flush({ imported: 113, leftOut: 0 });
+      await settle();
+      expect(await (await card()).isExpanded()).toBe(false);
+
+      await (await card()).expand();
+      await answerDialog('Import');
+      await (await card()).collapse();
+      httpTesting
+        .expectOne(importRequest)
+        .flush({ status: 409, reason: 'PAUSED' }, { status: 409, statusText: 'Conflict' });
+      await settle();
+
+      expect(await (await card()).isExpanded()).toBe(true);
+      expect(alert()).toContain('Garmin asked for a pause');
+    });
+
+    // AC-7
+    it('stays collapsed while the problem is the same, and opens for another', async () => {
+      const { card, settle } = await render(syncFailed);
+      await (await card()).collapse();
+
+      await refreshWith({ ...syncFailed });
+      await settle();
+      expect(await (await card()).isExpanded()).toBe(false);
+
+      await refreshWith({ ...syncFailed, needsNewKey: true });
+      await settle();
+      expect(await (await card()).isExpanded()).toBe(true);
+    });
+
+    // AC-8
+    it('stays expanded once a new sync succeeds', async () => {
+      const { card, alert, syncButtons, settle } = await render(syncFailed);
+
+      await (await syncButtons())[0].click();
+      httpTesting.expectOne(syncRequest).flush({ connection: synced });
+      await settle();
+
+      expect(alert()).toBeUndefined();
+      expect(await (await card()).isExpanded()).toBe(true);
+    });
   });
 
   describe('the recordings of earlier activities', () => {

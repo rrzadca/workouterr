@@ -30,6 +30,8 @@ the app with a demo account.
   gender (woman, man or not given) and the year of birth (1900 to the current year minus 16, the age the terms ask for).
   Each is optional and can be cleared; one button saves them. The height is used for the BMI (Body measures), the others
   for the training load (Progress, Fitness and form); the card says what each is for
+  - The card is collapsed at first (task 134); the links for a missing height (the BMI) or resting heart rate (the fitness
+    chart) open it
   - The resting (30–100) and the maximum heart rate (120–230), whole beats per minute, since task 91 (2026-12-25)
   - Without a maximum it is estimated from the year of birth: 208 − 0.7 × age, rounded to a whole number, where the age is
     the activity's year minus the year of birth. A typed maximum always wins
@@ -499,7 +501,7 @@ the app with a demo account.
   - A tap or a hover opens the box with the day's two numbers and its sessions and activities with their loads, by start
     time: up to four, else the first three and "N more" with the load of the rest
   - The card says that it is an estimate and needs about six weeks of history to settle, and what form is (since task 102);
-    without a resting heart rate it asks for one, with a link to Settings. It has no verdicts such as "fresh" or "tired"
+    without a resting heart rate it asks for one, with a link to Body details in Settings, which opens. It has no verdicts such as "fresh" or "tired"
   - The screen readers' table has every Sunday of the chart and its last day, today, not every day
   - Accepted: the average heart rate understates intervals, and the numbers don't match Strava's, whose formula isn't public
   - Without any load the card isn't shown
@@ -666,7 +668,7 @@ Added at task 71 (2026-12-22). A page of its own, `/measures`, under Progress in
   and the weight and the BMI share the next. The FTP has a tile only once there is a result; without a weight a sentence
   stands above the tiles. The measures have no tile: they are on "Measures over time". A tap on the FTP opens the last five
   added results, on the weight the last five added weights. A tap on the BMI opens its ranges (below); without a
-  height it opens Settings, and with a height but no weight it does nothing. Each weight and FTP result in these lists can
+  height it opens Body details in Settings, and with a height but no weight it does nothing. Each weight and FTP result in these lists can
   be deleted after a confirmation. No editing: a mistyped one is deleted and added again
   - The list stays open after a delete and closes with its last entry. An entry older than the last five can't be
     corrected
@@ -748,6 +750,8 @@ shows the exercises and its muscle map (drawn by Strava from each set's exercise
     user can tell which account it is. Connecting without allowing uploads on Strava's page is refused.
     Connecting another Strava account revokes the previous one first. If Strava can't be reached to revoke the token,
     disconnecting fails and the connection stays
+  - The card is collapsed at first. It opens by itself when it must be reconnected, when one of its actions failed, and on
+    the way back from Strava's page, whose outcome shows on that visit only (task 134)
 - **Exercise link**: each exercise has an optional Strava exercise, one of Strava's exercise types (e.g.
   `BARBELL_BENCH_PRESS`). Strava publishes that list only in its docs, so it is bundled with the API and refreshed by
   hand. The docs list only the codes, so the labels are made from them in English ("Barbell bench press"), not
@@ -931,6 +935,7 @@ and analysing one's own data. The same key reads the weights, for their import o
   left out: the session is in the week. The archive import has the same rule (task 101)
 - **Garmin card** in Settings, for the connected account only: the last sync, "Sync now", a failed sync, a key that
   must be replaced, the import of the weights, and the maps and charts of earlier activities
+  - Collapsed at first, it opens by itself when the key must be replaced or a sync or an import failed (task 134)
   - That last section (task 127) is there only with activities from the Strava archive, and not while the key must be replaced. While
     files wait, a bar and the count stand in place of the button, read again every minute. The count is of the
     activities Garmin has, with the number of all the archive's beside it, so it can reach its end; a pause shows when it goes on. At the end
@@ -956,6 +961,8 @@ and analysing one's own data. The same key reads the weights, for their import o
     controls at least 44 px tall: every button exactly 44 px, the live session's too, and so is every input of one line
     and every select, except on the login page (task 98); body text 15–16 px, set values larger
   - The settings page stacks its cards in one column at every screen size (the mockup has two)
+    - Every card but "Delete account" can be expanded and collapsed (task 134, 2027-01-02). Preferences is expanded at
+      first, the others collapsed, on every visit; what was open isn't remembered
   - Sidebar navigation in iPad landscape; no desktop window chrome
     - A button in front of each page's title narrows the sidebar to icons only (links keep their names for screen
       readers) and widens it again; the choice is kept on the device (`localStorage`), not on the account, as it

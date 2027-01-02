@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, untracked } from '@angular/core';
+import { Component, computed, type ElementRef, inject, input, linkedSignal, untracked, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, type TreeValidationResult, validateStandardSchema } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
@@ -23,6 +23,7 @@ import { isFieldRejected, requestErrorKind } from '../../../core/api/request-err
 import { formatDecimal, parseDecimal, parseWholeNumber } from '../../../core/utils/format';
 import { sentAs } from '../../../core/utils/sent-as';
 import { AccountSettingsService } from '../account-settings';
+import { showCard } from '../show-card';
 
 // The third choice: a radio group's null means that nothing is picked, so "not given" needs a value of its own.
 const notGiven = 'NOT_GIVEN';
@@ -46,6 +47,7 @@ const birthYearField = requestFields.birthYear.pipe(
 );
 
 // Settings' height, gender, year of birth and two heart rates (project scope, Accounts): each optional, saved together with one button.
+// Collapsed at first, unless the visit is about it.
 @Component({
   imports: [
     FormField,
@@ -65,6 +67,12 @@ const birthYearField = requestFields.birthYear.pipe(
 })
 export class BodyDetailsCard {
   private readonly accountSettings = inject(AccountSettingsService);
+
+  // Whether the user came for this card, by a link for a missing detail: it is then expanded and in view.
+  readonly isVisitAbout = input(false);
+
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  protected readonly expanded = linkedSignal(() => this.isVisitAbout());
 
   private readonly settings = this.accountSettings.settings;
   protected readonly genderOptions: readonly GenderChoice[] = [...Gender.options, notGiven];
@@ -120,6 +128,10 @@ export class BodyDetailsCard {
   });
   // The save's own error, set by `save()`; editing a field clears it.
   protected readonly saveErrorKey = computed(() => this.detailsForm().errors()[0]?.kind ?? null);
+
+  constructor() {
+    showCard(this.title, this.isVisitAbout);
+  }
 
   private savedSettings() {
     return this.settings.hasValue() ? this.settings.value() : null;

@@ -29,7 +29,7 @@ Loaded when you work on this folder. The conventions every feature shares are in
   1 year (task 94). It draws W/kg, so it leaves out results without one (no weighing on their date), and has its own message when
   a period has only those (task 85). The Latest card has a column a tile (`columnsClass`), and two on a phone; `e2e/measures.spec.ts` checks
   the rows and that no value is cut.
-- The BMI (task 88): `BmiTile` is a `LatestTileButton` with a value (task 105), a link to `/settings` without a height, and
+- The BMI (task 88): `BmiTile` is a `LatestTileButton` with a value (task 105), a link to `/settings#body-details` without a height, and
   plain content without a weight (`hasHeight` tells which hint). An API without `hasHeight` gives no tile. The tile opens
   `BmiDialog`, which keeps what it opened with, unlike `EntriesDialog`: the page hands it texts, not a signal. Its kilograms
   are the API's (`normalWeight`; an API without it gives the ranges alone). `bmi-ranges.ts` repeats the limits of the API's

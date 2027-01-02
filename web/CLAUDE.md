@@ -188,7 +188,7 @@ other pages' notes are in the Pages section below.
   with the page's login (`e2e/recordings.ts` gives an imported activity a recording in the browser, as no Garmin is there, and `giveTiles` the map's tiles: a test that asks
   OpenStreetMap's real server fails; `useProductionHeaders` in `e2e/production-headers.ts` puts the Caddyfile's headers on the page, as `ng serve` sends none), and the steps under test go through the UI, found by role and English label as a user
   reads them. Shared steps (`logIn`, `findExercise`, `createExercise`, `createRoutine`, `saveFinishedSession`,
-  `importActivityArchive`, `openFromSidebar`, `chooseLanguage`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
+  `importActivityArchive`, `openFromSidebar`, `chooseLanguage`, `expandSettingsCard`, `startRoutine`, `typeInto`) live in `e2e/fixtures.ts`.
 
 ## Pages
 
@@ -277,8 +277,8 @@ other pages' notes are in the Pages section below.
   answer while another loads, with the year it was for: "Nothing in 2024." names the year on screen. `FitnessCard`
   has All in place of the years (task 96): a plain `period`, and the last answer kept as `FtpCard` keeps it. `FitnessCard`
   (task 91), first, draws `GET /api/progress/fitness`, a point a day: two lines told apart by their stroke (the answer's `fatigue` isn't shown, task 102), the day's
-  trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings
-  (`chartHint`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
+  trainings in the box (`describeDay`), Sundays and the last day in the table (`isInTable`), and a link to Settings' body details
+  (`chartHint`, `/settings#body-details`) without a resting heart rate. It renders nothing without days, like `DistanceCard`. `VolumeCard` draws `GET /api/progress/volumes` on the
   shared `ChartCard` (`features/charts/CLAUDE.md`), a line for each exercise with "Show in progress" on: by name in the
   language on screen, each with the look (`lineLooks`) of its place in that list (`namedLines`). `SessionsVolumeCard` (task 129), right above it, draws
   `GET /api/progress/session-volumes` the same way, a line for each training plan: the weight lifted in a session, exact

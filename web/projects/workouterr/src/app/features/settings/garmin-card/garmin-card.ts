@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
@@ -16,7 +16,7 @@ import { ImportWeightsDialog, importWeightsDescriptionId } from '../import-weigh
 // The Settings page's Garmin card: the last sync, Sync now, why activities stopped arriving, the import of the
 // weights, which replaces the app's on the same days once the user confirms it, and the recordings of the Strava archive's
 // activities. Rendered only for the
-// account the owner connected on the server. Always open, unlike the Strava card, so a key that ended is seen.
+// account the owner connected on the server. Collapsed at first, it opens by itself for a problem, so a key that ended is seen.
 @Component({
   imports: [EarlierRecordingsSection, RadButton, RadCard, RadCardHeader, RadIcon, TranslocoDirective],
   selector: 'app-garmin-card',
@@ -39,6 +39,21 @@ export class GarminCard {
   protected readonly importing = signal(false);
   protected readonly importFailure = signal<GarminWeightImportFailure | RequestErrorKind | null>(null);
 
+  // What is wrong with the connection itself, by the API's answer.
+  private readonly connectionProblem = computed(() => {
+    const connection = this.connection();
+    if (connection?.needsNewKey) {
+      return 'garmin.needsNewKey';
+    }
+    return connection?.lastSyncFailed ? 'garmin.syncFailed' : null;
+  });
+  // Opens for a problem, the first or another one; the same one read again changes nothing, so a card the user collapsed
+  // stays so. It never collapses by itself. A sync or an import that fails opens it too (`sync`, `importWeights`).
+  protected readonly expanded = linkedSignal<string | null, boolean>({
+    source: this.connectionProblem,
+    computation: (problem, previous) => problem !== null || (previous?.value ?? false),
+  });
+
   // "Dec 22, 2026, 4:10 PM", in the user's language and on this device's clock.
   protected readonly lastSync = computed(() => {
     const lastSyncedAt = this.connection()?.lastSyncedAt;
@@ -50,17 +65,7 @@ export class GarminCard {
   });
 
   // One message at a time, as a key under `settings`: the request that failed, else the sync that did.
-  protected readonly failureKey = computed(() => {
-    const requestFailure = this.requestFailure();
-    if (requestFailure) {
-      return requestFailure;
-    }
-    const connection = this.connection();
-    if (connection?.needsNewKey) {
-      return 'garmin.needsNewKey';
-    }
-    return connection?.lastSyncFailed ? 'garmin.syncFailed' : null;
-  });
+  protected readonly failureKey = computed(() => this.requestFailure() ?? this.connectionProblem());
 
   // The failed import's key under `settings`: the API's reasons under `garmin.weights.failures`.
   protected readonly importFailureKey = computed(() => {
@@ -79,6 +84,10 @@ export class GarminCard {
       this.requestFailure.set(requestErrorKind(error));
     } finally {
       this.syncing.set(false);
+    }
+    // Also when the sync before it had failed the same way, which is no change of the connection's problem.
+    if (this.failureKey()) {
+      this.expanded.set(true);
     }
   }
 
@@ -107,6 +116,9 @@ export class GarminCard {
     } catch (error) {
       this.importFailure.set(weightImportFailure(error));
       const failureKey = this.importFailureKey();
+      if (failureKey) {
+        this.expanded.set(true);
+      }
       if (this.destroyRef.destroyed && failureKey) {
         this.toast.show(this.transloco.translate(`settings.${failureKey}`), { variant: 'danger' });
       }

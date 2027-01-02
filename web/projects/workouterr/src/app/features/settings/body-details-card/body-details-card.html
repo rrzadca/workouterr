@@ -1,6 +1,13 @@
-<rad-card *transloco="let t; prefix: 'settings'" class="shadow-card">
+<rad-card
+  *transloco="let t; prefix: 'settings'"
+  class="scroll-mt-4 shadow-card"
+  [expandable]="true"
+  [(expanded)]="expanded"
+>
   <rad-card-header>
-    <h2 class="text-title-3 font-semibold tracking-title text-text-strong">{{ t('bodyDetails.title') }}</h2>
+    <h2 #title tabindex="-1" class="text-title-3 font-semibold tracking-title text-text-strong focus:outline-none">
+      {{ t('bodyDetails.title') }}
+    </h2>
   </rad-card-header>
   <form [formRoot]="detailsForm" class="flex flex-col gap-3">
     <p class="text-label text-text-muted">{{ t('bodyDetails.description') }}</p>

@@ -2,6 +2,12 @@
 
 Loaded when you work on this folder. The conventions the whole app shares are in `web/CLAUDE.md`.
 
+- Expandable cards (task 134): every card but `DeleteAccountCard` is a `rad-card` with `expandable`; only the preferences start
+  expanded, on every visit. `GarminCard` and `StravaCard` open by themselves for a problem: `expanded` is a `linkedSignal` over
+  that problem, so the same one read again leaves a card the user collapsed as it is, and a failed action sets it
+  directly, as it can fail the same way twice. Nothing collapses a card but the user. A visit about one card shows it
+  (`showCard` in `show-card.ts`: scrolled to, its title focused): `/settings#body-details`, where the BMI's tile and the fitness
+  chart's hint lead (`isVisitAbout`), and the way back from Strava. jsdom has no `scrollIntoView`: a spec of such a visit stubs it.
 - Demo accounts: `CurrentUserResponse.isDemo` (optional) marks one; Settings hides the email and the password and
   delete cards for it (the API refuses those requests with 403 too). Its address is a placeholder never shown: the
   template gives it a display name, which the sidebar shows instead.
@@ -35,14 +41,14 @@ Loaded when you work on this folder. The conventions the whole app shares are in
   every `uploadStatusRefreshMs` while that upload is on its way, and asks to connect again when the API says
   `needsReconnect`. Strava sends the browser back to `/settings/strava` (`StravaCallback`), which posts the query string
   to the API (that request carries the `SameSite=Strict` login cookie; the redirect from strava.com doesn't), sets the
-  service's `notice` and replaces itself with `/settings`, where the card shows it. The callback URL is the page's own
+  service's `notice` and replaces itself with `/settings`, where the card opens with it and clears it when it is destroyed. The callback URL is the page's own
   origin, so it works under `npm start`, on the local stack and in production alike (Strava accepts `localhost` and
   the production domain; `docs/server-setup.md`, Strava).
 - Garmin (`src/app/features/settings/garmin.ts`): `GarminService` (root) loads `/api/garmin/connection` for whoever is
   logged in; `connection` is null for everyone but the account the owner connected on the server. `GarminCard` (under
   the Strava card) then shows the last sync and Sync now (`POST /api/garmin/sync`, which answers 200 with
-  `lastSyncFailed` for a sync that failed), or that the key must be replaced, without the button. It is always open, so a
-  key that ended is seen. Its "Weights" part (task 112) opens `ImportWeightsDialog`, then `importWeights()` posts
+  `lastSyncFailed` for a sync that failed), or that the key must be replaced, without the button. It opens by itself
+  for these, so a key that ended is seen. Its "Weights" part (task 112) opens `ImportWeightsDialog`, then `importWeights()` posts
   `/api/garmin/weights/import` and a toast gives the counts; the reason of a failure (`weightImportFailure`) stays on the card, or is a toast when the
   page was left. Measures asks for its data on
   every visit, so nothing is reloaded here.

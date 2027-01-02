@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadSpinner } from '@rrzadca/radinf-ui/spinner';
@@ -15,6 +16,7 @@ import { StravaCard } from './strava-card/strava-card';
 
 // The account's settings, in cards. A demo account has no email or password to change and expires by itself, so it gets
 // no password or delete card, and no email in the preferences (the API refuses their requests too).
+// `/settings#body-details` opens that card: the links for a missing height or resting heart rate lead there.
 @Component({
   imports: [
     BodyDetailsCard,
@@ -35,6 +37,8 @@ import { StravaCard } from './strava-card/strava-card';
 export class Settings {
   private readonly accountSettings = inject(AccountSettingsService);
   private readonly auth = inject(AuthService);
+
+  protected readonly isAboutBodyDetails = inject(ActivatedRoute).snapshot.fragment === 'body-details';
 
   protected readonly settings = this.accountSettings.settings;
   protected readonly isDemo = computed(() => this.auth.currentUser()?.isDemo === true);

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { GarminEarlierRecordingsResponse } from '@workouterr/api-client';
-import { chooseLanguage, expect, importActivityArchive, logIn, test } from './fixtures';
+import { chooseLanguage, expandSettingsCard, expect, importActivityArchive, logIn, test } from './fixtures';
 import { hiddenWidth } from './frame';
 
 // The Garmin card's maps and charts of earlier activities (task 127). No Garmin is here, so the API's answers about the
@@ -47,6 +47,7 @@ test('the button starts the earlier recordings, and the progress is there after 
   const title = page.getByRole('heading', { name: 'Maps and charts of earlier activities' });
   const start = page.getByRole('button', { name: 'Get from Garmin' });
   const bar = page.getByRole('progressbar', { name: 'Maps and charts of earlier activities' });
+  await expandSettingsCard(page.locator('app-garmin-card'));
   await expect(start).toBeVisible();
   await expect(bar).toHaveCount(0);
   expect((await start.boundingBox())!.height).toBe(44);
@@ -59,6 +60,7 @@ test('the button starts the earlier recordings, and the progress is there after 
 
   garmin.set({ stored: 128, waiting: 300, givenUp: 3 });
   await page.reload();
+  await expandSettingsCard(page.locator('app-garmin-card'));
   await expect(page.getByText('128 of 431 activities have their map and charts.')).toBeVisible();
   await expect(bar).toHaveJSProperty('value', 128);
   await expect(bar).toHaveJSProperty('max', 431);
@@ -82,6 +84,7 @@ test('the progress fits in both languages and themes, on the iPad and a phone', 
     for (const [state, recordings] of Object.entries(states)) {
       garmin.set(recordings);
       await page.reload();
+      await expandSettingsCard(page.locator('app-garmin-card'));
       const progress = page.getByText(text);
       await expect(progress).toBeVisible();
       await expect(page.getByRole('progressbar')).toHaveCount(state === 'paused' ? 1 : 0);

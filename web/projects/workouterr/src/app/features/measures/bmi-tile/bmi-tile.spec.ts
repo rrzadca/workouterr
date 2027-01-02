@@ -69,7 +69,7 @@ describe('BmiTile', () => {
 
     expect(parts).toEqual(['BMI', '–', 'Add your height']);
     expect(tile.tagName).toBe('A');
-    expect(tile.getAttribute('href')).toBe('/settings');
+    expect(tile.getAttribute('href')).toBe('/settings#body-details');
   });
 
   // AC-14

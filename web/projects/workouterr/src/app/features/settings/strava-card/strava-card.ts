@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  type ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { RadButton } from '@rrzadca/radinf-ui/button';
 import { RadCard, RadCardHeader } from '@rrzadca/radinf-ui/card';
@@ -7,6 +17,7 @@ import { RadIcon } from '@rrzadca/radinf-ui/icon';
 import { AuthService } from '../../../core/auth/auth';
 import { LanguageService } from '../../../core/i18n/language';
 import { StravaActivityLink } from '../../activities/strava-activity-link/strava-activity-link';
+import { showCard } from '../show-card';
 import { StravaArchiveSection } from '../strava-archive-section/strava-archive-section';
 import { StravaConnectionService, stravaRequestFailure } from '../strava-connection';
 
@@ -15,7 +26,8 @@ export const uploadStatusRefreshMs = 5000;
 
 // The Settings page's Strava card, in the preferences card's style: connect, the auto-upload switch, disconnect, the
 // last upload's status and, when Strava revoked the app, a request to connect again; below them, the activity archive
-// section (not for a demo). Shown only when the server has Strava configured.
+// section (not for a demo). Shown only when the server has Strava configured. Collapsed at first, it opens by itself when it
+// has something to say: the way back from Strava's page, a connection to renew, an action that failed.
 @Component({
   imports: [
     RadButton,
@@ -35,9 +47,25 @@ export class StravaCard {
   private readonly languages = inject(LanguageService);
   private readonly auth = inject(AuthService);
 
+  // Set before the card is there only by the callback, whose visit is about how the connection went (or by an action that
+  // failed after the user had left the page).
+  private readonly opensWithNotice = this.stravaConnection.notice() !== null;
+
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+
   protected readonly status = this.stravaConnection.status;
   // The callback's outcome or the last action's failure: one message at a time.
   protected readonly notice = this.stravaConnection.notice;
+
+  private readonly needsReconnect = computed(
+    () => this.status.hasValue() && this.status.value().connection?.needsReconnect === true,
+  );
+  // Opens when the connection must be renewed; the same answer read again changes nothing, so a card the user collapsed stays
+  // so. An action that fails opens it too (`showError`).
+  protected readonly expanded = linkedSignal<boolean, boolean>({
+    source: this.needsReconnect,
+    computation: (needsReconnect, previous) => needsReconnect || (previous?.value ?? this.opensWithNotice),
+  });
 
   // The switch's own copy, so a failed save can flip it back.
   protected readonly autoUpload = linkedSignal(() =>
@@ -60,6 +88,10 @@ export class StravaCard {
   });
 
   constructor() {
+    showCard(this.title, () => this.opensWithNotice);
+    // Shown on one visit: kept, it would open the card on every later one.
+    inject(DestroyRef).onDestroy(() => this.notice.set(null));
+
     // An upload on its way (and not waiting for a reconnect): ask again until it is done.
     effect((onCleanup) => {
       const connection = this.status.hasValue() ? this.status.value().connection : null;
@@ -107,6 +139,10 @@ export class StravaCard {
   }
 
   private showError(error: unknown) {
-    this.notice.set(stravaRequestFailure(error));
+    const failure = stravaRequestFailure(error);
+    this.notice.set(failure);
+    if (failure) {
+      this.expanded.set(true);
+    }
   }
 }

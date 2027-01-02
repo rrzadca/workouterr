@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { RadButtonHarness } from '@rrzadca/radinf-ui/button/testing';
+import { RadCardHarness } from '@rrzadca/radinf-ui/card/testing';
 import { RadFormInputSwitchHarness } from '@rrzadca/radinf-ui/form-inputs/form-input-switch/testing';
 import { provideRadIcons } from '@rrzadca/radinf-ui/icon';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
@@ -22,9 +24,13 @@ import { navigateAway } from '../strava-connection';
 @Component({ selector: 'app-strava-archive-section', template: '' })
 class ArchiveSectionStandIn {}
 
+@Component({ selector: 'app-other-page', template: '' })
+class OtherPage {}
+
 describe('Strava connection', () => {
   let httpTesting: HttpTestingController;
   let navigatedTo: string[];
+  let scrolledIntoView: Element[];
   const notConnected: StravaStatusResponse = { available: true, connection: null };
   const connected: StravaStatusResponse = {
     available: true,
@@ -49,6 +55,11 @@ describe('Strava connection', () => {
 
   beforeEach(() => {
     navigatedTo = [];
+    scrolledIntoView = [];
+    // jsdom has no layout, so nothing to scroll.
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledIntoView.push(this);
+    };
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -63,6 +74,7 @@ describe('Strava connection', () => {
         provideRouter([
           { path: 'settings', component: StravaCard },
           { path: 'settings/strava', component: StravaCallback },
+          { path: 'other', component: OtherPage },
         ]),
         provideRadIcons(appIcons),
         { provide: navigateAway, useValue: (url: string) => navigatedTo.push(url) },
@@ -212,6 +224,51 @@ describe('Strava connection', () => {
     });
   });
 
+  describe('expanded or collapsed (task 134)', () => {
+    const cardOf = (loader: HarnessLoader) => loader.getHarness(RadCardHarness);
+    const needsReconnect: StravaStatusResponse = {
+      available: true,
+      connection: { ...connected.connection!, needsReconnect: true },
+    };
+
+    it.each([
+      { state: 'not connected', status: notConnected },
+      { state: 'connected', status: connected },
+      { state: 'a session could not be uploaded', status: withLastUpload('FAILED') },
+    ])('is collapsed, where it was, when $state', async ({ status }) => {
+      const { loader } = await renderCard(status);
+
+      expect(await (await cardOf(loader)).isExpanded()).toBe(false);
+      expect(scrolledIntoView).toEqual([]);
+    });
+
+    // AC-9: only the way back from Strava scrolls.
+    it('opens by itself when the connection must be renewed', async () => {
+      const { element, loader } = await renderCard(needsReconnect);
+
+      expect(await (await cardOf(loader)).isExpanded()).toBe(true);
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('Connect again');
+      expect(scrolledIntoView).toEqual([]);
+      expect(element.contains(document.activeElement)).toBe(false);
+    });
+
+    it('opens when an action fails while it is collapsed, also one that needs to be renewed', async () => {
+      const { fixture, element, loader } = await renderCard(needsReconnect);
+      const card = await cardOf(loader);
+      await (await loader.getHarness(RadButtonHarness.with({ text: 'Disconnect' }))).click();
+      await card.collapse();
+      expect(await card.isExpanded()).toBe(false);
+
+      httpTesting
+        .expectOne({ method: 'DELETE', url: '/api/strava/connection' })
+        .flush({ status: 502, title: "Strava can't be reached" }, { status: 502, statusText: 'Bad Gateway' });
+      await settle(fixture);
+
+      expect(await card.isExpanded()).toBe(true);
+      expect(element.textContent).toContain("Couldn't reach Strava");
+    });
+  });
+
   describe('the last upload', () => {
     it('links an uploaded session to its activity on Strava', async () => {
       const { element } = await renderCard(withLastUpload('UPLOADED', 123));
@@ -291,6 +348,29 @@ describe('Strava connection', () => {
       return harness.routeNativeElement!;
     }
 
+    // Task 134, AC-10: expanded, in view, its title focused.
+    async function expectOpenedInView(harness: RouterTestingHarness) {
+      const page = harness.routeNativeElement!;
+      const card = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(RadCardHarness);
+      expect(await card.isExpanded()).toBe(true);
+      expect(scrolledIntoView).toEqual([page.querySelector('rad-card')]);
+      expect(document.activeElement).toBe(page.querySelector('h2'));
+    }
+
+    // Task 134, AC-11
+    it('shows the outcome on one visit only', async () => {
+      const harness = await arriveFromStrava('state=abc&error=access_denied');
+      await settleOnSettings(harness);
+
+      await harness.navigateByUrl('/other');
+      await harness.navigateByUrl('/settings');
+
+      const card = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(RadCardHarness);
+      expect(await card.isExpanded()).toBe(false);
+      expect(harness.routeNativeElement!.querySelector('[role="alert"]')).toBeNull();
+      expect(scrolledIntoView).toHaveLength(1);
+    });
+
     it('posts what Strava sent, then shows Settings with the connection', async () => {
       const harness = await arriveFromStrava('state=abc&code=xyz&scope=read,activity:write');
       const connect = httpTesting.expectOne({ method: 'POST', url: '/api/strava/connection' });
@@ -300,6 +380,7 @@ describe('Strava connection', () => {
       const page = await settleOnSettings(harness);
       expect(page.textContent).toContain('Connected as Rad R.');
       expect(page.querySelector('[role="status"]')?.textContent).toContain('Strava is connected.');
+      await expectOpenedInView(harness);
     });
 
     it('sends nothing when the athlete declined', async () => {
@@ -307,6 +388,7 @@ describe('Strava connection', () => {
 
       const page = await settleOnSettings(harness);
       expect(page.querySelector('[role="alert"]')?.textContent).toContain("access wasn't allowed");
+      await expectOpenedInView(harness);
     });
 
     it('shows why the API refused the connection', async () => {
@@ -320,6 +402,7 @@ describe('Strava connection', () => {
 
       const page = await settleOnSettings(harness);
       expect(page.querySelector('[role="alert"]')?.textContent).toContain("uploading activities wasn't allowed");
+      await expectOpenedInView(harness);
     });
   });
 });

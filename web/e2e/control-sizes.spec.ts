@@ -4,6 +4,7 @@ import {
   type AddBodyWeightRequest,
   type AddFtpResultRequest,
   CreatePlanResponse,
+  type GarminStatusResponse,
   type ExerciseResponse,
   GetInProgressSessionResponse,
   ListExercisesResponse,
@@ -149,18 +150,48 @@ for (const look of looks) {
     await expect(button('plans.setActive')).toBeVisible();
     await expectLowControls(page, 'plans-other');
 
-    // Everything that opens in Settings, open.
+    // Everything that opens in Settings, open. No Garmin is here, so the answer about it is the test's own.
+    const garmin: GarminStatusResponse = {
+      connection: {
+        lastSyncedAt: '2027-01-01T12:00:00Z',
+        lastSyncFailed: false,
+        needsNewKey: false,
+        earlierRecordings: {
+          archiveActivities: 2,
+          inGarmin: 0,
+          stored: 0,
+          waiting: 0,
+          givenUp: 0,
+          pausedUntil: null,
+        },
+      },
+    };
+    await page.route('**/api/garmin/connection', (route) => route.fulfill({ json: garmin }));
     await openPage('/settings', t('settings.bodyDetails.title'));
     await button('settings.email.change').click();
-    for (const key of ['settings.password.title', 'settings.strava.title', 'settings.export.title']) {
+    for (const key of [
+      'settings.bodyDetails.title',
+      'settings.password.title',
+      'settings.strava.title',
+      'settings.garmin.title',
+      'settings.export.title',
+    ]) {
       await page
         .getByRole('button', { name: t(key) })
         .first()
         .click();
     }
-    for (const key of ['settings.password.submit', 'settings.strava.connect', 'settings.export.submit']) {
+    for (const key of [
+      'settings.password.submit',
+      'settings.strava.connect',
+      'settings.garmin.syncNow',
+      'settings.export.submit',
+    ]) {
       await expect(button(key)).toBeVisible();
     }
+    // Task 134, AC-15: nothing is left collapsed.
+    await expect(page.locator('main').getByRole('button', { expanded: false })).toHaveCount(0);
+    await expect(page.locator('main').getByRole('button', { expanded: true })).toHaveCount(6);
     await expectLowControls(page, 'settings');
 
     // The start page's two other cards: without an active plan, and with a session in progress.
