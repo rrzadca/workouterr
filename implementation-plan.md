@@ -64,23 +64,23 @@ New tasks go below, under the milestone they build.
 
 Asked for by the owner on 2027-01-02: sessions of some routines, such as the ones for testing, shouldn't reach Strava.
 
-- [ ] **132. "Do not send to Strava" on a routine.** The routine editor gets a "Do not send to Strava" checkbox, unmarked by
-      default and on every routine there is. A finished session of a marked routine isn't uploaded; everything else about it stays
+- [ ] **132. "Send to Strava" on a routine.** The routine editor gets a "Send to Strava" switch, on by
+      default and on every routine there is. A finished session of a routine with it off isn't uploaded; everything else about it stays
       the same: the history, the charts, the records and the progression. The card's auto-upload switch still turns off all uploads.
-      Decide in the spec: when the mark counts (recommended: as it is when the session is finished, like the auto-upload switch;
+      Decide in the spec: when the switch counts (recommended: as it is when the session is finished, like the auto-upload switch;
       changing it later neither sends past sessions nor takes any back, and an upload already waiting still goes); who sees
-      the checkbox (recommended: only a user with Strava connected, while a mark set earlier stays stored); and whether the routines'
-      list shows the mark (recommended: no, only the editor).
-      Watch for: an old client or an open tab that saves a routine without the new field, which must keep the mark, not clear it;
+      the switch (recommended: only a user with Strava connected, while what was set earlier stays stored); and whether the routines'
+      list shows it (recommended: no, only the editor).
+      Watch for: an old client or an open tab that saves a routine without the new field, which must keep what is stored, not reset it;
       a first save of a session already finished, which queues an upload too; a routine edited or archived during its
       session; the card's last upload, which stays the last one sent; the data export, whose routines get the field; and the
-      migration, with false for the routines there are.
+      migration, with true for the routines there are.
       Scope: Routines, Strava → Upload. Updated by this task.
-      Design: `docs/design/README.md`, `docs/design/screens/RoutinesScreen.jsx`; the checkbox isn't in the mockups.
+      Design: `docs/design/README.md`, `docs/design/screens/RoutinesScreen.jsx`; the switch isn't in the mockups.
       Spec: `specs/132-routine-not-sent-to-strava/`.
-      Done when: API tests cover a marked and an unmarked routine's finished session, a first save of a finished one, a mark changed
-      after the finish, and a routine saved without the field keeping its mark; component tests cover the checkbox, unmarked on a
-      new routine, saved and read back, and hidden without Strava; and the owner finishes a session of a marked routine and doesn't
+      Done when: API tests cover the finished session of a routine with it on and off, a first save of a finished one, a change
+      after the finish, and a routine saved without the field keeping what is stored; component tests cover the switch, on for a
+      new routine, saved and read back, and hidden without Strava; and the owner finishes a session of a routine with it off and doesn't
       see it on Strava.
 
 ## Colours of the marked days
