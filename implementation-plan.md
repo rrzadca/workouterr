@@ -1,7 +1,7 @@
 # Workouterr — Implementation Plan
 
 Ordered tasks that build the milestones in `project-scope.md`. One task at a time; each ends on its **Done when**.
-Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 137). Later milestones
+Tick a task (`[x]`) once it's done and reviewed. New tasks continue the numbering (the next is 140). Later milestones
 are coarser and get split further when they're reached.
 
 Each task is built from its spec in `specs/<number>-<name>/` (`specs/README.md`), named on its **Spec** line. Each
@@ -202,3 +202,75 @@ Asked for by the owner on 2027-01-02: see on the chart itself where the values a
       Done when: component tests cover the line's height, dashes and colour, a pace's line, the toggle on at first, off and on again for
       its own chart alone, and a chart without an average; and an end-to-end test opens an activity with a recording, hides one
       chart's line and still reads a marked moment, on an iPad and on a phone.
+
+## History at full width
+
+Asked for by the owner on 2027-01-02: the history's card uses the whole width of the page, not only a part of it.
+
+- [ ] **137. History at full width.** The card with the weeks in History is as wide as the page's content, with the same space around
+      it as today, in place of the start page's width (768 px at most). The seven days share the width equally, so an entry's name has
+      more room. The filter and the notices above the card stay as they are, and so do the start page's week card and a phone.
+      Decide in the spec: whether the width has any limit on a large desktop screen (recommended: no, as asked).
+      Watch for: the weekdays over their days at every width, as both are in the same columns; a width that changes while the page is
+      open (the iPad turned, the sidebar narrowed or opened), which changes the rows' heights, as long names wrap less, so the week at
+      the top must stay there; and a wide screen that is also high, where the first weeks drawn must still fill the card.
+      Scope: Session tracking (Session history). Updated by this task, if it names the width.
+      Design: `docs/design/README.md` (History as weeks); the mockup has no such card.
+      Spec: `specs/137-history-full-width/`. Small: one side, no API change.
+      Done when: an end-to-end test measures the card against the page's content on an iPad both ways up, with the sidebar open and
+      narrowed, and on a phone, with the weekdays over their days and nothing scrolling sideways; and the page is checked on a
+      wide desktop window.
+
+## Start page: next training first, at full width
+
+Asked for by the owner on 2027-01-02: the next training is what the start page is opened for, and the cards use the whole width.
+
+- [ ] **138. Start page: next training first, at full width.** The next training's card is the first on the start page, above the week's
+      card, and "This year" stays last. Every card there is as wide as the page's content, with the same space around them as today, in
+      place of 768 px at most. What the cards hold doesn't change.
+      Decide in the spec: what is first without a suggestion (recommended: what stands in its place today, the session in progress or
+      the hint to pick a routine or set a plan, so the week is always second); where a failed start's message goes (recommended:
+      right under the first card, as today, so above the week); and whether the width has any limit on a large desktop screen
+      (recommended: as decided for History in task 137, so both pages match).
+      Watch for: the order in the page itself, not only on screen, as Tab and screen readers follow it; an active plan without a
+      suggestion, where the week is first and no gap is left above it; the first card changing when a session starts or is finished on
+      another device, which now moves the week under it; a long routine description on one very long line; and Settings, whose
+      column is described as the start page's width and keeps its own.
+      Scope: Session tracking (the start page's cards, whose order it names). Updated by this task, with the start page's notes in
+      `web/CLAUDE.md`.
+      Design: `docs/design/README.md` (Start page; Settings in one column, which refers to this page's width),
+      `docs/design/screens/`; the week's and the year's cards aren't in the mockups.
+      Spec: `specs/138-start-page-order-and-width/`. Small: one side, no API change.
+      Done when: component tests cover the order with a suggestion, a session in progress, no plan and a failed start; an end-to-end
+      test measures the cards against the page's content on an iPad both ways up and on a phone, with nothing scrolling sideways;
+      and the page is checked on a wide desktop window.
+
+## Heatmap
+
+Asked for by the owner on 2027-01-02: see every place ridden and walked on one map.
+
+- [ ] **139. Heatmap.** A new page, "Heatmap", shows the tracks of all the user's recorded activities on one map: bike rides in
+      orange, walks, hikes and runs in blue. A filter above the map chooses the types of activities shown.
+      Decide in the spec: the filter's choices (recommended: Ride, Walk, Hike and Run, each switched on and off by itself, all on at first
+      and only those the user has tracks of; trail runs count as runs, every kind of bike as a ride); what happens to other sports
+      with a track, such as rowing (recommended: left out, as they have no colour); whether tracks over each other get stronger
+      (recommended: yes, by drawing them half transparent, so the usual routes stand out in their own colour); what the map shows when it
+      opens (recommended: the area with the most tracks, as one trip abroad would zoom it out to a continent) and whether a filter
+      moves it (recommended: no); whether the map is still until tapped, as in the details (recommended: no, as it fills the page and
+      nothing scrolls under it); whether a tap on a track opens its activity (recommended: not in this task); and where the page is in the
+      sidebar (recommended: with the charts and measures).
+      Watch for: the size of the answer and the time to make it, as every sample is stored: a new endpoint that gives only simplified
+      positions with each track's type, never the whole recordings, measured on the owner's real data; drawing hundreds of tracks
+      smoothly on an iPad, for which Leaflet's canvas fits better than today's SVG; gaps at pauses and missing positions, never joined by
+      a line; virtual activities, whose positions are made up; both colours on the light and the darkened tiles, and for a
+      colour-blind user; Leaflet's styles, kept under the activity's map today, and its file, still out of the first load; OpenStreetMap's
+      tile policy (the attribution on screen, no loading ahead); positions, which stay out of the logs; only the user's own tracks;
+      and a user without any, such as a demo, who gets an empty state and no request for tiles.
+      Scope: Strava → Activities in the history (the map), Garmin → Recording, Non-functional requirements (Privacy, the map's tiles),
+      Tech stack (Map). Updated by this task with a section for the page.
+      Design: `docs/design/README.md`, `docs/design/tokens.css`; the page isn't in the mockups.
+      Spec: `specs/139-heatmap/`. The endpoint goes through the `api-change` skill.
+      Done when: API tests cover the tracks of each type, a pause's gap, virtual activities and recordings without positions left out, and
+      another user's tracks; component tests cover the colours, the filter and the empty state; an end-to-end test opens the page
+      from the sidebar and filters the tracks, on an iPad and on a phone; and the owner sees their own tracks on the iPad, in both
+      themes, and moves and zooms the map smoothly.
