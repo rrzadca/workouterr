@@ -2088,3 +2088,20 @@ Asked for by the owner on 2027-01-02: sessions of some routines, such as the one
       after the finish, and a routine saved without the field keeping what is stored; component tests cover the switch, on for a
       new routine, saved and read back, and hidden without Strava; and the owner finishes a session of a routine with it off and doesn't
       see it on Strava.
+
+## Colours of the marked days
+
+Asked for by the owner on 2027-01-02: tell a day with a session from one with only activities at a glance.
+
+- [x] **133. Colours of the marked days.** In a week, a day with a finished session is marked in the yellow of the "Start session"
+      button (`--highlight`, its tick in `--text-on-amber`), and a day with only activities in the colour a session's day has today
+      (`--accent`, its tick in `--text-on-accent`), in place of the soft one. A day with both is yellow. A day without a mark
+      stays as it is, and so do the tick and the words for screen readers. The start page's week card and the
+      history's weeks change together, as they share the week's row.
+      Watch for: both themes; and today's outline, in the accent colour, which must still show around a yellow and an
+      accent circle.
+      Scope: Session tracking (the week card's marks). Updated by this task, as it names today's colours.
+      Design: `docs/design/README.md`, `docs/design/tokens.css`; the marks aren't in the mockups.
+      Spec: `specs/133-marked-day-colours/`. Small: one side, no API change.
+      Done when: component tests cover the colours of a day with a session, with only activities, with both and with neither; and
+      the start page and the history are checked in both themes, on today and on another day.

@@ -262,7 +262,7 @@ the app with a demo account.
     - Its "Start session" is the card's: a failed start says why in the dialog, and a session started meanwhile on another
       device closes it and is shown in its place. The dialog has no address, like an entry's details
   - Above it, a card shows the current week, Monday to Sunday in every language, and marks the days with a finished
-    session and, more quietly, those with only other activities (task 69), with each session's icon, routine and
+    session and, in another colour, those with only other activities (tasks 69 and 133), with each session's icon, routine and
     duration (decided 2026-12-17; without the logged sets since task 67): under the day, or on a phone in a list under
     the week. The session's icon is the dumbbell, as for weight training (task 69), and is named "Gym session" for
     screen readers. A session counts on its local date (see below). Tapping an entry, a session or an
@@ -277,7 +277,8 @@ the app with a demo account.
       has no address: a reload closes it, and Back leaves the start page (task 120)
     - The week also lists the user's stored activities (walks, hikes, rides, any sport; decided 2026-12-19, stored
       only since 2026-12-21): see Strava → Activities in the week. A day with a session has a tick on the
-      accent colour, one with only activities a tick on a soft background, one with both the session's; a screen
+      yellow of the "Start session" button, one with only activities a tick on the accent colour, one with both the
+      session's (task 133, 2027-01-02); a screen
       reader hears "session finished" or "activity recorded" (task 69, replacing task 64's tick for gym sessions only)
     - Previous / next buttons beside the title move between weeks (decided 2026-12-19; buttons only, no swipe). The
       title shows the shown week's range in the app's language, with the year when the week isn't wholly in the

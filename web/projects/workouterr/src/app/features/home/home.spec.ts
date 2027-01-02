@@ -645,8 +645,8 @@ describe('Home', () => {
       spoken: column?.querySelector('.sr-only')?.textContent.trim(),
     };
   };
-  const sessionMark = { background: 'bg-accent', content: 'tick', isOutlined: false };
-  const activityMark = { background: 'bg-accent-soft', content: 'tick', isOutlined: false };
+  const sessionMark = { background: 'bg-highlight', content: 'tick', isOutlined: false };
+  const activityMark = { background: 'bg-accent', content: 'tick', isOutlined: false };
 
   it('marks a day with a session, and the same with an activity beside it', async () => {
     const { element } = await render(null, {

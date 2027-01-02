@@ -9,7 +9,7 @@ import { formatDuration, type ExerciseViewFormat } from '../../history/history-f
 import { weekDays, type DayMark, type WeekDone, type WeekEntry } from '../week';
 
 // A week, Monday to Sunday, as the start page's card and each row of the history show it: a tick on each day a session was
-// finished, a quieter one on each with only activities, today outlined, and what was done, sessions and stored
+// finished, one in another colour on each with only activities, today outlined, and what was done, sessions and stored
 // activities together: an icon, a name and a duration or distance, under the day or, where the days are too narrow for
 // text (a phone), in a list under the week. Tapping one tells the page, which opens its details. It is as wide as its
 // place, and measures itself to choose between the two. It loads nothing.
@@ -25,8 +25,8 @@ export class WeekRow {
 
   // The day's circle, by its mark.
   protected readonly markColours = {
-    session: 'bg-accent text-text-on-accent',
-    activity: 'bg-accent-soft text-accent-hover',
+    session: 'bg-highlight text-text-on-amber',
+    activity: 'bg-accent text-text-on-accent',
     none: 'bg-surface-sunken text-text-muted',
   } as const satisfies Record<NonNullable<DayMark> | 'none', string>;
 

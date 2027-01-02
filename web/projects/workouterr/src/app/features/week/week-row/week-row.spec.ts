@@ -53,8 +53,8 @@ const done: WeekDone = {
 })
 class TestPage {
   readonly monday = Date.UTC(2026, 11, 14);
-  readonly today = Date.UTC(2026, 11, 17);
-  readonly done = done;
+  today = Date.UTC(2026, 11, 17);
+  done = done;
   showsWeekdays = true;
   readonly tapped: EntryToShow[] = [];
 }
@@ -64,9 +64,9 @@ describe('WeekRow', () => {
   beforeEach(() => configurePageTests());
   afterEach(() => vi.useRealTimers());
 
-  async function render(showsWeekdays = true) {
+  async function render(inputs: Partial<Pick<TestPage, 'done' | 'showsWeekdays' | 'today'>> = {}) {
     const fixture = TestBed.createComponent(TestPage);
-    fixture.componentInstance.showsWeekdays = showsWeekdays;
+    Object.assign(fixture.componentInstance, inputs);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     return {
@@ -111,7 +111,7 @@ describe('WeekRow', () => {
   });
 
   it("lists the same entries for a phone, each with its weekday, also without the weekdays' names", async () => {
-    const { days, rows } = await render(false);
+    const { days, rows } = await render({ showsWeekdays: false });
 
     expect(days.map((day) => day.querySelector('.text-caption:not(button)'))).toEqual(Array(7).fill(null));
     expect(rows.map((row) => [row.querySelector('span')?.textContent?.trim(), ...texts(row)])).toEqual([
@@ -131,5 +131,47 @@ describe('WeekRow', () => {
       { kind: 'session', id: done.sessions[0].id, title: 'Legs', hasRecording: false },
       { kind: 'activity', id: done.activities[1].id, title: 'Stretching', hasRecording: false },
     ]);
+  });
+
+  // Task 133: the colours of a day's circle, by what was done on it.
+  describe('marks', () => {
+    const yellow = ['bg-highlight', 'text-text-on-amber'];
+    const teal = ['bg-accent', 'text-text-on-accent'];
+    const grey = ['bg-surface-sunken', 'text-text-muted'];
+    const accentOutline = ['outline-2', 'outline-accent', 'outline-offset-2'];
+    const [ride, yoga] = done.activities;
+
+    const circle = (day: Element) => day.querySelector('.rounded-pill')!;
+    const classesOf = (day: Element, pattern: RegExp) =>
+      [...circle(day).classList].filter((name) => pattern.test(name)).sort();
+    // Its background and the colour of what is in it; `text-label` is a size.
+    const coloursOf = (day: Element) => classesOf(day, /^(bg-|text-(?!label$))/);
+    const outlineOf = (day: Element) => classesOf(day, /^outline/);
+
+    // AC-1 to AC-4
+    it.each([
+      { what: 'a session', sessions: done.sessions, activities: [], colours: yellow, isTicked: true },
+      { what: 'only an activity', sessions: [], activities: [ride], colours: teal, isTicked: true },
+      { what: 'both', sessions: done.sessions, activities: [ride], colours: yellow, isTicked: true },
+      { what: 'neither', sessions: [], activities: [yoga], colours: grey, isTicked: false },
+    ])('colours a day with $what', async ({ sessions, activities, colours, isTicked }) => {
+      const { days } = await render({ done: { sessions, activities } });
+
+      expect(coloursOf(days[2])).toEqual(colours);
+      expect(circle(days[2]).querySelector('rad-icon') !== null).toBe(isTicked);
+      expect(circle(days[2]).textContent?.trim()).toBe(isTicked ? '' : '16');
+      expect(outlineOf(days[2])).toEqual([]);
+    });
+
+    // AC-5
+    it.each([
+      { what: 'a session', sessions: done.sessions, activities: [], colours: yellow },
+      { what: 'only an activity', sessions: [], activities: [ride], colours: teal },
+    ])('keeps the accent outline around today with $what', async ({ sessions, activities, colours }) => {
+      const { days } = await render({ done: { sessions, activities }, today: Date.UTC(2026, 11, 16) });
+
+      expect(coloursOf(days[2])).toEqual(colours);
+      expect(outlineOf(days[2])).toEqual(accentOutline);
+    });
   });
 });

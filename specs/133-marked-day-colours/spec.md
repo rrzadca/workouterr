@@ -1,6 +1,6 @@
 ---
 task: 133
-status: approved
+status: done
 ---
 
 # 133. Colours of the marked days
